@@ -9,6 +9,10 @@ const directory = readFileSync("src/components/EducationDirectoryManager.tsx", "
 
 test("no-notes assessments can use verified Eswatini curriculum references without pretending to quote a syllabus", () => {
   assert.match(scheduler, /from\("curriculum_reference_registry"\)/);
+  assert.match(scheduler, /from\("studyspace_curriculum_offerings"\)/);
+  assert.match(scheduler, /course_name/);
+  assert.match(scheduler, /profileInstitutionId/);
+  assert.match(scheduler, /Official catalogue metadata only/);
   assert.match(scheduler, /eq\("verified_status","verified"\)/);
   assert.match(scheduler, /curriculumReferences/);
   assert.match(scheduler, /verified_curriculum_reference_metadata/);

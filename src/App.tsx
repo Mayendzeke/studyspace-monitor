@@ -1090,6 +1090,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [googleLinkBusy, setGoogleLinkBusy] = useState(false);
   const [googleLinkError, setGoogleLinkError] = useState('');
   const [googleLinkNotice, setGoogleLinkNotice] = useState('');
+  const googleOAuthEnabled = import.meta.env.VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED === 'true';
 
   useEffect(() => {
     const client = supabase;
@@ -1194,9 +1195,9 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
 
     <div className="panel settings-card">
       <div className="panel-heading"><div><h2>Administrator security</h2><p>Change the password for the account that controls StudySpace Monitor. MFA remains mandatory.</p></div><LockKeyhole size={19}/></div>
-      <div className="setting-row"><div><strong>Google account</strong><span>{googleLinked ? 'A Google identity is linked to this administrator account.' : 'Link your Google account for faster future sign-in. Administrator role checks and MFA remain mandatory.'}</span></div><button type="button" className="secondary-button" onClick={() => void connectAdminGoogle()} disabled={!supabaseConfigured || googleLinkBusy || googleLinked}><Link2 size={15}/>{googleLinked ? 'Google connected' : googleLinkBusy ? 'Connecting…' : 'Connect Google'}</button></div>
-      {googleLinkError && <p className="inline-message error-message" role="alert">{googleLinkError}</p>}
-      {googleLinkNotice && <p className="inline-message" role="status">{googleLinkNotice}</p>}
+      {googleOAuthEnabled && <div className="setting-row"><div><strong>Google account</strong><span>{googleLinked ? 'A Google identity is linked to this administrator account.' : 'Link your Google account for faster future sign-in. Administrator role checks and MFA remain mandatory.'}</span></div><button type="button" className="secondary-button" onClick={() => void connectAdminGoogle()} disabled={!supabaseConfigured || googleLinkBusy || googleLinked}><Link2 size={15}/>{googleLinked ? 'Google connected' : googleLinkBusy ? 'Connecting…' : 'Connect Google'}</button></div>}
+      {googleOAuthEnabled && googleLinkError && <p className="inline-message error-message" role="alert">{googleLinkError}</p>}
+      {googleOAuthEnabled && googleLinkNotice && <p className="inline-message" role="status">{googleLinkNotice}</p>}
       <div className="settings-form-grid">
         <label>New password<input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="At least 12 characters"/></label>
         <label>Confirm new password<input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Enter it again"/></label>

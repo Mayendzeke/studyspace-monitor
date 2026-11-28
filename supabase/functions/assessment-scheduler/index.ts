@@ -238,7 +238,7 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     subject_name:row.subject_name||"",
     module_code:row.module_code||"",
     module_name:row.module_name||"",
-    title:row.syllabus_title||row.course_name||row.subject_name,
+    title:(row.syllabus_title?row.syllabus_title+" — ":"")+(row.course_name||row.subject_name),
     publisher:row.authority_name||"",
     source_url:row.source_url||"",
     version_label:row.syllabus_version||"",

@@ -122,19 +122,19 @@ export default function EducationDirectoryManager(){
       const nameIndex=index('name','institution_name','school_name')
       const typeIndex=index('institution_type','school_type','type')
       if(nameIndex<0||typeIndex<0)throw new Error('CSV headers must include name and institution_type. Optional columns: region, town, registration_status, authority_name, source_url.')
-      const records=rows.slice(1).map(row=>{
-        const name=row[nameIndex]?.trim();if(!name)return null
+      const records=rows.slice(1).flatMap(row=>{
+        const name=row[nameIndex]?.trim();if(!name)return []
         const type=institutionType(row[typeIndex]||'other')
         const isSchool=['primary_school','secondary_school','combined_school'].includes(type)
-        return {country:'Eswatini',name,institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,
+        return [{country:'Eswatini',name,institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,
           registration_status:row[index('registration_status')]||'Imported – pending verification',
           authority_name:row[index('authority_name')]||(isSchool?'Ministry of Education and Training':'ESHEC'),
           source_url:row[index('source_url')]||(isSchool?EMIS_URL:ESHEC_URL),
           source_title:isSchool?'Eswatini Schools List 2023/2024':'ESHEC Institution Directory',
           source_version:isSchool?'2023/2024':'2026',
           verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
-          notes:'CSV import; verify against the original authority source before publishing.'}
-      }).filter(Boolean)
+          notes:'CSV import; verify against the original authority source before publishing.'}]
+      })
       if(!records.length)throw new Error('No valid institution rows were found.')
       const {error}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
       if(error)throw error

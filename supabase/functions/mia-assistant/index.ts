@@ -104,7 +104,7 @@ Deno.serve(async request => {
   }
 
   let body: {
-    action?: string; message?: string; conversationId?: string;
+    action?: string; message?: string; conversationId?: string; learningLanguage?: string;
     image?: { mimeType?: string; data?: string };
     attachment?: { name?: string; mimeType?: string; data?: string };
     timetableKind?: string;
@@ -230,7 +230,7 @@ Deno.serve(async request => {
   // The registry stores source metadata, not full syllabus text; MIΛ must not claim otherwise.
   const siswatiSearchText = [message, body.attachment?.name || ""].join(" ");
   const siswatiActivityPattern = /\b(?:siswati|si\s*swati|ngicela|ngiyabonga|ngiyafuna|ngiyati|ngikhulume|ngikhuluma|ngibhale|ngifundze|ngisite|sichazele|chaza|yebo|cha|unjani|yini|njani|ngabe|kutsi|kakhulu|ngoba|umusho|imisho|emabito|emagama|tento|sento|sikhatsi|kubhala|kufundza|kuhlatiya|kuhumusha|luhlolo|luhlaka|inkondlo|tinkondlo|tindzaba|taga|tisho|imvumelwano|silulumagama)\b/i;
-  const siswatiActivity = siswatiActivityPattern.test(siswatiSearchText);
+  const siswatiActivity = body.learningLanguage === "SiSwati" || siswatiActivityPattern.test(siswatiSearchText);
   const requestsSiswati = siswatiActivity || /\b(?:siswati|si\s*swati)\b/i.test(subjects.map(item => item.name).join(" "));
   const siswatiReferenceContext: string[] = [];
   if (requestsSiswati) {

@@ -225,7 +225,7 @@ export default function StudentAssessmentActivityPage(){
       <article className="stat-card"><div className="stat-top"><span><Clock3 size={15}/> UNFINISHED</span><Clock3 size={17}/></div><div className="stat-value">{unfinished}</div><div className="stat-detail">Currently in progress or paused</div></article>
       <article className="stat-card"><div className="stat-top"><span><AlertCircle size={15}/> INACTIVE</span><Users size={17}/></div><div className="stat-value">{inactive}</div><div className="stat-detail">No progress update in 7+ days</div></article>
       <article className="stat-card"><div className="stat-top"><span><CheckCircle2 size={15}/> COMPLETED</span><CheckCircle2 size={17}/></div><div className="stat-value">{completed}</div><div className="stat-detail">Submitted or awaiting a final teacher mark</div></article>
-      <article className="stat-card"><div className="stat-top"><span><Activity size={15}/> AVERAGE SCORE</span><Activity size={17}/></div><div className="stat-value">{mean===null?"—":mean+"%"}</div><div className="stat-detail">Across recorded marked attempts</div></article>
+      <article className="stat-card"><div className="stat-top"><span><Activity size={15}/> AVERAGE SCORE</span><Activity size={17}/></div><div className="stat-value">{mean===null?"—":mean+"%"}</div><div className="stat-detail">Across submitted attempts with scores</div></article>
     </section>
 
     {error&&<div className="inline-message error-message" role="alert">{error}<button type="button" className="secondary-button" onClick={()=>void refresh()}>Retry</button></div>}
@@ -292,7 +292,7 @@ export default function StudentAssessmentActivityPage(){
               const reference=String(content.source_reference||key.source_reference||"");
               const sourceMode=String(content.source_mode||key.source_mode||"");
               return <details className="student-activity-question" key={question.id} open={index===0}>
-                <summary><span>Q{index+1}</span><strong>{question.prompt}</strong><small>{question.question_type.replaceAll("_"," ")} · {question.points} mark(s)</small></summary>
+                <summary><span>Q{index+1}</span><strong>{question.prompt}</strong><small>{question.question_type.replace(/_/g," ")} · {question.points} mark(s)</small></summary>
                 <div className="student-activity-question-body">
                   {Array.isArray(content.options)&&content.options.length>0&&<div><small>Options</small><ul>{(content.options as unknown[]).map((value,i)=><li key={i}>{human(value)}</li>)}</ul></div>}
                   {Array.isArray(content.pairs)&&content.pairs.length>0&&<div><small>Matching pairs</small><ul>{(content.pairs as Array<Record<string,unknown>>).map((pair,i)=><li key={i}>{human(pair.left)} <span>↔</span> {human(pair.right)}</li>)}</ul></div>}

@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { generateWithFallback, type ProviderMessage } from "../_shared/ai-provider.ts";
+import { generateWithFallback, type ProviderMessage } from "./_shared/ai-provider.ts";
 
 const allowedOrigin = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
 const CURRENT_TERMS_VERSION = "2026-11-24-v9";
@@ -46,7 +46,7 @@ async function sha256(value:string):Promise<string> {
 function localAge(dob:string):number {
   const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Mbabane",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const part=(key:string)=>Number(parts.find(item=>item.type===key)?.value||0);
-  const [year,month,day]=/^\\d{4}-\\d{2}-\\d{2}$/.test(dob)?dob.split("-").map(Number):[0,0,0];
+  const [year,month,day]=/^\d{4}-\d{2}-\d{2}$/.test(dob)?dob.split("-").map(Number):[0,0,0];
   const valid=new Date(Date.UTC(year,month-1,day));
   if(!year||valid.getUTCFullYear()!==year||valid.getUTCMonth()!==month-1||valid.getUTCDate()!==day)return -1;
   let age=part("year")-year;

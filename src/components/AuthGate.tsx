@@ -13,6 +13,8 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [showInstallHelp, setShowInstallHelp] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
+  const googleOAuthEnabled = import.meta.env.VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED === 'true'
   const installControl = <div className="auth-install">
     <button type="button" className="auth-link" onClick={() => installAvailable ? onInstall() : setShowInstallHelp(value => !value)}>
       <Download size={15}/> {installAvailable ? 'Install StudySpace Monitor' : 'Add Monitor to this device'}
@@ -31,6 +33,26 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
     })
     return () => subscription.unsubscribe()
   }, [])
+
+  const signInWithGoogle = async () => {
+    if (!supabase || googleBusy || screen !== 'signin') return
+    onError('')
+    setMessage('')
+    setGoogleBusy(true)
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + window.location.pathname,
+          queryParams: { prompt: 'select_account' },
+        },
+      })
+      if (oauthError) throw oauthError
+    } catch (reason) {
+      onError(reason instanceof Error ? reason.message : 'Google sign-in could not be started.')
+      setGoogleBusy(false)
+    }
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -86,6 +108,13 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
     {error && <div className="auth-error" role="alert">{error}</div>}
     {message && <div className="auth-success" role="status">{message}</div>}
     <button className="primary-button auth-submit" disabled={busy}>{busy ? 'Please wait…' : screen === 'signin' ? 'Sign in securely' : screen === 'reset' ? 'Send reset link' : 'Update password'}</button>
+    {screen === 'signin' && googleOAuthEnabled && <>
+      <div className="auth-divider"><span>OR</span></div>
+      <button type="button" className="secondary-button auth-submit" onClick={() => void signInWithGoogle()} disabled={busy || googleBusy}>
+        <span aria-hidden="true" className="google-mark">G</span>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}
+      </button>
+      <p className="auth-footnote">Google sign-in is subject to the same active administrator-role check and mandatory authenticator verification as password sign-in.</p>
+    </>}
     {screen === 'signin' ? <button type="button" className="auth-link" onClick={()=>{onError('');setScreen('reset')}}>Forgot password?</button> : <button type="button" className="auth-link" onClick={()=>{onError('');setMessage('');setScreen('signin')}}>Back to sign in</button>}
     <div className="auth-footnote">Passwords and reset tokens are handled by Supabase Auth. This dashboard does not store passwords.</div>
   </form></div>

@@ -28,7 +28,7 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical,
+  Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical, Link2,
   CheckCircle2, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
@@ -1116,6 +1116,42 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [sessionBusy, setSessionBusy] = useState(false);
   const [sessionNotice, setSessionNotice] = useState('');
   const [sessionError, setSessionError] = useState('');
+  const [googleLinked, setGoogleLinked] = useState(false);
+  const [googleLinkBusy, setGoogleLinkBusy] = useState(false);
+  const [googleLinkError, setGoogleLinkError] = useState('');
+  const [googleLinkNotice, setGoogleLinkNotice] = useState('');
+  const googleOAuthEnabled = import.meta.env.VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED === 'true';
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) return;
+    let active = true;
+    const refreshGoogleIdentity = async () => {
+      const { data, error } = await client.auth.getUser();
+      if (active && !error) setGoogleLinked(Boolean(data.user?.identities?.some(identity => identity.provider === 'google')));
+    };
+    void refreshGoogleIdentity();
+    const { data: { subscription } } = client.auth.onAuthStateChange(() => { void refreshGoogleIdentity(); });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  async function connectAdminGoogle() {
+    if (!supabase || googleLinkBusy || googleLinked) return;
+    setGoogleLinkBusy(true); setGoogleLinkError(''); setGoogleLinkNotice('');
+    try {
+      const { data: current, error: currentError } = await supabase.auth.getUser();
+      if (currentError || !current.user) throw new Error('Your administrator session could not be verified. Sign in again.');
+      const { data, error } = await supabase.auth.linkIdentity({
+        provider: 'google',
+        options: { redirectTo: window.location.origin + window.location.pathname, queryParams: { prompt: 'select_account' } },
+      });
+      if (error) throw error;
+      if (data?.url) window.location.assign(data.url);
+    } catch (reason) {
+      setGoogleLinkError(reason instanceof Error ? reason.message : 'Google could not be linked to this administrator account.');
+      setGoogleLinkBusy(false);
+    }
+  }
 
   async function changeAdminPassword() {
     if (!supabase || passwordBusy) return;
@@ -1189,6 +1225,9 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
 
     <div className="panel settings-card">
       <div className="panel-heading"><div><h2>Administrator security</h2><p>Change the password for the account that controls StudySpace Monitor. MFA remains mandatory.</p></div><LockKeyhole size={19}/></div>
+      {googleOAuthEnabled && <div className="setting-row"><div><strong>Google account</strong><span>{googleLinked ? 'A Google identity is linked to this administrator account.' : 'Link your Google account for faster future sign-in. Administrator role checks and MFA remain mandatory.'}</span></div><button type="button" className="secondary-button" onClick={() => void connectAdminGoogle()} disabled={!supabaseConfigured || googleLinkBusy || googleLinked}><Link2 size={15}/>{googleLinked ? 'Google connected' : googleLinkBusy ? 'Connecting…' : 'Connect Google'}</button></div>}
+      {googleOAuthEnabled && googleLinkError && <p className="inline-message error-message" role="alert">{googleLinkError}</p>}
+      {googleOAuthEnabled && googleLinkNotice && <p className="inline-message" role="status">{googleLinkNotice}</p>}
       <div className="settings-form-grid">
         <label>New password<input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={newPassword} onChange={event => setNewPassword(event.target.value)} placeholder="At least 12 characters"/></label>
         <label>Confirm new password<input type="password" autoComplete="new-password" minLength={12} maxLength={128} value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} placeholder="Enter it again"/></label>

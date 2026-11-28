@@ -85,7 +85,7 @@ test("central scheduler creates monthly and quarterly assessment periods", () =>
 test("MIΛ keeps model and provider identities out of learner-facing responses", () => {
   const mia = read("supabase/functions/mia-assistant/index.ts");
   assert.match(mia, /CURRENT_TERMS_VERSION = "2026-11-24-v9"/);
-  assert.match(mia, /return json\(200, \{ success: true, conversationId, reply, timetableDraft, sources:[\s\S]*?memoryUpdated \}\)/);
+  assert.match(mia, /return json\\(200, \\{ success: true, conversationId, reply, timetableDraft, sources:[\\s\\S]*?memoryUpdated, learningLanguage: siswatiActivity \\? "SiSwati"/);
   const response = mia.slice(mia.lastIndexOf("return json(200, { success: true, conversationId"));
   assert.doesNotMatch(response, /provider|model|fallbackUsed/i);
   assert.match(mia, /usage_status"\) return json\(200, \{ success: true, quotaManagedByProvider: true \}\)/);

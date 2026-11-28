@@ -624,8 +624,8 @@ export default function ContentStudio() {
       if(selected.sourceResourceId){
         const sourceResource=resources.find(item=>(item.cloudId||item.id)===selected.sourceResourceId)
         const exam=sourceResource?.metadata?.exam_paper
-        if(exam&&exam.verification_status!=='verified'){
-          sourceResourceWarning=' The original examination PDF remains private until its source is verified in Monitor.'
+        if(exam&&(exam.verification_status!=='verified'||!['owned_by_studyspace','public_domain_verified','licensed_for_distribution'].includes(String(exam.copyright_status||'')))){
+          sourceResourceWarning=' The original examination PDF remains private until its source and distribution rights are verified in Monitor.'
         }else{
           const resourceRows=targets.map(student=>({resource_id:selected.sourceResourceId,learner_id:student.id,assigned_by:authState.user.id}))
           const {error:resourceAssignmentError}=await supabase.from('resource_assignments').upsert(resourceRows,{onConflict:'resource_id,learner_id'})
@@ -652,7 +652,7 @@ export default function ContentStudio() {
     if(!resource){setNotice('Resource not found.');return}
     try{
       const exam=resource.metadata?.exam_paper
-      if(exam&&exam.verification_status!=='verified')throw new Error('Verify this examination paper in Monitor before assigning it to a learner.')
+      if(exam&&(exam.verification_status!=='verified'||!['owned_by_studyspace','public_domain_verified','licensed_for_distribution'].includes(String(exam.copyright_status||''))))throw new Error('Verify this examination paper and clear its distribution rights in Monitor before assigning it to a learner.')
       const {data:authState,error:authError}=await supabase.auth.getUser()
       if(authError||!authState.user) throw new Error('Sign in again before assigning resources.')
       const {error}=await supabase.from('resource_assignments').upsert({resource_id:resource.cloudId||resource.id,learner_id:resourceAssignLearner,assigned_by:authState.user.id},{onConflict:'resource_id,learner_id'})

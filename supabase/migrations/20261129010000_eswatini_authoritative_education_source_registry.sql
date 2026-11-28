@@ -507,7 +507,7 @@ from (values
 ('Gwamile Vocational and Commercial Training Institute','Diploma in Building and Construction Studies','Diploma','Registered'),
 ('Gwamile Vocational and Commercial Training Institute','Diploma in Carpentry and Joinery','Diploma','Registered')
 ) as v(institution_name,course_name,qualification_level,registration_status)
-join public.studyspace_institutions i on i.country='Eswatini' and i.normalized_name=lower(regexp_replace(trim(v.institution_name),'\\s+',' ','g'))
+join public.studyspace_institutions i on i.country='Eswatini' and i.normalized_name=lower(trim(v.institution_name))
 where not exists (
   select 1 from public.studyspace_curriculum_offerings existing
   where existing.institution_id=i.id and existing.course_name=v.course_name

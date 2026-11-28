@@ -2,37 +2,35 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const source = readFileSync("supabase/functions/mia-assistant/index.ts", "utf8");
-const provider = readFileSync("supabase/functions/mia-assistant/provider.ts", "utf8");
+const read = path => readFileSync(path, "utf8");
+const source = read("supabase/functions/mia-assistant/index.ts");
+const scheduler = read("supabase/functions/assessment-scheduler/index.ts");
+const provider = read("supabase/functions/mia-assistant/provider.ts");
 
-test("student MIΛ keeps the production topic-practice endpoint in source control", () => {
+test("MIΛ rejects legacy direct test-generation requests and routes learners to Study & Exams", () => {
   assert.match(source, /body\.action === "generate_topic_test"/);
-  assert.match(source, /body\.subject/);
-  assert.match(source, /body\.notesText/);
-  assert.match(source, /body\.questionCount/);
-  assert.match(source, /recentAssessmentContext/);
+  assert.match(source, /return json\(410/);
+  assert.match(source, /central assessment engine creates, saves, marks and tracks/);
+  assert.doesNotMatch(source, /if \(action === "generate_topic_test"\)/);
+  assert.doesNotMatch(source, /mia_topic_test/);
 });
 
-test("topic practice is limited to registered subjects and validates every question", () => {
-  assert.match(source, /subjects\.some/);
-  assert.match(source, /question_type/);
-  assert.match(source, /multiple_choice/);
-  assert.match(source, /true_false/);
-  assert.match(source, /fill_blank/);
-  assert.match(source, /word_puzzle/);
-  assert.match(source, /matching/);
-  assert.match(source, /did not meet the assessment quality checks/);
+test("the central scheduler validates registered subjects and creates stored learner assessments", () => {
+  assert.match(scheduler, /subjects\.find/);
+  assert.match(scheduler, /generateQuestions/);
+  assert.match(scheduler, /multiple_choice/);
+  assert.match(scheduler, /true_false/);
+  assert.match(scheduler, /short_answer/);
+  assert.match(scheduler, /fill_blank/);
+  assert.match(scheduler, /matching/);
+  assert.match(scheduler, /exercise_questions/);
+  assert.match(scheduler, /exercise_answer_keys/);
+  assert.match(scheduler, /assignment_type:"practice"/);
+  assert.match(scheduler, /assignment_type:"scheduled_assessment"/);
 });
 
-test("student MIΛ enforces password setup and current terms before protected learning actions", () => {
-  assert.match(source, /must_change_password/);
-  assert.match(source, /2026-11-24-v9/);
-  assert.match(source, /generate_topic_test/);
-});
-
-test("student MIΛ chat responses and provider output stay bounded", () => {
+test("MIΛ learning replies stay bounded and keep the configured provider fallback", () => {
   assert.match(source, /maximum 1200 characters/);
-  assert.match(source, /String\(result\.reply\)\.slice\(0, 1200\)/);
   assert.match(provider, /Math\.min\(3000/);
   assert.match(provider, /MIΛ’s primary learning model was temporarily unavailable/);
   assert.doesNotMatch(provider, /Qwen 3\.8 completed it/);

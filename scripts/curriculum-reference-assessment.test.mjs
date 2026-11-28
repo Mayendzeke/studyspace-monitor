@@ -38,4 +38,10 @@ test("Monitor past-paper upload stores classification, year, examination authori
   assert.match(upload, /Source verification/);
   assert.match(upload, /verified_at/);
   assert.match(upload, /cloudPatch\.metadata=patch\.metadata/);
+  assert.match(upload, /from\('studyspace_exam_papers'\)\.insert/);
+  assert.match(upload, /paper_kind:paperKind/);
+  assert.match(upload, /paper_storage_path:storagePath/);
+  assert.match(upload, /verification_status:'pending_review'/);
+  assert.match(upload, /visibility:'private'/);
+  assert.match(upload, /reviewed_by/);
 });

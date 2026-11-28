@@ -9,7 +9,6 @@ on:
       - "src/**"
       - "docs/google-oauth-rollout.md"
       - "package.json"
-      - "package-lock.json"
       - "tsconfig*.json"
       - ".github/workflows/google-integration-checks.yml"
   workflow_dispatch:
@@ -27,9 +26,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - name: Install locked dependencies
-        run: npm ci
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
       - name: Type-check
         run: npm run typecheck
       - name: Run tests

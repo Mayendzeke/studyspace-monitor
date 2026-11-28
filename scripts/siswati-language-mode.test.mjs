@@ -7,6 +7,8 @@ const scheduler = readFileSync("supabase/functions/assessment-scheduler/index.ts
 
 test("MIΛ activates a strict SiSwati-only mode for SiSwati learning activity", () => {
   assert.match(mia, /siswatiActivityPattern/);
+  assert.match(mia, /learningLanguage\?: string/);
+  assert.match(mia, /body\.learningLanguage === "SiSwati"/);
   assert.match(mia, /STRICT SISWATI ACTIVITY MODE IS ACTIVE/);
   assert.match(mia, /every learner-facing word in SiSwati/i);
   assert.match(mia, /learningLanguage: siswatiActivity \? "SiSwati"/);

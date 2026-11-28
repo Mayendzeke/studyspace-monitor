@@ -2656,3 +2656,55 @@ a:focus-visible {
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   box-shadow: 0 5px 14px rgba(0,0,0,.12);
 }
+
+/* Unified Monitor navigation: collapsible desktop rail and phone quick dock. */
+.desktop-sidebar-toggle{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;margin-left:auto;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);transition:background .18s,color .18s,transform .2s}
+.desktop-sidebar-toggle:hover{background:var(--surface);color:var(--purple)}
+.desktop-sidebar-toggle.is-collapsed svg{transform:rotate(180deg)}
+.monitor-nav-group{display:grid;gap:5px;margin:0 0 12px}
+.monitor-nav-group .nav-group-label{padding:5px 12px 2px;color:var(--muted);font-size:8px;font-weight:850;letter-spacing:1.2px}
+.monitor-nav-group .nav-item{min-width:0}
+.monitor-mobile-bottom-nav{display:none}
+@media(min-width:761px){
+  .app-shell.app-shell-sidebar-collapsed>.sidebar{width:76px;padding:24px 8px 14px;transition:width .22s ease,padding .22s ease}
+  .app-shell.app-shell-sidebar-collapsed>.main-area{margin-left:76px;transition:margin-left .22s ease}
+  .app-shell.app-shell-sidebar-collapsed .brand{justify-content:center;padding-bottom:18px}
+  .app-shell.app-shell-sidebar-collapsed .brand-home-link{justify-content:center;width:100%}
+  .app-shell.app-shell-sidebar-collapsed .brand-copy,
+  .app-shell.app-shell-sidebar-collapsed .workspace-switcher,
+  .app-shell.app-shell-sidebar-collapsed .nav-label,
+  .app-shell.app-shell-sidebar-collapsed .nav-group-label,
+  .app-shell.app-shell-sidebar-collapsed .nav-item span,
+  .app-shell.app-shell-sidebar-collapsed .help-card,
+  .app-shell.app-shell-sidebar-collapsed .help-card-reopen,
+  .app-shell.app-shell-sidebar-collapsed .monitor-sidebar-install span,
+  .app-shell.app-shell-sidebar-collapsed .sidebar-profile{display:none}
+  .app-shell.app-shell-sidebar-collapsed .main-nav{gap:4px;padding-right:0}
+  .app-shell.app-shell-sidebar-collapsed .monitor-nav-group{gap:5px;margin-bottom:9px}
+  .app-shell.app-shell-sidebar-collapsed .nav-item{justify-content:center;width:46px;height:44px;margin:0 auto;padding:0;gap:0}
+  .app-shell.app-shell-sidebar-collapsed .nav-item svg{width:19px;height:19px;flex:0 0 19px}
+  .app-shell.app-shell-sidebar-collapsed .sidebar-bottom{display:grid;justify-items:center;gap:5px}
+  .app-shell.app-shell-sidebar-collapsed .monitor-sidebar-install{justify-content:center;width:46px;height:43px;margin:0;padding:0}
+  .app-shell.app-shell-sidebar-collapsed .desktop-sidebar-toggle{position:absolute;top:28px;right:6px}
+  .app-shell.app-shell-sidebar-collapsed .sidebar{overflow:visible}
+}
+@media(max-width:760px){
+  .desktop-sidebar-toggle{display:none!important}
+  .monitor-mobile-bottom-nav{position:fixed;z-index:30;right:10px;bottom:max(9px,env(safe-area-inset-bottom));left:10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:7px;border:1px solid color-mix(in srgb,var(--border) 78%,white);border-radius:19px;background:color-mix(in srgb,var(--surface) 91%,transparent);box-shadow:0 12px 34px rgba(34,42,65,.18),inset 0 1px 0 rgba(255,255,255,.55);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)}
+  .monitor-mobile-bottom-item{display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px 2px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:8px;font-weight:800}
+  .monitor-mobile-bottom-item svg{width:18px;height:18px}
+  .monitor-mobile-bottom-item.active{background:color-mix(in srgb,var(--purple) 12%,var(--surface));color:var(--purple-dark);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--purple) 20%,transparent)}
+  .app-shell>.main-area{padding-bottom:86px}
+  .sidebar{z-index:40}
+  .mobile-scrim{z-index:35}
+  .sidebar .main-nav{padding-bottom:12px}
+  .monitor-nav-group{gap:3px;margin-bottom:8px}
+  .monitor-nav-group .nav-group-label{padding:7px 13px 2px;font-size:8px}
+}
+@media(max-width:390px){
+  .monitor-mobile-bottom-nav{right:7px;left:7px;gap:1px;padding:5px}
+  .monitor-mobile-bottom-item{font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .desktop-sidebar-toggle,.app-shell>.sidebar,.app-shell>.main-area{transition:none!important}
+}

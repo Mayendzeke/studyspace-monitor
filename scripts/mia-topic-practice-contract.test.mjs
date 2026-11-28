@@ -32,6 +32,7 @@ test("the central scheduler validates registered subjects and creates stored lea
   assert.match(scheduler, /status:"processing"/);
   assert.match(scheduler, /retry_practice_request/);
   assert.match(scheduler, /limit\(batchSize\)/);
+  assert.match(scheduler, /dueCandidates\.slice\(0,1\)/);
 });
 
 test("MIΛ learning replies stay bounded and keep the configured provider fallback", () => {

@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const scheduler = readFileSync("supabase/functions/assessment-scheduler/index.ts", "utf8");
+const sources = readFileSync("supabase/migrations/20261129010000_eswatini_authoritative_education_source_registry.sql", "utf8");
+const upload = readFileSync("src/components/ContentStudio.tsx", "utf8");
+
+test("no-notes assessments can use verified Eswatini curriculum references without pretending to quote a syllabus", () => {
+  assert.match(scheduler, /from\("curriculum_reference_registry"\)/);
+  assert.match(scheduler, /eq\("verified_status","verified"\)/);
+  assert.match(scheduler, /curriculumReferences/);
+  assert.match(scheduler, /verified_curriculum_reference_metadata/);
+  assert.match(scheduler, /source links and metadata, not the full syllabus text/);
+  assert.match(scheduler, /General subject knowledge · not teacher-provided/);
+  assert.match(scheduler, /gradeMatches/);
+  assert.match(scheduler, /curriculumMatches/);
+});
+
+test("Eswatini source registry covers the seven ECESWA programmes and official school register", () => {
+  for (const programme of ["EPC","EPSA","JC","EGCSE","IGCSE","EPCSE","LSCA"]) assert.ok(sources.includes("ECESWA " + programme));
+  assert.match(sources, /SCHOOLS-LIST-2024\.pdf/);
+  assert.match(sources, /examscouncil\.org\.sz/);
+  assert.match(sources, /eshec\.org\.sz/);
+  assert.match(sources, /learningpassport\.org/);
+  assert.match(sources, /verified_status='verified'/);
+  assert.match(sources, /third-party mirrors remain pending/i);
+});
+
+test("Monitor past-paper upload stores classification, year, examination authority and source metadata", () => {
+  for (const field of ["uploadPaperOrigin","uploadPaperYear","uploadPaperSeries","uploadPaperNumber","uploadPaperAuthority","uploadPaperSourceUrl"]) {
+    assert.ok(upload.includes(field), "Missing past-paper metadata field: " + field);
+  }
+  assert.match(upload, /pending_administrator_verification/);
+  assert.match(upload, /metadata:paperMetadata/);
+  assert.match(upload, /Official past examination/);
+  assert.match(upload, /Educator-prepared paper/);
+});

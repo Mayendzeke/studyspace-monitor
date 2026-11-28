@@ -213,6 +213,7 @@ async function processPracticeRequests(admin:any,learnerId:string,profile:any,su
     const {data:claim,error:claimError}=await admin.from("learner_practice_requests")
       .update({status:"processing",error_message:null,updated_at:new Date().toISOString()})
       .eq("id",request.id).eq("learner_id",learnerId).eq("status","queued").select("id").maybeSingle();
+    if(claimError?.code==="23505")return processedCount;
     if(claimError)throw new Error("A practice request could not be claimed safely.");
     if(!claim)continue;
     let setId="";

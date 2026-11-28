@@ -23,7 +23,7 @@ type ResourceCategory = 'Notes' | 'Revision' | 'Worksheet' | 'Past paper' | 'Ref
 type ResourceRecord = {
   id: string; name: string; subject: string; topic: string; category: ResourceCategory
   description: string; kind: string; size: number; savedAt: string
-  storagePath?: string; cloudId?: string; blob?: Blob; mimeType?: string
+  storagePath?: string; cloudId?: string; blob?: Blob; mimeType?: string; metadata?: Record<string, any>
 }
 type AssignmentDraft = { id: string; exerciseId: string; target: string; dueDate: string; availability: string; updatedAt: string; assignedCount?: number }
 
@@ -93,6 +93,12 @@ export default function ContentStudio() {
   const [resourceCategoryFilter,setResourceCategoryFilter] = useState('All'); const [resourceSort,setResourceSort] = useState('newest')
   const [uploadSubject,setUploadSubject] = useState(''); const [uploadTopic,setUploadTopic] = useState('')
   const [uploadCategory,setUploadCategory] = useState<ResourceCategory>('Notes'); const [uploadDescription,setUploadDescription] = useState('')
+  const [uploadPaperOrigin,setUploadPaperOrigin] = useState('official_past_exam')
+  const [uploadPaperYear,setUploadPaperYear] = useState('')
+  const [uploadPaperSeries,setUploadPaperSeries] = useState('')
+  const [uploadPaperNumber,setUploadPaperNumber] = useState('')
+  const [uploadPaperAuthority,setUploadPaperAuthority] = useState('Examinations Council of Eswatini')
+  const [uploadPaperSourceUrl,setUploadPaperSourceUrl] = useState('')
   const [resourceDragOver,setResourceDragOver] = useState(false)
   const [assignmentExercise,setAssignmentExercise] = useState(''); const [assignmentTarget,setAssignmentTarget] = useState('One learner')
   const [assignmentDue,setAssignmentDue] = useState(''); const [assignmentAvailability,setAssignmentAvailability] = useState('Immediately after publishing')
@@ -253,7 +259,7 @@ export default function ContentStudio() {
       const localById=new Map(localResourceRecords.map((r:any)=>[String(r.id),r]));
       const cloudResources=(resourcesResult.data||[]).map((r:any)=>{
         const local=localById.get(String(r.id));
-        return {id:String(r.id),cloudId:String(r.id),storagePath:r.storage_path,name:r.title,subject:r.subject_name||'Uncategorised',topic:r.topic||'',category:(r.resource_type||'Other') as ResourceCategory,description:r.description||'',kind:r.mime_type||'application/octet-stream',size:Number(r.file_size||0),savedAt:r.created_at,blob:local?.blob||undefined,mimeType:r.mime_type||'application/octet-stream'} as ResourceRecord;
+        return {id:String(r.id),cloudId:String(r.id),storagePath:r.storage_path,name:r.title,subject:r.subject_name||'Uncategorised',topic:r.topic||'',category:(r.resource_type||'Other') as ResourceCategory,description:r.description||'',kind:r.mime_type||'application/octet-stream',size:Number(r.file_size||0),savedAt:r.created_at,blob:local?.blob||undefined,mimeType:r.mime_type||'application/octet-stream',metadata:(r.metadata||{}) as Record<string,any>} as ResourceRecord;
       });
       const cloudResourceIds=new Set(cloudResources.map(r=>r.id));
       const legacyFiles=localResourceRecords.filter((r:any)=>!cloudResourceIds.has(String(r.id))&&r.blob instanceof Blob);
@@ -420,13 +426,14 @@ export default function ContentStudio() {
         const mimeType=file.type||'application/octet-stream'
         const {error:storageError}=await supabase.storage.from('studyspace-resources').upload(storagePath,file,{contentType:mimeType,upsert:false})
         if(storageError) throw new Error('Could not upload '+file.name+': '+storageError.message)
-        const record={id,created_by:authState.user.id,title:file.name,description:uploadDescription.trim(),subject_name:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim(),resource_type:uploadCategory,education_level:level,curriculum,storage_path:storagePath,mime_type:mimeType,file_size:file.size}
+        const paperMetadata=isPastPaper?{exam_paper:{origin:uploadPaperOrigin,origin_label:uploadPaperOrigin==='official_past_exam'?'Official past examination':uploadPaperOrigin==='educator_prepared'?'Educator-prepared paper':'Study Space practice paper',year:uploadPaperYear.trim()||null,series:uploadPaperSeries.trim()||null,paper_number:uploadPaperNumber.trim()||null,exam_authority:uploadPaperAuthority.trim()||null,source_url:uploadPaperSourceUrl.trim()||null,education_level:level,grade:grade||null,curriculum:curriculum||null,subject:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim()||null,verification_status:'pending_administrator_verification',uploaded_at:new Date().toISOString()}}:{}
+        const record={id,created_by:authState.user.id,title:file.name,description:uploadDescription.trim(),subject_name:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim(),resource_type:uploadCategory,education_level:level,curriculum,storage_path:storagePath,mime_type:mimeType,file_size:file.size,metadata:paperMetadata}
         const {data:cloud,error:insertError}=await supabase.from('learning_resources').insert(record).select('*').single()
         if(insertError){
           await supabase.storage.from('studyspace-resources').remove([storagePath])
           throw new Error('Could not save resource details: '+insertError.message)
         }
-        const localRecord:ResourceRecord & {blob:Blob;mimeType:string;storagePath:string;cloudId:string}={id:cloud.id,cloudId:cloud.id,storagePath,name:cloud.title,subject:cloud.subject_name,topic:cloud.topic,category:cloud.resource_type,description:cloud.description,kind:mimeType,size:file.size,savedAt:cloud.created_at,blob:file,mimeType}
+        const localRecord:ResourceRecord & {blob:Blob;mimeType:string;storagePath:string;cloudId:string}={id:cloud.id,cloudId:cloud.id,storagePath,name:cloud.title,subject:cloud.subject_name,topic:cloud.topic,category:cloud.resource_type,description:cloud.description,kind:mimeType,size:file.size,savedAt:cloud.created_at,blob:file,mimeType,metadata:(cloud.metadata||{}) as Record<string,any>}
         uploaded.push(localRecord)
         const tx=db.transaction(RESOURCE_STORE,'readwrite')
         tx.objectStore(RESOURCE_STORE).put(localRecord)
@@ -439,7 +446,7 @@ export default function ContentStudio() {
         const estimatedDuration=Math.min(180,Math.max(15,Math.ceil(importedQuestions.reduce((sum,q)=>sum+q.points,0)*1.5)))
         const importedDraft:ExerciseDraft={
           id:crypto.randomUUID(),title:baseTitle,subject:assessmentSubject,level,grade,curriculum,
-          instructions:'Answer every question. The original paper is stored in the teacher resource library; assign that PDF separately when learners need diagrams or the full source.',
+          instructions:'Answer every question. Source classification: '+(uploadPaperOrigin==='official_past_exam'?'official past examination':uploadPaperOrigin==='educator_prepared'?'educator-prepared paper':'Study Space practice paper')+'. Year: '+(uploadPaperYear.trim()||'not supplied')+'. '+(uploadPaperAuthority.trim()?'Exam authority: '+uploadPaperAuthority.trim()+'. ':'')+'The original PDF is stored in the teacher resource library; assign that PDF separately when learners need diagrams or the full source.',
           duration:estimatedDuration,dueDate:'',questions:importedQuestions,status:'draft',updatedAt:new Date().toISOString(),
           sourceResourceId:uploaded[0]?.cloudId
         }
@@ -647,6 +654,15 @@ export default function ContentStudio() {
             <option value="__other__">Other / enter manually</option>
           </select>
         </label>{(uploadSubjectCustom||(uploadSubject&&!subjectOptions.includes(uploadSubject)))&&<label className="studio-field">Enter subject<input value={uploadSubject} onChange={e=>setUploadSubject(e.target.value)} placeholder="Type the subject or module"/></label>}<label className="studio-field">Topic / unit<input value={uploadTopic} onChange={e=>setUploadTopic(e.target.value)} placeholder="e.g. Algebra"/></label><label className="studio-field">Resource type<select value={uploadCategory} onChange={e=>setUploadCategory(e.target.value as ResourceCategory)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label className="studio-field">Description<input value={uploadDescription} onChange={e=>setUploadDescription(e.target.value)} placeholder="Optional note about this file"/></label></div>
+        {uploadCategory==='Past paper'&&<div className="studio-fields-grid">
+          <label className="studio-field">Paper classification<select value={uploadPaperOrigin} onChange={e=>setUploadPaperOrigin(e.target.value)}><option value="official_past_exam">Official past examination</option><option value="educator_prepared">Educator-prepared paper</option><option value="studyspace_practice">Study Space practice paper</option></select></label>
+          <label className="studio-field">Examination year<input type="number" min="1900" max={new Date().getFullYear()+1} value={uploadPaperYear} onChange={e=>setUploadPaperYear(e.target.value)} placeholder="e.g. 2024"/></label>
+          <label className="studio-field">Exam authority / school<input value={uploadPaperAuthority} onChange={e=>setUploadPaperAuthority(e.target.value)} placeholder="e.g. ECESWA or school name"/></label>
+          <label className="studio-field">Session / series<input value={uploadPaperSeries} onChange={e=>setUploadPaperSeries(e.target.value)} placeholder="e.g. November session"/></label>
+          <label className="studio-field">Paper number / code<input value={uploadPaperNumber} onChange={e=>setUploadPaperNumber(e.target.value)} placeholder="e.g. Paper 1 · 6880/1"/></label>
+          <label className="studio-field">Source URL (optional)<input type="url" value={uploadPaperSourceUrl} onChange={e=>setUploadPaperSourceUrl(e.target.value)} placeholder="https://…"/></label>
+          <p className="builder-hint">The paper will retain its source classification, year, level, grade, curriculum and subject. Official status remains unverified until an administrator checks the source.</p>
+        </div>}
         {uploadCategory==='Past paper'&&<div className="builder-hint">Past-paper PDFs are read in your browser. Selectable text is extracted automatically; image-only pages use English OCR. The extracted questions become an editable draft. Check every question, mark value and answer before you publish or assign it. The original PDF remains in your private resource library.</div>}
         <label className="primary-button"><Plus size={16}/> {paperBusy?'Reading paper…':'Choose files'}<input type="file" multiple={uploadCategory!=='Past paper'} accept={uploadCategory==='Past paper'?'.pdf,application/pdf':'.pdf,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.csv,.xlsx,.xls'} onChange={e=>{void addFiles(e.target.files);e.currentTarget.value=''}} disabled={paperBusy} hidden/></label>
         {paperBusy&&<p className="inline-message" role="status">{paperProgress||'Preparing your past paper…'}</p>}
@@ -657,7 +673,7 @@ export default function ContentStudio() {
         <label className="studio-field">Learner<select value={resourceAssignLearner} onChange={e=>setResourceAssignLearner(e.target.value)}><option value="">Choose a learner</option>{learners.map(student=><option key={student.id} value={student.id}>{student.preferred_name||student.full_name||student.student_id||'Learner'} · {student.student_id||'No ID'}</option>)}</select></label>
         <button className="primary-button" onClick={()=>void assignResourceToLearner()} disabled={!resourceAssignId||!resourceAssignLearner}><Send size={15}/> Assign resource</button>
       </div><div className="resource-count-row"><span>{filteredResources.length} of {resources.length} resources</span><span><Filter size={13}/> Filters apply immediately</span></div>
-      {filteredResources.length===0?<div className="draft-empty">No resources match these filters. Upload a file or change the search.</div>:<div className="resource-list">{filteredResources.map(r=><div className="resource-list-row resource-expanded-row" key={r.id}><span className="studio-file-icon"><FileText size={18}/></span><div className="resource-main"><strong>{r.name}</strong><small>{resourceLabel(r)} · {r.category} · {bytes(r.size)}</small><small>{r.description||'No description'} · Added {new Date(r.savedAt).toLocaleDateString()}</small><div className="resource-meta-edit"><input aria-label="Edit resource subject" value={r.subject} onChange={e=>setResources(current=>current.map(x=>x.id===r.id?{...x,subject:e.target.value}:x))} onBlur={e=>void updateResource(r.id,{subject:e.target.value})}/><input aria-label="Edit resource topic" value={r.topic} onChange={e=>setResources(current=>current.map(x=>x.id===r.id?{...x,topic:e.target.value}:x))} onBlur={e=>void updateResource(r.id,{topic:e.target.value})}/><select aria-label="Edit resource type" value={r.category} onChange={e=>void updateResource(r.id,{category:e.target.value as ResourceCategory})}>{categories.map(c=><option key={c}>{c}</option>)}</select></div></div><button className="icon-button" aria-label={`Download ${r.name}`} onClick={()=>void downloadResource(r.id)}><Download size={16}/></button><button className="icon-button" aria-label={`Delete ${r.name}`} onClick={()=>void deleteResource(r.id)}><Trash2 size={16}/></button></div>)}</div>}
+      {filteredResources.length===0?<div className="draft-empty">No resources match these filters. Upload a file or change the search.</div>:<div className="resource-list">{filteredResources.map(r=><div className="resource-list-row resource-expanded-row" key={r.id}><span className="studio-file-icon"><FileText size={18}/></span><div className="resource-main"><strong>{r.name}</strong><small>{resourceLabel(r)} · {r.category} · {bytes(r.size)}</small><small>{r.description||'No description'} · Added {new Date(r.savedAt).toLocaleDateString()}</small>{r.category==='Past paper'&&r.metadata?.exam_paper&&<small>Paper: {r.metadata.exam_paper.origin_label||'Unclassified'} · {r.metadata.exam_paper.year||'Year not supplied'} · {r.metadata.exam_paper.grade||r.metadata.exam_paper.education_level||'Level not supplied'} · {r.metadata.exam_paper.paper_number||'Paper number not supplied'} · {r.metadata.exam_paper.verification_status==='verified'?'Verified':'Awaiting source verification'}</small>}<div className="resource-meta-edit"><input aria-label="Edit resource subject" value={r.subject} onChange={e=>setResources(current=>current.map(x=>x.id===r.id?{...x,subject:e.target.value}:x))} onBlur={e=>void updateResource(r.id,{subject:e.target.value})}/><input aria-label="Edit resource topic" value={r.topic} onChange={e=>setResources(current=>current.map(x=>x.id===r.id?{...x,topic:e.target.value}:x))} onBlur={e=>void updateResource(r.id,{topic:e.target.value})}/><select aria-label="Edit resource type" value={r.category} onChange={e=>void updateResource(r.id,{category:e.target.value as ResourceCategory})}>{categories.map(c=><option key={c}>{c}</option>)}</select></div></div><button className="icon-button" aria-label={`Download ${r.name}`} onClick={()=>void downloadResource(r.id)}><Download size={16}/></button><button className="icon-button" aria-label={`Delete ${r.name}`} onClick={()=>void deleteResource(r.id)}><Trash2 size={16}/></button></div>)}</div>}
     </section>}
 
     {tab==='assign'&&<div className="studio-builder-layout"><section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Review and approve</h2><p>Only validated assessments can move to approved</p></div><ShieldCheck size={19}/></div>

@@ -93,11 +93,11 @@ export default function ContentStudio() {
   const [resourceCategoryFilter,setResourceCategoryFilter] = useState('All'); const [resourceSort,setResourceSort] = useState('newest')
   const [uploadSubject,setUploadSubject] = useState(''); const [uploadTopic,setUploadTopic] = useState('')
   const [uploadCategory,setUploadCategory] = useState<ResourceCategory>('Notes'); const [uploadDescription,setUploadDescription] = useState('')
-  const [uploadPaperOrigin,setUploadPaperOrigin] = useState('official_past_exam')
+  const [uploadPaperOrigin,setUploadPaperOrigin] = useState('')
   const [uploadPaperYear,setUploadPaperYear] = useState('')
   const [uploadPaperSeries,setUploadPaperSeries] = useState('')
   const [uploadPaperNumber,setUploadPaperNumber] = useState('')
-  const [uploadPaperAuthority,setUploadPaperAuthority] = useState('Examinations Council of Eswatini')
+  const [uploadPaperAuthority,setUploadPaperAuthority] = useState('')
   const [uploadPaperInstitution,setUploadPaperInstitution] = useState('')
   const [uploadPaperCourse,setUploadPaperCourse] = useState('')
   const [uploadPaperModuleCode,setUploadPaperModuleCode] = useState('')
@@ -399,6 +399,9 @@ export default function ContentStudio() {
     const oversized=selected.find(file=>file.size>25*1024*1024)
     if(oversized){setNotice(oversized.name+' exceeds the 25 MB per-file limit.');return}
     const isPastPaper=uploadCategory==='Past paper'
+    if(isPastPaper&&!uploadPaperOrigin){setNotice('Choose whether this is an official past examination, educator-prepared paper or Study Space practice paper.');return}
+    if(isPastPaper&&uploadPaperOrigin==='official_past_exam'&&!uploadPaperYear.trim()){setNotice('Enter the examination year for an official past examination.');return}
+    if(isPastPaper&&uploadPaperOrigin==='official_past_exam'&&!uploadPaperAuthority.trim()){setNotice('Enter the examination authority for an official past examination.');return}
     if(isPastPaper&&(selected.length!==1||!/\.pdf$/i.test(selected[0].name))){
       setNotice('For automatic question extraction, choose one PDF past paper at a time. Other materials can be uploaded together.')
       return
@@ -735,9 +738,9 @@ export default function ContentStudio() {
           </select>
         </label>{(uploadSubjectCustom||(uploadSubject&&!subjectOptions.includes(uploadSubject)))&&<label className="studio-field">Enter subject<input value={uploadSubject} onChange={e=>setUploadSubject(e.target.value)} placeholder="Type the subject or module"/></label>}<label className="studio-field">Topic / unit<input value={uploadTopic} onChange={e=>setUploadTopic(e.target.value)} placeholder="e.g. Algebra"/></label><label className="studio-field">Resource type<select value={uploadCategory} onChange={e=>setUploadCategory(e.target.value as ResourceCategory)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label><label className="studio-field">Description<input value={uploadDescription} onChange={e=>setUploadDescription(e.target.value)} placeholder="Optional note about this file"/></label></div>
         {uploadCategory==='Past paper'&&<div className="studio-fields-grid">
-          <label className="studio-field">Paper classification<select value={uploadPaperOrigin} onChange={e=>setUploadPaperOrigin(e.target.value)}><option value="official_past_exam">Official past examination</option><option value="educator_prepared">Educator-prepared paper</option><option value="studyspace_practice">Study Space practice paper</option></select></label>
+          <label className="studio-field">Paper classification<select required value={uploadPaperOrigin} onChange={e=>setUploadPaperOrigin(e.target.value)}><option value="" disabled>Select paper classification</option><option value="official_past_exam">Official past examination</option><option value="educator_prepared">Educator-prepared paper</option><option value="studyspace_practice">Study Space practice paper</option></select></label>
           <label className="studio-field">Examination year<input type="number" min="1900" max={new Date().getFullYear()+1} value={uploadPaperYear} onChange={e=>setUploadPaperYear(e.target.value)} placeholder="e.g. 2024"/></label>
-          <label className="studio-field">Exam authority / board<input value={uploadPaperAuthority} onChange={e=>setUploadPaperAuthority(e.target.value)} placeholder="e.g. ECESWA or examination board"/></label>
+          <label className="studio-field">Exam authority / board<input value={uploadPaperAuthority} onChange={e=>setUploadPaperAuthority(e.target.value)} placeholder="e.g. ECESWA or educator / school"/></label>
           <label className="studio-field">Institution / school<input value={uploadPaperInstitution} onChange={e=>setUploadPaperInstitution(e.target.value)} placeholder="School, college or university (if applicable)"/></label>
           <label className="studio-field">Course / programme<input value={uploadPaperCourse} onChange={e=>setUploadPaperCourse(e.target.value)} placeholder="Tertiary course or programme (optional)"/></label>
           <label className="studio-field">Module code<input value={uploadPaperModuleCode} onChange={e=>setUploadPaperModuleCode(e.target.value)} placeholder="e.g. CSC101 (optional)"/></label>

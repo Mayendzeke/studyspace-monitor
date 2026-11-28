@@ -26,10 +26,10 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     const grouped=new Map<number,typeof items>()
     for(const item of items){const y=Math.round(item.y*2)/2;const line=grouped.get(y)||[];line.push(item);grouped.set(y,line)}
     const lines=[...grouped.entries()].sort((a,b)=>b[0]-a[0]).map(([,line])=>line.sort((a,b)=>a.x-b.x))
-    const header=lines.find(line=>line.some(i=>/sch\.?\s*code/i.test(i.str))&&line.some(i=>/sch\.?\s*name/i.test(i.str)))
+    const header=lines.find(line=>/sch\.?\s*code/i.test(line.map(i=>i.str).join(' '))&&/sch\.?\s*name/i.test(line.map(i=>i.str).join(' ')))
     if(header){
       const xOf=(pattern:RegExp)=>header.find(i=>pattern.test(i.str))?.x
-      const code=xOf(/sch\.?\s*code/i),name=xOf(/sch\.?\s*name/i),address=xOf(/postal/i),town=xOf(/town/i),ink=xOf(/inkhundla/i),type=xOf(/sch\.?\s*type/i),urban=xOf(/urban/i)
+      const code=xOf(/code/i),name=xOf(/name/i),address=xOf(/postal|address/i),town=xOf(/town/i),ink=xOf(/inkhundla/i),type=xOf(/type/i),urban=xOf(/urban/i)
       if([code,name,address,town,ink,type,urban].every(x=>typeof x==='number'))headerX={code:code!,name:name!,address:address!,town:town!,inkhundla:ink!,type:type!,urban:urban!}
     }
     if(!headerX)continue

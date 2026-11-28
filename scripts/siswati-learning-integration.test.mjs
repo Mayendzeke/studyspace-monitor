@@ -8,7 +8,8 @@ const literatureSeed = readFileSync("supabase/migrations/20261124152000_seed_esw
 const secondLanguageSeed = readFileSync("supabase/migrations/20261126235826_add_eceswa_egcse_siswati_second_language_2027_2029.sql", "utf8");
 
 test("learner MIΛ loads SiSwati registry metadata only when relevant", () => {
-  assert.ok(learnerAssistant.includes(String.raw`const requestsSiswati = /\b(?:siswati|si\s*swati)\b/i.test(siswatiSearchText);`));
+  assert.ok(learnerAssistant.includes("const siswatiActivityPattern ="));
+  assert.ok(learnerAssistant.includes("const requestsSiswati = siswatiActivity"));
   assert.ok(learnerAssistant.includes('admin.from("curriculum_reference_registry")'));
   assert.ok(learnerAssistant.includes('admin.from("literature_text_registry")'));
   assert.ok(learnerAssistant.includes('eq("verified_status", "verified")'));

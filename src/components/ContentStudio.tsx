@@ -611,9 +611,24 @@ export default function ContentStudio() {
       if(assignmentError) throw assignmentError
       let sourceResourceWarning=''
       if(selected.sourceResourceId){
-        const resourceRows=targets.map(student=>({resource_id:selected.sourceResourceId,learner_id:student.id,assigned_by:authState.user.id}))
-        const {error:resourceAssignmentError}=await supabase.from('resource_assignments').upsert(resourceRows,{onConflict:'resource_id,learner_id'})
-        if(resourceAssignmentError) sourceResourceWarning=' The assessment is assigned, but the original PDF could not be linked to the learner library. Assign it separately from the resource library: '+resourceAssignmentError.message
+        const sourceResource=resources.find(item=>(item.cloudId||item.id)===selected.sourceResourceId)
+        const exam=sourceResource?.metadata?.exam_paper
+        if(exam&&exam.verification_status!=='verified'){
+          sourceResourceWarning=' The original examination PDF remains private until its source is verified in Monitor.'
+        }else{
+          const resourceRows=targets.map(student=>({resource_id:selected.sourceResourceId,learner_id:student.id,assigned_by:authState.user.id}))
+          const {error:resourceAssignmentError}=await supabase.from('resource_assignments').upsert(resourceRows,{onConflict:'resource_id,learner_id'})
+          if(resourceAssignmentError) sourceResourceWarning=' The assessment is assigned, but the original PDF could not be linked to the learner library: '+resourceAssignmentError.message
+          else if(exam?.exam_paper_id){
+            const {data:paper,error:paperReadError}=await supabase.from('studyspace_exam_papers').select('assigned_learner_ids').eq('id',exam.exam_paper_id).maybeSingle()
+            if(paperReadError)sourceResourceWarning=' The PDF was assigned, but its examination archive permissions could not be refreshed.'
+            else{
+              const learnerIds=[...new Set([...(paper?.assigned_learner_ids||[]),...targets.map(student=>student.id)])]
+              const {error:paperUpdateError}=await supabase.from('studyspace_exam_papers').update({assigned_learner_ids:learnerIds,visibility:'assigned_learners'}).eq('id',exam.exam_paper_id)
+              if(paperUpdateError)sourceResourceWarning=' The assessment is assigned, but the examination archive visibility needs administrator attention.'
+            }
+          }
+        }
       }
       const a:AssignmentDraft={id:crypto.randomUUID(),exerciseId:selected.id,target:assignmentTarget==='All learners'?'All learners':assignmentTarget==='Matching learners'?targets.length+' learners · '+(level||'all levels')+(grade?' · '+grade:''):(targets[0].preferred_name||targets[0].full_name||targets[0].student_id||'One learner'),dueDate:assignmentDue,availability:assignmentAvailability,updatedAt:new Date().toISOString(),assignedCount:created?.length||targets.length}
       setAssignments(current=>[a,...current])

@@ -540,13 +540,20 @@ export default function ContentStudio() {
     const exam=patch.metadata?.exam_paper
     if(exam?.exam_paper_id){
       const {data:auth}=await supabase.auth.getUser()
-      const status=exam.verification_status==='verified'?'approved':exam.verification_status==='rejected'?'rejected':'pending_review'
-      const {error:paperError}=await supabase.from('studyspace_exam_papers').update({
+      const rightsAllowed=['owned_by_studyspace','public_domain_verified','licensed_for_distribution'].includes(String(exam.copyright_status||''))
+      const requestedStatus=exam.verification_status==='verified'?'approved':exam.verification_status==='rejected'?'rejected':'pending_review'
+      const status=requestedStatus==='approved'&&!rightsAllowed?'pending_review':requestedStatus
+      const paperPatch:any={
         verification_status:status,reviewed_by:status==='pending_review'?null:auth.user?.id||null,
         reviewed_at:status==='pending_review'?null:new Date().toISOString(),
-        review_notes:status==='rejected'?'Source or paper details were rejected during Monitor review.':null
-      }).eq('id',exam.exam_paper_id)
+        copyright_status:exam.copyright_status||'permission_pending',
+        permission_notes:exam.copyright_status==='permission_pending'?'Do not distribute until copyright or licence is confirmed.':exam.copyright_status==='link_only'?'Use the original source URL only; do not distribute the uploaded file.':exam.copyright_status==='restricted'?'Restricted by rights holder; do not distribute.':null,
+        review_notes:status==='rejected'?'Source or paper details were rejected during Monitor review.':status==='pending_review'&&!rightsAllowed?'Source may be verified, but distribution rights are not cleared.':null
+      }
+      if(status!=='approved'){paperPatch.visibility='private';paperPatch.assigned_learner_ids=[]}
+      const {error:paperError}=await supabase.from('studyspace_exam_papers').update(paperPatch).eq('id',exam.exam_paper_id)
       if(paperError)setNotice('Resource metadata was saved, but the examination archive review status could not be updated: '+paperError.message)
+      else if(requestedStatus==='approved'&&!rightsAllowed)setNotice('The source is verified, but this paper remains private until its distribution rights are cleared.')
     }
   }
   const downloadResource=async(id:string)=>{

@@ -432,10 +432,45 @@ export default function ContentStudio() {
         const mimeType=file.type||'application/octet-stream'
         const {error:storageError}=await supabase.storage.from('studyspace-resources').upload(storagePath,file,{contentType:mimeType,upsert:false})
         if(storageError) throw new Error('Could not upload '+file.name+': '+storageError.message)
-        const paperMetadata=isPastPaper?{exam_paper:{origin:uploadPaperOrigin,origin_label:uploadPaperOrigin==='official_past_exam'?'Official past examination':uploadPaperOrigin==='educator_prepared'?'Educator-prepared paper':'Study Space practice paper',year:uploadPaperYear.trim()||null,series:uploadPaperSeries.trim()||null,paper_number:uploadPaperNumber.trim()||null,exam_authority:uploadPaperAuthority.trim()||null,source_url:uploadPaperSourceUrl.trim()||null,education_level:level,grade:grade||null,curriculum:curriculum||null,subject:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim()||null,verification_status:'pending_administrator_verification',uploaded_at:new Date().toISOString()}}:{}
+        let examPaperId:string|null=null
+        if(isPastPaper){
+          let institutionId:string|null=null
+          if(uploadPaperInstitution.trim()){
+            const {data:institution}=await supabase.from('studyspace_institutions').select('id').eq('country','Eswatini').eq('name',uploadPaperInstitution.trim()).maybeSingle()
+            institutionId=institution?.id||null
+          }
+          const paperKind=uploadPaperOrigin==='official_past_exam'?'past_examination':uploadPaperOrigin==='educator_prepared'?'administrator_prepared':'studyspace_generated'
+          const originLabel=uploadPaperOrigin==='official_past_exam'?'Official past examination':uploadPaperOrigin==='educator_prepared'?'Educator-prepared paper':'Study Space practice paper'
+          const {data:examPaper,error:examPaperError}=await supabase.from('studyspace_exam_papers').insert({
+            title:file.name,paper_kind:paperKind,examination_board:uploadPaperAuthority.trim()||null,
+            institution_id:institutionId,institution_name:uploadPaperInstitution.trim()||null,country:'Eswatini',
+            curriculum_name:curriculum||null,qualification_level:level,grade_or_form:grade||null,
+            course_name:uploadPaperCourse.trim()||null,module_code:uploadPaperModuleCode.trim()||null,
+            module_name:uploadSubject.trim()||null,subject_name:uploadSubject.trim()||subject.trim()||'Uncategorised',
+            topic:uploadTopic.trim()||null,paper_number:uploadPaperNumber.trim()||null,
+            examination_session:uploadPaperSeries.trim()||null,
+            examination_year:uploadPaperYear.trim()?Number(uploadPaperYear):null,
+            language:uploadPaperLanguage,
+            duration_minutes:uploadPaperDuration.trim()?Number(uploadPaperDuration):null,
+            total_marks:uploadPaperTotalMarks.trim()?Number(uploadPaperTotalMarks):null,
+            paper_storage_path:storagePath,marking_scheme_storage_path:null,
+            source_title:file.name,source_url:uploadPaperSourceUrl.trim()||null,
+            source_reference:originLabel+' · '+(uploadPaperAuthority.trim()||'Source authority not supplied'),
+            copyright_status:uploadPaperOrigin==='studyspace_practice'?'owned_by_studyspace':'permission_pending',
+            permission_notes:uploadPaperOrigin==='official_past_exam'?'Do not distribute until copyright or licence is confirmed.':uploadPaperOrigin==='educator_prepared'?'Confirm uploader ownership or permission before distribution.':'Original Study Space practice material.',
+            verification_status:'pending_review',visibility:'private',created_by:authState.user.id,assigned_learner_ids:[]
+          }).select('id').single()
+          if(examPaperError||!examPaper){
+            await supabase.storage.from('studyspace-resources').remove([storagePath])
+            throw new Error('The paper file was uploaded but its examination archive record could not be created: '+(examPaperError?.message||'Unknown database error'))
+          }
+          examPaperId=String(examPaper.id)
+        }
+        const paperMetadata=isPastPaper?{exam_paper:{exam_paper_id:examPaperId,origin:uploadPaperOrigin,origin_label:uploadPaperOrigin==='official_past_exam'?'Official past examination':uploadPaperOrigin==='educator_prepared'?'Educator-prepared paper':'Study Space practice paper',year:uploadPaperYear.trim()||null,series:uploadPaperSeries.trim()||null,paper_number:uploadPaperNumber.trim()||null,exam_authority:uploadPaperAuthority.trim()||null,institution:uploadPaperInstitution.trim()||null,course:uploadPaperCourse.trim()||null,module_code:uploadPaperModuleCode.trim()||null,duration_minutes:uploadPaperDuration.trim()?Number(uploadPaperDuration):null,total_marks:uploadPaperTotalMarks.trim()?Number(uploadPaperTotalMarks):null,language:uploadPaperLanguage,source_url:uploadPaperSourceUrl.trim()||null,education_level:level,grade:grade||null,curriculum:curriculum||null,subject:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim()||null,verification_status:'pending_administrator_verification',uploaded_at:new Date().toISOString()}}:{}
         const record={id,created_by:authState.user.id,title:file.name,description:uploadDescription.trim(),subject_name:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim(),resource_type:uploadCategory,education_level:level,curriculum,storage_path:storagePath,mime_type:mimeType,file_size:file.size,metadata:paperMetadata}
         const {data:cloud,error:insertError}=await supabase.from('learning_resources').insert(record).select('*').single()
         if(insertError){
+          if(examPaperId)await supabase.from('studyspace_exam_papers').delete().eq('id',examPaperId)
           await supabase.storage.from('studyspace-resources').remove([storagePath])
           throw new Error('Could not save resource details: '+insertError.message)
         }

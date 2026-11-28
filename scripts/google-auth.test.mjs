@@ -19,7 +19,7 @@ test("Monitor Google account linking is also feature-gated and requires an authe
 });
 
 test("Google OAuth does not bypass the existing administrator role and MFA gates", () => {
-  assert.match(app, /role\) !== 'admin'/);
+  assert.match(app, /data\?\.role !== 'admin'/);
   assert.match(app, /AdminMfaGate/);
   assert.match(authGate, /mandatory authenticator verification/);
 });

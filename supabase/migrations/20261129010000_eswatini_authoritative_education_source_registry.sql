@@ -105,3 +105,11 @@ where not exists (
   select 1 from public.curriculum_reference_registry existing
   where existing.country=v.country and existing.title=v.title and existing.source_url=v.source_url
 );
+
+-- Mark only first-party government, examination-board, university and archive references as verified sources.
+-- Third-party mirrors remain pending until each individual file is checked for provenance and reuse rights.
+update public.curriculum_reference_registry
+set verified_status='verified', verified_at=now(), last_checked_at=now(), updated_at=now()
+where country='Eswatini'
+  and source_url ~ '^https://(www\\.)?(examscouncil\\.org\\.sz|gov\\.sz|emis\\.co\\.sz|eshec\\.org\\.sz|eswatini\\.learningpassport\\.org|www\\.)?'
+  and source_url ~ '^(https://(www\\.)?(examscouncil\\.org\\.sz|gov\\.sz|emis\\.co\\.sz|eshec\\.org\\.sz|eswatini\\.learningpassport\\.org|ena\\.gov\\.sz|www\\.library\\.uneswa\\.ac\\.sz|www\\.cs\\.uneswa\\.ac\\.sz)/)';

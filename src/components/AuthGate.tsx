@@ -14,6 +14,7 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
   const [message, setMessage] = useState('')
   const [showInstallHelp, setShowInstallHelp] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const googleOAuthEnabled = import.meta.env.VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED === 'true'
   const installControl = <div className="auth-install">
     <button type="button" className="auth-link" onClick={() => installAvailable ? onInstall() : setShowInstallHelp(value => !value)}>
       <Download size={15}/> {installAvailable ? 'Install StudySpace Monitor' : 'Add Monitor to this device'}
@@ -107,7 +108,7 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
     {error && <div className="auth-error" role="alert">{error}</div>}
     {message && <div className="auth-success" role="status">{message}</div>}
     <button className="primary-button auth-submit" disabled={busy}>{busy ? 'Please wait…' : screen === 'signin' ? 'Sign in securely' : screen === 'reset' ? 'Send reset link' : 'Update password'}</button>
-    {screen === 'signin' && <>
+    {screen === 'signin' && googleOAuthEnabled && <>
       <div className="auth-divider"><span>OR</span></div>
       <button type="button" className="secondary-button auth-submit" onClick={() => void signInWithGoogle()} disabled={busy || googleBusy}>
         <span aria-hidden="true" className="google-mark">G</span>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}

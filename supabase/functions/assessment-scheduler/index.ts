@@ -502,6 +502,10 @@ Deno.serve(async request=>{
     ...quarterlySchedule.conflicts.map((item:any)=>({...item,periodType:"quarterly"})),
   ];
 
+  const staleGeneratedBefore=new Date(Date.now()-4*60*1000).toISOString();
+  const {error:recoveryError}=await admin.from("assessment_schedule_items").update({status:"scheduled",updated_at:new Date().toISOString()})
+    .eq("learner_id",learnerId).eq("status","generated").is("exercise_assignment_id",null).lt("updated_at",staleGeneratedBefore);
+  if(recoveryError)return json(503,{error:"An interrupted scheduled assessment could not be recovered."});
   const {data:items,error:itemsError}=await admin.from("assessment_schedule_items").select("*").in("schedule_run_id",runIds).order("scheduled_at");
   if(itemsError)return json(503,{error:"The saved assessment programme could not be loaded."});
   const dueCutoffIso=new Date(Date.now()+7*24*60*60*1000).toISOString();

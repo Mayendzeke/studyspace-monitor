@@ -428,9 +428,10 @@ export default function ContentStudio() {
       for(const file of selected){
         const id=crypto.randomUUID()
         const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,100)||'resource'
-        const storagePath=authState.user.id+'/resources/'+id+'/'+safeName
+        const storageBucket=isPastPaper?'studyspace-exam-papers':'studyspace-resources'
+        const storagePath=isPastPaper?'papers/'+id+'/'+safeName:authState.user.id+'/resources/'+id+'/'+safeName
         const mimeType=file.type||'application/octet-stream'
-        const {error:storageError}=await supabase.storage.from('studyspace-resources').upload(storagePath,file,{contentType:mimeType,upsert:false})
+        const {error:storageError}=await supabase.storage.from(storageBucket).upload(storagePath,file,{contentType:mimeType,upsert:false})
         if(storageError) throw new Error('Could not upload '+file.name+': '+storageError.message)
         let examPaperId:string|null=null
         if(isPastPaper){
@@ -461,17 +462,17 @@ export default function ContentStudio() {
             verification_status:'pending_review',visibility:'private',created_by:authState.user.id,assigned_learner_ids:[]
           }).select('id').single()
           if(examPaperError||!examPaper){
-            await supabase.storage.from('studyspace-resources').remove([storagePath])
+            await supabase.storage.from(storageBucket).remove([storagePath])
             throw new Error('The paper file was uploaded but its examination archive record could not be created: '+(examPaperError?.message||'Unknown database error'))
           }
           examPaperId=String(examPaper.id)
         }
-        const paperMetadata=isPastPaper?{exam_paper:{exam_paper_id:examPaperId,origin:uploadPaperOrigin,origin_label:uploadPaperOrigin==='official_past_exam'?'Official past examination':uploadPaperOrigin==='educator_prepared'?'Educator-prepared paper':'Study Space practice paper',year:uploadPaperYear.trim()||null,series:uploadPaperSeries.trim()||null,paper_number:uploadPaperNumber.trim()||null,exam_authority:uploadPaperAuthority.trim()||null,institution:uploadPaperInstitution.trim()||null,course:uploadPaperCourse.trim()||null,module_code:uploadPaperModuleCode.trim()||null,duration_minutes:uploadPaperDuration.trim()?Number(uploadPaperDuration):null,total_marks:uploadPaperTotalMarks.trim()?Number(uploadPaperTotalMarks):null,language:uploadPaperLanguage,source_url:uploadPaperSourceUrl.trim()||null,education_level:level,grade:grade||null,curriculum:curriculum||null,subject:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim()||null,verification_status:'pending_administrator_verification',uploaded_at:new Date().toISOString()}}:{}
+        const paperMetadata=isPastPaper?{exam_paper:{exam_paper_id:examPaperId,origin:uploadPaperOrigin,origin_label:uploadPaperOrigin==='official_past_exam'?'Official past examination':uploadPaperOrigin==='educator_prepared'?'Educator-prepared paper':'Study Space practice paper',year:uploadPaperYear.trim()||null,series:uploadPaperSeries.trim()||null,paper_number:uploadPaperNumber.trim()||null,exam_authority:uploadPaperAuthority.trim()||null,institution:uploadPaperInstitution.trim()||null,course:uploadPaperCourse.trim()||null,module_code:uploadPaperModuleCode.trim()||null,duration_minutes:uploadPaperDuration.trim()?Number(uploadPaperDuration):null,total_marks:uploadPaperTotalMarks.trim()?Number(uploadPaperTotalMarks):null,language:uploadPaperLanguage,source_url:uploadPaperSourceUrl.trim()||null,education_level:level,grade:grade||null,curriculum:curriculum||null,subject:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim()||null,verification_status:'pending_administrator_verification',storage_bucket:isPastPaper?'studyspace-exam-papers':'studyspace-resources',uploaded_at:new Date().toISOString()}}:{}
         const record={id,created_by:authState.user.id,title:file.name,description:uploadDescription.trim(),subject_name:uploadSubject.trim()||subject.trim()||'Uncategorised',topic:uploadTopic.trim(),resource_type:uploadCategory,education_level:level,curriculum,storage_path:storagePath,mime_type:mimeType,file_size:file.size,metadata:paperMetadata}
         const {data:cloud,error:insertError}=await supabase.from('learning_resources').insert(record).select('*').single()
         if(insertError){
           if(examPaperId)await supabase.from('studyspace_exam_papers').delete().eq('id',examPaperId)
-          await supabase.storage.from('studyspace-resources').remove([storagePath])
+          await supabase.storage.from(storageBucket).remove([storagePath])
           throw new Error('Could not save resource details: '+insertError.message)
         }
         const localRecord:ResourceRecord & {blob:Blob;mimeType:string;storagePath:string;cloudId:string}={id:cloud.id,cloudId:cloud.id,storagePath,name:cloud.title,subject:cloud.subject_name,topic:cloud.topic,category:cloud.resource_type,description:cloud.description,kind:mimeType,size:file.size,savedAt:cloud.created_at,blob:file,mimeType,metadata:(cloud.metadata||{}) as Record<string,any>}
@@ -550,7 +551,7 @@ export default function ContentStudio() {
     try{
       let blob=item.blob
       if(!blob){
-        const {data,error}=await supabase.storage.from('studyspace-resources').download(item.storagePath||'')
+        const {data,error}=await supabase.storage.from(item.metadata?.storage_bucket||'studyspace-resources').download(item.storagePath||'')
         if(error) throw error
         blob=data
         const db=await openResourceDb();const tx=db.transaction(RESOURCE_STORE,'readwrite')
@@ -573,9 +574,11 @@ export default function ContentStudio() {
         if(error) throw error
       }
       if(item.storagePath){
-        const {error}=await supabase.storage.from('studyspace-resources').remove([item.storagePath])
+        const {error}=await supabase.storage.from(item.metadata?.storage_bucket||'studyspace-resources').remove([item.storagePath])
         if(error) throw error
       }
+      const examPaperId=item.metadata?.exam_paper?.exam_paper_id
+      if(examPaperId){const {error}=await supabase.from('studyspace_exam_papers').delete().eq('id',examPaperId);if(error)throw error}
       const {error:deleteError}=await supabase.from('learning_resources').delete().eq('id',item.cloudId||id)
       if(deleteError) throw deleteError
       const db=await openResourceDb();const tx=db.transaction(RESOURCE_STORE,'readwrite');tx.objectStore(RESOURCE_STORE).delete(id)

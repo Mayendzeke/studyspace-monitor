@@ -64,4 +64,7 @@ test("Monitor past-paper upload stores classification, year, examination authori
   assert.match(upload, /licensed_for_distribution/);
   assert.match(upload, /visibility:'private'/);
   assert.match(upload, /resource_assignments/);
+  assert.match(upload, /updatePaperVisibility/);
+  assert.match(upload, /all_learners/);
+  assert.match(upload, /assigned_learners/);
 });

@@ -55,7 +55,8 @@ const statusLabels:Record<ActivityStatus,string>={
   not_started:"Not attempted",saved:"Saved · not assigned",
 };
 const requestLabels:Record<string,string>={
-  queued:"Queued",waiting_for_material:"Legacy material hold",waiting_for_study_pack:"Legacy study-pack hold",
+  queued:"Queued",processing:"Preparing · central engine",
+  waiting_for_material:"Waiting for learning material",waiting_for_study_pack:"Waiting for learning material",
   ready:"Ready",failed:"Failed",cancelled:"Cancelled",
 };
 const stamp=(value?:string|null)=>value?new Date(value).toLocaleString([],{

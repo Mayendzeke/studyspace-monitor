@@ -78,6 +78,7 @@ const isStale=(value:string|null|undefined)=>Boolean(value&&Date.now()-new Date(
 
 export default function StudentAssessmentActivityPage(){
   const [activities,setActivities]=useState<Activity[]>([]);
+  const [learners,setLearners]=useState<Learner[]>([]);
   const [requests,setRequests]=useState<PracticeRequest[]>([]);
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
@@ -95,8 +96,9 @@ export default function StudentAssessmentActivityPage(){
         .select("id,student_id,full_name,preferred_name,institution,education_level,grade,curriculum,course,role")
         .eq("role","learner").order("created_at",{ascending:false}).limit(1000);
       if(learnerError)throw learnerError;
-      const learners=(learnerRows||[]) as Learner[];
-      const learnerIds=learners.map(row=>row.id);
+      const learnerRowsSafe=(learnerRows||[]) as Learner[];
+      setLearners(learnerRowsSafe);
+      const learnerIds=learnerRowsSafe.map(row=>row.id);
       if(!learnerIds.length){
         setActivities([]);setRequests([]);setLoading(false);setRefreshing(false);return;
       }
@@ -141,7 +143,7 @@ export default function StudentAssessmentActivityPage(){
       ]);
       if(attemptResult.error)throw attemptResult.error;
       if(keyResult.error)throw keyResult.error;
-      const profileMap=new Map(learners.map(row=>[row.id,row]));
+      const profileMap=new Map(learnerRowsSafe.map(row=>[row.id,row]));
       const attempts=(attemptResult.data||[]) as Attempt[];
       const answerKeys=Object.fromEntries(((keyResult.data||[]) as AnswerKey[]).map(row=>[row.question_id,row.answer_key||{}]));
       const assignmentBySet=new Map<string,Assignment[]>();
@@ -341,7 +343,7 @@ export default function StudentAssessmentActivityPage(){
       {showRequests&&<div className="student-activity-table-wrap">
         <table className="student-activity-table"><thead><tr><th>Student</th><th>Subject / topic</th><th>Questions</th><th>Status</th><th>Requested</th><th>Updated</th><th>Preparation note</th></tr></thead>
           <tbody>{requests.map(request=>{
-            const learner=activities.find(item=>item.learner.id===request.learner_id)?.learner;
+            const learner=learners.find(item=>item.id===request.learner_id);
             const name=learner?nameOf(learner):"Learner";
             const sid=learner?.student_id||"—";
             return <tr key={request.id}><td><strong>{name}</strong><small>{sid}</small></td><td>{request.subject_name}<small>{request.topic||"General revision"}</small></td><td>{request.question_count}</td><td><span className={"student-activity-status status-"+(request.status==="ready"?"completed":request.status==="failed"?"needs_review":"in_progress")}>{requestLabels[request.status]||request.status}</span></td><td>{stamp(request.created_at)}</td><td>{stamp(request.updated_at)}</td><td>{request.error_message|| (request.status==="ready"?"Stored and assigned":"—")}</td></tr>;

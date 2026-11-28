@@ -553,7 +553,10 @@ export default function ContentStudio() {
       if(status!=='approved'){paperPatch.visibility='private';paperPatch.assigned_learner_ids=[]}
       const {error:paperError}=await supabase.from('studyspace_exam_papers').update(paperPatch).eq('id',exam.exam_paper_id)
       if(paperError)setNotice('Resource metadata was saved, but the examination archive review status could not be updated: '+paperError.message)
-      else if(requestedStatus==='approved'&&!rightsAllowed)setNotice('The source is verified, but this paper remains private until its distribution rights are cleared.')
+      else if(status!=='approved'){
+        await supabase.from('resource_assignments').delete().eq('resource_id',resource.cloudId||id)
+        if(requestedStatus==='approved'&&!rightsAllowed)setNotice('The source is verified, but this paper remains private until its distribution rights are cleared.')
+      }
     }
   }
   const downloadResource=async(id:string)=>{

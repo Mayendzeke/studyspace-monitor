@@ -170,7 +170,7 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
   const {data:resources}=ids.length?await admin.from("learning_resources").select("title,topic,storage_path,mime_type").in("id",ids).ilike("subject_name",subject).limit(5):{data:[]};
   const {data:registryRows}=await admin.from("curriculum_reference_registry")
     .select("authority_name,institution,education_level,grade,curriculum,course,qualification_level,subject_name,module_code,module_name,title,publisher,source_url,version_label,academic_year,notes")
-    .eq("country",String(profile.country||"Eswatini")).eq("verified_status","verified").limit(100);
+    .eq("country",String(profile.country||"Eswatini")).eq("verified_status","verified").limit(250);
   const same=(a:unknown,b:unknown)=>!String(a||"").trim()||!String(b||"").trim()||String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
   const gradeMatches=(rowGrade:unknown,learnerGrade:unknown)=>{
     const source=String(rowGrade||"").toLowerCase().replace(/[–—]/g,"-");

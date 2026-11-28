@@ -176,31 +176,30 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     const source=String(rowGrade||"").toLowerCase().replace(/[–—]/g,"-");
     const learner=String(learnerGrade||"").toLowerCase().replace(/[–—]/g,"-");
     if(!source||!learner||source===learner||source.includes(learner)||learner.includes(source))return true;
-    const form=learner.match(/form\\s*(\\d+)/)?.[1];
-    const grade=learner.match(/grade\\s*(\\d+)/)?.[1];
-    if(form&&/form\\s*1\\s*-\\s*3/.test(source))return Number(form)>=1&&Number(form)<=3;
-    if(form&&/form\\s*4\\s*-\\s*5/.test(source))return Number(form)>=4&&Number(form)<=5;
-    if(grade&&/grade[s]?\\s*5\\s*-\\s*7/.test(source))return Number(grade)>=5&&Number(grade)<=7;
+    const form=learner.match(/form\s*(\d+)/)?.[1];
+    const grade=learner.match(/grade\s*(\d+)/)?.[1];
+    if(form&&/form\s*1\s*-\s*3/.test(source))return Number(form)>=1&&Number(form)<=3;
+    if(form&&/form\s*4\s*-\s*5/.test(source))return Number(form)>=4&&Number(form)<=5;
+    if(grade&&/grade[s]?\s*5\s*-\s*7/.test(source))return Number(grade)>=5&&Number(grade)<=7;
     return false;
   };
   const curriculumMatches=(source:unknown,learner:unknown)=>{
     const a=String(source||"").trim().toLowerCase();const b=String(learner||"").trim().toLowerCase();
     if(!a||!b||a===b||a.includes(b)||b.includes(a))return true;
     const aliases:[RegExp,RegExp][]=[
-      [/\\b(epc|epsa|eceswa|eswatini)\\b/,/\\b(epc|epsa|eceswa|eswatini)\\b/],
-      [/\\bjc\\b|junior certificate/,/\\bjc\\b|junior certificate|eceswa/],
-      [/\\begcse\\b/,/\\begcse\\b|eceswa/],
-      [/\\bigcse\\b/,/\\bigcse\\b|cambridge/],
-      [/\\blsca\\b/,/\\blsca\\b|eceswa/],
-      [/\\bepcse\\b/,/\\bepcse\\b|eceswa/],
+      [/\b(epc|epsa|eceswa|eswatini)\b/,/\b(epc|epsa|eceswa|eswatini)\b/],
+      [/\bjc\b|junior certificate/,/\bjc\b|junior certificate|eceswa/],
+      [/\begcse\b/,/\begcse\b|eceswa/],
+      [/\bigcse\b/,/\bigcse\b|cambridge/],
+      [/\blsca\b/,/\blsca\b|eceswa/],
+      [/\bepcse\b/,/\bepcse\b|eceswa/],
     ];
     return aliases.some(([sourcePattern,learnerPattern])=>sourcePattern.test(a)&&learnerPattern.test(b));
   };
   const curriculumReferences=(registryRows||[]).filter((row:any)=>
     same(row.subject_name,subject)&&same(row.education_level,profile.education_level)&&gradeMatches(row.grade,profile.grade)
     &&curriculumMatches(row.curriculum,profile.curriculum)&&same(row.course,profile.course)
-    &&same(row.institution,profile.institution)
-  ).slice(0,16);
+    &&same(row.institution,profile.institution)  ).slice(0,16);
   const notes:string[]=[];
   let hasTeacherResource=false;
   let hasLearnerResource=false;

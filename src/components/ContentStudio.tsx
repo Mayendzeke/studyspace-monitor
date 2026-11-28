@@ -98,6 +98,12 @@ export default function ContentStudio() {
   const [uploadPaperSeries,setUploadPaperSeries] = useState('')
   const [uploadPaperNumber,setUploadPaperNumber] = useState('')
   const [uploadPaperAuthority,setUploadPaperAuthority] = useState('Examinations Council of Eswatini')
+  const [uploadPaperInstitution,setUploadPaperInstitution] = useState('')
+  const [uploadPaperCourse,setUploadPaperCourse] = useState('')
+  const [uploadPaperModuleCode,setUploadPaperModuleCode] = useState('')
+  const [uploadPaperDuration,setUploadPaperDuration] = useState('')
+  const [uploadPaperTotalMarks,setUploadPaperTotalMarks] = useState('')
+  const [uploadPaperLanguage,setUploadPaperLanguage] = useState('English')
   const [uploadPaperSourceUrl,setUploadPaperSourceUrl] = useState('')
   const [resourceDragOver,setResourceDragOver] = useState(false)
   const [assignmentExercise,setAssignmentExercise] = useState(''); const [assignmentTarget,setAssignmentTarget] = useState('One learner')
@@ -658,11 +664,17 @@ export default function ContentStudio() {
         {uploadCategory==='Past paper'&&<div className="studio-fields-grid">
           <label className="studio-field">Paper classification<select value={uploadPaperOrigin} onChange={e=>setUploadPaperOrigin(e.target.value)}><option value="official_past_exam">Official past examination</option><option value="educator_prepared">Educator-prepared paper</option><option value="studyspace_practice">Study Space practice paper</option></select></label>
           <label className="studio-field">Examination year<input type="number" min="1900" max={new Date().getFullYear()+1} value={uploadPaperYear} onChange={e=>setUploadPaperYear(e.target.value)} placeholder="e.g. 2024"/></label>
-          <label className="studio-field">Exam authority / school<input value={uploadPaperAuthority} onChange={e=>setUploadPaperAuthority(e.target.value)} placeholder="e.g. ECESWA or school name"/></label>
+          <label className="studio-field">Exam authority / board<input value={uploadPaperAuthority} onChange={e=>setUploadPaperAuthority(e.target.value)} placeholder="e.g. ECESWA or examination board"/></label>
+          <label className="studio-field">Institution / school<input value={uploadPaperInstitution} onChange={e=>setUploadPaperInstitution(e.target.value)} placeholder="School, college or university (if applicable)"/></label>
+          <label className="studio-field">Course / programme<input value={uploadPaperCourse} onChange={e=>setUploadPaperCourse(e.target.value)} placeholder="Tertiary course or programme (optional)"/></label>
+          <label className="studio-field">Module code<input value={uploadPaperModuleCode} onChange={e=>setUploadPaperModuleCode(e.target.value)} placeholder="e.g. CSC101 (optional)"/></label>
           <label className="studio-field">Session / series<input value={uploadPaperSeries} onChange={e=>setUploadPaperSeries(e.target.value)} placeholder="e.g. November session"/></label>
           <label className="studio-field">Paper number / code<input value={uploadPaperNumber} onChange={e=>setUploadPaperNumber(e.target.value)} placeholder="e.g. Paper 1 · 6880/1"/></label>
+          <label className="studio-field">Duration (minutes)<input type="number" min="1" max="1440" value={uploadPaperDuration} onChange={e=>setUploadPaperDuration(e.target.value)} placeholder="Optional"/></label>
+          <label className="studio-field">Total marks<input type="number" min="0" value={uploadPaperTotalMarks} onChange={e=>setUploadPaperTotalMarks(e.target.value)} placeholder="Optional"/></label>
+          <label className="studio-field">Paper language<select value={uploadPaperLanguage} onChange={e=>setUploadPaperLanguage(e.target.value)}><option>English</option><option>SiSwati</option><option>French</option><option>Portuguese</option><option>Other</option></select></label>
           <label className="studio-field">Source URL (optional)<input type="url" value={uploadPaperSourceUrl} onChange={e=>setUploadPaperSourceUrl(e.target.value)} placeholder="https://…"/></label>
-          <p className="builder-hint">The paper will retain its source classification, year, level, grade, curriculum and subject. Official status remains unverified until an administrator checks the source.</p>
+          <p className="builder-hint">The archive records source classification, year, board, institution, level, grade, curriculum, subject, module, marks and duration. Official papers remain private until reviewed; distribution rights must be checked separately.</p>
         </div>}
         {uploadCategory==='Past paper'&&<div className="builder-hint">Past-paper PDFs are read in your browser. Selectable text is extracted automatically; image-only pages use English OCR. The extracted questions become an editable draft. Check every question, mark value and answer before you publish or assign it. The original PDF remains in your private resource library.</div>}
         <label className="primary-button"><Plus size={16}/> {paperBusy?'Reading paper…':'Choose files'}<input type="file" multiple={uploadCategory!=='Past paper'} accept={uploadCategory==='Past paper'?'.pdf,application/pdf':'.pdf,.doc,.docx,.ppt,.pptx,.txt,.rtf,.jpg,.jpeg,.png,.webp,.csv,.xlsx,.xls'} onChange={e=>{void addFiles(e.target.files);e.currentTarget.value=''}} disabled={paperBusy} hidden/></label>

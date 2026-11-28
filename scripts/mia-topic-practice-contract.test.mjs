@@ -30,6 +30,7 @@ test("the central scheduler validates registered subjects and creates stored lea
   assert.match(scheduler, /assignment_type:"scheduled_assessment"/);
   assert.match(scheduler, /normalizeAssessmentDifficulty/);
   assert.match(scheduler, /status:"processing"/);
+  assert.match(scheduler, /claimError\?\.code==="23505"/);
   assert.match(scheduler, /retry_practice_request/);
   assert.match(scheduler, /limit\(batchSize\)/);
   assert.match(scheduler, /dueCandidates\.slice\(0,1\)/);

@@ -1,0 +1,165 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { Building2, BookOpen, CheckCircle2, FileUp, GraduationCap, Search, ShieldCheck } from 'lucide-react'
+import './EducationDirectoryManager.css'
+
+type Institution = { id:string; name:string; institution_type:string; region:string|null; town:string|null; registration_status:string|null; source_url:string|null; source_title:string|null; source_version:string|null; verification_status:string }
+type Offering = { id:string; authority_name:string; curriculum_name:string; qualification_level:string; grade_or_form:string|null; subject_name:string; course_name:string|null; module_code:string|null; source_url:string; source_type:string; verification_status:string }
+
+const EMIS_URL='https://www.emis.co.sz/wp-content/uploads/2025/04/SCHOOLS-LIST-2024.pdf'
+const ESHEC_URL='https://eshec.org.sz/wp-content/uploads/2026/08/ESHEC-HEI-List-Aug-2026_Final_V8.pdf'
+const csvRows=(input:string):string[][]=>{
+  const rows:string[][]=[];let row:string[]=[];let field='';let quoted=false;
+  for(let i=0;i<input.length;i++){const ch=input[i];
+    if(ch==='"'&&quoted&&input[i+1]==='"'){field+='"';i++}
+    else if(ch==='"')quoted=!quoted;
+    else if(ch===','&&!quoted){row.push(field.trim());field=''}
+    else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&input[i+1]==='\n')i++;row.push(field.trim());field='';if(row.some(value=>value.length))rows.push(row);row=[]}
+    else field+=ch;
+  }
+  row.push(field.trim());if(row.some(value=>value.length))rows.push(row);return rows;
+}
+const institutionType=(value:string)=>{
+  const v=value.trim().toLowerCase().replace(/[ -]+/g,'_');
+  if(['primary','primary_school','primary_school_only'].includes(v))return 'primary_school';
+  if(['secondary','high_school','secondary_school'].includes(v))return 'secondary_school';
+  if(['combined','combined_school'].includes(v))return 'combined_school';
+  if(v.includes('university'))return 'university';
+  if(v.includes('tvet')||v.includes('vocational')||v.includes('technical'))return 'tvet';
+  if(v.includes('college'))return 'college';
+  if(v.includes('adult'))return 'adult_learning';
+  return ['primary_school','secondary_school','combined_school','university','college','tvet','adult_learning','other'].includes(v)?v:'other';
+}
+
+export default function EducationDirectoryManager(){
+  const [view,setView]=useState<'institutions'|'curriculum'>('institutions')
+  const [institutions,setInstitutions]=useState<Institution[]>([])
+  const [offerings,setOfferings]=useState<Offering[]>([])
+  const [query,setQuery]=useState('')
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState(false)
+  const [notice,setNotice]=useState('')
+  const [institutionName,setInstitutionName]=useState('')
+  const [institutionType,setInstitutionType]=useState('primary_school')
+  const [region,setRegion]=useState('')
+  const [town,setTown]=useState('')
+  const [offeringName,setOfferingName]=useState('')
+  const [offeringCurriculum,setOfferingCurriculum]=useState('')
+  const [offeringLevel,setOfferingLevel]=useState('Primary')
+  const [offeringGrade,setOfferingGrade]=useState('')
+  const [offeringCode,setOfferingCode]=useState('')
+  const [offeringAuthority,setOfferingAuthority]=useState('Ministry of Education and Training')
+  const [offeringUrl,setOfferingUrl]=useState('')
+
+  const load=async()=>{
+    if(!supabase){setNotice('Connect the Monitor database to manage the education directory.');setLoading(false);return}
+    setLoading(true)
+    const [a,b]=await Promise.all([
+      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status').eq('country','Eswatini').order('name'),
+      supabase.from('studyspace_curriculum_offerings').select('id,authority_name,curriculum_name,qualification_level,grade_or_form,subject_name,course_name,module_code,source_url,source_type,verification_status').eq('country','Eswatini').order('curriculum_name')
+    ])
+    if(a.error||b.error)setNotice(a.error?.message||b.error?.message||'The directory could not be loaded.')
+    else{setInstitutions((a.data||[]) as Institution[]);setOfferings((b.data||[]) as Offering[])}
+    setLoading(false)
+  }
+  useEffect(()=>{void load()},[])
+
+  const filteredInstitutions=useMemo(()=>institutions.filter(item=>[item.name,item.institution_type,item.region,item.town,item.registration_status].join(' ').toLowerCase().includes(query.toLowerCase())),[institutions,query])
+  const filteredOfferings=useMemo(()=>offerings.filter(item=>[item.authority_name,item.curriculum_name,item.qualification_level,item.grade_or_form,item.subject_name,item.course_name,item.module_code].join(' ').toLowerCase().includes(query.toLowerCase())),[offerings,query])
+
+  const updateInstitutionStatus=async(item:Institution,status:string)=>{
+    if(!supabase)return;setBusy(true)
+    const {error}=await supabase.from('studyspace_institutions').update({verification_status:status,source_checked_at:new Date().toISOString()}).eq('id',item.id)
+    if(error)setNotice(error.message);else{setInstitutions(rows=>rows.map(row=>row.id===item.id?{...row,verification_status:status}:row));setNotice('Institution verification status updated.')}
+    setBusy(false)
+  }
+  const updateOfferingStatus=async(item:Offering,status:string)=>{
+    if(!supabase)return;setBusy(true)
+    const {error}=await supabase.from('studyspace_curriculum_offerings').update({verification_status:status,verified_at:status==='verified'?new Date().toISOString():null,last_checked_at:new Date().toISOString()}).eq('id',item.id)
+    if(error)setNotice(error.message);else{setOfferings(rows=>rows.map(row=>row.id===item.id?{...row,verification_status:status}:row));setNotice('Curriculum offering status updated.')}
+    setBusy(false)
+  }
+  const addInstitution=async()=>{
+    if(!supabase||!institutionName.trim())return
+    setBusy(true)
+    const isSchool=['primary_school','secondary_school','combined_school'].includes(institutionType)
+    const {data,error}=await supabase.from('studyspace_institutions').insert({
+      country:'Eswatini',name:institutionName.trim(),institution_type:institutionType,region:region.trim()||null,town:town.trim()||null,
+      authority_name:isSchool?'Ministry of Education and Training':'ESHEC',
+      registration_status:'Awaiting source confirmation',
+      source_url:isSchool?EMIS_URL:ESHEC_URL,
+      source_title:isSchool?'Eswatini Schools List 2023/2024':'ESHEC Higher Education Institution List – August 2026',
+      source_version:isSchool?'2023/2024':'10 August 2026',
+      verification_status:'pending_verification',
+      notes:'Added in Monitor directory. Confirm exact name and current registration status against the source before publishing.'
+    }).select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status').single()
+    if(error)setNotice(error.message);else{setInstitutions(rows=>[...rows,data as Institution].sort((a,b)=>a.name.localeCompare(b.name)));setInstitutionName('');setRegion('');setTown('');setNotice('Institution added as pending verification.')}
+    setBusy(false)
+  }
+  const addOffering=async()=>{
+    if(!supabase||!offeringName.trim()||!offeringCurriculum.trim()||!offeringUrl.trim())return
+    setBusy(true)
+    const {data,error}=await supabase.from('studyspace_curriculum_offerings').insert({
+      country:'Eswatini',authority_name:offeringAuthority.trim()||'Ministry of Education and Training',
+      curriculum_name:offeringCurriculum.trim(),qualification_level:offeringLevel,grade_or_form:offeringGrade.trim()||null,
+      subject_name:offeringName.trim(),course_name:offeringLevel==='Tertiary'?offeringName.trim():null,
+      module_code:offeringCode.trim()||null,module_name:offeringName.trim(),language:'English',
+      syllabus_title:'Administrator-submitted curriculum reference',syllabus_version:'Pending source review',
+      source_url:offeringUrl.trim(),source_type:'other_authoritative',verification_status:'pending_verification',
+      metadata:{added_from_monitor:true}
+    }).select('id,authority_name,curriculum_name,qualification_level,grade_or_form,subject_name,course_name,module_code,source_url,source_type,verification_status').single()
+    if(error)setNotice(error.message);else{setOfferings(rows=>[data as Offering,...rows]);setOfferingName('');setOfferingCode('');setOfferingUrl('');setNotice('Curriculum offering added as pending verification.')}
+    setBusy(false)
+  }
+  const importCsv=async(file?:File)=>{
+    if(!supabase||!file)return
+    setBusy(true);setNotice('')
+    try{
+      const rows=csvRows(await file.text())
+      if(rows.length<2)throw new Error('The CSV needs a header row and at least one institution.')
+      const headers=rows[0].map(value=>value.trim().toLowerCase().replace(/[ -]+/g,'_'))
+      const index=(...names:string[])=>headers.findIndex(value=>names.includes(value))
+      const nameIndex=index('name','institution_name','school_name')
+      const typeIndex=index('institution_type','school_type','type')
+      if(nameIndex<0||typeIndex<0)throw new Error('CSV headers must include name and institution_type. Optional columns: region, town, registration_status, authority_name, source_url.')
+      const records=rows.slice(1).map(row=>{
+        const name=row[nameIndex]?.trim();if(!name)return null
+        const type=institutionType(row[typeIndex]||'other')
+        const isSchool=['primary_school','secondary_school','combined_school'].includes(type)
+        return {country:'Eswatini',name,institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,
+          registration_status:row[index('registration_status')]||'Imported – pending verification',
+          authority_name:row[index('authority_name')]||(isSchool?'Ministry of Education and Training':'ESHEC'),
+          source_url:row[index('source_url')]||(isSchool?EMIS_URL:ESHEC_URL),
+          source_title:isSchool?'Eswatini Schools List 2023/2024':'ESHEC Institution Directory',
+          source_version:isSchool?'2023/2024':'2026',
+          verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
+          notes:'CSV import; verify against the original authority source before publishing.'}
+      }).filter(Boolean)
+      if(!records.length)throw new Error('No valid institution rows were found.')
+      const {error}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
+      if(error)throw error
+      setNotice(records.length+' institutions imported as pending verification.')
+      await load()
+    }catch(reason){setNotice(reason instanceof Error?reason.message:'The CSV could not be imported.')}
+    setBusy(false)
+  }
+
+  return <section className="education-directory-manager">
+    <header className="education-directory-header"><div><span className="eyebrow">ESWATINI EDUCATION REGISTER</span><h2>Institutions, curricula and programmes</h2><p>Search the verified national institution and curriculum catalogues. New imports remain pending until checked against their authority source.</p></div><button className="subtle-button" onClick={()=>void load()} disabled={loading}><Search size={15}/> Refresh</button></header>
+    <div className="education-directory-stats"><article><strong>{institutions.length}</strong><span>Institutions in directory</span></article><article><strong>{offerings.length}</strong><span>Curriculum and programme entries</span></article><article><strong>{institutions.filter(x=>x.verification_status==='verified').length}</strong><span>Verified institutions</span></article><article><strong>{offerings.filter(x=>x.verification_status==='verified').length}</strong><span>Verified offerings</span></article></div>
+    <div className="education-directory-tabs"><button className={view==='institutions'?'active':''} onClick={()=>setView('institutions')}><Building2 size={15}/> Institutions</button><button className={view==='curriculum'?'active':''} onClick={()=>setView('curriculum')}><BookOpen size={15}/> Subjects &amp; programmes</button></div>
+    <label className="education-directory-search"><Search size={16}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder={view==='institutions'?'Search school, college, university, region…':'Search subject, syllabus, programme or module code…'}/></label>
+    {notice&&<p className="education-directory-notice" role="status">{notice}</p>}
+    {view==='institutions'?<>
+      <div className="education-directory-import"><div><strong>Import a school directory CSV</strong><p>Required columns: name, institution_type. Optional: region, town, registration_status, authority_name, source_url. Imported rows remain pending verification.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official EMIS 2023/2024 school list <ExternalLinkIcon/></a></div><label className="education-directory-import-button"><FileUp size={16}/> Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label></div>
+      <div className="education-directory-add"><h3>Add institution manually</h3><div className="education-directory-form"><input value={institutionName} onChange={e=>setInstitutionName(e.target.value)} placeholder="Institution / school name"/><select value={institutionType} onChange={e=>setInstitutionType(e.target.value)}><option value="primary_school">Primary school</option><option value="secondary_school">High school</option><option value="combined_school">Combined school</option><option value="university">University</option><option value="college">College</option><option value="tvet">TVET / vocational</option><option value="adult_learning">Adult learning</option><option value="other">Other</option></select><input value={region} onChange={e=>setRegion(e.target.value)} placeholder="Region"/><input value={town} onChange={e=>setTown(e.target.value)} placeholder="Town / locality"/><button className="primary-button" disabled={busy||!institutionName.trim()} onClick={()=>void addInstitution()}>Add institution</button></div></div>
+      {loading?<div className="education-directory-empty">Loading institutions…</div>:<div className="education-directory-list">{filteredInstitutions.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.name}</strong><small>{[item.institution_type.replace(/_/g,' '),item.region,item.town,item.registration_status].filter(Boolean).join(' · ')}</small>{item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer">{item.source_title||'Source reference'}</a>}</div><select aria-label={'Verification status for '+item.name} disabled={busy} value={item.verification_status} onChange={e=>void updateInstitutionStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></article>)}</div>}
+    </>:<>
+      <div className="education-directory-add"><h3>Add subject or programme</h3><div className="education-directory-form"><input value={offeringName} onChange={e=>setOfferingName(e.target.value)} placeholder="Subject / course / programme"/><input value={offeringCurriculum} onChange={e=>setOfferingCurriculum(e.target.value)} placeholder="Curriculum or qualification"/><select value={offeringLevel} onChange={e=>setOfferingLevel(e.target.value)}><option>Primary</option><option>Secondary High</option><option>High School</option><option>Matric</option><option>Tertiary</option></select><input value={offeringGrade} onChange={e=>setOfferingGrade(e.target.value)} placeholder="Grade / form (optional)"/><input value={offeringCode} onChange={e=>setOfferingCode(e.target.value)} placeholder="Subject / module code"/><input value={offeringUrl} onChange={e=>setOfferingUrl(e.target.value)} placeholder="Official source URL"/><button className="primary-button" disabled={busy||!offeringName.trim()||!offeringCurriculum.trim()||!offeringUrl.trim()} onClick={()=>void addOffering()}>Add offering</button></div></div>
+      {loading?<div className="education-directory-empty">Loading curriculum…</div>:<div className="education-directory-list">{filteredOfferings.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.subject_name}</strong><small>{[item.curriculum_name,item.qualification_level,item.grade_or_form,item.module_code,item.authority_name].filter(Boolean).join(' · ')}</small><a href={item.source_url} target="_blank" rel="noreferrer">{item.source_type} · Open source</a></div><select aria-label={'Verification status for '+item.subject_name} disabled={busy} value={item.verification_status} onChange={e=>void updateOfferingStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></article>)}</div>}
+    </>}
+    <footer className="education-directory-footnote"><ShieldCheck size={15}/><span>Primary and high-school names should be imported from the official EMIS directory; tertiary institutions and programme entries are sourced from ESHEC. Verification status controls what students can find in the student app.</span><a href={ESHEC_URL} target="_blank" rel="noreferrer">ESHEC 2026 register <ExternalLinkIcon/></a></footer>
+  </section>
+}
+
+function ExternalLinkIcon(){return <span aria-hidden="true">↗</span>}

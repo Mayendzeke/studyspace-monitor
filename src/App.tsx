@@ -29,7 +29,7 @@ import { normalizeEducationStage, normalizeInstitutionType } from './lib/educati
 import { useCallback, useEffect, useState } from 'react'
 import {
   Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical,
-  CheckCircle2, ChevronDown, CircleHelp, GraduationCap, LayoutDashboard,
+  CheckCircle2, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
@@ -58,6 +58,15 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Subscriptions', icon: CreditCard },
   { label: 'Testimonials', icon: Users },
   { label: 'Settings', icon: Settings },
+]
+
+const navigationGroups:{title:string;labels:Page[]}[]=[
+  {title:"START HERE",labels:["Overview","Today's Session"]},
+  {title:"LEARNERS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
+  {title:"LEARNING",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
+  {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
+  {title:"CONNECT",labels:["Messages","Testimonials"]},
+  {title:"ORGANISE",labels:["Timetable","Settings"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -90,6 +99,7 @@ async function describeFunctionError(reason: unknown, fallback: string): Promise
 function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [sidebarCollapsed,setSidebarCollapsed] = useState(()=>{try{return localStorage.getItem("studyspace-monitor-sidebar-collapsed")==="true"}catch{return false}})
   const [session, setSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [splashElapsed, setSplashElapsed] = useState(false)
@@ -109,6 +119,10 @@ function App() {
   const [helpCardFading, setHelpCardFading] = useState(false)
   const adminInitials = adminName.trim().split(/\s+/).map(part => part.charAt(0)).join('').slice(0, 2).toUpperCase() || 'AD'
   const handleMfaVerified = useCallback(() => setMfaVerified(true), [])
+
+  useEffect(()=>{
+    try{localStorage.setItem("studyspace-monitor-sidebar-collapsed",String(sidebarCollapsed))}catch{/* Keep the current workspace preference for this session. */}
+  },[sidebarCollapsed])
 
   useEffect(() => {
     if (!helpCardOpen) {
@@ -291,15 +305,16 @@ function App() {
   if (!mfaVerified) return <AdminMfaGate theme={theme} displayName={adminName} onVerified={handleMfaVerified} />
 
   return (
-    <div className="app-shell" data-theme={theme}>
+    <div className={"app-shell"+(sidebarCollapsed?" app-shell-sidebar-collapsed":"")} data-theme={theme}>
       <ConnectionStatus />
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
-      <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+      <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to Study Space home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
             <div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div>
           </button>
+          <button type="button" className={"icon-button desktop-sidebar-toggle"+(sidebarCollapsed?" is-collapsed":"")} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setSidebarCollapsed(value=>!value)}><ChevronRight size={16}/></button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
         </div>
 
@@ -312,15 +327,17 @@ function App() {
           <ChevronDown size={16} className="muted-icon" />
         </button>
 
-        <div className="nav-label">WORKSPACE</div>
+        <div className="nav-label">YOUR WORKSPACE</div>
         <nav className="main-nav" aria-label="Main navigation">
-          {navigation.map(({ label, icon: Icon }) => (
-            <button key={label} className={`nav-item ${page === label ? 'active' : ''}`} onClick={() => navigate(label)}>
-              <Icon size={18} strokeWidth={1.9} />
-              <span>{label}</span>
-              
-            </button>
-          ))}
+          {navigationGroups.map(group=>{
+            const items=navigation.filter(item=>group.labels.includes(item.label));
+            return <section className="monitor-nav-group" key={group.title}>
+              <div className="nav-group-label">{group.title}</div>
+              {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
+                <Icon size={18} strokeWidth={1.9}/><span>{label}</span>
+              </button>)}
+            </section>;
+          })}
         </nav>
 
         <div className="sidebar-bottom">
@@ -401,6 +418,19 @@ function App() {
 
         </div>
       </main>
+      <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation">
+        {[
+          {label:"Home",page:"Overview" as Page,icon:LayoutDashboard},
+          {label:"Learners",page:"Learners" as Page,icon:Users},
+          {label:"Today",page:"Today's Session" as Page,icon:CalendarDays},
+          {label:"Messages",page:"Messages" as Page,icon:MessageCircle},
+        ].map(item=><button type="button" key={item.label} className={"monitor-mobile-bottom-item"+(page===item.page?" active":"")} aria-current={page===item.page?"page":undefined} onClick={()=>navigate(item.page)}>
+          <item.icon size={18}/><span>{item.label}</span>
+        </button>)}
+        <button type="button" className={"monitor-mobile-bottom-item"+(mobileOpen?" active":"")} aria-expanded={mobileOpen} aria-controls="monitor-navigation-drawer" onClick={()=>setMobileOpen(value=>!value)}>
+          <Menu size={18}/><span>More</span>
+        </button>
+      </nav>
       {installHelpOpen && <div className="monitor-install-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setInstallHelpOpen(false) }}><section className="monitor-install-dialog" role="dialog" aria-modal="true" aria-labelledby="monitor-install-title"><header><div><span className="eyebrow">STUDYSPACE MONITOR</span><h2 id="monitor-install-title">{isStandalone ? 'Monitor is installed' : 'Install on your device'}</h2><p>{isStandalone ? 'This page is already running in its standalone app window. Your administrator sign-in and MFA remain required.' : 'Use Monitor like an app, with its own icon and app window. Your administrator sign-in and MFA remain required.'}</p></div><button type="button" className="icon-button" onClick={() => setInstallHelpOpen(false)} aria-label="Close install instructions"><X size={18}/></button></header><div className="monitor-install-instructions"><article><strong>Android · Chrome</strong><p>On Android, open this exact Monitor address in Chrome, open the browser menu and choose <b>Install app</b>. Do not choose <b>Create shortcut</b>. When the menu only offers a shortcut, that browser/device is not offering a full standalone PWA install; try current Chrome or Samsung Internet on a supported device. The web app cannot turn a browser shortcut into a native Android package.</p></article><article><strong>Windows · Chrome or Edge</strong><p>Use the install icon in the address bar, or open the browser menu and choose <b>Install Studyspace Monitor</b>.</p></article><article><strong>iPhone / iPad · Safari</strong><p>Tap <b>Share</b>, choose <b>Add to Home Screen</b>, then confirm.</p></article><article><strong>Mac · Chrome or Safari</strong><p>In Chrome use <b>Install page as app</b>. In supported Safari versions, use <b>File → Add to Dock</b>.</p></article></div><footer><span>Requires an internet connection for the latest learner and administrator records. Offline caching does not bypass sign-in or access checks.</span><button type="button" className="primary-button" onClick={() => setInstallHelpOpen(false)}>Got it</button></footer></section></div>}
     </div>
   )

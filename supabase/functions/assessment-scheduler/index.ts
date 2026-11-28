@@ -19,6 +19,12 @@ function normalizeLanguage(value:unknown):string {
   const candidate=String(value||"English").trim();
   return ASSESSMENT_LANGUAGES.find(language=>language.toLocaleLowerCase()===candidate.toLocaleLowerCase())||"English";
 }
+function normalizeAssessmentDifficulty(value:unknown):"Foundation"|"Standard"|"Advanced" {
+  const normalized=String(value||"").trim().toLocaleLowerCase();
+  if(["foundation","beginner","basic","easy","low","very_low"].includes(normalized))return "Foundation";
+  if(["advanced","challenge","expert","hard","high","very_high"].includes(normalized))return "Advanced";
+  return "Standard";
+}
 async function translatedAssessmentInstructions(language:string):Promise<string> {
   const messages:ProviderMessage[]=[
     {role:"system",content:"Translate the learner-facing assessment instruction into "+language+". Return exactly one JSON object with the key instructions. Write natural, age-appropriate "+language+". Do not add commentary."},
@@ -147,7 +153,7 @@ async function generateQuestions(subject:string,difficulty:string,notesText:stri
     if(questionType==="multiple_choice"&&(options.length<3||!options.includes(answer)))throw new Error("A multiple-choice question did not have a valid answer set.");
     if(questionType==="true_false"&&!["true","false"].includes(answer.toLowerCase()))throw new Error("A true-or-false question did not have a valid answer.");
     if(questionType==="matching"&&pairs.length<3)throw new Error("A matching question did not include enough pairs.");
-    return {question_type:questionType,prompt,options,pairs,clue:String(raw.clue||"").slice(0,500),scramble:String(raw.scramble||"").slice(0,500),answer,explanation:String(raw.explanation||"").slice(0,2500),topic:String(raw.topic||topic||subject).slice(0,180),difficulty:String(raw.difficulty||difficulty||"moderate").slice(0,40),source_evidence:hasStudyMaterial?String(raw.source_evidence||"").slice(0,700):"",source_reference:hasStudyMaterial?String(raw.source_reference||"").slice(0,240):"General subject knowledge · not teacher-provided",source_mode:provenance,question_number:index+1};
+    return {question_type:questionType,prompt,options,pairs,clue:String(raw.clue||"").slice(0,500),scramble:String(raw.scramble||"").slice(0,500),answer,explanation:String(raw.explanation||"").slice(0,2500),topic:String(raw.topic||topic||subject).slice(0,180),difficulty:normalizeAssessmentDifficulty(raw.difficulty||difficulty),source_evidence:hasStudyMaterial?String(raw.source_evidence||"").slice(0,700):"",source_reference:hasStudyMaterial?String(raw.source_reference||"").slice(0,240):"General subject knowledge · not teacher-provided",source_mode:provenance,question_number:index+1};
   });
   return {questions,instructions};
 }
@@ -191,20 +197,30 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     :hasLearnerResource?"learner_uploaded_material":"general_revision";
   return {text:notes.join("\n\n").slice(0,30000),sourceMode};
 }
-async function processPracticeRequests(admin:any,learnerId:string,profile:any,subjects:any[],limit=2):Promise<number> {
+async function processPracticeRequests(admin:any,learnerId:string,profile:any,subjects:any[],limit=1):Promise<number> {
+  const now=new Date();
+  const staleBefore=new Date(now.getTime()-4*60*1000).toISOString();
+  const {error:recoveryError}=await admin.from("learner_practice_requests")
+    .update({status:"queued",error_message:"A previous preparation attempt expired. StudySpace will resume it automatically.",updated_at:now.toISOString()})
+    .eq("learner_id",learnerId).eq("status","processing").lt("updated_at",staleBefore);
+  if(recoveryError)throw new Error("The assessment queue could not recover an interrupted request.");
+  const batchSize=Math.max(1,Math.min(1,Number(limit)||1));
   const {data:requests,error}=await admin.from("learner_practice_requests").select("*")
-    .eq("learner_id",learnerId).eq("status","queued")
-    .order("created_at",{ascending:true}).limit(limit);
-  if(error)return 0;
+    .eq("learner_id",learnerId).eq("status","queued").order("created_at",{ascending:true}).limit(batchSize);
+  if(error)throw new Error("The saved practice queue could not be loaded: "+String(error.message||"database error").slice(0,180));
   let processedCount=0;
   for(const request of requests||[]){
+    const {data:claim,error:claimError}=await admin.from("learner_practice_requests")
+      .update({status:"processing",error_message:null,updated_at:new Date().toISOString()})
+      .eq("id",request.id).eq("learner_id",learnerId).eq("status","queued").select("id").maybeSingle();
+    if(claimError?.code==="23505")return processedCount;
+    if(claimError)throw new Error("A practice request could not be claimed safely.");
+    if(!claim)continue;
+    let setId="";
+    let assignmentId="";
     try{
       const subject=subjects.find((row:any)=>String(row.id)===String(request.subject_id));
-      if(!subject){
-        await admin.from("learner_practice_requests").update({status:"failed",error_message:"The subject is no longer registered.",updated_at:new Date().toISOString()}).eq("id",request.id);
-        processedCount++;
-        continue;
-      }
+      if(!subject)throw new Error("The subject is no longer registered.");
       const language=normalizeLanguage(request.language);
       const material=await assessmentStudyMaterial(admin,learnerId,String(subject.name));
       const notesText=material.text;
@@ -222,52 +238,48 @@ async function processPracticeRequests(admin:any,learnerId:string,profile:any,su
         curriculum:profile.curriculum||null,question_count:count,is_published:false,review_status:"draft",
         duration_minutes:Math.max(10,Math.ceil(count*1.5)),due_date:null,
       }).select("id").single();
-      if(setError||!set)throw new Error("The practice test could not be saved.");
+      if(setError||!set)throw new Error("The practice test could not be saved: "+String(setError?.message||"record was not returned").slice(0,180));
+      setId=set.id;
       const questionRows=questions.map((question:any,index:number)=>({
         exercise_set_id:set.id,position:index+1,question_type:question.question_type,prompt:question.prompt,
         content:{options:question.options,pairs:question.pairs,clue:question.clue,scramble:question.scramble,topic:question.topic,difficulty:question.difficulty,source_evidence:question.source_evidence,source_reference:question.source_reference,source_mode:question.source_mode},
-        explanation:question.explanation,points:1,topic:question.topic,difficulty:question.difficulty,
+        explanation:question.explanation,points:1,topic:question.topic,difficulty:normalizeAssessmentDifficulty(question.difficulty),
       }));
-      const {data:savedQuestions,error:questionError}=await admin.from("exercise_questions").insert(questionRows).select("id,position");
+      const {data:savedQuestions,error:questionError}=await admin.from("exercise_questions").insert(questionRows).select("id,position").order("position");
       if(questionError||!savedQuestions||savedQuestions.length!==count){
-        await admin.from("exercise_sets").delete().eq("id",set.id);
-        throw new Error("The practice test questions could not be saved.");
+        throw new Error("The practice test questions could not be saved: "+String(questionError?.message||("saved "+(savedQuestions?.length||0)+" of "+count)).slice(0,180));
       }
       const answerRows=savedQuestions.map((saved:any)=>({
         question_id:saved.id,answer_key:{answer:String(questions[saved.position-1]?.answer||""),acceptedAnswers:[String(questions[saved.position-1]?.answer||"")],pairs:questions[saved.position-1]?.pairs||[],explanation:String(questions[saved.position-1]?.explanation||""),source_evidence:questions[saved.position-1]?.source_evidence,source_reference:questions[saved.position-1]?.source_reference,source_mode:questions[saved.position-1]?.source_mode},
       }));
       const {error:answerError}=await admin.from("exercise_answer_keys").insert(answerRows);
-      if(answerError){
-        await admin.from("exercise_sets").delete().eq("id",set.id);
-        throw new Error("The practice test answer key could not be saved.");
-      }
+      if(answerError)throw new Error("The practice test answer key could not be saved: "+String(answerError.message||"database error").slice(0,180));
       const {error:publishError}=await admin.from("exercise_sets").update({is_published:true,review_status:"approved"}).eq("id",set.id);
-      if(publishError){
-        await admin.from("exercise_sets").delete().eq("id",set.id);
-        throw new Error("The practice test could not be published.");
-      }
+      if(publishError)throw new Error("The practice test could not be published: "+String(publishError.message||"database error").slice(0,180));
       const {data:assignment,error:assignmentError}=await admin.from("exercise_assignments").insert({
         exercise_set_id:set.id,learner_id:learnerId,assigned_by:learnerId,assignment_type:"practice",
         available_at:new Date().toISOString(),due_at:null,
       }).select("id").single();
-      if(assignmentError||!assignment){
-        await admin.from("exercise_sets").delete().eq("id",set.id);
-        throw new Error("The practice test could not be assigned to your account.");
-      }
-      await admin.from("learner_practice_requests").update({
+      if(assignmentError||!assignment)throw new Error("The practice test could not be assigned to your account: "+String(assignmentError?.message||"record was not returned").slice(0,180));
+      assignmentId=assignment.id;
+      const {error:readyError}=await admin.from("learner_practice_requests").update({
         status:"ready",exercise_assignment_id:assignment.id,error_message:null,updated_at:new Date().toISOString(),
-      }).eq("id",request.id);
+      }).eq("id",request.id).eq("status","processing");
+      if(readyError)throw new Error("The practice test was created but its saved request could not be finalised: "+String(readyError.message||"database error").slice(0,180));
       processedCount++;
     }catch(error){
-      await admin.from("learner_practice_requests").update({
-        status:"failed",error_message:error instanceof Error?error.message:"Practice test preparation failed.",updated_at:new Date().toISOString(),
-      }).eq("id",request.id);
+      if(assignmentId)await admin.from("exercise_assignments").delete().eq("id",assignmentId);
+      if(setId)await admin.from("exercise_sets").delete().eq("id",setId);
+      const safeMessage=(error instanceof Error?error.message:"Practice test preparation failed.").replace(/\s+/g," ").slice(0,240);
+      const {error:failedUpdateError}=await admin.from("learner_practice_requests").update({
+        status:"failed",error_message:safeMessage,updated_at:new Date().toISOString(),
+      }).eq("id",request.id).eq("status","processing");
+      if(failedUpdateError)throw new Error("The request failed and its failure status could not be saved. Refresh this section to recover it.");
       processedCount++;
     }
   }
   return processedCount;
 }
-
 Deno.serve(async request=>{
   if(request.method==="OPTIONS")return new Response("ok",{headers});
   if(request.method!=="POST")return json(405,{error:"Method not allowed."});
@@ -316,19 +328,30 @@ Deno.serve(async request=>{
       learner_id:learnerId,subject_id:subject.id,subject_name:subject.name,topic,question_count:questionCount,difficulty,language:normalizeLanguage(body.language||language),status:"queued",
     }).select("id,status").single();
     if(createError||!created)return json(503,{error:"Your practice test request could not be saved. Please try again."});
-    await processPracticeRequests(admin,learnerId,profile,subjects,5);
-    const {data:updated}=await admin.from("learner_practice_requests").select("id,status,exercise_assignment_id,error_message,subject_name,topic,created_at")
-      .eq("id",created.id).maybeSingle();
-    const status=String(updated?.status||"queued");
-    return json(200,{success:true,requestId:created.id,status,assignmentId:updated?.exercise_assignment_id||null,error:updated?.error_message||null,
-      message:status==="ready"?"Your practice test is ready and saved.":status==="failed"?"The practice test could not be prepared. Review the error and try again.":"Your practice test request has been saved and is being prepared by the central StudySpace assessment engine."});
+    return json(200,{success:true,requestId:created.id,status:"queued",assignmentId:null,error:null,
+      message:"Your practice test request has been saved. The StudySpace assessment engine is preparing it separately from MIΛ."});
+  }
+  if(body.action==="retry_practice_request"){
+    const requestId=clean(body.requestId,80);
+    if(!requestId)return json(400,{error:"Choose a failed practice request to retry."});
+    const {data:retried,error:retryError}=await admin.from("learner_practice_requests")
+      .update({status:"queued",error_message:null,updated_at:new Date().toISOString()})
+      .eq("id",requestId).eq("learner_id",learnerId).eq("status","failed")
+      .select("id,status").maybeSingle();
+    if(retryError||!retried)return json(409,{error:"This practice request is no longer available to retry. Refresh your saved requests."});
+    return json(200,{success:true,status:"queued",requestId:retried.id,message:"The saved request has been returned to the assessment queue."});
   }
   if(body.action==="process_practice_requests"){
-    const processedCount=await processPracticeRequests(admin,learnerId,profile,subjects,5);
-    const {count,error:countError}=await admin.from("learner_practice_requests").select("id",{count:"exact",head:true})
-      .eq("learner_id",learnerId).eq("status","queued");
-    if(countError)return json(503,{error:"Queued practice requests could not be checked."});
-    return json(200,{success:true,status:"practice_requests_processed",processedCount,pendingCount:Number(count||0),hasMore:Number(count||0)>0});
+    let processedCount=0;
+    try{processedCount=await processPracticeRequests(admin,learnerId,profile,subjects,1);}
+    catch(error){return json(503,{error:error instanceof Error?error.message:"The practice queue could not be processed."});}
+    const [{count:pendingCount,error:pendingError},{count:processingCount,error:processingError}]=await Promise.all([
+      admin.from("learner_practice_requests").select("id",{count:"exact",head:true}).eq("learner_id",learnerId).eq("status","queued"),
+      admin.from("learner_practice_requests").select("id",{count:"exact",head:true}).eq("learner_id",learnerId).eq("status","processing"),
+    ]);
+    if(pendingError||processingError)return json(503,{error:"The remaining assessment queue could not be checked."});
+    const remaining=Number(pendingCount||0)+Number(processingCount||0);
+    return json(200,{success:true,status:"practice_requests_processed",processedCount,pendingCount:remaining,hasMore:remaining>0});
   }
   const [{data:studentEntries,error:studentEntriesError},{data:members,error:membersError}]=await Promise.all([
     admin.from("student_timetable_entries").select("id,timetable_kind,day_of_week,starts_at,ends_at,notes").eq("learner_id",learnerId),
@@ -480,11 +503,15 @@ Deno.serve(async request=>{
     ...quarterlySchedule.conflicts.map((item:any)=>({...item,periodType:"quarterly"})),
   ];
 
+  const staleGeneratedBefore=new Date(Date.now()-4*60*1000).toISOString();
+  const {error:recoveryError}=await admin.from("assessment_schedule_items").update({status:"scheduled",updated_at:new Date().toISOString()})
+    .eq("learner_id",learnerId).eq("status","generated").is("exercise_assignment_id",null).lt("updated_at",staleGeneratedBefore);
+  if(recoveryError)return json(503,{error:"An interrupted scheduled assessment could not be recovered."});
   const {data:items,error:itemsError}=await admin.from("assessment_schedule_items").select("*").in("schedule_run_id",runIds).order("scheduled_at");
   if(itemsError)return json(503,{error:"The saved assessment programme could not be loaded."});
   const dueCutoffIso=new Date(Date.now()+7*24*60*60*1000).toISOString();
   const dueCandidates=(items||[]).filter((item:any)=>!item.exercise_assignment_id&&item.status==="scheduled"&&Date.parse(String(item.scheduled_at))<=Date.parse(dueCutoffIso));
-  const pending=dueCandidates.slice(0,2);
+  const pending=dueCandidates.slice(0,1);
   let generatedCount=0;
   for(const item of pending){
     let setId="";
@@ -572,8 +599,8 @@ Deno.serve(async request=>{
       setId=set.id;
       const questionRows=questions.map((question:any,index:number)=>({
         exercise_set_id:set.id,position:index+1,question_type:String(question.question_type),
-        prompt:String(question.prompt),content:{options:question.options||[],pairs:question.pairs||[],clue:question.clue||"",scramble:question.scramble||"",topic:question.topic||item.subject_name,difficulty:question.difficulty||"adaptive",source_evidence:question.source_evidence||"",source_reference:question.source_reference||"",source_mode:question.source_mode||"verified_question_bank"},
-        explanation:String(question.explanation||""),points:1,topic:String(question.topic||item.subject_name),difficulty:String(question.difficulty||"Standard"),
+        prompt:String(question.prompt),content:{options:question.options||[],pairs:question.pairs||[],clue:question.clue||"",scramble:question.scramble||"",topic:question.topic||item.subject_name,difficulty:normalizeAssessmentDifficulty(question.difficulty),source_evidence:question.source_evidence||"",source_reference:question.source_reference||"",source_mode:question.source_mode||"verified_question_bank"},
+        explanation:String(question.explanation||""),points:1,topic:String(question.topic||item.subject_name),difficulty:normalizeAssessmentDifficulty(question.difficulty),
       }));
       const {data:savedQuestions,error:questionError}=await admin.from("exercise_questions").insert(questionRows).select("id,position").order("position");
       if(questionError||!savedQuestions||savedQuestions.length!==itemQuestionCount)throw new Error("The generated questions could not be saved completely.");

@@ -239,3 +239,30 @@ test('learners cannot alter class-homework marks and only MFA-verified Monitor a
   assert.ok(teacher.includes('teacher_score:value'));
   assert.ok(teacher.includes("ai_marking_status:'teacher_marked'"));
 });
+
+test('Monitor navigation uses grouped sections, a collapsible desktop rail and a mobile quick dock', () => {
+  const app = read('src/App.tsx');
+  const styles = read('src/styles.css');
+  assert.match(app, /navigationGroups\.map/);
+  assert.match(app, /START HERE/);
+  assert.match(app, /LEARNERS/);
+  assert.match(app, /LEARNING/);
+  assert.match(app, /INSIGHTS/);
+  assert.match(app, /CONNECT/);
+  assert.match(app, /ORGANISE/);
+  assert.match(app, /desktop-sidebar-toggle/);
+  assert.match(app, /studyspace-monitor-sidebar-collapsed/);
+  assert.match(app, /monitor-mobile-bottom-nav/);
+  for (const label of ['Home','Learners','Today','Messages']) assert.ok(app.includes('label:"' + label + '"') || app.includes('label: "' + label + '"'));
+  assert.ok(app.includes('<span>More</span>'));
+  assert.match(styles, /app-shell\.app-shell-sidebar-collapsed/);
+  assert.match(styles, /\.monitor-mobile-bottom-nav/);
+  assert.match(styles, /prefers-reduced-motion/);
+});
+
+test('Monitor assessment activity explains a request that is currently processing', () => {
+  const page = read('src/components/StudentAssessmentActivityPage.tsx');
+  assert.match(page, /processing:"Preparing · central engine"/);
+  assert.match(page, /request\.error_message/);
+  assert.match(page, /Practice generation requests/);
+});

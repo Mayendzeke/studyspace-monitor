@@ -253,7 +253,8 @@ test('Monitor navigation uses grouped sections, a collapsible desktop rail and a
   assert.match(app, /desktop-sidebar-toggle/);
   assert.match(app, /studyspace-monitor-sidebar-collapsed/);
   assert.match(app, /monitor-mobile-bottom-nav/);
-  for (const label of ['Home','Learners','Today','Messages','More']) assert.ok(app.includes('label:"' + label + '"') || app.includes('label: "' + label + '"') || app.includes('> ' + label + '<'));
+  for (const label of ['Home','Learners','Today','Messages']) assert.ok(app.includes('label:"' + label + '"') || app.includes('label: "' + label + '"'));
+  assert.ok(app.includes('<span>More</span>'));
   assert.match(styles, /app-shell\.app-shell-sidebar-collapsed/);
   assert.match(styles, /\.monitor-mobile-bottom-nav/);
   assert.match(styles, /prefers-reduced-motion/);

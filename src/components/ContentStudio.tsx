@@ -532,6 +532,17 @@ export default function ContentStudio() {
     const tx=db.transaction(RESOURCE_STORE,'readwrite');tx.objectStore(RESOURCE_STORE).put(record)
     await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})
     setResources(current=>current.map(item=>item.id===id?record:item))
+    const exam=patch.metadata?.exam_paper
+    if(exam?.exam_paper_id){
+      const {data:auth}=await supabase.auth.getUser()
+      const status=exam.verification_status==='verified'?'approved':exam.verification_status==='rejected'?'rejected':'pending_review'
+      const {error:paperError}=await supabase.from('studyspace_exam_papers').update({
+        verification_status:status,reviewed_by:status==='pending_review'?null:auth.user?.id||null,
+        reviewed_at:status==='pending_review'?null:new Date().toISOString(),
+        review_notes:status==='rejected'?'Source or paper details were rejected during Monitor review.':null
+      }).eq('id',exam.exam_paper_id)
+      if(paperError)setNotice('Resource metadata was saved, but the examination archive review status could not be updated: '+paperError.message)
+    }
   }
   const downloadResource=async(id:string)=>{
     const item=resources.find(resource=>resource.id===id)

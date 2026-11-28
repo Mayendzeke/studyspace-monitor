@@ -171,7 +171,15 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
   const {data:registryRows}=await admin.from("curriculum_reference_registry")
     .select("authority_name,institution,education_level,grade,curriculum,course,qualification_level,subject_name,module_code,module_name,title,publisher,source_url,version_label,academic_year,notes")
     .eq("country",String(profile.country||"Eswatini")).eq("verified_status","verified").limit(250);
+  const {data:offeringRows}=await admin.from("studyspace_curriculum_offerings")
+    .select("institution_id,authority_name,curriculum_name,qualification_level,grade_or_form,subject_name,course_name,module_code,module_name,syllabus_title,syllabus_version,academic_year,source_url,metadata")
+    .eq("country",String(profile.country||"Eswatini")).eq("verification_status","verified").limit(500);
   const same=(a:unknown,b:unknown)=>!String(a||"").trim()||!String(b||"").trim()||String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+  const related=(a:unknown,b:unknown)=>{
+    const left=String(a||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
+    const right=String(b||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
+    return Boolean(left&&right&&(left===right||left.includes(right)||right.includes(left)));
+  };
   const gradeMatches=(rowGrade:unknown,learnerGrade:unknown)=>{
     const source=String(rowGrade||"").toLowerCase().replace(/[–—]/g,"-");
     const learner=String(learnerGrade||"").toLowerCase().replace(/[–—]/g,"-");
@@ -196,10 +204,50 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     ];
     return aliases.some(([sourcePattern,learnerPattern])=>sourcePattern.test(a)&&learnerPattern.test(b));
   };
-  const curriculumReferences=(registryRows||[]).filter((row:any)=>
+  const schoolReferences=(registryRows||[]).filter((row:any)=>
     same(row.subject_name,subject)&&same(row.education_level,profile.education_level)&&gradeMatches(row.grade,profile.grade)
     &&curriculumMatches(row.curriculum,profile.curriculum)&&same(row.course,profile.course)
-    &&same(row.institution,profile.institution)  ).slice(0,16);
+    &&same(row.institution,profile.institution)
+  ).map((row:any)=>({...row}));
+  let profileInstitutionId:string|null=null;
+  if(String(profile.institution||"").trim()){
+    const {data:institutionRows}=await admin.from("studyspace_institutions").select("id,name").eq("country",String(profile.country||"Eswatini")).eq("verification_status","verified").limit(100);
+    const normalizedInstitution=String(profile.institution).trim().toLowerCase().replace(/[^a-z0-9]+/g," ");
+    const match=(institutionRows||[]).find((row:any)=>{
+      const name=String(row.name||"").toLowerCase().replace(/[^a-z0-9]+/g," ");
+      return name===normalizedInstitution||name.includes(normalizedInstitution)||normalizedInstitution.includes(name);
+    });
+    profileInstitutionId=match?.id||null;
+  }
+  const isTertiary=/tertiary/i.test(String(profile.education_level||""))||/university|college|tvet/i.test(String(profile.institution_type||""))||Boolean(String(profile.course||"").trim());
+  const offeringReferences=(offeringRows||[]).filter((row:any)=>{
+    if(isTertiary){
+      return related(row.course_name,profile.course)||related(row.subject_name,subject)
+        ||Boolean(profileInstitutionId&&row.institution_id===profileInstitutionId&&same(row.qualification_level,profile.qualification_level));
+    }
+    return related(row.subject_name,subject)&&gradeMatches(row.grade_or_form,profile.grade)
+      &&curriculumMatches(row.curriculum_name,profile.curriculum);
+  }).map((row:any)=>({
+    authority_name:row.authority_name||"ECESWA",
+    institution:profile.institution||"",
+    education_level:isTertiary?"Tertiary":profile.education_level,
+    grade:row.grade_or_form||row.qualification_level||profile.grade||"",
+    curriculum:row.curriculum_name||"",
+    course:row.course_name||"",
+    qualification_level:row.qualification_level||"",
+    subject_name:row.subject_name||"",
+    module_code:row.module_code||"",
+    module_name:row.module_name||"",
+    title:row.syllabus_title||row.course_name||row.subject_name,
+    publisher:row.authority_name||"",
+    source_url:row.source_url||"",
+    version_label:row.syllabus_version||"",
+    academic_year:row.academic_year||"",
+    notes:"Official catalogue metadata only; this entry does not contain the complete module syllabus."
+  }));
+  const curriculumReferences=[...schoolReferences,...offeringReferences]
+    .filter((row:any,index:number,all:any[])=>all.findIndex(item=>item.source_url===row.source_url&&item.title===row.title)===index)
+    .slice(0,24);
   const notes:string[]=[];
   let hasTeacherResource=false;
   let hasLearnerResource=false;

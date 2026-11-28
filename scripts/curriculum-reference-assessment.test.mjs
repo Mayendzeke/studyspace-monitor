@@ -35,4 +35,7 @@ test("Monitor past-paper upload stores classification, year, examination authori
   assert.match(upload, /metadata:paperMetadata/);
   assert.match(upload, /Official past examination/);
   assert.match(upload, /Educator-prepared paper/);
+  assert.match(upload, /Source verification/);
+  assert.match(upload, /verified_at/);
+  assert.match(upload, /cloudPatch\.metadata=patch\.metadata/);
 });

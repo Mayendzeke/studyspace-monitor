@@ -145,5 +145,7 @@
     "20261128232000",
     "20261128235000"
   ],
-  "pending": []
+  "pending": [
+    "20261129010000_eswatini_authoritative_education_source_registry.sql"
+  ]
 }

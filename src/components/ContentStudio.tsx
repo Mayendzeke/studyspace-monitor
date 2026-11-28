@@ -640,10 +640,19 @@ export default function ContentStudio() {
     const resource=resources.find(item=>item.id===resourceAssignId)
     if(!resource){setNotice('Resource not found.');return}
     try{
+      const exam=resource.metadata?.exam_paper
+      if(exam&&exam.verification_status!=='verified')throw new Error('Verify this examination paper in Monitor before assigning it to a learner.')
       const {data:authState,error:authError}=await supabase.auth.getUser()
       if(authError||!authState.user) throw new Error('Sign in again before assigning resources.')
       const {error}=await supabase.from('resource_assignments').upsert({resource_id:resource.cloudId||resource.id,learner_id:resourceAssignLearner,assigned_by:authState.user.id},{onConflict:'resource_id,learner_id'})
       if(error) throw error
+      if(exam?.exam_paper_id){
+        const {data:paper,error:paperReadError}=await supabase.from('studyspace_exam_papers').select('assigned_learner_ids').eq('id',exam.exam_paper_id).maybeSingle()
+        if(paperReadError)throw paperReadError
+        const learnerIds=[...new Set([...(paper?.assigned_learner_ids||[]),resourceAssignLearner])]
+        const {error:paperUpdateError}=await supabase.from('studyspace_exam_papers').update({assigned_learner_ids:learnerIds,visibility:'assigned_learners'}).eq('id',exam.exam_paper_id)
+        if(paperUpdateError)throw paperUpdateError
+      }
       setNotice('Resource assigned successfully. It will appear in the learner’s Student Library.')
     }catch(reason){setNotice(reason instanceof Error?reason.message:'Resource assignment failed.')}
   }

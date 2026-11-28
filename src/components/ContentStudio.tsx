@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import AssessmentReviewQueue from './AssessmentReviewQueue'
+import EducationDirectoryManager from './EducationDirectoryManager'
 import { EDUCATION_STAGES, STAGE_DESCRIPTIONS, TERTIARY_INSTITUTION_TYPES, TERTIARY_QUALIFICATIONS, gradeOptionsFor, isTertiaryStage, normalizeEducationStage, normalizeInstitutionType } from '../lib/educationPathways'
 import { extractPastPaperQuestions, type ImportedPaperQuestion } from '../lib/pastPaper'
-import { Check, CheckCircle2, ClipboardList, Download, FileText, Filter, Plus, Save, Search, Send, Trash2, Upload, X, Eye, ShieldCheck } from 'lucide-react'
+import { Building2, Check, CheckCircle2, ClipboardList, Download, FileText, Filter, Plus, Save, Search, Send, Trash2, Upload, X, Eye, ShieldCheck } from 'lucide-react'
 
 type QuestionType = 'multiple_choice' | 'fill_blank' | 'true_false' | 'matching' | 'word_puzzle' | 'short_answer'
 type Difficulty = 'Foundation' | 'Standard' | 'Advanced'
@@ -65,7 +66,7 @@ const readDrafts = (): ExerciseDraft[] => readJson<ExerciseDraft[]>(DRAFTS_KEY, 
 }))
 
 export default function ContentStudio() {
-  const [tab,setTab] = useState<'builder'|'library'|'assign'>('builder')
+  const [tab,setTab] = useState<'builder'|'library'|'assign'|'directory'>('builder')
   const [drafts,setDrafts] = useState<ExerciseDraft[]>(readDrafts)
   const [assignments,setAssignments] = useState<AssignmentDraft[]>(() => readJson(ASSIGNMENTS_KEY,[]))
   const [resources,setResources] = useState<ResourceRecord[]>([])
@@ -680,6 +681,7 @@ export default function ContentStudio() {
       <button className={tab==='builder'?'selected':''} onClick={()=>setTab('builder')}><ClipboardList size={16}/> Builder</button>
       <button className={tab==='library'?'selected':''} onClick={()=>setTab('library')}><FileText size={16}/> Study Materials &amp; Resources <span>{resources.length}</span></button>
       <button className={tab==='assign'?'selected':''} onClick={()=>setTab('assign')}><Send size={16}/> Review & assign</button>
+      <button className={tab==='directory'?'selected':''} onClick={()=>setTab('directory')}><Building2 size={16}/> Education directory</button>
     </div>
     {notice&&<div className="studio-notice" role="status"><CheckCircle2 size={16}/><span>{notice}</span><button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
 
@@ -777,6 +779,7 @@ export default function ContentStudio() {
       {filteredResources.length===0?<div className="draft-empty">No resources match these filters. Upload a file or change the search.</div>:<div className="resource-list">{filteredResources.map(r=><div className="resource-list-row resource-expanded-row" key={r.id}><span className="studio-file-icon"><FileText size={18}/></span><div className="resource-main"><strong>{r.name}</strong><small>{resourceLabel(r)} · {r.category} · {bytes(r.size)}</small><small>{r.description||'No description'} · Added {new Date(r.savedAt).toLocaleDateString()}</small>{r.category==='Past paper'&&r.metadata?.exam_paper&&<><small>Paper: {r.metadata?.exam_paper?.origin_label||'Unclassified'} · {r.metadata?.exam_paper?.year||'Year not supplied'} · {r.metadata?.exam_paper?.grade||r.metadata?.exam_paper?.education_level||'Level not supplied'} · {r.metadata?.exam_paper?.paper_number||'Paper number not supplied'} · {r.metadata?.exam_paper?.verification_status==='verified'?'Verified':r.metadata?.exam_paper?.verification_status==='rejected'?'Rejected':'Awaiting source verification'}</small><label className="studio-field resource-paper-verification">Source verification<select aria-label={`Verify source for ${r.name}`} value={r.metadata?.exam_paper?.verification_status||'pending_administrator_verification'} onChange={e=>{const status=e.target.value;void updateResource(r.id,{metadata:{...(r.metadata||{}),exam_paper:{...(r.metadata?.exam_paper||{}),verification_status:status,verified_at:status==='verified'?new Date().toISOString():null}}})}}><option value="pending_administrator_verification">Awaiting verification</option><option value="verified">Verified source</option><option value="rejected">Rejected / incorrect details</option></select></label><label className="studio-field resource-paper-verification">Distribution rights<select aria-label={`Distribution rights for ${r.name}`} value={r.metadata?.exam_paper?.copyright_status||'permission_pending'} onChange={e=>{const rights=e.target.value;void updateResource(r.id,{metadata:{...(r.metadata||{}),exam_paper:{...(r.metadata?.exam_paper||{}),copyright_status:rights}}})}}><option value="permission_pending">Permission pending</option><option value="owned_by_studyspace">Owned by Study Space</option><option value="licensed_for_distribution">Licensed for distribution</option><option value="public_domain_verified">Public domain verified</option><option value="link_only">Link only – no file distribution</option><option value="restricted">Restricted</option></select></label></>}<div className="resource-meta-edit"><input aria-label="Edit resource subject" value={r.subject} onChange={e=>setResources(current=>current.map(x=>x.id===r.id?{...x,subject:e.target.value}:x))} onBlur={e=>void updateResource(r.id,{subject:e.target.value})}/><input aria-label="Edit resource topic" value={r.topic} onChange={e=>setResources(current=>current.map(x=>x.id===r.id?{...x,topic:e.target.value}:x))} onBlur={e=>void updateResource(r.id,{topic:e.target.value})}/><select aria-label="Edit resource type" value={r.category} onChange={e=>void updateResource(r.id,{category:e.target.value as ResourceCategory})}>{categories.map(c=><option key={c}>{c}</option>)}</select></div></div><button className="icon-button" aria-label={`Download ${r.name}`} onClick={()=>void downloadResource(r.id)}><Download size={16}/></button><button className="icon-button" aria-label={`Delete ${r.name}`} onClick={()=>void deleteResource(r.id)}><Trash2 size={16}/></button></div>)}</div>}
     </section>}
 
+    {tab==='directory'&&<EducationDirectoryManager/>}
     {tab==='assign'&&<div className="studio-builder-layout"><section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Review and approve</h2><p>Only validated assessments can move to approved</p></div><ShieldCheck size={19}/></div>
       {drafts.length===0?<div className="draft-empty">Create an assessment first.</div>:drafts.map(d=><div className="review-card" key={d.id}><div><strong>{d.title}</strong><small>{d.subject} · {d.questions.length} questions · {d.questions.reduce((s,q)=>s+q.points,0)} marks</small><span className={`status-chip status-${d.status}`}>{d.status}</span></div><div className="review-actions"><button className="subtle-button" onClick={()=>loadDraft(d)}>Edit</button>{d.status!=='approved'&&<button className="primary-button" onClick={()=>setStatus(d,'approved')}><Check size={14}/> Approve</button>}{d.status==='approved'&&<button className="subtle-button" onClick={()=>setStatus(d,'draft')}>Return to draft</button>}</div></div>)}
       <div className="settings-divider"/><h2>Assignment preparation</h2><p className="builder-hint">Choose active learners. Published assessments appear in their Student Planner; correct answers remain server-side.</p>

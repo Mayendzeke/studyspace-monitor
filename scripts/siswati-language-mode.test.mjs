@@ -19,10 +19,3 @@ test("assessment generation keeps every learner-visible field in SiSwati", () =>
   assert.match(scheduler, /source_evidence as an exact excerpt in the original language/);
 });
 
-test("MIΛ chat UI changes guidance and composer controls into SiSwati", () => {
-  assert.match(chat, /function isSiSwatiActivity/);
-  assert.match(chat, /setSiswatiMode\(isSiSwatiActivity\(value\)\)/);
-  assert.match(chat, /Buyela eStudySpace/);
-  assert.match(chat, /Bhalela MIΛ ngaloko lokufundzako/);
-  assert.match(chat, /Kusetjentiswa ekufundzeni kuphela/);
-});

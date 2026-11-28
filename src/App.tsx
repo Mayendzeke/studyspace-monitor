@@ -6,6 +6,7 @@ import MonitorTodaySession from './components/MonitorTodaySession'
 import HomeworkBuilder from './components/HomeworkBuilder'
 import HomeworkHelpInbox from './components/HomeworkHelpInbox'
 import AssessmentReviewQueue from './components/AssessmentReviewQueue'
+import StudentAssessmentActivityPage from './components/StudentAssessmentActivityPage'
 import LearnerEngagementPage from './components/LearnerEngagementPage'
 import LearnersPage from './components/LearnersPage'
 import TeacherWeeklyTimetable from './components/TeacherWeeklyTimetable'
@@ -31,10 +32,10 @@ import {
   CheckCircle2, ChevronDown, CircleHelp, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
-  Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle,
+  Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -50,6 +51,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Timetable', icon: CalendarDays },
   { label: 'Academic progress', icon: Activity },
   { label: 'Learning engagement', icon: Sparkles },
+  { label: 'Student activity', icon: ClipboardList },
   { label: 'Messages', icon: MessageCircle },
   { label: 'MIΛ', icon: Brain },
   { label: 'Access PINs', icon: KeyRound },
@@ -393,6 +395,7 @@ function App() {
           {page === 'Access PINs' && <PinPage />}
           {page === 'Academic progress' && <AcademicProgressPage />}
           {page === 'Learning engagement' && <LearnerEngagementPage />}
+          {page === 'Student activity' && <StudentAssessmentActivityPage />}
           {page === 'Testimonials' && <TestimonialsInbox />}
           {page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
 

@@ -6,6 +6,7 @@ const read = path => readFileSync(path, "utf8");
 const source = read("supabase/functions/mia-assistant/index.ts");
 const scheduler = read("supabase/functions/assessment-scheduler/index.ts");
 const provider = read("supabase/functions/mia-assistant/provider.ts");
+const assessmentProvider = read("supabase/functions/assessment-scheduler/ai-provider.ts");
 
 test("MIΛ rejects legacy direct test-generation requests and routes learners to Study & Exams", () => {
   assert.match(source, /body\.action === "generate_topic_test"/);
@@ -37,8 +38,8 @@ test("MIΛ learning replies stay bounded and keep the configured provider fallba
   assert.match(source, /maximum 1200 characters/);
   assert.match(provider, /Math\.min\(3000/);
   assert.match(provider, /MIΛ’s primary learning model was temporarily unavailable/);
-  assert.match(provider, /GEMINI_MODEL = "gemini-2.5-flash"/);
-  assert.match(provider, /GEMMA_MODEL = "@cf\/google\/gemma-4-26b-a4b-it"/);
-  assert.match(provider, /generateWithFallback/);
-  assert.doesNotMatch(provider, /Qwen 3\.8/);
+  assert.match(assessmentProvider, /GEMINI_MODEL = "gemini-2.5-flash"/);
+  assert.match(assessmentProvider, /GEMMA_MODEL = "@cf\/google\/gemma-4-26b-a4b-it"/);
+  assert.match(assessmentProvider, /generateWithFallback/);
+  assert.doesNotMatch(assessmentProvider, /Qwen 3\.8/);
 });

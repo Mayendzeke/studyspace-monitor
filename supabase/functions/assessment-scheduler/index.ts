@@ -506,7 +506,7 @@ Deno.serve(async request=>{
   if(itemsError)return json(503,{error:"The saved assessment programme could not be loaded."});
   const dueCutoffIso=new Date(Date.now()+7*24*60*60*1000).toISOString();
   const dueCandidates=(items||[]).filter((item:any)=>!item.exercise_assignment_id&&item.status==="scheduled"&&Date.parse(String(item.scheduled_at))<=Date.parse(dueCutoffIso));
-  const pending=dueCandidates.slice(0,2);
+  const pending=dueCandidates.slice(0,1);
   let generatedCount=0;
   for(const item of pending){
     let setId="";

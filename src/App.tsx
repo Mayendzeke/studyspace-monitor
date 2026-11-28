@@ -1092,14 +1092,15 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [googleLinkNotice, setGoogleLinkNotice] = useState('');
 
   useEffect(() => {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     let active = true;
     const refreshGoogleIdentity = async () => {
-      const { data, error } = await supabase.auth.getUser();
+      const { data, error } = await client.auth.getUser();
       if (active && !error) setGoogleLinked(Boolean(data.user?.identities?.some(identity => identity.provider === 'google')));
     };
     void refreshGoogleIdentity();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => { void refreshGoogleIdentity(); });
+    const { data: { subscription } } = client.auth.onAuthStateChange(() => { void refreshGoogleIdentity(); });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 

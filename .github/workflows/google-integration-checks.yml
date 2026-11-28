@@ -1,6 +1,9 @@
 name: Google integration checks
 
 on:
+  push:
+    branches:
+      - feat/google-admin-auth-integration
   pull_request:
     paths:
       - "src/**"

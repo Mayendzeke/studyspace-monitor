@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const scheduler = readFileSync("supabase/functions/assessment-scheduler/index.ts", "utf8");
 const sources = readFileSync("supabase/migrations/20261129010000_eswatini_authoritative_education_source_registry.sql", "utf8");
 const upload = readFileSync("src/components/ContentStudio.tsx", "utf8");
+const directory = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 
 test("no-notes assessments can use verified Eswatini curriculum references without pretending to quote a syllabus", () => {
   assert.match(scheduler, /from\("curriculum_reference_registry"\)/);
@@ -25,6 +26,16 @@ test("Eswatini source registry covers the seven ECESWA programmes and official s
   assert.match(sources, /learningpassport\.org/);
   assert.match(sources, /verified_status='verified'/);
   assert.match(sources, /third-party mirrors remain pending/i);
+});
+
+test("Monitor directory supports verified institutions, curriculum entries and CSV school imports", () => {
+  assert.match(directory, /studyspace_institutions/);
+  assert.match(directory, /studyspace_curriculum_offerings/);
+  assert.match(directory, /importCsv/);
+  assert.match(directory, /onConflict:'country,normalized_name'/);
+  assert.match(directory, /pending_verification/);
+  assert.match(directory, /SCHOOLS-LIST-2024\.pdf/);
+  assert.match(directory, /ESHEC-HEI-List-Aug-2026/);
 });
 
 test("Monitor past-paper upload stores classification, year, examination authority and source metadata", () => {

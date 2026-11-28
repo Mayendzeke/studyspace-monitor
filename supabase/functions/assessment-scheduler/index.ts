@@ -168,16 +168,18 @@ async function approvedNotes(admin:any,learnerId:string,subject:string) {
   }
   return notes.join("\n\n").slice(0,30000);
 }
-async function processPracticeRequests(admin:any,learnerId:string,profile:any,subjects:any[],limit=2) {
+async function processPracticeRequests(admin:any,learnerId:string,profile:any,subjects:any[],limit=2):Promise<number> {
   const {data:requests,error}=await admin.from("learner_practice_requests").select("*")
     .eq("learner_id",learnerId).eq("status","queued")
     .order("created_at",{ascending:true}).limit(limit);
-  if(error)return;
+  if(error)return 0;
+  let processedCount=0;
   for(const request of requests||[]){
     try{
       const subject=subjects.find((row:any)=>String(row.id)===String(request.subject_id));
       if(!subject){
         await admin.from("learner_practice_requests").update({status:"failed",error_message:"The subject is no longer registered.",updated_at:new Date().toISOString()}).eq("id",request.id);
+        processedCount++;
         continue;
       }
       const language=normalizeLanguage(request.language);
@@ -231,12 +233,15 @@ async function processPracticeRequests(admin:any,learnerId:string,profile:any,su
       await admin.from("learner_practice_requests").update({
         status:"ready",exercise_assignment_id:assignment.id,error_message:null,updated_at:new Date().toISOString(),
       }).eq("id",request.id);
+      processedCount++;
     }catch(error){
       await admin.from("learner_practice_requests").update({
         status:"failed",error_message:error instanceof Error?error.message:"Practice test preparation failed.",updated_at:new Date().toISOString(),
       }).eq("id",request.id);
+      processedCount++;
     }
   }
+  return processedCount;
 }
 
 Deno.serve(async request=>{
@@ -295,11 +300,11 @@ Deno.serve(async request=>{
       message:status==="ready"?"Your practice test is ready and saved.":status==="failed"?"The practice test could not be prepared. Review the error and try again.":"Your practice test request has been saved and is being prepared by the central StudySpace assessment engine."});
   }
   if(body.action==="process_practice_requests"){
-    await processPracticeRequests(admin,learnerId,profile,subjects,5);
+    const processedCount=await processPracticeRequests(admin,learnerId,profile,subjects,5);
     const {count,error:countError}=await admin.from("learner_practice_requests").select("id",{count:"exact",head:true})
       .eq("learner_id",learnerId).eq("status","queued");
     if(countError)return json(503,{error:"Queued practice requests could not be checked."});
-    return json(200,{success:true,status:"practice_requests_processed",processedCount:1,pendingCount:Number(count||0),hasMore:Number(count||0)>0});
+    return json(200,{success:true,status:"practice_requests_processed",processedCount,pendingCount:Number(count||0),hasMore:Number(count||0)>0});
   }
   const [{data:studentEntries,error:studentEntriesError},{data:members,error:membersError}]=await Promise.all([
     admin.from("student_timetable_entries").select("id,timetable_kind,day_of_week,starts_at,ends_at,notes").eq("learner_id",learnerId),

@@ -49,6 +49,7 @@ export const ESWATINI_HIGHER_EDUCATION_INSTITUTIONS = [
   "SIMAVSHEQ","Solar Training and Renewable Energy Entrepreneurship Centre","Ubombo Technical College (U-TECH)",
   "Eswatini College of Technology (ECOT)","Eswatini Cooperative Development College (ECODEC)",
   "Gwamile Vocational and Commercial Training Institute",
+  "Hillside College",
 ] as const;
 export const TERTIARY_PROGRAMME_SUGGESTIONS = [
   "Accounting","Agricultural and Biosystems Engineering","Agricultural Economics and Agribusiness Management",

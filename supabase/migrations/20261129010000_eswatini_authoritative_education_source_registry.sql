@@ -108,8 +108,16 @@ where not exists (
 
 -- Mark only first-party government, examination-board, university and archive references as verified sources.
 -- Third-party mirrors remain pending until each individual file is checked for provenance and reuse rights.
+-- Mark only first-party government, examination-board, university and archive references as verified sources.
+-- Third-party mirrors remain pending until each individual file is checked for provenance and reuse rights.
 update public.curriculum_reference_registry
 set verified_status='verified', verified_at=now(), last_checked_at=now(), updated_at=now()
 where country='Eswatini'
-  and source_url ~ '^https://(www\\.)?(examscouncil\\.org\\.sz|gov\\.sz|emis\\.co\\.sz|eshec\\.org\\.sz|eswatini\\.learningpassport\\.org|www\\.)?'
-  and source_url ~ '^(https://(www\\.)?(examscouncil\\.org\\.sz|gov\\.sz|emis\\.co\\.sz|eshec\\.org\\.sz|eswatini\\.learningpassport\\.org|ena\\.gov\\.sz|www\\.library\\.uneswa\\.ac\\.sz|www\\.cs\\.uneswa\\.ac\\.sz)/)';
+  and (
+    source_url like 'https://%.examscouncil.org.sz/%' or source_url like 'https://examscouncil.org.sz/%'
+    or source_url like 'https://%.gov.sz/%' or source_url like 'https://gov.sz/%'
+    or source_url like 'https://%.emis.co.sz/%' or source_url like 'https://emis.co.sz/%'
+    or source_url like 'https://%.eshec.org.sz/%' or source_url like 'https://eshec.org.sz/%'
+    or source_url like 'https://%.learningpassport.org/%'
+    or source_url like 'https://%.uneswa.ac.sz/%'
+  );

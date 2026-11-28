@@ -228,7 +228,7 @@ Deno.serve(async request => {
 
   // Load official SiSwati syllabus references only when relevant to the learner's request.
   // The registry stores source metadata, not full syllabus text; MIΛ must not claim otherwise.
-  const siswatiSearchText = [message, ...history.map(item => item.content), body.attachment?.name || ""].join(" ");
+  const siswatiSearchText = [message, body.attachment?.name || ""].join(" ");
   const siswatiActivityPattern = /\b(?:siswati|si\s*swati|ngicela|ngiyabonga|ngiyafuna|ngiyati|ngikhulume|ngikhuluma|ngibhale|ngifundze|sichazele|chaza|umusho|imisho|emabito|tento|sento|sikhatsi|kubhala|kufundza|kuhlatiya|kuhumusha|luhlolo|inkondlo|tindzaba|silulumagama)\b/i;
   const siswatiActivity = siswatiActivityPattern.test(siswatiSearchText);
   const requestsSiswati = siswatiActivity || /\b(?:siswati|si\s*swati)\b/i.test(subjects.map(item => item.name).join(" "));

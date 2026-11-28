@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const scheduler = readFileSync("supabase/functions/assessment-scheduler/index.ts", "utf8");
-const sources = readFileSync("supabase/migrations/20261129010000_eswatini_authoritative_education_source_registry.sql", "utf8");
+const sources = readFileSync("supabase/migrations/20261128225030_eswatini_authoritative_education_source_registry.sql", "utf8");
 const upload = readFileSync("src/components/ContentStudio.tsx", "utf8");
 const directory = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 

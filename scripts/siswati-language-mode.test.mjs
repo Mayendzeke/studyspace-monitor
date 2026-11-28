@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 
 const mia = readFileSync("supabase/functions/mia-assistant/index.ts", "utf8");
 const scheduler = readFileSync("supabase/functions/assessment-scheduler/index.ts", "utf8");
-const chat = readFileSync("src/components/MiaChat.tsx", "utf8");
 
 test("MIΛ activates a strict SiSwati-only mode for SiSwati learning activity", () => {
   assert.match(mia, /siswatiActivityPattern/);

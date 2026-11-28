@@ -44,4 +44,9 @@ test("Monitor past-paper upload stores classification, year, examination authori
   assert.match(upload, /verification_status:'pending_review'/);
   assert.match(upload, /visibility:'private'/);
   assert.match(upload, /reviewed_by/);
+  assert.match(upload, /uploadPaperCopyrightStatus/);
+  assert.match(upload, /rightsAllowed/);
+  assert.match(upload, /licensed_for_distribution/);
+  assert.match(upload, /visibility:'private'/);
+  assert.match(upload, /resource_assignments/);
 });

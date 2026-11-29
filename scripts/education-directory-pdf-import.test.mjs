@@ -57,8 +57,8 @@ test("all three institution entry paths populate the unique normalized-name key"
 });
 
 test("un-numbered official school rows are retained without inventing school codes", () => {
-  assert.match(source, /hasSchoolDetails/);
   assert.match(source, /looksLikeSchoolName/);
+  assert.ok(source.includes("else if(values[1]&&looksLikeSchoolName){"));
   assert.match(source, /row\.code\|\|null/);
 });
 

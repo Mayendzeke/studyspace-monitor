@@ -18,9 +18,6 @@ function publishableKey(): string {
   return namedKey("SUPABASE_PUBLISHABLE_KEYS") || Deno.env.get("SUPABASE_ANON_KEY") || "";
 }
 
-function serviceKey(): string {
-  return namedKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-}
 
 function responseHeaders(origin: string) {
   return {
@@ -60,12 +57,13 @@ Deno.serve(async (request: Request) => {
   if (!allowedOrigin || requestOrigin !== allowedOrigin) return json(403, { error: "This StudySpace origin is not allowed." }, headers);
 
   const authorization = request.headers.get("Authorization") ?? "";
-  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
+  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() ?? "";
+  if (!token) return json(401, { error: "Administrator sign-in is required." }, headers);
+
   const url = Deno.env.get("SUPABASE_URL") ?? "";
   const anon = publishableKey();
-  const service = serviceKey();
-  if (!token || !url || !anon || !service) {
-    return json(500, { error: "The secure school-directory import service is not configured." }, headers);
+  if (!url || !anon) {
+    return json(503, { error: "The school-directory import service is not configured." }, headers);
   }
 
   const caller = createClient(url, anon, {
@@ -80,8 +78,7 @@ Deno.serve(async (request: Request) => {
     return json(403, { error: "Complete administrator multi-factor authentication before importing the national school directory." }, headers);
   }
 
-  const admin = createClient(url, service, { auth: { persistSession: false } });
-  const { data: actor, error: actorError } = await admin.from("profiles")
+  const { data: actor, error: actorError } = await caller.from("profiles")
     .select("role,account_status")
     .eq("id", auth.user.id)
     .single();

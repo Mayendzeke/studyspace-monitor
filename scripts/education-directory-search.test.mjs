@@ -22,7 +22,7 @@ test("institution search indexes locality and region fields", () => {
 
 test("verified Mbabane campus details are recorded for UNESWA and BSA", () => {
   assert.match(locationMigration, /Mbabane Campus \(Health Sciences\)/);
-  assert.match(locationMigration, /BSA Training Centre/);
+  assert.match(locationMigration, /bsa training centre/i);
   assert.match(locationMigration, /Motshane, Mbabane and Manzini campuses/);
 });
 

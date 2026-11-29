@@ -40,7 +40,7 @@ test("the final trial migration restores 48 hours for all five future activation
   for (const name of ["activate_studyspace_minor_learner", "approve_studyspace_guardian_link_consent", "complete_public_studyspace_enrolment", "complete_studyspace_enrolment", "redeem_studyspace_pin"]) {
     assert.ok(restoreMigration.includes(name));
   }
-  assert.doesNotMatch(sevenDayMigration, /UPDATE public\.profiles\s+SET trial_expires_at/i);
+  assert.doesNotMatch(restoreMigration, /UPDATE public\.profiles\s+SET trial_expires_at/i);
 });
 
 test("existing trial expiry timestamps are preserved and reminders follow actual expiry", () => {

@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 
 const manager = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 const styles = readFileSync("src/components/EducationDirectoryManager.css", "utf8");
-const locationMigration = readFileSync("supabase/migrations/20261129120000_enrich_eswatini_institution_campus_locations.sql", "utf8");
-const assignmentMigration = readFileSync("supabase/migrations/20261129122000_allow_past_paper_assignment_type.sql", "utf8");
-const emrcLocationMigration = readFileSync("supabase/migrations/20261129124000_fix_emrc_normalized_name.sql", "utf8");
-const categoryMigration = readFileSync("supabase/migrations/20261129125000_correct_eshec_tvet_categories.sql", "utf8");
+const locationMigration = readFileSync("supabase/migrations/20261129012205_enrich_eswatini_institution_campus_locations.sql", "utf8");
+const assignmentMigration = readFileSync("supabase/migrations/20261129012257_allow_past_paper_assignment_type.sql", "utf8");
+const emrcLocationMigration = readFileSync("supabase/migrations/20261129012804_fix_emrc_normalized_name.sql", "utf8");
+const categoryMigration = readFileSync("supabase/migrations/20261129012945_correct_eshec_tvet_categories.sql", "utf8");
 const contentStudio = readFileSync("src/components/ContentStudio.tsx", "utf8");
 
 test("Monitor provides a visible, keyboard-submittable school and institution search button", () => {

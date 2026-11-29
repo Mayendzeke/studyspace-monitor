@@ -267,7 +267,7 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     &&same(paper.course_name,profile.course)
   ).map((paper:any)=>String(paper.id));
   const {data:paperResources}=relevantPaperIds.length
-    ?await admin.from("learning_resources").select("id,metadata").ilike("subject_name",subject).eq("resource_type","Past paper").limit(120)
+    ?await admin.from("learning_resources").select("id,metadata").ilike("subject_name",subject).limit(120)
     :{data:[]};
   const relevantPaperIdSet=new Set(relevantPaperIds);
   const paperResourceIds=(paperResources||[]).filter((resource:any)=>

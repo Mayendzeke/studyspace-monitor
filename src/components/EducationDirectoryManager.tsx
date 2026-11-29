@@ -206,7 +206,7 @@ export default function EducationDirectoryManager(){
       setNotice('Saving all '+records.length+' verified EMIS name records…')
       const {error:upsertError}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
       if(upsertError)throw upsertError
-      setNotice(records.length+' of '+EXPECTED_EMIS_SCHOOL_COUNT+' official EMIS school names imported and verified against the 2023/2024 register. Current operating status remains separately marked as unconfirmed.')
+      setNotice(records.length+' of '+EXPECTED_EMIS_SCHOOL_COUNT+' official EMIS school names imported. School names and levels are verified against the 2023/2024 register; present-day operating status remains unconfirmed.')
       await load()
     }catch(reason){setNotice(reason instanceof Error?reason.message:'The EMIS PDF could not be imported.')}
     setBusy(false)

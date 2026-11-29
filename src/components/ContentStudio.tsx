@@ -637,7 +637,7 @@ export default function ContentStudio() {
       const dueAt=assignmentDue?new Date(assignmentDue+'T23:59:59').toISOString():null
       const sourceResource=selected.sourceResourceId?resources.find(item=>(item.cloudId||item.id)===selected.sourceResourceId):undefined
       const sourceExam=sourceResource?.metadata?.exam_paper
-      const isPastPaperAssignment=Boolean(sourceExam?.exam_paper_id)
+      const isPastPaperAssignment=sourceExam?.origin==='official_past_exam'
       const rightsAllowed=['owned_by_studyspace','public_domain_verified','licensed_for_distribution'].includes(String(sourceExam?.copyright_status||''))
       if(isPastPaperAssignment&&(sourceExam?.verification_status!=='verified'||!rightsAllowed)){
         setNotice('This past-paper question set cannot be distributed yet. Verify its source and clear its copyright or licence status in the examination archive first.')

@@ -266,3 +266,14 @@ test('Monitor assessment activity explains a request that is currently processin
   assert.match(page, /request\.error_message/);
   assert.match(page, /Practice generation requests/);
 });
+
+test('Monitor exposes the education directory for school imports and curriculum management', () => {
+  const app = read('src/App.tsx');
+  const manager = read('src/components/EducationDirectoryManager.tsx');
+  assert.match(app, /import EducationDirectoryManager from '\.\/components\/EducationDirectoryManager'/);
+  assert.match(app, /'Education directory'/);
+  assert.match(app, /page === 'Education directory' && <EducationDirectoryManager \/>/);
+  assert.match(app, /labels:\["Education directory","Timetable","Settings"\]/);
+  assert.match(manager, /Import official PDF/);
+  assert.match(manager, /Subjects &amp; programmes/);
+});

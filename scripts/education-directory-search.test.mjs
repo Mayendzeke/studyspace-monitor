@@ -30,3 +30,8 @@ test("published past paper assessments use their own assignment type", () => {
   assert.match(contentStudio, /assignment_type:isPastPaperAssignment\?'past_paper':'teacher_assignment'/);
   assert.match(assignmentMigration, /'past_paper'::text/);
 });
+
+test("past-paper question sets cannot be distributed before source rights are verified", () => {
+  assert.match(contentStudio, /sourceExam\?\.verification_status!=='verified'\|\|!rightsAllowed/);
+  assert.match(contentStudio, /cannot be distributed yet/);
+});

@@ -83,3 +83,8 @@ test("EMIS school codes with three digits are preserved as four-character codes"
   assert.ok(source.includes("padStart(4,\"0\")"));
   assert.ok(source.includes("padStart(4,\"0\")"));
 });
+
+test("the existing ECESWA-verified Setsembiso record is reconciled instead of duplicated", () => {
+  assert.ok(source.includes("row.code==='0244'?\"Setsembiso Sebunye Bahá'í High School\":row.name.trim()"));
+  assert.match(source, /source_display_name:row\.name/);
+});

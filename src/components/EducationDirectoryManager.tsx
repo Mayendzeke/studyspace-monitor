@@ -124,7 +124,7 @@ export default function EducationDirectoryManager(){
   }
   useEffect(()=>{void load()},[])
 
-  const filteredInstitutions=useMemo(()=>institutions.filter(item=>[item.name,item.institution_type,item.region,item.town,item.registration_status].join(' ').toLowerCase().includes(query.toLowerCase())),[institutions,query])
+  const filteredInstitutions=useMemo(()=>institutions.filter(item=>[item.name,item.institution_type,item.region,item.town,item.registration_status,JSON.stringify(item.metadata||{})].join(' ').toLowerCase().includes(query.toLowerCase())),[institutions,query])
   const filteredOfferings=useMemo(()=>offerings.filter(item=>[item.authority_name,item.curriculum_name,item.qualification_level,item.grade_or_form,item.subject_name,item.course_name,item.module_code].join(' ').toLowerCase().includes(query.toLowerCase())),[offerings,query])
 
   const updateInstitutionStatus=async(item:Institution,status:string)=>{

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { Building2, BookOpen, FileUp, Search, ShieldCheck } from 'lucide-react'
+import { Building2, BookOpen, Download, FileUp, Search, ShieldCheck } from 'lucide-react'
 import * as pdfjs from 'pdfjs-dist'
 import './EducationDirectoryManager.css'
 
@@ -212,6 +212,36 @@ export default function EducationDirectoryManager(){
     setBusy(false)
   }
 
+  const importOfficialEmisPdf=async()=>{
+    if(!supabase||busy)return
+    setBusy(true);setNotice('Securely fetching the official EMIS PDF from the Ministry source…')
+    try{
+      const {data,error}=await supabase.functions.invoke('fetch-emis-school-directory',{body:{}})
+      if(error){
+        const context=(error as {context?:Response}).context
+        if(context instanceof Response){
+          try{
+            const payload=await context.clone().json()
+            if(typeof payload?.error==='string')throw new Error(payload.error)
+          }catch(reason){
+            if(reason instanceof Error&&reason.message!=='Unexpected end of JSON input')throw reason
+          }
+        }
+        throw error
+      }
+      if(!data?.success||typeof data.base64!=='string')throw new Error(data?.error||'The Ministry EMIS PDF could not be fetched.')
+      const binary=atob(data.base64)
+      const bytes=new Uint8Array(binary.length)
+      for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index)
+      const file=new File([bytes],String(data.fileName||'Eswatini_Schools_List_2023-2024.pdf'),{type:'application/pdf'})
+      setBusy(false)
+      await importEmisPdf(file)
+    }catch(reason){
+      setNotice(reason instanceof Error?reason.message:'The Ministry EMIS PDF could not be fetched.')
+      setBusy(false)
+    }
+  }
+
   const importCsv=async(file?:File)=>{
     if(!supabase||!file)return
     setBusy(true);setNotice('')
@@ -252,7 +282,7 @@ export default function EducationDirectoryManager(){
     <form className="education-directory-search" role="search" onSubmit={event=>{event.preventDefault();setQuery(searchInput.trim())}}><Search size={16}/><input value={searchInput} onChange={event=>setSearchInput(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){setSearchInput('');setQuery('')}}} placeholder={view==='institutions'?'Search school, college, university, town or region…':'Search subject, syllabus, programme or module code…'} aria-label={view==='institutions'?'Search institutions and schools':'Search subjects and programmes'}/><button type="submit" className="education-directory-search-button" disabled={busy}><Search size={14}/> Search</button>{query&&<button type="button" className="education-directory-clear-button" onClick={()=>{setSearchInput('');setQuery('')}}>Clear</button>}</form>
     {notice&&<p className="education-directory-notice" role="status">{notice}</p>}
     {view==='institutions'?<>
-      <div className="education-directory-import"><div><strong>Import the official EMIS PDF or a school directory CSV</strong><p>The official 2023/2024 EMIS PDF lists 993 school names. Upload it directly—no CSV conversion is needed—or use the CSV option. The importer checks that all 993 source entries were read before saving. Names, school code, region, town, education level and ownership are retained; no phone numbers or postal addresses are imported. The 2025 EMIS report is an aggregate survey, so it does not confirm the current operating status of every named school individually.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official EMIS 2023/2024 school list <ExternalLinkIcon/></a></div><label className="education-directory-import-button"><FileUp size={16}/> Import official PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event=>{void importEmisPdf(event.target.files?.[0]);event.currentTarget.value=''}}/></label><label className="education-directory-import-button"><FileUp size={16}/> Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label></div>
+      <div className="education-directory-import"><div><strong>Import the official EMIS school register</strong><p>The 2023/2024 Ministry PDF contains 993 school names. The preferred option fetches the source securely through an administrator/MFA-protected service, then checks that all 993 unique entries were read before saving. Only name, school code, region, town, level and public/private indicator are retained. The 2025 EMIS report is aggregate and does not verify whether every named school is still operating.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official EMIS 2023/2024 school list <ExternalLinkIcon/></a></div><button type="button" className="education-directory-import-button" disabled={busy} onClick={()=>void importOfficialEmisPdf()}><Download size={16}/> Import from official source</button><label className="education-directory-import-button"><FileUp size={16}/> Upload PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event=>{void importEmisPdf(event.target.files?.[0]);event.currentTarget.value=''}}/></label><label className="education-directory-import-button"><FileUp size={16}/> Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label></div>
       <div className="education-directory-add"><h3>Add institution manually</h3><div className="education-directory-form"><input value={institutionName} onChange={e=>setInstitutionName(e.target.value)} placeholder="Institution / school name"/><select value={institutionType} onChange={e=>setInstitutionType(e.target.value)}><option value="primary_school">Primary school</option><option value="secondary_school">High school</option><option value="combined_school">Combined school</option><option value="university">University</option><option value="college">College</option><option value="tvet">TVET / vocational</option><option value="adult_learning">Adult learning</option><option value="other">Other</option></select><input value={region} onChange={e=>setRegion(e.target.value)} placeholder="Region"/><input value={town} onChange={e=>setTown(e.target.value)} placeholder="Town / locality"/><button className="primary-button" disabled={busy||!institutionName.trim()} onClick={()=>void addInstitution()}>Add institution</button></div></div>
       {loading?<div className="education-directory-empty">Loading institutions…</div>:<div className="education-directory-list">{filteredInstitutions.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.name}</strong><small>{[item.institution_type.replace(/_/g,' '),item.region,item.town,item.registration_status].filter(Boolean).join(' · ')}</small>{item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer">{item.source_title||'Source reference'}</a>}</div><select aria-label={'Verification status for '+item.name} disabled={busy} value={item.verification_status} onChange={e=>void updateInstitutionStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="inactive">Inactive</option></select></article>)}</div>}
     </>:<>

@@ -34,3 +34,9 @@ test("Monitor offers a one-click source fetch and keeps manual PDF and CSV fallb
 test("the deployment workflow type-checks the official EMIS fetch Edge Function", () => {
   assert.match(workflow, /deno check supabase\/functions\/fetch-emis-school-directory\/index\.ts/);
 });
+
+test("the directory UI pages all institutions beyond the 1,000-row API limit", () => {
+  assert.match(manager, /\.range\(0,999\)/);
+  assert.match(manager, /\.range\(1000,1999\)/);
+  assert.match(manager, /setInstitutions\(\[\.\.\.\(a\.data\|\|\[\]\),\.\.\.\(a2\.data\|\|\[\]\)\]\)/);
+});

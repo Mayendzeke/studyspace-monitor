@@ -50,15 +50,16 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
         currentOwnership=section[2]?'private':'non_private'
       }
       const values=cells(line)
-      const codeMatch=values[0].match(/\b(\d{4})\b/)
+      const codeMatch=values[0].match(/\b(\d{3,4})\b/)
       const hasSchoolDetails=values.slice(3).some(value=>value.trim())
-      const looksLikeSchoolName=/\b(primary|high|secondary|school|academy|college|centre)\s*$/i.test(values[1]||"")
+      const candidateName=values[1].trim()
+      const looksLikeSchoolName=candidateName.length>=9&&/\b(primary|high|secondary|school|academy|college|centre)\s*$/i.test(candidateName)
       if(codeMatch){
         if(current?.name)all.push(current)
-        current={code:codeMatch[1],name:values[1].trim(),region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
-      }else if(values[1]&&hasSchoolDetails&&looksLikeSchoolName){
+        current={code:codeMatch[1].padStart(4,"0"),name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
+      }else if(values[1]&&looksLikeSchoolName&&(hasSchoolDetails||values.slice(2).every(value=>!value.trim()))){
         if(current?.name)all.push(current)
-        current={code:"",name:values[1].trim(),region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
+        current={code:"",name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
       }else if(current){
         if(values[1])current.name=(current.name+" "+values[1]).trim()
         if(values[3])current.town=(current.town+" "+values[3]).trim()

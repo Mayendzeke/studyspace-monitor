@@ -730,6 +730,14 @@ function AcademicProgressPage() {
 
   useEffect(()=>{
     if(!selectedRecordId)return;
+    const timer=window.setTimeout(()=>{
+      document.getElementById("monitor-progress-records")?.scrollIntoView({behavior:"smooth",block:"start"});
+    },80);
+    return()=>window.clearTimeout(timer);
+  },[selectedRecordId]);
+
+  useEffect(()=>{
+    if(!selectedRecordId)return;
     const timer=window.setInterval(()=>void loadLearnerRecord(selectedRecordId),45000);
     return()=>window.clearInterval(timer);
   },[selectedRecordId]);
@@ -766,12 +774,12 @@ function AcademicProgressPage() {
           <div className="learner-avatar">{(item.learner.preferred_name||item.learner.full_name||'S').slice(0,1).toUpperCase()}</div>
           <div className="learner-identity"><strong>{item.learner.preferred_name||item.learner.full_name||'Learner'}</strong><span>{item.learner.student_id||'No Student ID'} · {item.learner.education_level||'Stage not set'} · {item.learner.grade||'Grade not set'} · {item.learner.curriculum||'Curriculum not set'}</span>{item.learner.education_level==='Tertiary'&&<small>{[item.learner.institution_type,item.learner.qualification_level,item.learner.course].filter(Boolean).join(' · ')}</small>}<small>{item.subjects.size} subjects · {item.assignments} assigned · {item.submissions} submitted</small></div>
           <span className="pin-status">{percent===null?'No score yet':percent+'% average'}</span>
-          <div className="learner-actions"><span className="subtle-note">{Math.floor(item.studyMinutes/60)}h {item.studyMinutes%60}m study</span><small>{item.lastActivity?new Date(item.lastActivity).toLocaleDateString():'No activity yet'}</small><button type="button" className="subtle-button" onClick={()=>void loadLearnerRecord(item.learner.id)}>View records</button></div>
+          <div className="learner-actions"><span className="subtle-note">{Math.floor(item.studyMinutes/60)}h {item.studyMinutes%60}m study</span><small>{item.lastActivity?new Date(item.lastActivity).toLocaleDateString():'No activity yet'}</small><button type="button" className="subtle-button" onClick={()=>void loadLearnerRecord(item.learner.id)} disabled={recordLoading&&selectedRecordId===item.learner.id}>{recordLoading&&selectedRecordId===item.learner.id?'Opening…':selectedRecordId===item.learner.id?'Records open':'View records'}</button></div>
         </article>;
       }):<div className="classroom-empty"><Activity size={25}/><strong>{search?'No matching learners':'No learner activity yet'}</strong><span>{search?'Try another search term.':'Learner study sessions and completed assessments will appear here as they use Studyspace.'}</span></div>}
     </section>
     <p className="subtle-note">Scores include formal assessments, live-class homework and self-practice tests. Written responses awaiting teacher review are kept provisional until a teacher publishes the final mark.</p>
-    {selectedRecordId && <section className="panel monitor-progress-records">
+    {selectedRecordId && <section id="monitor-progress-records" className="panel monitor-progress-records" aria-live="polite" aria-label="Selected learner academic records">
       {(() => {
         const selected=learners.find(x=>x.learner.id===selectedRecordId)?.learner;
         const points=assessmentRecords.slice().reverse().map((x,i)=>{

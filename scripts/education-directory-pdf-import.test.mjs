@@ -88,3 +88,10 @@ test("the existing ECESWA-verified Setsembiso record is reconciled instead of du
   assert.ok(source.includes("row.code==='0244'?\"Setsembiso Sebunye Bahá'í High School\":row.name.trim()"));
   assert.match(source, /source_display_name:row\.name/);
 });
+
+test("EMIS refresh preserves existing institution aliases and linked exam-centre metadata", () => {
+  assert.ok(source.includes("institutionForNormalizedName(normalizedName,institutions)"));
+  assert.ok(source.includes("...(existing?.metadata||{})"));
+  assert.ok(source.includes("source_display_name:row.name"));
+  assert.ok(source.includes("select('id,name,normalized_name,institution_type"));
+});

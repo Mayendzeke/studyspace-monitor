@@ -15,7 +15,7 @@ for (const name of adminFunctions) {
   test(`${name} exposes Gemini primary and Gemma 4 backup health`, () => {
     assert.ok(provider.includes('primary: "Google Gemini API (Free tier)"'));
     assert.ok(provider.includes('backup: "Cloudflare Workers AI · Gemma 4"'));
-    assert.ok(provider.includes('export const GEMINI_MODEL = "gemini-2.5-flash"'));
+    assert.ok(provider.includes('export const GEMINI_MODEL = "gemini-3.8-flash"'));
     assert.ok(provider.includes('export const GEMMA_MODEL = "@cf/google/gemma-4-26b-a4b-it"'));
     assert.ok(provider.includes("gemini: { configured: Boolean(geminiKey()), model: GEMINI_MODEL }"));
     assert.ok(provider.includes("gemma: { configured: Boolean(cloudflare.accountId && cloudflare.apiToken), model: GEMMA_MODEL }"));

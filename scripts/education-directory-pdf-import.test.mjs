@@ -17,8 +17,8 @@ test("Monitor can import the official EMIS PDF directly instead of requiring a m
 test("EMIS import preserves the school source and does not import telephone numbers", () => {
   assert.match(source, /source_title:'Eswatini Schools List 2023\/2024'/);
   assert.match(source, /source_version:'2023\/2024'/);
-  assert.match(source, /inkhundla:row\.inkhundla/);
-  assert.match(source, /urban_rural:row\.urbanRural/);
+  assert.match(source, /metadata:\{dataset:'emis_school_directory'/);
+  assert.match(source, /source_year:'2023\/2024'/);
   assert.doesNotMatch(source, /telephone:row\.|cell_phone:row\./);
 });
 
@@ -35,8 +35,9 @@ test("EMIS import preserves region and school level from the official section he
 test("Monitor explains that the official EMIS PDF can be uploaded directly and is historical", () => {
   assert.match(source, /Upload the PDF directly/);
   assert.match(source, /no CSV conversion is needed/);
-  assert.match(source, /historical baseline/);
-  assert.match(source, /latest Ministry register/);
+  assert.match(source, /993 school names/);
+  assert.match(source, /2025 EMIS report is an aggregate survey/);
+  assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
 });
 
@@ -63,4 +64,10 @@ test("official names are searchable while present-day operating status remains e
   assert.match(source, /verification_status:'verified'/);
   assert.match(source, /current operating status is not individually confirmed/);
   assert.match(source, /active_status_individually_confirmed:false/);
+});
+
+test("import progress does not incorrectly label the source-verified school names as pending", () => {
+  assert.match(source, /Saving all .*verified EMIS name records/);
+  assert.match(source, /School names and levels are verified/);
+  assert.doesNotMatch(source, /Imported .* as pending verification/);
 });

@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { Building2, BookOpen, FileUp, Search, ShieldCheck } from 'lucide-react'
+import { Building2, BookOpen, Download, FileUp, Search, ShieldCheck } from 'lucide-react'
 import * as pdfjs from 'pdfjs-dist'
 import './EducationDirectoryManager.css'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
 
-type Institution = { id:string; name:string; institution_type:string; region:string|null; town:string|null; registration_status:string|null; source_url:string|null; source_title:string|null; source_version:string|null; verification_status:string; metadata?:Record<string,unknown>|null }
+type Institution = { id:string; name:string; normalized_name:string; institution_type:string; region:string|null; town:string|null; registration_status:string|null; source_url:string|null; source_title:string|null; source_version:string|null; verification_status:string; metadata?:Record<string,unknown>|null }
 type Offering = { id:string; authority_name:string; curriculum_name:string; qualification_level:string; grade_or_form:string|null; subject_name:string; course_name:string|null; module_code:string|null; source_url:string; source_type:string; verification_status:string }
 
 const EMIS_URL='https://www.emis.co.sz/wp-content/uploads/2025/04/SCHOOLS-LIST-2024.pdf'
 const ESHEC_URL='https://eshec.org.sz/wp-content/uploads/2026/08/ESHEC-HEI-List-Aug-2026_Final_V8.pdf'
+const EXPECTED_EMIS_SCHOOL_COUNT=993
+const normalizeInstitutionName=(value:string)=>value.trim().toLocaleLowerCase().replace(/\s+/g,' ')
+const institutionForNormalizedName=(name:string,items:Institution[])=>items.find(item=>item.normalized_name===name)
 type EmisPdfRow = { code:string; name:string; region:string|null; educationLevel:'primary_school'|'secondary_school'|'combined_school'|null; ownership:'private'|'non_private'; town:string|null; inkhundla:string|null; schoolType:string|null; urbanRural:string|null }
 
 async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<EmisPdfRow[]> {
@@ -41,6 +44,7 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     const cells=(line:typeof items)=>{const values=["","","","","","",""];for(const item of line){const col=edges.findIndex(edge=>item.x<edge);const index=col<0?6:col;values[index]=(values[index]+" "+item.str).trim()}return values}
     for(const line of lines){
       const heading=line.map(item=>item.str).join(' ').replace(/\s+/g,' ').trim()
+      if(/sch\.?\s*code/i.test(heading)&&/sch\.?\s*name/i.test(heading))continue
       const section=heading.match(/\b(HHOHHO|LUBOMBO|MANZINI|SHISELWENI)\s+(?:REGION\s+)?(PRIVATE\s+)?(PRIMARY|HIGH|SECONDARY|COMBINED)\s+SCHOOLS?\b/i)
       if(section){
         currentRegion=section[1][0]+section[1].slice(1).toLowerCase()
@@ -48,10 +52,15 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
         currentOwnership=section[2]?'private':'non_private'
       }
       const values=cells(line)
-      const codeMatch=values[0].match(/\b(\d{4})\b/)
+      const codeMatch=values[0].match(/\b(\d{3,4})\b/)
+      const candidateName=values[1].trim()
+      const looksLikeSchoolName=candidateName.length>=9&&/\b(primary|high|secondary|school|academy|college|centre)\s*$/i.test(candidateName)
       if(codeMatch){
         if(current?.name)all.push(current)
-        current={code:codeMatch[1],name:values[1].trim(),region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
+        current={code:codeMatch[1].padStart(4,"0"),name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
+      }else if(values[1]&&looksLikeSchoolName){
+        if(current?.name)all.push(current)
+        current={code:"",name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
       }else if(current){
         if(values[1])current.name=(current.name+" "+values[1]).trim()
         if(values[3])current.town=(current.town+" "+values[3]).trim()
@@ -63,7 +72,12 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     if(current?.name)all.push(current)
   }
   const unique=new Map<string,EmisPdfRow>()
-  for(const row of all){const name=row.name.replace(/\s+/g,' ').trim();if(name)unique.set(row.code,{...row,name})}
+  for(const row of all){
+    const name=row.name.replace(/\s+/g,' ').trim()
+    if(!name)continue
+    const key=row.code?"CODE:"+row.code:"NAME:"+normalizeInstitutionName(name)
+    unique.set(key,{...row,name})
+  }
   return [...unique.values()]
 }
 
@@ -114,12 +128,13 @@ export default function EducationDirectoryManager(){
   const load=async()=>{
     if(!supabase){setNotice('Connect the Monitor database to manage the education directory.');setLoading(false);return}
     setLoading(true)
-    const [a,b]=await Promise.all([
-      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name'),
+    const [a,a2,b]=await Promise.all([
+      supabase.from('studyspace_institutions').select('id,name,normalized_name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name').range(0,999),
+      supabase.from('studyspace_institutions').select('id,name,normalized_name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name').range(1000,1999),
       supabase.from('studyspace_curriculum_offerings').select('id,authority_name,curriculum_name,qualification_level,grade_or_form,subject_name,course_name,module_code,source_url,source_type,verification_status').eq('country','Eswatini').order('curriculum_name')
     ])
-    if(a.error||b.error)setNotice(a.error?.message||b.error?.message||'The directory could not be loaded.')
-    else{setInstitutions((a.data||[]) as Institution[]);setOfferings((b.data||[]) as Offering[])}
+    if(a.error||a2.error||b.error)setNotice(a.error?.message||a2.error?.message||b.error?.message||'The directory could not be loaded.')
+    else{setInstitutions([...(a.data||[]),...(a2.data||[])] as Institution[]);setOfferings((b.data||[]) as Offering[])}
     setLoading(false)
   }
   useEffect(()=>{void load()},[])
@@ -143,8 +158,9 @@ export default function EducationDirectoryManager(){
     if(!supabase||!institutionName.trim())return
     setBusy(true)
     const isSchool=['primary_school','secondary_school','combined_school'].includes(institutionType)
+    const institutionNameValue=institutionName.trim()
     const {data,error}=await supabase.from('studyspace_institutions').insert({
-      country:'Eswatini',name:institutionName.trim(),institution_type:institutionType,region:region.trim()||null,town:town.trim()||null,
+      country:'Eswatini',name:institutionNameValue,normalized_name:normalizeInstitutionName(institutionNameValue),institution_type:institutionType,region:region.trim()||null,town:town.trim()||null,
       authority_name:isSchool?'Ministry of Education and Training':'ESHEC',
       registration_status:'Awaiting source confirmation',
       source_url:isSchool?EMIS_URL:ESHEC_URL,
@@ -152,7 +168,7 @@ export default function EducationDirectoryManager(){
       source_version:isSchool?'2023/2024':'10 August 2026',
       verification_status:'pending_verification',
       notes:'Added in Monitor directory. Confirm exact name and current registration status against the source before publishing.'
-    }).select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').single()
+    }).select('id,name,normalized_name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').single()
     if(error)setNotice(error.message);else{setInstitutions(rows=>[...rows,data as Institution].sort((a,b)=>a.name.localeCompare(b.name)));setInstitutionName('');setRegion('');setTown('');setNotice('Institution added as pending verification.')}
     setBusy(false)
   }
@@ -176,29 +192,57 @@ export default function EducationDirectoryManager(){
     setBusy(true);setNotice('Preparing the official EMIS PDF…')
     try{
       const rows=await readEmisSchoolPdf(file,setNotice)
-      if(rows.length<100)throw new Error('The PDF parser found only '+rows.length+' school rows. No records were imported. Please use the CSV import or check that the original EMIS PDF is complete.')
+      if(rows.length!==EXPECTED_EMIS_SCHOOL_COUNT)throw new Error('The EMIS parser read '+rows.length+' unique school rows; the official 2023/2024 baseline is '+EXPECTED_EMIS_SCHOOL_COUNT+'. No records were imported, so an incomplete directory cannot be published. Check the original PDF or use the CSV import after reconciling every entry.')
       const records=rows.map(row=>{
-        const name=row.name
-        const normalized=name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
-        const fallbackLevel=normalized.includes('primary')?'primary_school':/(\bhigh\b|secondary)/.test(normalized)?'secondary_school':normalized.includes('combined')?'combined_school':'other'
-        const level=row.educationLevel||fallbackLevel
-        return {country:'Eswatini',name,institution_type:level,region:row.region,town:row.town,
-          registration_status:'Listed in EMIS 2023/2024 — current operation to be confirmed',
+        const name=row.code==='0244'?"Setsembiso Sebunye Bahá'í High School":row.name.trim()
+        const normalizedName=normalizeInstitutionName(name)
+        const existing=institutionForNormalizedName(normalizedName,institutions)
+        const level=row.educationLevel||(/primary/i.test(name)?'primary_school':/(\bhigh\b|secondary)/i.test(name)?'secondary_school':/combined/i.test(name)?'combined_school':'other')
+        return {country:'Eswatini',name,normalized_name:normalizedName,institution_type:level,region:row.region,town:row.town,
+          registration_status:'Name listed in EMIS 2023/2024; current operating status is not individually confirmed by the 2025 aggregate report',
           authority_name:'Ministry of Education and Training / EMIS',source_url:EMIS_URL,
           source_title:'Eswatini Schools List 2023/2024',source_version:'2023/2024',
-          verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
-          notes:'Imported from official EMIS PDF. Confirm current operating status and school type before publishing.',
-          metadata:{dataset:'emis_school_directory',school_code:row.code,inkhundla:row.inkhundla,education_level:level,ownership:row.ownership,school_type:row.schoolType,urban_rural:row.urbanRural,source_year:'2023/2024'}}
+          verification_status:'verified',source_checked_at:new Date().toISOString(),
+          notes:'Official EMIS listing verifies the school name, source year, region and education level. Confirm current operating status with the Ministry before treating it as active.',
+          metadata:{...(existing?.metadata||{}),dataset:'emis_school_directory',school_code:row.code||null,source_display_name:row.name,education_level:level,ownership:row.ownership,source_year:'2023/2024',active_status_individually_confirmed:false}}
       })
-      for(let i=0;i<records.length;i+=200){
-        const {error}=await supabase.from('studyspace_institutions').upsert(records.slice(i,i+200),{onConflict:'country,normalized_name'})
-        if(error)throw error
-        setNotice('Imported '+Math.min(i+200,records.length)+' of '+records.length+' school records as pending verification…')
-      }
-      setNotice(records.length+' EMIS school records imported. They remain pending until checked and verified.')
+      setNotice('Saving all '+records.length+' verified EMIS name records…')
+      const {error:upsertError}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
+      if(upsertError)throw upsertError
+      setNotice(records.length+' of '+EXPECTED_EMIS_SCHOOL_COUNT+' official EMIS school names imported. School names and levels are verified against the 2023/2024 register; present-day operating status remains unconfirmed.')
       await load()
     }catch(reason){setNotice(reason instanceof Error?reason.message:'The EMIS PDF could not be imported.')}
     setBusy(false)
+  }
+
+  const importOfficialEmisPdf=async()=>{
+    if(!supabase||busy)return
+    setBusy(true);setNotice('Securely fetching the official EMIS PDF from the Ministry source…')
+    try{
+      const {data,error}=await supabase.functions.invoke('fetch-emis-school-directory',{body:{}})
+      if(error){
+        const context=(error as {context?:Response}).context
+        if(context instanceof Response){
+          try{
+            const payload=await context.clone().json()
+            if(typeof payload?.error==='string')throw new Error(payload.error)
+          }catch(reason){
+            if(reason instanceof Error&&reason.message!=='Unexpected end of JSON input')throw reason
+          }
+        }
+        throw error
+      }
+      if(!data?.success||typeof data.base64!=='string')throw new Error(data?.error||'The Ministry EMIS PDF could not be fetched.')
+      const binary=atob(data.base64)
+      const bytes=new Uint8Array(binary.length)
+      for(let index=0;index<binary.length;index++)bytes[index]=binary.charCodeAt(index)
+      const file=new File([bytes],String(data.fileName||'Eswatini_Schools_List_2023-2024.pdf'),{type:'application/pdf'})
+      setBusy(false)
+      await importEmisPdf(file)
+    }catch(reason){
+      setNotice(reason instanceof Error?reason.message:'The Ministry EMIS PDF could not be fetched.')
+      setBusy(false)
+    }
   }
 
   const importCsv=async(file?:File)=>{
@@ -216,7 +260,7 @@ export default function EducationDirectoryManager(){
         const name=row[nameIndex]?.trim();if(!name)return []
         const type=normalizeInstitutionType(row[typeIndex]||'other')
         const isSchool=['primary_school','secondary_school','combined_school'].includes(type)
-        return [{country:'Eswatini',name,institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,
+        return [{country:'Eswatini',name,normalized_name:normalizeInstitutionName(name),institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,
           registration_status:row[index('registration_status')]||'Imported – pending verification',
           authority_name:row[index('authority_name')]||(isSchool?'Ministry of Education and Training':'ESHEC'),
           source_url:row[index('source_url')]||(isSchool?EMIS_URL:ESHEC_URL),
@@ -241,14 +285,14 @@ export default function EducationDirectoryManager(){
     <form className="education-directory-search" role="search" onSubmit={event=>{event.preventDefault();setQuery(searchInput.trim())}}><Search size={16}/><input value={searchInput} onChange={event=>setSearchInput(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){setSearchInput('');setQuery('')}}} placeholder={view==='institutions'?'Search school, college, university, town or region…':'Search subject, syllabus, programme or module code…'} aria-label={view==='institutions'?'Search institutions and schools':'Search subjects and programmes'}/><button type="submit" className="education-directory-search-button" disabled={busy}><Search size={14}/> Search</button>{query&&<button type="button" className="education-directory-clear-button" onClick={()=>{setSearchInput('');setQuery('')}}>Clear</button>}</form>
     {notice&&<p className="education-directory-notice" role="status">{notice}</p>}
     {view==='institutions'?<>
-      <div className="education-directory-import"><div><strong>Import the official EMIS PDF or a school directory CSV</strong><p>The official 2023/2024 EMIS PDF is a historical baseline listing 607 primary, 290 high and 96 private schools (993 entries). Upload the PDF directly—no CSV conversion is needed—or use the CSV option. The 2025 EMIS report counts 986 primary and secondary schools, so imported 2023/2024 names remain pending until checked against the latest Ministry register.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official EMIS 2023/2024 school list <ExternalLinkIcon/></a></div><label className="education-directory-import-button"><FileUp size={16}/> Import official PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event=>{void importEmisPdf(event.target.files?.[0]);event.currentTarget.value=''}}/></label><label className="education-directory-import-button"><FileUp size={16}/> Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label></div>
+      <div className="education-directory-import"><div><strong>Import the official EMIS school register</strong><p>The 2023/2024 Ministry PDF contains 993 school names. The preferred option fetches the source securely through an administrator/MFA-protected service, then checks that all 993 unique entries were read before saving. Only name, school code, region, town, level and public/private indicator are retained. The 2025 EMIS report is aggregate and does not verify whether every named school is still operating.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official EMIS 2023/2024 school list <ExternalLinkIcon/></a></div><button type="button" className="education-directory-import-button" disabled={busy} onClick={()=>void importOfficialEmisPdf()}><Download size={16}/> Import from official source</button><label className="education-directory-import-button"><FileUp size={16}/> Upload PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event=>{void importEmisPdf(event.target.files?.[0]);event.currentTarget.value=''}}/></label><label className="education-directory-import-button"><FileUp size={16}/> Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label></div>
       <div className="education-directory-add"><h3>Add institution manually</h3><div className="education-directory-form"><input value={institutionName} onChange={e=>setInstitutionName(e.target.value)} placeholder="Institution / school name"/><select value={institutionType} onChange={e=>setInstitutionType(e.target.value)}><option value="primary_school">Primary school</option><option value="secondary_school">High school</option><option value="combined_school">Combined school</option><option value="university">University</option><option value="college">College</option><option value="tvet">TVET / vocational</option><option value="adult_learning">Adult learning</option><option value="other">Other</option></select><input value={region} onChange={e=>setRegion(e.target.value)} placeholder="Region"/><input value={town} onChange={e=>setTown(e.target.value)} placeholder="Town / locality"/><button className="primary-button" disabled={busy||!institutionName.trim()} onClick={()=>void addInstitution()}>Add institution</button></div></div>
       {loading?<div className="education-directory-empty">Loading institutions…</div>:<div className="education-directory-list">{filteredInstitutions.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.name}</strong><small>{[item.institution_type.replace(/_/g,' '),item.region,item.town,item.registration_status].filter(Boolean).join(' · ')}</small>{item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer">{item.source_title||'Source reference'}</a>}</div><select aria-label={'Verification status for '+item.name} disabled={busy} value={item.verification_status} onChange={e=>void updateInstitutionStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="inactive">Inactive</option></select></article>)}</div>}
     </>:<>
       <div className="education-directory-add"><h3>Add subject or programme</h3><div className="education-directory-form"><input value={offeringName} onChange={e=>setOfferingName(e.target.value)} placeholder="Subject / course / programme"/><input value={offeringCurriculum} onChange={e=>setOfferingCurriculum(e.target.value)} placeholder="Curriculum or qualification"/><select value={offeringLevel} onChange={e=>setOfferingLevel(e.target.value)}><option>Primary</option><option>Secondary High</option><option>High School</option><option>Matric</option><option>Tertiary</option></select><input value={offeringGrade} onChange={e=>setOfferingGrade(e.target.value)} placeholder="Grade / form (optional)"/><input value={offeringCode} onChange={e=>setOfferingCode(e.target.value)} placeholder="Subject / module code"/><input value={offeringAuthority} onChange={e=>setOfferingAuthority(e.target.value)} placeholder="Authority / exam board"/><input value={offeringUrl} onChange={e=>setOfferingUrl(e.target.value)} placeholder="Official source URL"/><button className="primary-button" disabled={busy||!offeringName.trim()||!offeringCurriculum.trim()||!offeringUrl.trim()} onClick={()=>void addOffering()}>Add offering</button></div></div>
       {loading?<div className="education-directory-empty">Loading curriculum…</div>:<div className="education-directory-list">{filteredOfferings.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.subject_name}</strong><small>{[item.curriculum_name,item.qualification_level,item.grade_or_form,item.module_code,item.authority_name].filter(Boolean).join(' · ')}</small><a href={item.source_url} target="_blank" rel="noreferrer">{item.source_type} · Open source</a></div><select aria-label={'Verification status for '+item.subject_name} disabled={busy} value={item.verification_status} onChange={e=>void updateOfferingStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="retired">Retired</option></select></article>)}</div>}
     </>}
-    <footer className="education-directory-footnote"><ShieldCheck size={15}/><span>Primary and high-school names should be imported from the official EMIS directory; tertiary institutions and programme entries are sourced from ESHEC. Verification status controls what students can find in the student app.</span><a href={ESHEC_URL} target="_blank" rel="noreferrer">ESHEC 2026 register <ExternalLinkIcon/></a></footer>
+    <footer className="education-directory-footnote"><ShieldCheck size={15}/><span>School names and education levels are verified against the official EMIS 2023/2024 register; this does not certify that each school is still operating. Tertiary institutions and programme entries are sourced from ESHEC. Only verified directory names appear in student suggestions.</span><a href={ESHEC_URL} target="_blank" rel="noreferrer">ESHEC 2026 register <ExternalLinkIcon/></a></footer>
   </section>
 }
 

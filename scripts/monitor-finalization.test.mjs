@@ -266,3 +266,23 @@ test('Monitor assessment activity explains a request that is currently processin
   assert.match(page, /request\.error_message/);
   assert.match(page, /Practice generation requests/);
 });
+
+test('Monitor exposes the education directory for school imports and curriculum management', () => {
+  const app = read('src/App.tsx');
+  const manager = read('src/components/EducationDirectoryManager.tsx');
+  assert.match(app, /import EducationDirectoryManager from '\.\/components\/EducationDirectoryManager'/);
+  assert.match(app, /'Education directory'/);
+  assert.match(app, /page === 'Education directory' && <EducationDirectoryManager \/>/);
+  assert.match(app, /labels:\["Education directory","Timetable","Settings"\]/);
+  assert.match(manager, /Import from official source/);
+  assert.match(manager, /Upload PDF/);
+  assert.match(manager, /Import CSV/);
+  assert.match(manager, /Subjects &amp; programmes/);
+});
+
+test('the Monitor institution manager loads all school and tertiary rows past the database page limit', () => {
+  const manager = read('src/components/EducationDirectoryManager.tsx');
+  assert.ok(manager.includes(".range(0,999)"));
+  assert.ok(manager.includes(".range(1000,1999)"));
+  assert.ok(manager.includes("setInstitutions([...(a.data||[]),...(a2.data||[])]"));
+});

@@ -4,21 +4,23 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 
-test("Monitor can import the official EMIS PDF directly instead of requiring a manual CSV conversion", () => {
+test("Monitor can fetch the official EMIS PDF automatically and retain manual PDF and CSV fallbacks", () => {
   assert.match(source, /import \* as pdfjs from 'pdfjs-dist'/);
   assert.match(source, /readEmisSchoolPdf/);
   assert.match(source, /pdf\.numPages/);
-  assert.match(source, /school_code:row\.code/);
-  assert.match(source, /verification_status:'pending_verification'/);
-  assert.match(source, /Import official PDF/);
+  assert.match(source, /school_code:row\.code\|\|null/);
+  assert.match(source, /verification_status:'verified'/);
+  assert.match(source, /Import from official source/);
+  assert.match(source, /Upload PDF/);
+  assert.match(source, /Import CSV/);
   assert.match(source, /studyspace_institutions/);
 });
 
 test("EMIS import preserves the school source and does not import telephone numbers", () => {
   assert.match(source, /source_title:'Eswatini Schools List 2023\/2024'/);
   assert.match(source, /source_version:'2023\/2024'/);
-  assert.match(source, /inkhundla:row\.inkhundla/);
-  assert.match(source, /urban_rural:row\.urbanRural/);
+  assert.ok(source.includes("metadata:{...(existing?.metadata||{}),dataset:'emis_school_directory'"));
+  assert.match(source, /source_year:'2023\/2024'/);
   assert.doesNotMatch(source, /telephone:row\.|cell_phone:row\./);
 });
 
@@ -32,10 +34,64 @@ test("EMIS import preserves region and school level from the official section he
   assert.match(source, /ownership:row\.ownership/);
 });
 
-test("Monitor explains that the official EMIS PDF can be uploaded directly and is historical", () => {
-  assert.match(source, /Upload the PDF directly/);
-  assert.match(source, /no CSV conversion is needed/);
-  assert.match(source, /historical baseline/);
-  assert.match(source, /latest Ministry register/);
+test("Monitor explains the official EMIS school register source and operating-status limitation", () => {
+  assert.match(source, /Import from official source/);
+  assert.match(source, /993 school names/);
+  assert.match(source, /993 school names/);
+  assert.match(source, /2025 EMIS report is aggregate/);
+  assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
+});
+
+test("the PDF importer accepts only the full 993-record EMIS baseline", () => {
+  assert.match(source, /EXPECTED_EMIS_SCHOOL_COUNT=993/);
+  assert.match(source, /rows\.length!==EXPECTED_EMIS_SCHOOL_COUNT/);
+  assert.match(source, /No records were imported/);
+});
+
+test("all three institution entry paths populate the unique normalized-name key", () => {
+  assert.match(source, /normalizeInstitutionName/);
+  assert.match(source, /name:institutionNameValue,normalized_name:normalizeInstitutionName\(institutionNameValue\)/);
+  assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:level"));
+  assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:type/);
+});
+
+test("un-numbered official school rows are retained without inventing school codes", () => {
+  assert.match(source, /looksLikeSchoolName/);
+  assert.ok(source.includes("else if(values[1]&&looksLikeSchoolName){"));
+  assert.match(source, /row\.code\|\|null/);
+});
+
+test("official names are searchable while present-day operating status remains explicit", () => {
+  assert.match(source, /verification_status:'verified'/);
+  assert.match(source, /current operating status is not individually confirmed/);
+  assert.match(source, /active_status_individually_confirmed:false/);
+});
+
+test("import progress does not incorrectly label the source-verified school names as pending", () => {
+  assert.match(source, /Saving all .*verified EMIS name records/);
+  assert.match(source, /School names and levels are verified/);
+  assert.doesNotMatch(source, /Imported .* as pending verification/);
+});
+
+test("repeated PDF column headers are skipped and do not pollute school names", () => {
+  assert.ok(source.includes("continue\n      const section=heading.match"));
+  assert.ok(source.includes("else if(values[1]&&looksLikeSchoolName){"));
+});
+
+test("EMIS school codes with three digits are preserved as four-character codes", () => {
+  assert.ok(source.includes("padStart(4,\"0\")"));
+  assert.ok(source.includes("padStart(4,\"0\")"));
+});
+
+test("the existing ECESWA-verified Setsembiso record is reconciled instead of duplicated", () => {
+  assert.ok(source.includes("row.code==='0244'?\"Setsembiso Sebunye Bahá'í High School\":row.name.trim()"));
+  assert.match(source, /source_display_name:row\.name/);
+});
+
+test("EMIS refresh preserves existing institution aliases and linked exam-centre metadata", () => {
+  assert.ok(source.includes("institutionForNormalizedName(normalizedName,institutions)"));
+  assert.ok(source.includes("...(existing?.metadata||{})"));
+  assert.ok(source.includes("source_display_name:row.name"));
+  assert.ok(source.includes("select('id,name,normalized_name,institution_type"));
 });

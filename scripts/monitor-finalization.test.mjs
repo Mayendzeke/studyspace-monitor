@@ -277,3 +277,10 @@ test('Monitor exposes the education directory for school imports and curriculum 
   assert.match(manager, /Import official PDF/);
   assert.match(manager, /Subjects &amp; programmes/);
 });
+
+test('the Monitor institution manager loads all school and tertiary rows past the database page limit', () => {
+  const manager = read('src/components/EducationDirectoryManager.tsx');
+  assert.match(manager, /\\.range\\(0,999\\)/);
+  assert.match(manager, /\\.range\\(1000,1999\\)/);
+  assert.match(manager, /setInstitutions\\(\\[\\.\\.\\.\\(a\\.data\\|\\|\\[\\]\\),\\.\\.\\.\\(a2\\.data\\|\\|\\[\\]\\)\\]\\)/);
+});

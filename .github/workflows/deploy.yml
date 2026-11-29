@@ -59,6 +59,7 @@ jobs:
           deno check supabase/functions/reply-homework-help/index.ts
           deno check supabase/functions/lab-learning-engine/index.ts
           deno check supabase/functions/process-homework-fallbacks/index.ts
+          deno check supabase/functions/fetch-emis-school-directory/index.ts
       - name: Report dependency audit
         run: |
           npm audit --json > audit-all.json || true

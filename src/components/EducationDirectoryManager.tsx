@@ -11,12 +11,15 @@ type Offering = { id:string; authority_name:string; curriculum_name:string; qual
 
 const EMIS_URL='https://www.emis.co.sz/wp-content/uploads/2025/04/SCHOOLS-LIST-2024.pdf'
 const ESHEC_URL='https://eshec.org.sz/wp-content/uploads/2026/08/ESHEC-HEI-List-Aug-2026_Final_V8.pdf'
-type EmisPdfRow = { code:string; name:string; town:string|null; inkhundla:string|null; schoolType:string|null; urbanRural:string|null }
+type EmisPdfRow = { code:string; name:string; region:string|null; educationLevel:'primary_school'|'secondary_school'|'combined_school'|null; ownership:'private'|'non_private'; town:string|null; inkhundla:string|null; schoolType:string|null; urbanRural:string|null }
 
 async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<EmisPdfRow[]> {
   const bytes=new Uint8Array(await file.arrayBuffer())
   const pdf=await pdfjs.getDocument({data:bytes}).promise
   const all:EmisPdfRow[]=[]
+  let currentRegion:string|null=null
+  let currentEducationLevel:EmisPdfRow['educationLevel']=null
+  let currentOwnership:EmisPdfRow['ownership']='non_private'
   let headerX:{code:number;name:number;address:number;town:number;inkhundla:number;type:number;urban:number}|null=null
   for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
     onProgress('Reading official EMIS directory page '+pageNumber+' of '+pdf.numPages+'…')
@@ -37,11 +40,18 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     let current:EmisPdfRow|null=null
     const cells=(line:typeof items)=>{const values=["","","","","","",""];for(const item of line){const col=edges.findIndex(edge=>item.x<edge);const index=col<0?6:col;values[index]=(values[index]+" "+item.str).trim()}return values}
     for(const line of lines){
+      const heading=line.map(item=>item.str).join(' ').replace(/\s+/g,' ').trim()
+      const section=heading.match(/\b(HHOHHO|LUBOMBO|MANZINI|SHISELWENI)\s+(?:REGION\s+)?(PRIVATE\s+)?(PRIMARY|HIGH|SECONDARY|COMBINED)\s+SCHOOLS?\b/i)
+      if(section){
+        currentRegion=section[1][0]+section[1].slice(1).toLowerCase()
+        currentEducationLevel=section[3].toUpperCase()==='PRIMARY'?'primary_school':section[3].toUpperCase()==='COMBINED'?'combined_school':'secondary_school'
+        currentOwnership=section[2]?'private':'non_private'
+      }
       const values=cells(line)
       const codeMatch=values[0].match(/\b(\d{4})\b/)
       if(codeMatch){
         if(current?.name)all.push(current)
-        current={code:codeMatch[1],name:values[1].trim(),town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
+        current={code:codeMatch[1],name:values[1].trim(),region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
       }else if(current){
         if(values[1])current.name=(current.name+" "+values[1]).trim()
         if(values[3])current.town=(current.town+" "+values[3]).trim()
@@ -169,14 +179,15 @@ export default function EducationDirectoryManager(){
       const records=rows.map(row=>{
         const name=row.name
         const normalized=name.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
-        const level=normalized.includes('primary')?'primary_school':/(\bhigh\b|secondary)/.test(normalized)?'secondary_school':normalized.includes('combined')?'combined_school':'other'
-        return {country:'Eswatini',name,institution_type:level,region:null,town:row.town,
+        const fallbackLevel=normalized.includes('primary')?'primary_school':/(\bhigh\b|secondary)/.test(normalized)?'secondary_school':normalized.includes('combined')?'combined_school':'other'
+        const level=row.educationLevel||fallbackLevel
+        return {country:'Eswatini',name,institution_type:level,region:row.region,town:row.town,
           registration_status:'Listed in EMIS 2023/2024 — current operation to be confirmed',
           authority_name:'Ministry of Education and Training / EMIS',source_url:EMIS_URL,
           source_title:'Eswatini Schools List 2023/2024',source_version:'2023/2024',
           verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
           notes:'Imported from official EMIS PDF. Confirm current operating status and school type before publishing.',
-          metadata:{dataset:'emis_school_directory',school_code:row.code,inkhundla:row.inkhundla,emis_school_type:row.schoolType,urban_rural:row.urbanRural,source_year:'2023/2024'}}
+          metadata:{dataset:'emis_school_directory',school_code:row.code,inkhundla:row.inkhundla,education_level:level,ownership:row.ownership,school_type:row.schoolType,urban_rural:row.urbanRural,source_year:'2023/2024'}}
       })
       for(let i=0;i<records.length;i+=200){
         const {error}=await supabase.from('studyspace_institutions').upsert(records.slice(i,i+200),{onConflict:'country,normalized_name'})

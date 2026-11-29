@@ -21,3 +21,13 @@ test("EMIS import preserves the school source and does not import telephone numb
   assert.match(source, /urban_rural:row\.urbanRural/);
   assert.doesNotMatch(source, /telephone:row\.|cell_phone:row\./);
 });
+
+test("EMIS import preserves region and school level from the official section headings", () => {
+  assert.match(source, /currentRegion/);
+  assert.match(source, /currentEducationLevel/);
+  assert.match(source, /currentOwnership/);
+  assert.match(source, /region:row\.region/);
+  assert.match(source, /institution_type:level/);
+  assert.match(source, /education_level:level/);
+  assert.match(source, /ownership:row\.ownership/);
+});

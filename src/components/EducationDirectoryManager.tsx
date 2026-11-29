@@ -201,13 +201,11 @@ export default function EducationDirectoryManager(){
           source_title:'Eswatini Schools List 2023/2024',source_version:'2023/2024',
           verification_status:'verified',source_checked_at:new Date().toISOString(),
           notes:'Official EMIS listing verifies the school name, source year, region and education level. Confirm current operating status with the Ministry before treating it as active.',
-          metadata:{dataset:'emis_school_directory',school_code:row.code||null,inkhundla:row.inkhundla,education_level:level,ownership:row.ownership,school_type:row.schoolType,source_year:'2023/2024',active_status_individually_confirmed:false}}
+          metadata:{dataset:'emis_school_directory',school_code:row.code||null,education_level:level,ownership:row.ownership,source_year:'2023/2024',active_status_individually_confirmed:false}}
       })
-      for(let i=0;i<records.length;i+=200){
-        const {error}=await supabase.from('studyspace_institutions').upsert(records.slice(i,i+200),{onConflict:'country,normalized_name'})
-        if(error)throw error
-        setNotice('Imported '+Math.min(i+200,records.length)+' of '+records.length+' school records as pending verification…')
-      }
+      setNotice('Saving all '+records.length+' verified EMIS name records…')
+      const {error:upsertError}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
+      if(upsertError)throw upsertError
       setNotice(records.length+' of '+EXPECTED_EMIS_SCHOOL_COUNT+' official EMIS school names imported and verified against the 2023/2024 register. Current operating status remains separately marked as unconfirmed.')
       await load()
     }catch(reason){setNotice(reason instanceof Error?reason.message:'The EMIS PDF could not be imported.')}

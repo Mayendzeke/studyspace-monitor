@@ -52,7 +52,6 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
       }
       const values=cells(line)
       const codeMatch=values[0].match(/\b(\d{3,4})\b/)
-      const hasSchoolDetails=values.slice(3).some(value=>value.trim())
       const candidateName=values[1].trim()
       const looksLikeSchoolName=candidateName.length>=9&&/\b(primary|high|secondary|school|academy|college|centre)\s*$/i.test(candidateName)
       if(codeMatch){

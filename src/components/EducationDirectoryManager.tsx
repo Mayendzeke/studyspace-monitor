@@ -6,7 +6,7 @@ import './EducationDirectoryManager.css'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
 
-type Institution = { id:string; name:string; institution_type:string; region:string|null; town:string|null; registration_status:string|null; source_url:string|null; source_title:string|null; source_version:string|null; verification_status:string }
+type Institution = { id:string; name:string; institution_type:string; region:string|null; town:string|null; registration_status:string|null; source_url:string|null; source_title:string|null; source_version:string|null; verification_status:string; metadata?:Record<string,unknown>|null }
 type Offering = { id:string; authority_name:string; curriculum_name:string; qualification_level:string; grade_or_form:string|null; subject_name:string; course_name:string|null; module_code:string|null; source_url:string; source_type:string; verification_status:string }
 
 const EMIS_URL='https://www.emis.co.sz/wp-content/uploads/2025/04/SCHOOLS-LIST-2024.pdf'
@@ -115,7 +115,7 @@ export default function EducationDirectoryManager(){
     if(!supabase){setNotice('Connect the Monitor database to manage the education directory.');setLoading(false);return}
     setLoading(true)
     const [a,b]=await Promise.all([
-      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status').eq('country','Eswatini').order('name'),
+      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name'),
       supabase.from('studyspace_curriculum_offerings').select('id,authority_name,curriculum_name,qualification_level,grade_or_form,subject_name,course_name,module_code,source_url,source_type,verification_status').eq('country','Eswatini').order('curriculum_name')
     ])
     if(a.error||b.error)setNotice(a.error?.message||b.error?.message||'The directory could not be loaded.')
@@ -124,7 +124,7 @@ export default function EducationDirectoryManager(){
   }
   useEffect(()=>{void load()},[])
 
-  const filteredInstitutions=useMemo(()=>institutions.filter(item=>[item.name,item.institution_type,item.region,item.town,item.registration_status].join(' ').toLowerCase().includes(query.toLowerCase())),[institutions,query])
+  const filteredInstitutions=useMemo(()=>institutions.filter(item=>[item.name,item.institution_type,item.region,item.town,item.registration_status,JSON.stringify(item.metadata||{})].join(' ').toLowerCase().includes(query.toLowerCase())),[institutions,query])
   const filteredOfferings=useMemo(()=>offerings.filter(item=>[item.authority_name,item.curriculum_name,item.qualification_level,item.grade_or_form,item.subject_name,item.course_name,item.module_code].join(' ').toLowerCase().includes(query.toLowerCase())),[offerings,query])
 
   const updateInstitutionStatus=async(item:Institution,status:string)=>{
@@ -152,7 +152,7 @@ export default function EducationDirectoryManager(){
       source_version:isSchool?'2023/2024':'10 August 2026',
       verification_status:'pending_verification',
       notes:'Added in Monitor directory. Confirm exact name and current registration status against the source before publishing.'
-    }).select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status').single()
+    }).select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').single()
     if(error)setNotice(error.message);else{setInstitutions(rows=>[...rows,data as Institution].sort((a,b)=>a.name.localeCompare(b.name)));setInstitutionName('');setRegion('');setTown('');setNotice('Institution added as pending verification.')}
     setBusy(false)
   }

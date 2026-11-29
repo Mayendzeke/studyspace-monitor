@@ -42,7 +42,7 @@ test("MIΛ learning replies stay bounded and keep the configured provider fallba
   assert.match(source, /maximum 1200 characters/);
   assert.match(provider, /Math\.min\(3000/);
   assert.match(provider, /MIΛ’s primary learning model was temporarily unavailable/);
-  assert.match(assessmentProvider, /GEMINI_MODEL = "gemini-2.5-flash"/);
+  assert.match(assessmentProvider, /GEMINI_MODEL = "gemini-3.8-flash"/);
   assert.match(assessmentProvider, /GEMMA_MODEL = "@cf\/google\/gemma-4-26b-a4b-it"/);
   assert.match(assessmentProvider, /generateWithFallback/);
   assert.doesNotMatch(assessmentProvider, /Qwen 3\.8/);

@@ -19,7 +19,7 @@ test("Monitor can fetch the official EMIS PDF automatically and retain manual PD
 test("EMIS import preserves the school source and does not import telephone numbers", () => {
   assert.match(source, /source_title:'Eswatini Schools List 2023\/2024'/);
   assert.match(source, /source_version:'2023\/2024'/);
-  assert.match(source, /metadata:\{dataset:'emis_school_directory'/);
+  assert.ok(source.includes("metadata:{...(existing?.metadata||{}),dataset:'emis_school_directory'"));
   assert.match(source, /source_year:'2023\/2024'/);
   assert.doesNotMatch(source, /telephone:row\.|cell_phone:row\./);
 });
@@ -52,7 +52,7 @@ test("the PDF importer accepts only the full 993-record EMIS baseline", () => {
 test("all three institution entry paths populate the unique normalized-name key", () => {
   assert.match(source, /normalizeInstitutionName/);
   assert.match(source, /name:institutionNameValue,normalized_name:normalizeInstitutionName\(institutionNameValue\)/);
-  assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:level/);
+  assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:level"));
   assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:type/);
 });
 

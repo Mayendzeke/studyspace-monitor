@@ -670,6 +670,9 @@ function AcademicProgressPage() {
     setSelectedRecordId(learnerId);
     setRecordLoading(true);
     setRecordError('');
+    setAssessmentRecords([]);
+    setRecordEvents([]);
+    setLearningMemory(null);
     const issues:string[]=[];
     try {
       const [assignmentRows, attemptRows, homeworkSubmissionRows, eventRows, memoryRow] = await Promise.all([

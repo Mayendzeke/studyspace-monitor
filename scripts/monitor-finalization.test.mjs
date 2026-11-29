@@ -274,13 +274,15 @@ test('Monitor exposes the education directory for school imports and curriculum 
   assert.match(app, /'Education directory'/);
   assert.match(app, /page === 'Education directory' && <EducationDirectoryManager \/>/);
   assert.match(app, /labels:\["Education directory","Timetable","Settings"\]/);
-  assert.match(manager, /Import official PDF/);
+  assert.match(manager, /Import from official source/);
+  assert.match(manager, /Upload PDF/);
+  assert.match(manager, /Import CSV/);
   assert.match(manager, /Subjects &amp; programmes/);
 });
 
 test('the Monitor institution manager loads all school and tertiary rows past the database page limit', () => {
   const manager = read('src/components/EducationDirectoryManager.tsx');
-  assert.match(manager, /\\.range\\(0,999\\)/);
-  assert.match(manager, /\\.range\\(1000,1999\\)/);
-  assert.match(manager, /setInstitutions\\(\\[\\.\\.\\.\\(a\\.data\\|\\|\\[\\]\\),\\.\\.\\.\\(a2\\.data\\|\\|\\[\\]\\)\\]\\)/);
+  assert.ok(manager.includes(".range(0,999)"));
+  assert.ok(manager.includes(".range(1000,1999)"));
+  assert.ok(manager.includes("setInstitutions([...(a.data||[]),...(a2.data||[])]"));
 });

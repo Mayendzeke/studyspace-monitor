@@ -20,6 +20,7 @@ test("Monitor provides a visible, keyboard-submittable school and institution se
 
 test("institution search indexes locality and region fields", () => {
   assert.match(manager, /item\.name,item\.institution_type,item\.region,item\.town,item\.registration_status/);
+  assert.match(manager, /JSON\.stringify\(item\.metadata\|\|\{\}\)/);
 });
 
 test("verified Mbabane campus details are recorded for UNESWA and BSA", () => {

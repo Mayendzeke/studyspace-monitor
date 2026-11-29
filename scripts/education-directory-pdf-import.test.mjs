@@ -8,8 +8,8 @@ test("Monitor can import the official EMIS PDF directly instead of requiring a m
   assert.match(source, /import \* as pdfjs from 'pdfjs-dist'/);
   assert.match(source, /readEmisSchoolPdf/);
   assert.match(source, /pdf\.numPages/);
-  assert.match(source, /school_code:row\.code/);
-  assert.match(source, /verification_status:'pending_verification'/);
+  assert.match(source, /school_code:row\.code\|\|null/);
+  assert.match(source, /verification_status:'verified'/);
   assert.match(source, /Import official PDF/);
   assert.match(source, /studyspace_institutions/);
 });
@@ -38,4 +38,29 @@ test("Monitor explains that the official EMIS PDF can be uploaded directly and i
   assert.match(source, /historical baseline/);
   assert.match(source, /latest Ministry register/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
+});
+
+test("the PDF importer accepts only the full 993-record EMIS baseline", () => {
+  assert.match(source, /EXPECTED_EMIS_SCHOOL_COUNT=993/);
+  assert.match(source, /rows\.length!==EXPECTED_EMIS_SCHOOL_COUNT/);
+  assert.match(source, /No records were imported/);
+});
+
+test("all three institution entry paths populate the unique normalized-name key", () => {
+  assert.match(source, /normalizeInstitutionName/);
+  assert.match(source, /name:institutionNameValue,normalized_name:normalizeInstitutionName\(institutionNameValue\)/);
+  assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:level/);
+  assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:type/);
+});
+
+test("un-numbered official school rows are retained without inventing school codes", () => {
+  assert.match(source, /hasSchoolDetails/);
+  assert.match(source, /looksLikeSchoolName/);
+  assert.match(source, /row\.code\|\|null/);
+});
+
+test("official names are searchable while present-day operating status remains explicit", () => {
+  assert.match(source, /verification_status:'verified'/);
+  assert.match(source, /current operating status is not individually confirmed/);
+  assert.match(source, /active_status_individually_confirmed:false/);
 });

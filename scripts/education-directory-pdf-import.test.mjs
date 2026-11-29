@@ -34,11 +34,11 @@ test("EMIS import preserves region and school level from the official section he
   assert.match(source, /ownership:row\.ownership/);
 });
 
-test("Monitor explains that the official EMIS PDF can be uploaded directly and is historical", () => {
+test("Monitor explains the official EMIS school register source and operating-status limitation", () => {
   assert.match(source, /Import from official source/);
   assert.match(source, /993 school names/);
   assert.match(source, /993 school names/);
-  assert.match(source, /2025 EMIS report is an aggregate survey/);
+  assert.match(source, /2025 EMIS report is aggregate/);
   assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
 });

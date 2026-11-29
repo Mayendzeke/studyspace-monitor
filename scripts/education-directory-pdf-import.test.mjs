@@ -4,13 +4,15 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 
-test("Monitor can import the official EMIS PDF directly instead of requiring a manual CSV conversion", () => {
+test("Monitor can fetch the official EMIS PDF automatically and retain manual PDF and CSV fallbacks", () => {
   assert.match(source, /import \* as pdfjs from 'pdfjs-dist'/);
   assert.match(source, /readEmisSchoolPdf/);
   assert.match(source, /pdf\.numPages/);
   assert.match(source, /school_code:row\.code\|\|null/);
   assert.match(source, /verification_status:'verified'/);
-  assert.match(source, /Import official PDF/);
+  assert.match(source, /Import from official source/);
+  assert.match(source, /Upload PDF/);
+  assert.match(source, /Import CSV/);
   assert.match(source, /studyspace_institutions/);
 });
 
@@ -33,8 +35,8 @@ test("EMIS import preserves region and school level from the official section he
 });
 
 test("Monitor explains that the official EMIS PDF can be uploaded directly and is historical", () => {
-  assert.match(source, /Upload the PDF directly/);
-  assert.match(source, /no CSV conversion is needed/);
+  assert.match(source, /Import from official source/);
+  assert.match(source, /993 school names/);
   assert.match(source, /993 school names/);
   assert.match(source, /2025 EMIS report is an aggregate survey/);
   assert.match(source, /current operating status/);

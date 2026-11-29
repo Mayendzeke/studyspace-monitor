@@ -127,12 +127,13 @@ export default function EducationDirectoryManager(){
   const load=async()=>{
     if(!supabase){setNotice('Connect the Monitor database to manage the education directory.');setLoading(false);return}
     setLoading(true)
-    const [a,b]=await Promise.all([
-      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name'),
+    const [a,a2,b]=await Promise.all([
+      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name').range(0,999),
+      supabase.from('studyspace_institutions').select('id,name,institution_type,region,town,registration_status,source_url,source_title,source_version,verification_status,metadata').eq('country','Eswatini').order('name').range(1000,1999),
       supabase.from('studyspace_curriculum_offerings').select('id,authority_name,curriculum_name,qualification_level,grade_or_form,subject_name,course_name,module_code,source_url,source_type,verification_status').eq('country','Eswatini').order('curriculum_name')
     ])
-    if(a.error||b.error)setNotice(a.error?.message||b.error?.message||'The directory could not be loaded.')
-    else{setInstitutions((a.data||[]) as Institution[]);setOfferings((b.data||[]) as Offering[])}
+    if(a.error||a2.error||b.error)setNotice(a.error?.message||a2.error?.message||b.error?.message||'The directory could not be loaded.')
+    else{setInstitutions([...(a.data||[]),...(a2.data||[])] as Institution[]);setOfferings((b.data||[]) as Offering[])}
     setLoading(false)
   }
   useEffect(()=>{void load()},[])

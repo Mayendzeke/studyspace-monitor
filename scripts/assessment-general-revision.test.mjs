@@ -18,6 +18,6 @@ test("general revision does not require quotations from uploaded notes", () => {
 
 test("learner-visible questions and instructions use the selected language", () => {
   assert.match(source, /const targetLanguage=normalizeLanguage\(language\)/);
-  assert.match(source, /Write every learner-visible string in \+targetLanguage/);
-  assert.match(source, /instructions in \+targetLanguage/);
+  assert.match(source, /Write every learner-visible string in "\\+targetLanguage/);
+  assert.match(source, /instructions in "\\+targetLanguage/);
 });

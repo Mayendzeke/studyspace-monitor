@@ -38,5 +38,5 @@ test("the deployment workflow type-checks the official EMIS fetch Edge Function"
 test("the directory UI pages all institutions beyond the 1,000-row API limit", () => {
   assert.match(manager, /\.range\(0,999\)/);
   assert.match(manager, /\.range\(1000,1999\)/);
-  assert.match(manager, /setInstitutions\(\[\.\.\.\(a\.data\|\|\[\]\),\.\.\.\(a2\.data\|\|\[\]\)\]\)/);
+  assert.ok(manager.includes("setInstitutions([...(a.data||[]),...(a2.data||[])] as Institution[]);"));
 });

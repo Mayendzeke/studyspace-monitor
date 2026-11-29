@@ -635,9 +635,16 @@ export default function ContentStudio() {
         ? new Date().toISOString()
         : new Date(assignmentDue+'T00:00:00').toISOString()
       const dueAt=assignmentDue?new Date(assignmentDue+'T23:59:59').toISOString():null
+      const sourceResource=selected.sourceResourceId?resources.find(item=>(item.cloudId||item.id)===selected.sourceResourceId):undefined
+      const sourceExam=sourceResource?.metadata?.exam_paper
+      const isPastPaperAssignment=Boolean(sourceExam?.exam_paper_id)
+      const rightsAllowed=['owned_by_studyspace','public_domain_verified','licensed_for_distribution'].includes(String(sourceExam?.copyright_status||''))
+      if(isPastPaperAssignment&&(sourceExam?.verification_status!=='verified'||!rightsAllowed)){
+        setNotice('This past-paper question set cannot be distributed yet. Verify its source and clear its copyright or licence status in the examination archive first.')
+        return
+      }
       const {error:publishError}=await supabase.from('exercise_sets').update({is_published:true,review_status:'approved',updated_at:new Date().toISOString()}).eq('id',selected.id)
       if(publishError) throw publishError
-      const isPastPaperAssignment=Boolean(selected.sourceResourceId&&resources.some(resource=>(resource.cloudId||resource.id)===selected.sourceResourceId&&resource.metadata?.exam_paper?.exam_paper_id));
       const rows=targets.map(student=>({exercise_set_id:selected.id,learner_id:student.id,assigned_by:authState.user.id,due_at:dueAt,available_at:releaseAt,assignment_type:isPastPaperAssignment?'past_paper':'teacher_assignment'}))
       const {data:created,error:assignmentError}=await supabase.from('exercise_assignments').upsert(rows,{onConflict:'exercise_set_id,learner_id'}).select('*')
       if(assignmentError) throw assignmentError

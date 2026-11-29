@@ -40,3 +40,9 @@ test("the directory UI pages all institutions beyond the 1,000-row API limit", (
   assert.match(manager, /\.range\(1000,1999\)/);
   assert.ok(manager.includes("setInstitutions([...(a.data||[]),...(a2.data||[])] as Institution[]);"));
 });
+
+test("EMIS source retrieval does not require a service-role key or service-role client", () => {
+  assert.match(endpoint, /if \(!token\) return json\(401/);
+  assert.match(endpoint, /const \{ data: actor, error: actorError \} = await caller\.from\("profiles"\)/);
+  assert.doesNotMatch(endpoint, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|createClient\(url, service/);
+});

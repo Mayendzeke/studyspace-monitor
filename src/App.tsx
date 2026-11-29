@@ -666,10 +666,11 @@ function AcademicProgressPage() {
   },[]);
 
   const loadLearnerRecord = async (learnerId:string) => {
-    if (!supabase) return;
+    if (!supabase || recordLoading) return;
     setSelectedRecordId(learnerId);
     setRecordLoading(true);
     setRecordError('');
+    const issues:string[]=[];
     try {
       const [assignmentRows, attemptRows, homeworkSubmissionRows, eventRows, memoryRow] = await Promise.all([
         supabase.from('exercise_assignments').select('id,exercise_set_id').eq('learner_id',learnerId),
@@ -678,41 +679,46 @@ function AcademicProgressPage() {
         supabase.from('progress_events').select('id,event_type,score,max_score,duration_minutes,created_at,metadata').eq('learner_id',learnerId).order('created_at',{ascending:false}).limit(50),
         supabase.from('mia_learning_memory').select('strengths,difficulties,goals,recent_topics,updated_at').eq('learner_id',learnerId).maybeSingle(),
       ]);
-      const failed=[assignmentRows.error,attemptRows.error,homeworkSubmissionRows.error,eventRows.error,memoryRow.error].find(Boolean);
-      if(failed) throw failed;
+      if(assignmentRows.error)issues.push('assessment assignment links');
+      if(attemptRows.error)issues.push('assessment attempts');
+      if(homeworkSubmissionRows.error)issues.push('live-class homework');
+      if(eventRows.error)issues.push('progress events');
+      if(memoryRow.error)issues.push('MIΛ learning observations');
+
       const assignmentMap=new Map(((assignmentRows.data??[]) as {id:string;exercise_set_id:string}[]).map(x=>[x.id,x.exercise_set_id]));
       const exerciseSetIds=[...new Set([...assignmentMap.values()])];
       const exerciseSets=exerciseSetIds.length
         ? await supabase.from('exercise_sets').select('id,title,subject_name').in('id',exerciseSetIds)
         : {data:[],error:null};
-      if(exerciseSets.error) throw exerciseSets.error;
+      if(exerciseSets.error)issues.push('assessment titles');
       const sets=new Map(((exerciseSets.data??[]) as {id:string;title:string;subject_name:string}[]).map(x=>[x.id,x]));
-      const rows=((attemptRows.data??[]) as {id:string;assignment_id:string;score:number;total_points:number;submitted_at:string;marked_at:string|null;teacher_feedback:string}[])
+      const rows=((attemptRows.data??[]) as {id:string;assignment_id:string;score:number|null;total_points:number|null;submitted_at:string;marked_at:string|null;teacher_feedback:string|null}[])
         .map(x=>{
           const set=sets.get(assignmentMap.get(x.assignment_id)||'');
           return {id:x.id,title:set?.title||'Assessment',subject_name:set?.subject_name||'General',score:Number(x.score)||0,total_points:Number(x.total_points)||0,submitted_at:x.submitted_at,marked_at:x.marked_at,teacher_feedback:x.teacher_feedback||''};
         });
-      const homeworkRows=(homeworkSubmissionRows.data??[]) as {id:string;homework_id:string;ai_score:number|null;teacher_score:number|null;total_points:number;submitted_at:string|null;completed_at:string|null;ai_feedback:string;teacher_feedback:string;ai_marking_status:string;ai_marked_at:string|null;marked_at:string|null}[];
+
+      const homeworkRows=(homeworkSubmissionRows.data??[]) as {id:string;homework_id:string;ai_score:number|null;teacher_score:number|null;total_points:number;submitted_at:string|null;completed_at:string|null;ai_feedback:string|null;teacher_feedback:string|null;ai_marking_status:string;ai_marked_at:string|null;marked_at:string|null}[];
       const homeworkIds=[...new Set(homeworkRows.map(x=>x.homework_id))];
       const homeworkDefinitions=homeworkIds.length
         ? await supabase.from('session_homework').select('id,title,session_id').in('id',homeworkIds)
         : {data:[],error:null};
-      if(homeworkDefinitions.error)throw homeworkDefinitions.error;
-      const sessionIds=[...new Set((homeworkDefinitions.data??[]).map(x=>x.session_id).filter(Boolean))];
+      if(homeworkDefinitions.error)issues.push('live-class homework titles');
+      const homeworkById=new Map(((homeworkDefinitions.data??[]) as {id:string;title:string;session_id:string|null}[]).map(x=>[x.id,x]));
+      const sessionIds=[...new Set([...homeworkById.values()].map(x=>x.session_id).filter((x):x is string=>Boolean(x)))];
       const sessions=sessionIds.length
         ? await supabase.from('class_sessions').select('id,subject_name').in('id',sessionIds)
         : {data:[],error:null};
-      if(sessions.error)throw sessions.error;
+      if(sessions.error)issues.push('class subject names');
       const sessionSubjects=new Map(((sessions.data??[]) as {id:string;subject_name:string}[]).map(x=>[x.id,x.subject_name]));
-      const homeworkById=new Map(((homeworkDefinitions.data??[]) as {id:string;title:string;session_id:string}[]).map(x=>[x.id,x]));
       const classHomeworkRecords:AssessmentDetail[]=homeworkRows.flatMap(x=>{
         const mark=x.teacher_score??x.ai_score;
+        if(mark===null||Number(x.total_points)<=0)return [];
         const definition=homeworkById.get(x.homework_id);
-        if(mark===null||Number(x.total_points)<=0||!definition)return [];
         return [{
           id:'class-homework:'+x.id,
-          title:definition.title||'Class homework',
-          subject_name:sessionSubjects.get(definition.session_id)||'General',
+          title:definition?.title||'Live-class homework',
+          subject_name:sessionSubjects.get(definition?.session_id||'')||'General',
           score:Number(mark)||0,total_points:Number(x.total_points)||0,
           submitted_at:x.submitted_at||x.completed_at||'',
           marked_at:x.marked_at||x.ai_marked_at,
@@ -720,14 +726,15 @@ function AcademicProgressPage() {
           result_type:'Live-class homework',
         }];
       });
+
       setAssessmentRecords([...rows.map(x=>({...x,result_type:'Assigned assessment'})),...classHomeworkRecords].sort((a,b)=>b.submitted_at.localeCompare(a.submitted_at)));
       setRecordEvents((eventRows.data??[]) as RecordEvent[]);
       setLearningMemory((memoryRow.data??null) as MemoryDetail);
+      setRecordError(issues.length
+        ? 'Some supporting details could not be loaded ('+issues.join(', ')+'). Any available assessment records are still shown.'
+        : '');
     } catch(reason) {
       setRecordError(reason instanceof Error?reason.message:'The learner record could not be loaded.');
-      setAssessmentRecords([]);
-      setRecordEvents([]);
-      setLearningMemory(null);
     } finally { setRecordLoading(false); }
   };
 
@@ -777,7 +784,7 @@ function AcademicProgressPage() {
           <div className="learner-avatar">{(item.learner.preferred_name||item.learner.full_name||'S').slice(0,1).toUpperCase()}</div>
           <div className="learner-identity"><strong>{item.learner.preferred_name||item.learner.full_name||'Learner'}</strong><span>{item.learner.student_id||'No Student ID'} · {item.learner.education_level||'Stage not set'} · {item.learner.grade||'Grade not set'} · {item.learner.curriculum||'Curriculum not set'}</span>{item.learner.education_level==='Tertiary'&&<small>{[item.learner.institution_type,item.learner.qualification_level,item.learner.course].filter(Boolean).join(' · ')}</small>}<small>{item.subjects.size} subjects · {item.assignments} assigned · {item.submissions} submitted</small></div>
           <span className="pin-status">{percent===null?'No score yet':percent+'% average'}</span>
-          <div className="learner-actions"><span className="subtle-note">{Math.floor(item.studyMinutes/60)}h {item.studyMinutes%60}m study</span><small>{item.lastActivity?new Date(item.lastActivity).toLocaleDateString():'No activity yet'}</small><button type="button" className="subtle-button" onClick={()=>void loadLearnerRecord(item.learner.id)} disabled={recordLoading&&selectedRecordId===item.learner.id}>{recordLoading&&selectedRecordId===item.learner.id?'Opening…':selectedRecordId===item.learner.id?'Records open':'View records'}</button></div>
+          <div className="learner-actions"><span className="subtle-note">{Math.floor(item.studyMinutes/60)}h {item.studyMinutes%60}m study</span><small>{item.lastActivity?new Date(item.lastActivity).toLocaleDateString():'No activity yet'}</small><button type="button" className="subtle-button" aria-controls="monitor-progress-records" aria-expanded={selectedRecordId===item.learner.id} onClick={()=>void loadLearnerRecord(item.learner.id)} disabled={recordLoading}>{recordLoading&&selectedRecordId===item.learner.id?'Opening…':selectedRecordId===item.learner.id?'Records open':'View records'}</button></div>
         </article>;
       }):<div className="classroom-empty"><Activity size={25}/><strong>{search?'No matching learners':'No learner activity yet'}</strong><span>{search?'Try another search term.':'Learner study sessions and completed assessments will appear here as they use Studyspace.'}</span></div>}
     </section>
@@ -794,7 +801,7 @@ function AcademicProgressPage() {
         return <>
           <div className="panel-heading"><div><h2>Student academic record</h2><p>{selected?.preferred_name||selected?.full_name||'Selected learner'} · {selected?.student_id||'No Student ID'} · {selected?.education_level||'Stage not set'} · {selected?.grade||'Grade not set'}</p></div><div><button type="button" className="subtle-button" onClick={()=>void loadLearnerRecord(selectedRecordId)} disabled={recordLoading}><RefreshCw size={14}/> Refresh</button><button type="button" className="icon-button" aria-label="Close student record" onClick={()=>setSelectedRecordId(null)}><X size={15}/></button></div></div>
           <div className="monitor-record-education"><strong>Academic pathway</strong><span>{selected?.education_level||'Stage not set'}{selected?.grade?' · '+selected.grade:''}{selected?.academic_year?' · '+selected.academic_year:''}</span><small>{selected?.education_level==='Tertiary'?[selected?.institution_type,selected?.qualification_level,selected?.course].filter(Boolean).join(' · '):selected?.curriculum||'Curriculum not set'}</small></div>
-          {recordError&&<p className="inline-message error-message" role="alert">{recordError}</p>}
+          {recordError&&<p className="inline-message" role="status">{recordError}</p>}
           {recordLoading?<div className="classroom-empty">Loading this learner’s records…</div>:<>
             <div className="monitor-record-stat-row">
               <article><span>ASSESSMENTS MARKED</span><strong>{assessmentRecords.length}</strong></article>

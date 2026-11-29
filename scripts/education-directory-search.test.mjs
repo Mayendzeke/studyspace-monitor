@@ -39,6 +39,7 @@ test("TVET institutions use the official ESHEC TVET category", () => {
 
 test("published past paper assessments use their own assignment type", () => {
   assert.match(contentStudio, /assignment_type:isPastPaperAssignment\?'past_paper':'teacher_assignment'/);
+  assert.match(contentStudio, /sourceExam\?\.origin==='official_past_exam'/);
   assert.match(assignmentMigration, /'past_paper'::text/);
 });
 

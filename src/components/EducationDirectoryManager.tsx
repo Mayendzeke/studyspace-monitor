@@ -43,6 +43,7 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     const cells=(line:typeof items)=>{const values=["","","","","","",""];for(const item of line){const col=edges.findIndex(edge=>item.x<edge);const index=col<0?6:col;values[index]=(values[index]+" "+item.str).trim()}return values}
     for(const line of lines){
       const heading=line.map(item=>item.str).join(' ').replace(/\s+/g,' ').trim()
+      if(/sch\.?\s*code/i.test(heading)&&/sch\.?\s*name/i.test(heading))continue
       const section=heading.match(/\b(HHOHHO|LUBOMBO|MANZINI|SHISELWENI)\s+(?:REGION\s+)?(PRIVATE\s+)?(PRIMARY|HIGH|SECONDARY|COMBINED)\s+SCHOOLS?\b/i)
       if(section){
         currentRegion=section[1][0]+section[1].slice(1).toLowerCase()
@@ -57,7 +58,7 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
       if(codeMatch){
         if(current?.name)all.push(current)
         current={code:codeMatch[1].padStart(4,"0"),name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
-      }else if(values[1]&&looksLikeSchoolName&&(hasSchoolDetails||values.slice(2).every(value=>!value.trim()))){
+      }else if(values[1]&&looksLikeSchoolName){
         if(current?.name)all.push(current)
         current={code:"",name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,town:values[3].trim()||null,inkhundla:values[4].trim()||null,schoolType:values[5].trim()||null,urbanRural:values[6].trim()||null}
       }else if(current){

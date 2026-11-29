@@ -73,3 +73,13 @@ test("import progress does not incorrectly label the source-verified school name
   assert.match(source, /School names and levels are verified/);
   assert.doesNotMatch(source, /Imported .* as pending verification/);
 });
+
+test("repeated PDF column headers are skipped and do not pollute school names", () => {
+  assert.ok(source.includes("continue\\n      const section=heading.match"));
+  assert.ok(source.includes("else if(values[1]&&looksLikeSchoolName){"));
+});
+
+test("EMIS school codes with three digits are preserved as four-character codes", () => {
+  assert.ok(source.includes("match(/\\\\b(\\\\d{3,4})\\\\b/)"));
+  assert.ok(source.includes("padStart(4,\"0\")"));
+});

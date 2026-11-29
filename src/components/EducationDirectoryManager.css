@@ -10,7 +10,7 @@
 .education-directory-tabs button{display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--muted);font-weight:700;cursor:pointer}
 .education-directory-tabs button.active{background:var(--panel-strong);color:var(--text);border-color:var(--accent)}
 .education-directory-search{display:flex;align-items:center;gap:9px;padding:11px 13px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
-.education-directory-search input{flex:1;min-width:0;border:0;background:transparent;outline:0;color:var(--text);font:inherit}
+.education-directory-search input{flex:1;min-width:0;border:0;background:transparent;outline:0;color:var(--text);font:inherit}.education-directory-search-button,.education-directory-clear-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 11px;border:1px solid var(--border);border-radius:9px;background:var(--panel-strong);color:var(--text);font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.education-directory-search-button{background:var(--accent);border-color:var(--accent);color:#fff}.education-directory-clear-button{color:var(--muted)}.education-directory-search-button:focus-visible,.education-directory-clear-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .education-directory-notice{margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:12px}
 .education-directory-import,.education-directory-add{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px;border:1px solid var(--border);border-radius:15px;background:var(--panel);box-shadow:var(--raised-small)}
 .education-directory-import>div{display:grid;gap:5px}
@@ -34,3 +34,4 @@
 .education-directory-footnote span{flex:1;min-width:180px}
 @media(max-width:760px){.education-directory-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.education-directory-form{grid-template-columns:repeat(2,minmax(0,1fr))}.education-directory-import{align-items:flex-start;flex-direction:column}}
 @media(max-width:480px){.education-directory-row{align-items:flex-start;flex-direction:column}.education-directory-row select{max-width:none;width:100%}.education-directory-form{grid-template-columns:1fr}.education-directory-stats article{padding:11px}}
+\n@media(max-width:480px){.education-directory-search{flex-wrap:wrap}.education-directory-search input{flex:1 1 calc(100% - 32px)}.education-directory-search-button{flex:1}.education-directory-clear-button{flex:0 0 auto}}\n

@@ -310,7 +310,7 @@ async function processPracticeRequests(admin:any,learnerId:string,profile:any,su
     try{
       const subject=subjects.find((row:any)=>String(row.id)===String(request.subject_id));
       if(!subject)throw new Error("The subject is no longer registered.");
-      const language=normalizeLanguage(request.language);
+      const language=/si\s*swati/i.test(String(subject.name))?"SiSwati":normalizeLanguage(request.language);
       const material=await assessmentStudyMaterial(admin,learnerId,String(subject.name),profile);
       const notesText=material.text;
       const count=Math.max(5,Math.min(20,Number(request.question_count)||10));
@@ -414,7 +414,7 @@ Deno.serve(async request=>{
     const requestedDifficulty=clean(body.difficulty,24).toLowerCase();
     const difficulty=["adaptive","foundation","standard","challenge"].includes(requestedDifficulty)?requestedDifficulty:"adaptive";
     const {data:created,error:createError}=await admin.from("learner_practice_requests").insert({
-      learner_id:learnerId,subject_id:subject.id,subject_name:subject.name,topic,question_count:questionCount,difficulty,language:normalizeLanguage(body.language||language),status:"queued",
+      learner_id:learnerId,subject_id:subject.id,subject_name:subject.name,topic,question_count:questionCount,difficulty,language:/si\s*swati/i.test(String(subject.name))?"SiSwati":normalizeLanguage(body.language||language),status:"queued",
     }).select("id,status").single();
     if(createError||!created)return json(503,{error:"Your practice test request could not be saved. Please try again."});
     return json(200,{success:true,requestId:created.id,status:"queued",assignmentId:null,error:null,
@@ -610,6 +610,7 @@ Deno.serve(async request=>{
         .eq("id",item.id).eq("status","scheduled").is("exercise_assignment_id",null).select("id").maybeSingle();
       if(!claim)continue;
       const assessmentType=String(item.assessment_type||"weekly_subject");
+      const itemLanguage=/si\s*swati/i.test(String(item.subject_name))?"SiSwati":language;
       const scheduledDate=String(item.metadata?.date||localDate(new Date(String(item.scheduled_at)),timezone));
       const assessmentPeriodStart=String(item.metadata?.period_start||monday);
       const assessmentTopic=assessmentType==="monthly_subject"
@@ -617,14 +618,14 @@ Deno.serve(async request=>{
         :assessmentType==="quarterly_exam"
           ?"Quarterly comprehensive examination covering the subject topics studied this quarter"
           :"Weekly subject practice covering current learning objectives";
-      const cohortKey=[profile.country,profile.curriculum,profile.education_level,profile.grade,profile.course,item.subject_name,language]
+      const cohortKey=[profile.country,profile.curriculum,profile.education_level,profile.grade,profile.course,item.subject_name,itemLanguage]
         .map((value:any)=>String(value||"").trim().toLocaleLowerCase()).join("|");
       const {data:pool,error:poolError}=await admin.from("assessment_question_bank")
         .select("id,topic,question_type,prompt,content,answer_key,explanation,points,difficulty,fingerprint")
         .eq("country",String(profile.country||"")).eq("curriculum",String(profile.curriculum||""))
         .eq("education_level",String(profile.education_level||"")).eq("grade",String(profile.grade||""))
         .eq("course",String(profile.course||"")).eq("subject_name",item.subject_name)
-        .eq("language",language).eq("verification_status","verified").limit(120);
+        .eq("language",itemLanguage).eq("verification_status","verified").limit(120);
       if(poolError)throw new Error("The shared question bank could not be checked.");
       const poolIds=(pool||[]).map((row:any)=>row.id);
       const {data:exposures}=poolIds.length?await admin.from("assessment_question_exposures").select("question_id")
@@ -644,17 +645,17 @@ Deno.serve(async request=>{
           explanation:row.answer_key?.explanation||row.explanation||"",difficulty:row.difficulty,topic:row.topic,
           source_evidence:row.content?.source_evidence||"",source_reference:row.content?.source_reference||"",
         }));
-        var assessmentInstructions=await translatedAssessmentInstructions(language);
+        var assessmentInstructions=await translatedAssessmentInstructions(itemLanguage);
       }else{
         const material=await assessmentStudyMaterial(admin,learnerId,item.subject_name,profile);
         const notesText=material.text;
-        const generated=await generateQuestions(item.subject_name,String(item.difficulty_score||"adaptive"),notesText,itemQuestionCount,assessmentTopic,{country:String(profile.country||""),education_level:String(profile.education_level||""),grade:String(profile.grade||""),curriculum:String(profile.curriculum||""),academic_year:String(profile.academic_year||""),course:String(profile.course||""),institution:String(profile.institution||""),institution_type:String(profile.institution_type||""),qualification_level:String(profile.qualification_level||"")},language,material.sourceMode,material.curriculumReferences);
+        const generated=await generateQuestions(item.subject_name,String(item.difficulty_score||"adaptive"),notesText,itemQuestionCount,assessmentTopic,{country:String(profile.country||""),education_level:String(profile.education_level||""),grade:String(profile.grade||""),curriculum:String(profile.curriculum||""),academic_year:String(profile.academic_year||""),course:String(profile.course||""),institution:String(profile.institution||""),institution_type:String(profile.institution_type||""),qualification_level:String(profile.qualification_level||"")},itemLanguage,material.sourceMode,material.curriculumReferences);
         questions=generated.questions;
         var assessmentInstructions=generated.instructions;
         if(notesText.trim().length>=80&&material.sourceMode==="assigned_teacher_material") {
         const bankRows=await Promise.all(questions.map(async(question:any)=>({
           country:String(profile.country||""),curriculum:String(profile.curriculum||""),education_level:String(profile.education_level||""),
-          grade:String(profile.grade||""),course:String(profile.course||""),subject_name:item.subject_name,language,
+          grade:String(profile.grade||""),course:String(profile.course||""),subject_name:item.subject_name,language:itemLanguage,
           topic:String(question.topic||item.subject_name),question_type:String(question.question_type),prompt:String(question.prompt),
           content:{options:question.options||[],pairs:question.pairs||[],clue:question.clue||"",scramble:question.scramble||"",source_evidence:question.source_evidence||"",source_reference:question.source_reference||""},
           answer_key:{answer:String(question.answer||""),pairs:question.pairs||[],explanation:String(question.explanation||"")},
@@ -679,7 +680,7 @@ Deno.serve(async request=>{
       const periodLabel=assessmentType==="monthly_subject"?assessmentPeriodStart.slice(0,7):assessmentType==="quarterly_exam"?(assessmentPeriodStart.slice(0,4)+" Q"+(Math.floor((Number(assessmentPeriodStart.slice(5,7))-1)/3)+1)):scheduledDate;
       const title=(assessmentType==="monthly_subject"?"Monthly Comprehensive Test · ":assessmentType==="quarterly_exam"?"Quarterly Exam · ":"Weekly Test · ")+item.subject_name+" · "+periodLabel;
       const {data:set,error:setError}=await admin.from("exercise_sets").insert({
-        created_by:learnerId,title,instructions:assessmentInstructions,language,
+        created_by:learnerId,title,instructions:assessmentInstructions,language:itemLanguage,
         subject_name:item.subject_name,education_level:String(profile.education_level||""),grade:String(profile.grade||""),
         curriculum:String(profile.curriculum||""),question_count:itemQuestionCount,is_published:false,review_status:"draft",
         duration_minutes:item.duration_minutes,due_date:scheduledDate,

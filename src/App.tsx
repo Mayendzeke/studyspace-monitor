@@ -1,4 +1,5 @@
 import ContentStudio from './components/ContentStudio'
+import EducationDirectoryManager from './components/EducationDirectoryManager'
 import LearningMaterialReviewQueue from './components/LearningMaterialReviewQueue'
 import LabsManagementPage from './components/LabsManagementPage'
 import ClassroomStudio from './components/ClassroomStudio'
@@ -28,14 +29,14 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical, Link2,
+  Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2,
   CheckCircle2, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -48,6 +49,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Classroom Studio', icon: BookOpen },
   { label: 'Labs', icon: FlaskConical },
   { label: 'Content Studio', icon: PenTool },
+  { label: 'Education directory', icon: Building2 },
   { label: 'Timetable', icon: CalendarDays },
   { label: 'Academic progress', icon: Activity },
   { label: 'Learning engagement', icon: Sparkles },
@@ -66,7 +68,7 @@ const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"LEARNING",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
   {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"CONNECT",labels:["Messages","Testimonials"]},
-  {title:"ORGANISE",labels:["Timetable","Settings"]},
+  {title:"ORGANISE",labels:["Education directory","Timetable","Settings"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -414,6 +416,7 @@ function App() {
           {page === 'Learning engagement' && <LearnerEngagementPage />}
           {page === 'Student activity' && <StudentAssessmentActivityPage />}
           {page === 'Testimonials' && <TestimonialsInbox />}
+          {page === 'Education directory' && <EducationDirectoryManager />}
           {page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
 
         </div>

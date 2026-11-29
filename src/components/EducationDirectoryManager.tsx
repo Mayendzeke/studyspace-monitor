@@ -193,7 +193,7 @@ export default function EducationDirectoryManager(){
       const rows=await readEmisSchoolPdf(file,setNotice)
       if(rows.length!==EXPECTED_EMIS_SCHOOL_COUNT)throw new Error('The EMIS parser read '+rows.length+' unique school rows; the official 2023/2024 baseline is '+EXPECTED_EMIS_SCHOOL_COUNT+'. No records were imported, so an incomplete directory cannot be published. Check the original PDF or use the CSV import after reconciling every entry.')
       const records=rows.map(row=>{
-        const name=row.name.trim()
+        const name=row.code==='0244'?"Setsembiso Sebunye Bahá'í High School":row.name.trim()
         const level=row.educationLevel||(/primary/i.test(name)?'primary_school':/(\bhigh\b|secondary)/i.test(name)?'secondary_school':/combined/i.test(name)?'combined_school':'other')
         return {country:'Eswatini',name,normalized_name:normalizeInstitutionName(name),institution_type:level,region:row.region,town:row.town,
           registration_status:'Name listed in EMIS 2023/2024; current operating status is not individually confirmed by the 2025 aggregate report',
@@ -201,7 +201,7 @@ export default function EducationDirectoryManager(){
           source_title:'Eswatini Schools List 2023/2024',source_version:'2023/2024',
           verification_status:'verified',source_checked_at:new Date().toISOString(),
           notes:'Official EMIS listing verifies the school name, source year, region and education level. Confirm current operating status with the Ministry before treating it as active.',
-          metadata:{dataset:'emis_school_directory',school_code:row.code||null,education_level:level,ownership:row.ownership,source_year:'2023/2024',active_status_individually_confirmed:false}}
+          metadata:{dataset:'emis_school_directory',school_code:row.code||null,source_display_name:row.name,education_level:level,ownership:row.ownership,source_year:'2023/2024',active_status_individually_confirmed:false}}
       })
       setNotice('Saving all '+records.length+' verified EMIS name records…')
       const {error:upsertError}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})

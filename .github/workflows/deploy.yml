@@ -338,6 +338,7 @@ jobs:
           if (!enrolment.includes(termsVersion)) throw new Error('Learner enrolment does not record the current StudySpace terms version.')
           const guardianVerification = readFileSync('supabase/functions/manage-guardian-verification/index.ts', 'utf8')
           const guardianConsent = readFileSync('supabase/functions/guardian-consent/index.ts', 'utf8')
+          const accountManagement = readFileSync('supabase/functions/manage-learner-account/index.ts', 'utf8')
           if (!guardianVerification.includes(termsVersion) || !guardianConsent.includes(termsVersion)) throw new Error('Guardian consent and activation must enforce the current StudySpace terms version.')
           const capacityMigration = readFileSync('supabase/migrations/20261108070909_studyspace_enrolment_capacity.sql', 'utf8')
           const fortyEightHourTrialMigration = readFileSync('supabase/migrations/20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql', 'utf8')

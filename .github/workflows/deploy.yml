@@ -342,7 +342,7 @@ jobs:
           const capacityMigration = readFileSync('supabase/migrations/20261108070909_studyspace_enrolment_capacity.sql', 'utf8')
           const fortyEightHourTrialMigration = readFileSync('supabase/migrations/20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql', 'utf8')
           const historicalFortyEightHourRestore = readFileSync('supabase/migrations/20261129110203_studyspace_restore_48_hour_trial.sql', 'utf8')
-          const sevenDayTrialMigration = readFileSync('supabase/migrations/20261130195000_studyspace_restore_seven_day_trial.sql', 'utf8')
+          const sevenDayTrialMigration = readFileSync('supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql', 'utf8')
           if (!capacityMigration.includes("interval '48 hours'") || !fortyEightHourTrialMigration.includes("interval ''48 hours''") || !fortyEightHourTrialMigration.includes("trial_expires_at - interval ''24 hours''") || !historicalFortyEightHourRestore.includes("interval ''48 hours''") || !sevenDayTrialMigration.includes("interval ''48 hours''") || !sevenDayTrialMigration.includes("interval ''168 hours''") || /UPDATE public\.profiles\s+SET trial_expires_at/i.test(sevenDayTrialMigration)) throw new Error('Historical trial migrations remain auditable and the current policy restores 168 hours while preserving existing expiry timestamps.')
           if (!fortyEightHourTrialMigration.includes('2026-11-24-v9')) throw new Error('The database migration must upgrade guardian and learner terms gates to v9.')
           if (!enrolment.includes('complete_public_studyspace_enrolment')) throw new Error('Public learner enrolment must start its seven-day trial through the database transaction.')

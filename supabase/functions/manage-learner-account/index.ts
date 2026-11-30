@@ -272,7 +272,7 @@ Deno.serve(async (request) => {
     const nextTier = updates.subscription_tier === undefined ? null : updates.subscription_tier;
     const nextExpiry = updates.subscription_expires_at === undefined ? null : updates.subscription_expires_at;
     if (nextTier && !["Weekly", "2 Weeks", "Monthly"].includes(nextTier)) {
-      return json(400, { error: "Choose Weekly, 2 Weeks or Monthly. The 48-hour free trial is automatic and cannot be assigned as a paid tier." });
+      return json(400, { error: "Choose Weekly, 2 Weeks or Monthly. The 7-day free trial is automatic and cannot be assigned as a paid tier." });
     }
     if (nextTier && !nextExpiry) return json(400, { error: "A paid tier must have an expiry date. Set both fields, or clear both for no expiry." });
     if (nextExpiry && !nextTier) return json(400, { error: "Choose a paid tier when setting an expiry date." });
@@ -331,7 +331,7 @@ Deno.serve(async (request) => {
           payment_method: "MTN MoMo",
           payment_reference: learner.student_id,
           payment_transaction_reference: paymentTransactionReference,
-          payment_amount_emalangeni: ({ "Weekly": 100, "2 Weeks": 200, "Monthly": 350 } as Record<string, number>)[String(updated.subscription_tier)] ?? null,
+          payment_amount_emalangeni: ({ "Weekly": 100, "2 Weeks": 180, "Monthly": 350 } as Record<string, number>)[String(updated.subscription_tier)] ?? null,
           payment_currency: "SZL",
           payment_verified_by: authData.user.id,
           payment_verified_at: new Date().toISOString(),

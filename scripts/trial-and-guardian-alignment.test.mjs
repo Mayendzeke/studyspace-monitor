@@ -9,7 +9,7 @@ const guardianAdmin = read("supabase/functions/manage-guardian-verification/inde
 const guardianUi = read("src/components/GuardianVerificationPage.tsx");
 const subscriptions = read("src/components/SubscriptionsPage.tsx");
 const migration = read("supabase/migrations/20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql");
-const restoreMigration = read("supabase/migrations/20261130195000_studyspace_restore_seven_day_trial.sql");
+const restoreMigration = read("supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql");
 
 test("new Monitor enrolments receive a full seven-day trial and terms v9", () => {
   assert.match(enrolment, /TERMS_VERSION = "2026-11-24-v9"/);

@@ -72,12 +72,12 @@ test("learner MIΛ remains separate from the administrator hybrid system", () =>
   assert.ok(provider.includes("@cf/qwen/qwen3.8-27b"));
 });
 
-test("Monitor and learner apps use the agreed 48-hour future trial without resetting active expiries", () => {
-  const migration = readFileSync("supabase/migrations/20261129110203_studyspace_restore_48_hour_trial.sql", "utf8");
+test("Monitor and learner apps use the agreed 168-hour future trial without resetting active expiries", () => {
+  const migration = readFileSync("supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql", "utf8");
   assert.ok(migration.includes("interval ''168 hours''"));
   assert.ok(migration.includes("interval ''48 hours''"));
   assert.ok(!/UPDATE public\.profiles\s+SET trial_expires_at/i.test(migration));
-  assert.ok(readFileSync("src/components/SubscriptionsPage.tsx", "utf8").includes("48-hour Free Trial"));
+  assert.ok(readFileSync("src/components/SubscriptionsPage.tsx", "utf8").includes("7-day Free Trial"));
 });
 
 test("Monitor toolbar removes redundant breadcrumb and duplicate quick actions", () => {

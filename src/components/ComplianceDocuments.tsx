@@ -31,6 +31,7 @@ const documents = [
   { title: 'Third-Party Services Register', description: 'Supabase, Google, AI, hosting, payments, fonts and dependency checks.', path: 'docs/launch-readiness/THIRD-PARTY-SERVICES-REGISTER.md', category: 'Owner / technical record', version: '1.0 draft' },
   { title: 'Consent & Forms Matrix', description: 'Required terms, guardian consent, testimonial permissions and marketing.', path: 'docs/launch-readiness/CONSENT-AND-FORMS-MATRIX.md', category: 'Owner / privacy record', version: '1.0 draft' },
   { title: 'Data Retention & Deletion', description: 'Rights request handling, retention targets and deletion sequence.', path: 'docs/launch-readiness/DATA-RETENTION-AND-DELETION.md', category: 'Owner / privacy record', version: '1.0 draft' },
+  { title: 'Privacy Request Register Template', description: 'Blank operational tracker for manually received data-rights requests.', path: 'docs/launch-readiness/PRIVACY-REQUEST-REGISTER-TEMPLATE.csv', category: 'Owner / privacy operations', version: 'CSV template' },
   { title: 'Accessibility Audit Checklist', description: 'WCAG 2.2 AA contrast, keyboard, screen-reader and motion checks.', path: 'docs/launch-readiness/ACCESSIBILITY-AUDIT-CHECKLIST.md', category: 'Owner / accessibility record', version: '1.0 draft' },
   { title: 'Image & Media Licensing', description: 'Asset provenance, licence evidence, attribution and alt-text register.', path: 'docs/launch-readiness/IMAGE-LICENSING-REGISTER.md', category: 'Owner / content record', version: '1.0 draft' },
 ]

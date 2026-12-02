@@ -8,12 +8,19 @@ const documents = [
   { title: 'Refund & Cancellation Policy', description: 'Fixed-duration plans, refund eligibility and request timelines.', path: 'docs/launch-readiness/REFUND-AND-CANCELLATION-POLICY.md', category: 'Customer-facing policy', version: '1.0 draft' },
   { title: 'Cookie & Local Storage Policy', description: 'Authentication, offline storage, PWA caches and optional tracking.', path: 'docs/launch-readiness/COOKIE-AND-LOCAL-STORAGE-POLICY.md', category: 'Customer-facing policy', version: '1.0 draft' },
   { title: 'Launch Readiness Audit', description: 'Evidence reviewed, findings across all 20 items and release blockers.', path: 'docs/launch-readiness/LAUNCH-READINESS-AUDIT.md', category: 'Owner / engineering record', version: '2 Dec 2026' },
+  { title: 'Business & Legal Information', description: 'Operator identity, registration and public contact details to verify.', path: 'docs/launch-readiness/BUSINESS-LEGAL-INFORMATION.md', category: 'Owner / legal record', version: '1.0 draft' },
+  { title: 'Third-Party Services Register', description: 'Supabase, Google, AI, hosting, payments, fonts and dependency checks.', path: 'docs/launch-readiness/THIRD-PARTY-SERVICES-REGISTER.md', category: 'Owner / technical record', version: '1.0 draft' },
+  { title: 'Consent & Forms Matrix', description: 'Required terms, guardian consent, testimonial permissions and marketing.', path: 'docs/launch-readiness/CONSENT-AND-FORMS-MATRIX.md', category: 'Owner / privacy record', version: '1.0 draft' },
+  { title: 'Data Retention & Deletion', description: 'Rights request handling, retention targets and deletion sequence.', path: 'docs/launch-readiness/DATA-RETENTION-AND-DELETION.md', category: 'Owner / privacy record', version: '1.0 draft' },
+  { title: 'Accessibility Audit Checklist', description: 'WCAG 2.2 AA contrast, keyboard, screen-reader and motion checks.', path: 'docs/launch-readiness/ACCESSIBILITY-AUDIT-CHECKLIST.md', category: 'Owner / accessibility record', version: '1.0 draft' },
+  { title: 'Image & Media Licensing', description: 'Asset provenance, licence evidence, attribution and alt-text register.', path: 'docs/launch-readiness/IMAGE-LICENSING-REGISTER.md', category: 'Owner / content record', version: '1.0 draft' },
 ]
 const htmlPages = [
   { title: 'Privacy Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/privacy.html' },
   { title: 'Terms of Service — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/terms.html' },
   { title: 'Refund Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/refunds.html' },
   { title: 'Cookie Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/cookies.html' },
+  { title: 'Business Details — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/business.html' },
 ]
 
 export default function ComplianceDocuments() {

@@ -99,6 +99,10 @@ These checks do not replace manual TalkBack/NVDA testing, a complete WCAG 2.2 AA
 
 The website visual refinement pass adds consistent layered glass surfaces, restrained 3D depth and mobile-specific lighter effects. Refund policy copy was also corrected to remove unverified fixed response/settlement promises; the public draft now says requests are reviewed promptly and mandatory statutory deadlines remain applicable.
 
+## Internal document access
+
+All Markdown/CSV launch-readiness working documents have been moved out of the public website repository into this private Monitor repository under `docs/launch-readiness/`. The public website repository retains only the screen-ready HTML policy pages. The Monitor Documents tab remains gated by administrator authentication and MFA; its internal document links use the private GitHub repository and require the owner's GitHub repository permission. The download action opens GitHub's authenticated raw-file endpoint. This is repository-level access control, not a replacement for a dedicated private document-storage service. Do not store completed privacy-request records, student data, passwords, API keys or payment credentials in Git.
+
 ## Contrast improvements completed for new controls
 
 - Student light-theme subtle text token darkened to #5b6981 (approximately 4.9:1 against the app background).

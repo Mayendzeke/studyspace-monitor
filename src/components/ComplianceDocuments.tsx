@@ -1,5 +1,24 @@
 import { Download, ExternalLink, FileCheck2, ShieldCheck } from 'lucide-react'
 
+async function downloadDocument(path: string) {
+  const url = raw + path
+  try {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('Download unavailable')
+    const blob = await response.blob()
+    const objectUrl = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = objectUrl
+    anchor.download = path.split('/').pop() || 'studyspace-document.md'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
+  } catch {
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+}
+
 const repo = 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/'
 const raw = 'https://raw.githubusercontent.com/Mayendzeke/studyspace-website/launch-readiness-2026-12/'
 const documents = [
@@ -36,7 +55,7 @@ export default function ComplianceDocuments() {
         <div className="compliance-document-meta"><span>{doc.category}</span><small>{doc.version}</small></div>
         <h2>{doc.title}</h2><p>{doc.description}</p>
         <div className="compliance-document-actions">
-          <a href={raw + doc.path} target="_blank" rel="noreferrer"><Download size={15}/> Open / download</a>
+          <button type="button" onClick={() => void downloadDocument(doc.path)}><Download size={15}/> Download document</button>
           <a className="compliance-source-link" href={repo + doc.path} target="_blank" rel="noreferrer" aria-label={'View source for ' + doc.title}><ExternalLink size={14}/></a>
         </div>
       </article>)}

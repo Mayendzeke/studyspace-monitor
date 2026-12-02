@@ -1,7 +1,7 @@
 import { Download, ExternalLink, FileCheck2, ShieldCheck } from 'lucide-react'
 
 const privateRepo = 'https://github.com/Mayendzeke/studyspace-monitor/blob/main/'
-const privateRaw = 'https://github.com/Mayendzeke/studyspace-monitor/raw/refs/heads/main/'
+const privateRaw = 'https://github.com/Mayendzeke/studyspace-monitor/raw/main/'
 const publicSite = 'https://mayendzeke.github.io/studyspace-website/'
 
 function openPrivateDocument(path: string) {

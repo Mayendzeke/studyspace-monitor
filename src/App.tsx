@@ -70,8 +70,8 @@ const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"LEARNING",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
   {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"CONNECT",labels:["Messages","Testimonials"]},
-  {title:"ORGANISE",labels:["Education directory","Timetable"]},
-  {title:"OWNER",labels:["Documents","Settings"]},
+  {title:"ORGANISE",labels:["Education directory","Timetable","Settings"]},
+  {title:"OWNER",labels:["Documents"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {

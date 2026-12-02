@@ -1,10 +1,11 @@
 import { Download, ExternalLink, FileCheck2, ShieldCheck } from 'lucide-react'
 
 const privateRepo = 'https://github.com/Mayendzeke/studyspace-monitor/blob/main/'
+const privateRaw = 'https://github.com/Mayendzeke/studyspace-monitor/raw/refs/heads/main/'
 const publicSite = 'https://mayendzeke.github.io/studyspace-website/'
 
 function openPrivateDocument(path: string) {
-  window.open(privateRepo + path, '_blank', 'noopener,noreferrer')
+  window.open(privateRaw + path, '_blank', 'noopener,noreferrer')
 }
 
 const documents = [
@@ -42,7 +43,7 @@ export default function ComplianceDocuments() {
         <div className="compliance-document-meta"><span>{doc.category}</span><small>{doc.version}</small></div>
         <h2>{doc.title}</h2><p>{doc.description}</p>
         <div className="compliance-document-actions">
-          <button type="button" onClick={() => openPrivateDocument(doc.path)}><Download size={15}/> Open private document</button>
+          <button type="button" onClick={() => openPrivateDocument(doc.path)}><Download size={15}/> Download private document</button>
           <a className="compliance-source-link" href={privateRepo + doc.path} target="_blank" rel="noreferrer" aria-label={'View source for ' + doc.title}><ExternalLink size={14}/></a>
         </div>
       </article>)}

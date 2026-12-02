@@ -36,11 +36,11 @@ const documents = [
   { title: 'Image & Media Licensing', description: 'Asset provenance, licence evidence, attribution and alt-text register.', path: 'docs/launch-readiness/IMAGE-LICENSING-REGISTER.md', category: 'Owner / content record', version: '1.0 draft' },
 ]
 const htmlPages = [
-  { title: 'Privacy Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/privacy.html' },
-  { title: 'Terms of Service — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/terms.html' },
-  { title: 'Refund Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/refunds.html' },
-  { title: 'Cookie Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/cookies.html' },
-  { title: 'Business Details — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/business.html' },
+  { title: 'Privacy Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/privacy.html' },
+  { title: 'Terms of Service — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/terms.html' },
+  { title: 'Refund Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/refunds.html' },
+  { title: 'Cookie Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/cookies.html' },
+  { title: 'Business Details — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/business.html' },
 ]
 
 export default function ComplianceDocuments() {

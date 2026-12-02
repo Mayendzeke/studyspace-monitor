@@ -19,8 +19,8 @@ async function downloadDocument(path: string) {
   }
 }
 
-const repo = 'https://github.com/Mayendzeke/studyspace-website/blob/launch-readiness-2026-12/'
-const raw = 'https://raw.githubusercontent.com/Mayendzeke/studyspace-website/launch-readiness-2026-12/'
+const repo = 'https://github.com/Mayendzeke/studyspace-website/blob/main/'
+const raw = 'https://raw.githubusercontent.com/Mayendzeke/studyspace-website/main/'
 const documents = [
   { title: 'Privacy Policy', description: 'Learner, guardian, account, AI and provider data handling.', path: 'docs/launch-readiness/PRIVACY-POLICY.md', category: 'Customer-facing policy', version: '2.0 draft' },
   { title: 'Terms of Service', description: 'Accounts, age eligibility, acceptable use, plans, AI and liability.', path: 'docs/launch-readiness/TERMS-OF-SERVICE.md', category: 'Customer-facing policy', version: '2.0 draft' },

@@ -63,6 +63,6 @@ export default function ComplianceDocuments() {
     </div>
     <h2 className="compliance-subheading">Screen-ready legal pages</h2>
     <div className="compliance-html-links">{htmlPages.map(item=><a key={item.title} href={item.url} target="_blank" rel="noreferrer"><FileCheck2 size={16}/>{item.title}<ExternalLink size={14}/></a>)}</div>
-    <p className="compliance-footnote">This library is shown inside the authenticated Monitor after administrator and MFA checks. Policy files are intended to be public once approved; operational credentials, student records and private audit evidence must never be stored here.</p>
+    <p className="compliance-footnote">This library is shown inside the authenticated Monitor after administrator and MFA checks. It downloads approved policy files from the public Study Space website repository, so publish the website documents first. Policy files are intended to be public once approved; operational credentials, student records and private audit evidence must never be stored here.</p>
   </section>
 }

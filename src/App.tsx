@@ -18,6 +18,7 @@ import GuardianVerificationPage from './components/GuardianVerificationPage'
 import SubscriptionsPage from './components/SubscriptionsPage'
 import MiaStudio from './components/MiaStudio'
 import TestimonialsInbox from './components/TestimonialsInbox'
+import ComplianceDocuments from './components/ComplianceDocuments'
 import SplashScreen from './components/SplashScreen'
 import ConnectionStatus from './components/ConnectionStatus'
 import AuthGate from './components/AuthGate'
@@ -36,7 +37,7 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -59,6 +60,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Access PINs', icon: KeyRound },
   { label: 'Subscriptions', icon: CreditCard },
   { label: 'Testimonials', icon: Users },
+  { label: 'Documents', icon: FileText },
   { label: 'Settings', icon: Settings },
 ]
 
@@ -68,7 +70,8 @@ const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"LEARNING",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
   {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"CONNECT",labels:["Messages","Testimonials"]},
-  {title:"ORGANISE",labels:["Education directory","Timetable","Settings"]},
+  {title:"ORGANISE",labels:["Education directory","Timetable"]},
+  {title:"OWNER",labels:["Documents","Settings"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -416,6 +419,7 @@ function App() {
           {page === 'Learning engagement' && <LearnerEngagementPage />}
           {page === 'Student activity' && <StudentAssessmentActivityPage />}
           {page === 'Testimonials' && <TestimonialsInbox />}
+          {page === 'Documents' && <ComplianceDocuments />}
           {page === 'Education directory' && <EducationDirectoryManager />}
           {page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
 

@@ -1,26 +1,12 @@
 import { Download, ExternalLink, FileCheck2, ShieldCheck } from 'lucide-react'
 
-async function downloadDocument(path: string) {
-  const url = raw + path
-  try {
-    const response = await fetch(url)
-    if (!response.ok) throw new Error('Download unavailable')
-    const blob = await response.blob()
-    const objectUrl = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = objectUrl
-    anchor.download = path.split('/').pop() || 'studyspace-document.md'
-    document.body.appendChild(anchor)
-    anchor.click()
-    anchor.remove()
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
-  } catch {
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }
+const privateRepo = 'https://github.com/Mayendzeke/studyspace-monitor/blob/launch-readiness-2026-12/'
+const publicSite = 'https://mayendzeke.github.io/studyspace-website/'
+
+function openPrivateDocument(path: string) {
+  window.open(privateRepo + path, '_blank', 'noopener,noreferrer')
 }
 
-const repo = 'https://github.com/Mayendzeke/studyspace-website/blob/main/'
-const raw = 'https://raw.githubusercontent.com/Mayendzeke/studyspace-website/main/'
 const documents = [
   { title: 'Privacy Policy', description: 'Learner, guardian, account, AI and provider data handling.', path: 'docs/launch-readiness/PRIVACY-POLICY.md', category: 'Customer-facing policy', version: '2.0 draft' },
   { title: 'Terms of Service', description: 'Accounts, age eligibility, acceptable use, plans, AI and liability.', path: 'docs/launch-readiness/TERMS-OF-SERVICE.md', category: 'Customer-facing policy', version: '2.0 draft' },
@@ -36,11 +22,11 @@ const documents = [
   { title: 'Image & Media Licensing', description: 'Asset provenance, licence evidence, attribution and alt-text register.', path: 'docs/launch-readiness/IMAGE-LICENSING-REGISTER.md', category: 'Owner / content record', version: '1.0 draft' },
 ]
 const htmlPages = [
-  { title: 'Privacy Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/privacy.html' },
-  { title: 'Terms of Service — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/terms.html' },
-  { title: 'Refund Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/refunds.html' },
-  { title: 'Cookie Policy — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/cookies.html' },
-  { title: 'Business Details — screen version', url: 'https://github.com/Mayendzeke/studyspace-website/blob/main/business.html' },
+  { title: 'Privacy Policy — screen version', url: publicSite + 'privacy.html' },
+  { title: 'Terms of Service — screen version', url: publicSite + 'terms.html' },
+  { title: 'Refund Policy — screen version', url: publicSite + 'refunds.html' },
+  { title: 'Cookie Policy — screen version', url: publicSite + 'cookies.html' },
+  { title: 'Business Details — screen version', url: publicSite + 'business.html' },
 ]
 
 export default function ComplianceDocuments() {
@@ -56,13 +42,13 @@ export default function ComplianceDocuments() {
         <div className="compliance-document-meta"><span>{doc.category}</span><small>{doc.version}</small></div>
         <h2>{doc.title}</h2><p>{doc.description}</p>
         <div className="compliance-document-actions">
-          <button type="button" onClick={() => void downloadDocument(doc.path)}><Download size={15}/> Download document</button>
-          <a className="compliance-source-link" href={repo + doc.path} target="_blank" rel="noreferrer" aria-label={'View source for ' + doc.title}><ExternalLink size={14}/></a>
+          <button type="button" onClick={() => openPrivateDocument(doc.path)}><Download size={15}/> Open private document</button>
+          <a className="compliance-source-link" href={privateRepo + doc.path} target="_blank" rel="noreferrer" aria-label={'View source for ' + doc.title}><ExternalLink size={14}/></a>
         </div>
       </article>)}
     </div>
     <h2 className="compliance-subheading">Screen-ready legal pages</h2>
     <div className="compliance-html-links">{htmlPages.map(item=><a key={item.title} href={item.url} target="_blank" rel="noreferrer"><FileCheck2 size={16}/>{item.title}<ExternalLink size={14}/></a>)}</div>
-    <p className="compliance-footnote">This library is shown inside the authenticated Monitor after administrator and MFA checks. It downloads approved policy files from the public Study Space website repository, so publish the website documents first. Policy files are intended to be public once approved; operational credentials, student records and private audit evidence must never be stored here.</p>
+    <p className="compliance-footnote">This library is shown inside the authenticated Monitor after administrator and MFA checks. Internal working documents open from the private Study Space Monitor repository and require the owner’s GitHub repository access; use the GitHub file page to view or download them. Screen-ready public policy pages open on the Study Space website. Publish the website PR before relying on those public links. Never store student records, passwords, API keys, payment credentials or completed privacy-request records in this document library.</p>
   </section>
 }

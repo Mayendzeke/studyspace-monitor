@@ -1,6 +1,6 @@
 type Props = { theme?: "dark" | "light"; displayName?: string };
 
-export default function SplashScreen({ theme = "light", displayName = "" }: Props) {
+export default function SplashScreen({ theme = "light", displayName = "Mr Zwane" }: Props) {
   const name = displayName.trim();
   const isMonitor = true;
 
@@ -39,15 +39,7 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
         <p className="studyspace-splash-welcome">
           {name ? `Welcome, ${name}` : isMonitor ? "Your teaching workspace" : "Your learning companion"}
         </p>
-        <p className="studyspace-splash-tagline">
-          {isMonitor
-            ? "A clear space for every learner, lesson and achievement."
-            : "A focused space for learning, teaching and progress."}
-        </p>
         <div className="studyspace-splash-progress" aria-hidden="true"><span /></div>
-        <span className="studyspace-splash-status">
-          {isMonitor ? "PREPARING YOUR MONITOR WORKSPACE" : "PREPARING YOUR LEARNING SPACE"}
-        </span>
         <span className="studyspace-splash-footnote">Powered by Λ Consortium</span>
       </div>
     </main>

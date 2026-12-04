@@ -32,7 +32,7 @@ export default function AccessControlPage() {
     ])
     if(accessResult.error||accessResult.data!==true){setError('Access control is restricted to the Founder workspace. Your session must have an active AAL2 authenticator and roles.manage permission.');setLoading(false);return}
     const failure=roleResult.error||permissionResult.error||assignmentResult.error||peopleResult.error
-    if(failure){setError(failure.message||'Access-control records could not be loaded. Confirm that the MΛIN RBAC migration has been applied.');setLoading(false);return}
+    if(failure){setError(failure.message||'Access-control records could not be loaded. Confirm that the Study Space access-control migration has been applied.');setLoading(false);return}
     setRoles((roleResult.data??[]) as Role[])
     setPermissions((permissionResult.data??[]) as Permission[])
     setAssignments((assignmentResult.data??[]) as Assignment[])

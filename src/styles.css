@@ -2708,3 +2708,38 @@ a:focus-visible {
 @media(prefers-reduced-motion:reduce){
   .desktop-sidebar-toggle,.app-shell>.sidebar,.app-shell>.main-area{transition:none!important}
 }
+
+
+/* MΛIN Monitor command workspace: retain the established dimensional neumorphic language. */
+.app-shell .brand-copy strong{font-size:20px;letter-spacing:-.9px}
+.app-shell .brand-copy strong span{color:var(--purple)}
+.topbar-left{display:flex;align-items:center;gap:14px;min-width:0}
+.topbar .breadcrumb{display:flex;align-items:center;gap:8px;min-width:0;color:var(--muted);font-size:11px;font-weight:600}
+.topbar .breadcrumb span:first-child{color:var(--purple);font-weight:800}
+.topbar .breadcrumb span:nth-child(2){padding:0;color:color-mix(in srgb,var(--muted) 55%,transparent)}
+.topbar .breadcrumb strong{overflow:hidden;color:var(--ink);font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.command-workspaces{margin:0 0 23px}
+.command-workspaces-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 13px}
+.command-workspaces-heading>div>span{display:block;margin-bottom:5px;color:var(--purple);font-size:8px;font-weight:850;letter-spacing:1.6px}
+.command-workspaces-heading h2{margin:0;color:var(--ink);font:800 17px/1.25 var(--font-display);letter-spacing:-.45px}
+.command-workspaces-heading p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
+.command-workspaces-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.command-workspace-card{display:flex;align-items:center;gap:11px;min-width:0;min-height:83px;padding:14px;border:1px solid color-mix(in srgb,var(--border) 72%,white);border-radius:15px;background:var(--surface);box-shadow:var(--raised-small);text-align:left;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.command-workspace-card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--purple) 30%,var(--border));box-shadow:var(--raised-hover,var(--raised))}
+.command-workspace-card>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.command-workspace-card strong{color:var(--ink);font:750 10px/1.35 var(--font-display)}
+.command-workspace-card small{color:var(--muted);font-size:9px;line-height:1.45}
+.command-workspace-card>svg{flex:0 0 auto;color:var(--muted)}
+.command-workspace-icon{display:grid;place-items:center;flex:0 0 37px;width:37px;height:37px;border-radius:12px;background:var(--surface);box-shadow:var(--inset)}
+.command-workspace-icon.violet{color:#786be0}.command-workspace-icon.blue{color:#5595cb}.command-workspace-icon.green{color:#399c7c}
+.command-workspace-icon.amber{color:#bd8b45}.command-workspace-icon.teal{color:#329b9a}.command-workspace-icon.rose{color:#bd7292}
+:root[data-theme='dark'] .command-workspace-card{border-color:#343c4e}
+:root[data-theme='dark'] .command-workspace-icon{background:#202432;box-shadow:inset 3px 3px 7px #171b26,inset -3px -3px 7px #293143}
+@media(max-width:1100px){.command-workspaces-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .topbar .breadcrumb{font-size:10px}
+ .command-workspaces-grid{grid-template-columns:1fr;gap:9px}
+ .command-workspace-card{min-height:72px;padding:12px}
+ .command-workspaces-heading h2{font-size:16px}
+}
+@media(max-width:390px){.topbar .breadcrumb{max-width:165px}}

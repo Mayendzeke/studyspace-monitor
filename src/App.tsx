@@ -461,7 +461,7 @@ function App() {
         </div>
       </aside>
 
-      <StudyspaceNotificationListener />
+      {isFounder && <StudyspaceNotificationListener />}
       <main className="main-area">
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
@@ -473,7 +473,7 @@ function App() {
             <button className="theme-switch" role="switch" aria-checked={theme === 'dark'} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')}>
               {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}<span>{theme === 'light' ? 'Light' : 'Dark'}</span><i className={theme === 'dark' ? 'switch-knob is-dark' : 'switch-knob'} />
             </button>
-            <NotificationCenter />
+            {isFounder && <NotificationCenter />}
             <div className="top-avatar" aria-label={isFounder ? 'Signed in Founder' : 'Signed in department staff'}>{adminName.slice(0,1).toUpperCase()}</div>
             <button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={16} /></button>
           </div>
@@ -504,7 +504,7 @@ function App() {
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>
-      <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation">
+      <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation" style={{gridTemplateColumns:isFounder?'repeat(5,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>
         {(isFounder ? [
           {label:"Home",page:"Overview" as Page,icon:LayoutDashboard},
           {label:"Learners",page:"Learners" as Page,icon:Users},

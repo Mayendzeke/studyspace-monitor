@@ -481,23 +481,38 @@ function HrStaffPanel({canManage}:{canManage:boolean}) {
 }
 
 function InfrastructurePanel() {
-  const [result,setResult]=useState<{checkedAt:string;records:number}|null>(null)
+  type InfrastructureMetrics = { database_name:string; database_size_bytes:number; active_sessions:number; transactions_committed:number; transactions_rolled_back:number; buffer_cache_hit_percent:number|null; deadlocks:number; statistics_reset_at:string|null; sampled_at:string }
+  const [result,setResult]=useState<{checkedAt:string;records:number;metrics:InfrastructureMetrics}|null>(null)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const check=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
-    const {count,error:queryError}=await supabase.from('monitor_operations_records').select('id',{count:'exact',head:true}).eq('module','infrastructure')
-    if(queryError)setError(queryError.message)
-    else setResult({checkedAt:new Date().toISOString(),records:count??0})
+    const [probe,metricsResult]=await Promise.all([
+      supabase.from('monitor_operations_records').select('id',{count:'exact',head:true}).eq('module','infrastructure'),
+      supabase.rpc('monitor_infrastructure_summary'),
+    ])
+    if(probe.error||metricsResult.error)setError(probe.error?.message||metricsResult.error?.message||'Infrastructure metrics could not be read.')
+    else setResult({checkedAt:new Date().toISOString(),records:probe.count??0,metrics:metricsResult.data as InfrastructureMetrics})
     setLoading(false)
   },[])
   useEffect(()=>{void check()},[check])
+  const metrics=result?.metrics
+  const sizeMb=Number(metrics?.database_size_bytes??0)/1024/1024
   return <section className="operations-special-panel">
-    <div className="operations-records-heading"><div><h3>Infrastructure connectivity checks</h3><p>Live authenticated request to the shared Study Space database</p></div><button className="subtle-button" type="button" onClick={()=>void check()} disabled={loading}>{loading?'Checking…':'Run check'}</button></div>
+    <div className="operations-records-heading"><div><h3>Infrastructure & database telemetry</h3><p>Live aggregate PostgreSQL statistics and authenticated Data API reachability</p></div><button className="subtle-button" type="button" onClick={()=>void check()} disabled={loading}>{loading?'Checking…':'Run checks'}</button></div>
     {error&&<p className="inline-message error-message">{error}</p>}
-    <div className="operations-mini-kpis"><article><span>Database Data API</span><strong>{loading?'…':error?'Error':'Reachable'}</strong></article><article><span>Infrastructure records</span><strong>{loading?'…':Number(result?.records??0).toLocaleString()}</strong></article></div>
-    {result?.checkedAt&&<p className="operations-data-timestamp">Last successful query {new Date(result.checkedAt).toLocaleString()}</p>}
-    <div className="operations-source-boundary"><Server size={18}/><p><strong>Provider boundary:</strong> this confirms the authenticated database API is reachable and the module's RLS policy is responding. Supabase host CPU, memory, network throughput, storage capacity and regional health require provider-level telemetry credentials that are not exposed to this browser application.</p></div>
+    <div className="operations-mini-kpis">
+      <article><span>Database Data API</span><strong>{loading?'…':error?'Error':'Reachable'}</strong></article>
+      <article><span>Database size</span><strong>{loading?'…':sizeMb.toFixed(1)+' MB'}</strong></article>
+      <article><span>Active DB sessions</span><strong>{loading?'…':Number(metrics?.active_sessions??0).toLocaleString()}</strong></article>
+      <article><span>Buffer cache hit</span><strong>{loading?'…':metrics?.buffer_cache_hit_percent===null?'—':Number(metrics?.buffer_cache_hit_percent??0).toFixed(2)+'%'}</strong></article>
+      <article><span>Deadlocks</span><strong>{loading?'…':Number(metrics?.deadlocks??0).toLocaleString()}</strong></article>
+      <article><span>Committed transactions</span><strong>{loading?'…':Number(metrics?.transactions_committed??0).toLocaleString()}</strong></article>
+      <article><span>Rolled-back transactions</span><strong>{loading?'…':Number(metrics?.transactions_rolled_back??0).toLocaleString()}</strong></article>
+      <article><span>Infrastructure records</span><strong>{loading?'…':Number(result?.records??0).toLocaleString()}</strong></article>
+    </div>
+    {metrics?.sampled_at&&<p className="operations-data-timestamp">Sampled {new Date(metrics.sampled_at).toLocaleString()}{metrics.statistics_reset_at?' · Statistics reset '+new Date(metrics.statistics_reset_at).toLocaleString():''}</p>}
+    <div className="operations-source-boundary"><Server size={18}/><p><strong>Provider boundary:</strong> these are real PostgreSQL database statistics. Host CPU, memory, network throughput, storage quotas, regional service health and Supabase platform incidents require provider-level telemetry credentials not exposed to this browser application.</p></div>
   </section>
 }

@@ -103,7 +103,7 @@ test('Monitor uses the canonical Study Space logo and installable standalone man
   assert.match(logo, /#7164d8/);
   assert.match(sharedLogo, /#927df5/);
   assert.match(sharedLogo, /M112 215 256 143 400 215/);
-  assert.match(config, /name: 'MΛIN Monitor'/);
+  assert.match(config, /name: 'Study Space Monitor'/);
   assert.match(config, /display: 'standalone'/);
   assert.match(config, /start_url: '\/studyspace-monitor\/'/);
   assert.match(config, /scope: '\/studyspace-monitor\/'/);

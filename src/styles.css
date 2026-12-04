@@ -2798,3 +2798,19 @@ a:focus-visible {
 }
 
 .mia-powered-by{display:block;margin-top:4px;color:var(--muted);font-size:9px;font-weight:650;letter-spacing:.35px}.platform-legal-footer{padding:22px 4px 12px;color:var(--muted,#8991a5);font-size:10px;font-weight:650;letter-spacing:.2px;text-align:center}
+
+.operations-time-value{font-size:clamp(17px,2vw,23px)!important;letter-spacing:-.3px}
+.operations-probe-grid,.operations-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.operations-probe,.operations-integration{display:flex;align-items:flex-start;gap:12px;min-width:0;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--panel);box-shadow:var(--raised-small)}
+.operations-probe-status{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px}
+.operations-probe-status.available{color:#26866e;background:rgba(38,134,110,.1)}
+.operations-probe-status.error{color:#b4233a;background:rgba(180,35,58,.1)}
+.operations-probe>div,.operations-integration{min-width:0}
+.operations-probe strong,.operations-integration strong{display:block;color:var(--text);font-size:12px;font-weight:750}
+.operations-probe small{display:block;margin-top:3px;color:var(--muted);font-size:10px;font-weight:700}
+.operations-probe p,.operations-integration p{margin:7px 0 0;color:var(--muted);font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.operations-integration{display:block}
+.operations-integration-status{display:inline-flex;margin-bottom:9px;padding:5px 8px;border-radius:20px;background:rgba(224,169,77,.13);color:#9a6c20;font-size:9px;font-weight:800;letter-spacing:.35px}
+.operations-footnote{display:flex;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);color:var(--muted);font-size:10px;line-height:1.5}
+.operations-probes-panel,.operations-integrations-panel{margin-top:20px}
+@media(max-width:760px){.operations-probe-grid,.operations-integration-grid{grid-template-columns:1fr}.operations-center-page .welcome-row{align-items:flex-start;flex-direction:column}.operations-center-page .welcome-row>.primary-button{width:100%;justify-content:center}}

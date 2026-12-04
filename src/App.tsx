@@ -376,7 +376,7 @@ function App() {
         <div className="nav-label">{isFounder ? 'COMMAND CENTER' : 'DEPARTMENT WORKSPACE'}</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
-            const items=navigation.filter(item=>group.labels.includes(item.label) && (isFounder || item.label === 'Operations Center') && (item.label!=='Access control'||canManageRoles) && (item.label!=='Operations Center'||true));
+            const items=navigation.filter(item=>group.labels.includes(item.label) && (isFounder || item.label === 'Operations Center') && (isFounder || item.label === 'Operations Center') && (item.label!=='Access control'||canManageRoles));
             return <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
@@ -421,7 +421,7 @@ function App() {
             <div className="profile-avatar">{adminInitials}</div>
             <div className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></div>
           </div>
-          <button type="button" className="desktop-sidebar-toggle sidebar-bottom-toggle" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setSidebarCollapsed(value => !value)}><ChevronRight size={17}/><span>{sidebarCollapsed ? 'Expand menu' : 'Collapse menu'}</span></button>
+          <button type="button" className={'desktop-sidebar-toggle sidebar-bottom-toggle' + (sidebarCollapsed ? ' is-collapsed' : '')} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setSidebarCollapsed(value => !value)}>{sidebarCollapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}<span>{sidebarCollapsed ? 'Expand menu' : 'Collapse menu'}</span></button>
         </div>
       </aside>
 

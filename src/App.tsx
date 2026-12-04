@@ -63,12 +63,12 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ]
 
 const navigationGroups:{title:string;labels:Page[]}[]=[
-  {title:"START HERE",labels:["Overview","Today's Session"]},
-  {title:"LEARNERS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
-  {title:"LEARNING",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
-  {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
-  {title:"CONNECT",labels:["Messages","Testimonials"]},
-  {title:"ORGANISE",labels:["Education directory","Timetable","Settings"]},
+  {title:"COMMAND",labels:["Overview","Today's Session"]},
+  {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
+  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
+  {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
+  {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
+  {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -312,9 +312,9 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to Study Space home" title="Home">
+          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to MΛIN Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
-            <div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div>
+            <div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div>
           </button>
           <button type="button" className={"icon-button desktop-sidebar-toggle"+(sidebarCollapsed?" is-collapsed":"")} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setSidebarCollapsed(value=>!value)}><ChevronRight size={16}/></button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
@@ -329,7 +329,7 @@ function App() {
           <ChevronDown size={16} className="muted-icon" />
         </button>
 
-        <div className="nav-label">YOUR WORKSPACE</div>
+        <div className="nav-label">COMMAND CENTER</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
             const items=navigation.filter(item=>group.labels.includes(item.label));
@@ -386,6 +386,7 @@ function App() {
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
+            <div className="breadcrumb"><span>MΛIN Monitor</span><span> / </span><strong>{page}</strong></div>
           </div>
           <div className="topbar-actions">
             <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>
@@ -882,9 +883,9 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
     <>
       <div className="welcome-row">
         <div>
-          <div className="eyebrow"><Sparkles size={14} /> ADMINISTRATOR CONSOLE</div>
-          <h1>Your learning <span>at a glance.</span></h1>
-          <p className="page-subtitle">Manage your learners, enrolment access and academic activity from one place.</p>
+          <div className="eyebrow"><Sparkles size={14} /> MΛIN MONITOR · COMMAND CENTER</div>
+          <h1>Operations <span>at a glance.</span></h1>
+          <p className="page-subtitle">A unified control workspace for learner operations, academic delivery, content governance and institutional activity.</p>
         </div>
         <button className="primary-button" onClick={() => navigate('Access PINs')}><Plus size={17} /> Generate PIN</button>
       </div>
@@ -892,8 +893,8 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
       <div className="setup-banner">
         <div className="setup-banner-icon"><ShieldCheck size={21} /></div>
         <div className="setup-banner-copy">
-          <strong>{supabaseConfigured ? 'Studyspace connection configured' : 'Connect your Studyspace workspace'}</strong>
-          <p>{supabaseConfigured ? 'The Monitor is connected to the shared Studyspace project. Live dashboard records are checked below.' : 'The dashboard remains locked until its Supabase project URL and publishable key are configured.'}</p>
+          <strong>{supabaseConfigured ? 'Shared MΛIN data connection configured' : 'Connect the shared MΛIN workspace'}</strong>
+          <p>{supabaseConfigured ? 'Live learner, enrolment, session and audit data are read from the existing shared Study Space backend.' : 'The workspace remains locked until its Supabase project URL and publishable key are configured.'}</p>
         </div>
         <button className="text-button" onClick={() => navigate('Settings')}>Connection settings <ArrowUpRight size={15} /></button>
       </div>

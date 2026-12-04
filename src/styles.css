@@ -2949,7 +2949,7 @@ a:focus-visible {
   .app-shell.app-shell-sidebar-collapsed .sidebar-utility-row{justify-content:center;padding:0 0 7px}
   .app-shell.app-shell-sidebar-collapsed .sidebar-more-button{justify-content:center;width:42px;padding:0}
   .app-shell.app-shell-sidebar-collapsed .sidebar-more-button span{display:none}
-  .app-shell.app-shell-sidebar-collapsed .sidebar-more-popover{left:52px;top:0}
+   .app-shell.app-shell-sidebar-collapsed .sidebar-more-popover{position:fixed;left:82px;top:95px}
   .app-shell.app-shell-sidebar-collapsed .workspace-switcher,
   .app-shell.app-shell-sidebar-collapsed .nav-label,
   .app-shell.app-shell-sidebar-collapsed .nav-group-label,

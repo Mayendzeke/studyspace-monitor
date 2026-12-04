@@ -93,16 +93,16 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
     <div className="auth-lock-icon"><LockKeyhole size={25}/></div>
     <h1>Study Space Monitor access is locked</h1>
     <p>Supabase authentication must be configured before the Monitor dashboard can open. This prevents an unprotected public administrator console.</p>
-    <div className="auth-security-list"><span><ShieldCheck size={16}/> Supabase-managed passwords</span><span><LockKeyhole size={16}/> Active administrator role required</span><span><Activity size={16}/> Audited privileged actions</span></div>
-    <p className="auth-footnote">Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the deployment environment, then create and promote your administrator account through Supabase. The legacy VITE_SUPABASE_ANON_KEY is accepted only as a fallback.</p>
+    <div className="auth-security-list"><span><ShieldCheck size={16}/> Supabase-managed passwords</span><span><LockKeyhole size={16}/> Active Founder or department role required</span><span><Activity size={16}/> Audited privileged actions</span></div>
+    <p className="auth-footnote">Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the deployment environment, then activate the Founder or department staff account through Study Space Monitor. The legacy VITE_SUPABASE_ANON_KEY is accepted only as a fallback.</p>
   </section></div>
 
   return <div className="auth-screen"><form className="auth-card" onSubmit={submit}>
     <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space Monitor"/></div><div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div></div>
     <div className="auth-lock-icon"><LockKeyhole size={25}/></div>
-    <h1>{screen === 'signin' ? 'Administrator sign in' : screen === 'reset' ? 'Reset your password' : 'Choose a new password'}</h1>
-    <p>{screen === 'signin' ? 'Sign in with your administrator account. Only active administrator profiles can open this workspace.' : screen === 'reset' ? 'Supabase Auth will send a secure password-reset link to your registered email.' : 'Set a new password for your Supabase account.'}</p>
-    {screen !== 'update' && <label className="studio-field">Administrator email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com"/></label>}
+    <h1>{screen === 'signin' ? 'Monitor sign in' : screen === 'reset' ? 'Reset your password' : 'Choose a new password'}</h1>
+    <p>{screen === 'signin' ? 'Sign in with your Study Space Monitor account. Active Founder and department accounts with assigned permissions can open their authorized workspace.' : screen === 'reset' ? 'Supabase Auth will send a secure password-reset link to your registered email.' : 'Set a new password for your Supabase account.'}</p>
+    {screen !== 'update' && <label className="studio-field">Work email<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com"/></label>}
     {screen === 'signin' && <label className="studio-field">Password<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>}
     {screen === 'update' && <label className="studio-field">New password<input type="password" autoComplete="new-password" minLength={12} required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="At least 12 characters"/></label>}
     {error && <div className="auth-error" role="alert">{error}</div>}
@@ -113,7 +113,7 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
       <button type="button" className="secondary-button auth-submit" onClick={() => void signInWithGoogle()} disabled={busy || googleBusy}>
         <span aria-hidden="true" className="google-mark">G</span>{googleBusy ? 'Connecting to Google…' : 'Continue with Google'}
       </button>
-      <p className="auth-footnote">Google sign-in is subject to the same active administrator-role check and mandatory authenticator verification as password sign-in.</p>
+      <p className="auth-footnote">Google sign-in is subject to the same active Monitor role check and mandatory authenticator verification as password sign-in.</p>
     </>}
     {screen === 'signin' ? <button type="button" className="auth-link" onClick={()=>{onError('');setScreen('reset')}}>Forgot password?</button> : <button type="button" className="auth-link" onClick={()=>{onError('');setMessage('');setScreen('signin')}}>Back to sign in</button>}
     <div className="auth-footnote">Passwords and reset tokens are handled by Supabase Auth. This dashboard does not store passwords.</div>

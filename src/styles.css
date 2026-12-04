@@ -2317,7 +2317,7 @@ html,body,#root{height:100%;min-height:0;overflow:hidden}
 .studyspace-splash-halo{position:absolute;inset:6px;border:1px solid rgba(155,145,246,.13);border-radius:38px;transform:rotate(-9deg);animation:studyspace-halo-in 1.2s ease-out .35s both}
 .studyspace-splash-wordmark{font:800 clamp(29px,7vw,36px) Manrope,system-ui,sans-serif;letter-spacing:-1.5px;line-height:1.05;opacity:0;transform:translateY(8px);animation:studyspace-text-in .75s ease-out 3.75s forwards}
 .studyspace-splash-wordmark span{color:#a993ff}
-.studyspace-splash-app-name{margin-top:5px;color:var(--splash-muted);font-size:9px;font-weight:850;letter-spacing:3.4px;opacity:0;transform:translateY(7px);animation:studyspace-text-in .55s ease-out 4.05s forwards}\n.studyspace-splash-divider{width:42px;height:2px;margin:17px 0 13px;border-radius:5px;background:linear-gradient(90deg,#6bd7bd,#a993ff);opacity:0;animation:studyspace-text-in .6s ease-out 4.25s forwards}
+.studyspace-splash-app-name{margin-top:5px;color:var(--splash-muted);font-size:9px;font-weight:850;letter-spacing:3.4px;opacity:0;transform:translateY(7px);animation:studyspace-text-in .55s ease-out 4.05s forwards}\n.studyspace-splash-app-name{margin-top:5px;color:var(--splash-muted);font-size:9px;font-weight:850;letter-spacing:3.4px;opacity:0;transform:translateY(7px);animation:studyspace-text-in .55s ease-out 4.05s forwards}\n.studyspace-splash-divider{width:42px;height:2px;margin:17px 0 13px;border-radius:5px;background:linear-gradient(90deg,#6bd7bd,#a993ff);opacity:0;animation:studyspace-text-in .6s ease-out 4.25s forwards}
 .studyspace-splash-welcome{min-height:19px;margin:0;color:var(--splash-ink);font-size:13px;font-weight:750;letter-spacing:.15px;opacity:0;animation:studyspace-text-in .65s ease-out 4.4s forwards}
 .studyspace-splash-tagline{margin:7px 0 24px;color:var(--splash-muted);font-size:11px;letter-spacing:.25px;opacity:0;animation:studyspace-text-in .65s ease-out 4.55s forwards}
 .studyspace-splash-progress{width:178px;height:4px;border-radius:20px;background:rgba(142,151,176,.22);overflow:hidden}
@@ -2797,4 +2797,4 @@ a:focus-visible {
  .permission-catalog-grid{grid-template-columns:1fr}
 }
 
-.platform-legal-footer{padding:22px 4px 12px;color:var(--muted,#8991a5);font-size:10px;font-weight:650;letter-spacing:.2px;text-align:center}
+.mia-powered-by{display:block;margin-top:4px;color:var(--muted);font-size:9px;font-weight:650;letter-spacing:.35px}.platform-legal-footer{padding:22px 4px 12px;color:var(--muted,#8991a5);font-size:10px;font-weight:650;letter-spacing:.2px;text-align:center}

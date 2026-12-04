@@ -1,6 +1,6 @@
 -- MΛIN Monitor: permission-driven enterprise access foundation.
 -- Existing Study Space administrator authentication remains valid during migration.
--- No user is granted Founder privileges automatically; provisioning is explicit and server-only.
+-- The sole active administrator is promoted to Founder only when exactly one exists.
 
 create table if not exists public.main_roles (
   id uuid primary key default gen_random_uuid(),
@@ -118,6 +118,26 @@ select r.id,p.id from public.main_roles r cross join public.main_permissions p
 where r.role_key='founder_ceo'
 on conflict do nothing;
 
+-- Bootstrap the existing sole operator as Founder. If zero or multiple active
+-- administrators exist, leave Founder provisioning untouched for a manual review.
+do $
+declare
+  active_admin_count integer;
+  sole_admin_id uuid;
+  founder_role_id uuid;
+begin
+  select count(*), min(id) into active_admin_count, sole_admin_id
+  from public.profiles
+  where role='admin' and account_status='active';
+  if active_admin_count=1 then
+    select id into founder_role_id from public.main_roles where role_key='founder_ceo';
+    insert into public.main_user_roles(user_id,role_id,assigned_by)
+    values(sole_admin_id,founder_role_id,null)
+    on conflict(user_id,role_id) do nothing;
+  end if;
+end;
+$;
+
 -- Department roles receive only the permissions needed for their responsibilities.
 with grants(role_key, permission_key) as (values
  ('coo','monitor.access'),('coo','command_center.view'),('coo','operations.view'),('coo','operations.manage'),
@@ -204,6 +224,29 @@ begin
 end;
 $$;
 
+create or replace function public.main_revoke_role(target_user_id uuid, target_role_key text)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare target_role_id uuid;
+begin
+  if auth.uid() is null or not public.main_has_permission('roles.manage') then
+    raise exception 'Forbidden' using errcode='42501';
+  end if;
+  if target_user_id=auth.uid() then
+    raise exception 'You cannot revoke your own role through this workspace' using errcode='42501';
+  end if;
+  if target_role_key='founder_ceo' and not public.main_is_founder() then
+    raise exception 'Only the active Founder can revoke Founder access' using errcode='42501';
+  end if;
+  select id into target_role_id from public.main_roles where role_key=target_role_key;
+  if target_role_id is null then raise exception 'Unknown role' using errcode='22023'; end if;
+  delete from public.main_user_roles where user_id=target_user_id and role_id=target_role_id;
+end;
+$;
+
 -- One-time provisioning entry point. Only the trusted Supabase service role can invoke it.
 create or replace function public.main_bootstrap_founder(target_user_id uuid)
 returns void
@@ -267,5 +310,7 @@ revoke all on function public.main_bootstrap_founder(uuid) from public,anon,auth
 grant execute on function public.main_bootstrap_founder(uuid) to service_role;
 revoke all on function public.main_assign_role(uuid,text,timestamptz) from public,anon;
 grant execute on function public.main_assign_role(uuid,text,timestamptz) to authenticated;
+revoke all on function public.main_revoke_role(uuid,text) from public,anon;
+grant execute on function public.main_revoke_role(uuid,text) to authenticated;
 grant execute on function public.main_has_permission(text) to authenticated;
 grant execute on function public.main_is_founder() to authenticated;

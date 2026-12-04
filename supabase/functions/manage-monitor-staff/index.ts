@@ -97,7 +97,7 @@ Deno.serve(async (request) => {
       actor_id: authData.user.id,
       event_type: action === "activate" ? "monitor_staff_account_activated" : "monitor_staff_account_deactivated",
       target_type: "profile",
-      target_id: staffId,
+      target_id: invitedStaffId,
       details: { previous_status: targetProfile.account_status, account_status: nextStatus },
     });
     if (auditError) {
@@ -131,15 +131,15 @@ Deno.serve(async (request) => {
     return json(409, { error: message.includes("already") ? "This email already belongs to an account. Select that staff profile and assign its department role instead." : "The staff invitation could not be created: " + message });
   }
 
-  const staffId = invitation.user.id;
+  const invitedStaffId = invitation.user.id;
   const rollback = async () => {
-    await admin.from("main_user_roles").delete().eq("user_id", staffId).eq("role_id", role.id);
-    await admin.from("profiles").delete().eq("id", staffId);
-    await admin.auth.admin.deleteUser(staffId);
+    await admin.from("main_user_roles").delete().eq("user_id", invitedStaffId).eq("role_id", role.id);
+    await admin.from("profiles").delete().eq("id", invitedStaffId);
+    await admin.auth.admin.deleteUser(invitedStaffId);
   };
 
   const { error: profileUpsertError } = await admin.from("profiles").upsert({
-    id: staffId,
+    id: invitedStaffId,
     role: "staff",
     account_status: "active",
     full_name: fullName,
@@ -152,7 +152,7 @@ Deno.serve(async (request) => {
   }
 
   const { error: assignmentError } = await admin.from("main_user_roles").upsert({
-    user_id: staffId,
+    user_id: invitedStaffId,
     role_id: role.id,
     assigned_by: authData.user.id,
     assigned_at: new Date().toISOString(),
@@ -177,7 +177,7 @@ Deno.serve(async (request) => {
 
   return json(200, {
     success: true,
-    staff: { id: staffId, email, fullName, roleKey, accountStatus: "active" },
+    staff: { id: invitedStaffId, email, fullName, roleKey, accountStatus: "active" },
     message: "Department account activated and invitation email sent. The staff member must accept the invitation and set a password before signing in.",
   });
 });

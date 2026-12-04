@@ -269,7 +269,7 @@ export default function OperationsCenterPage() {
         {selectedModule === 'integrations' && <div className="operations-source-boundary"><Workflow size={18}/><p><strong>Connection registry:</strong> records document approved systems and operator-reported status. A connector is not considered verified until it has authenticated ingestion and a successful health check.</p></div>}
 
         {selectedModule === 'infrastructure' && <InfrastructurePanel />}
-        {selectedModule === 'telemetry' && <TelemetryPanel />
+        {selectedModule === 'telemetry' && <TelemetryPanel />}
         {selectedModule === 'ai' && <AiHealthPanel />}
         {selectedModule === 'analytics' && <BusinessIntelligencePanel />}
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}

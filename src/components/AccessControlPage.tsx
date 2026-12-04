@@ -98,6 +98,10 @@ export default function AccessControlPage() {
     </div>
     {error&&<p className="inline-message error-message" role="alert">{error}</p>}
     {notice&&<p className="inline-message success-message" role="status">{notice}</p>}
+    <section className="setup-banner warning-banner access-rollout-notice">
+      <div className="setup-banner-icon"><LockKeyhole size={19}/></div>
+      <div className="setup-banner-copy"><strong>Department sign-in is not enabled yet</strong><p>The role registry and permission sets are in place. Do not activate staff accounts for live department work until each module has its own verified database and server-side access policies.</p></div>
+    </section>
     <section className="access-control-summary">
       <article><span className="access-summary-icon"><KeyRound size={17}/></span><div><small>REGISTERED ROLES</small><strong>{roles.length}</strong></div></article>
       <article><span className="access-summary-icon"><LockKeyhole size={17}/></span><div><small>DEFINED PERMISSIONS</small><strong>{permissions.length}</strong></div></article>

@@ -11,7 +11,7 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label={isMonitor ? "MΛIN Monitor is loading" : "Study Space is loading"}
+      aria-label="Study Space Monitor is loading"
     >
       <div className="studyspace-splash-glow studyspace-splash-glow-one" />
       <div className="studyspace-splash-glow studyspace-splash-glow-two" />
@@ -34,6 +34,7 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
           <span className="studyspace-splash-halo" />
         </div>
         <div className="studyspace-splash-wordmark">Study Space<span>.</span></div>
+        <div className="studyspace-splash-app-name">HUB</div>
         <div className="studyspace-splash-divider" />
         <p className="studyspace-splash-welcome">
           {name ? `Welcome, ${name}` : isMonitor ? "Your teaching workspace" : "Your learning companion"}
@@ -47,9 +48,7 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
         <span className="studyspace-splash-status">
           {isMonitor ? "PREPARING YOUR MONITOR WORKSPACE" : "PREPARING YOUR LEARNING SPACE"}
         </span>
-        <span className="studyspace-splash-footnote">
-          {isMonitor ? "LEARN · TEACH · GROW" : "LEARN · GROW · ACHIEVE"}
-        </span>
+        <span className="studyspace-splash-footnote">Powered by Λ Consortium</span>
       </div>
     </main>
   );

@@ -1,8 +1,8 @@
-# MΛIN Monitor access-control architecture
+# Study Space Monitor access-control architecture
 
 ## Purpose
 
-MΛIN Monitor is moving from a single-administrator workspace to a department-aware operations platform. Authorization is permission-based: roles are collections of named permissions, and the UI is not the security boundary.
+Study Space Monitor is moving from a single-administrator workspace to a department-aware operations platform. Authorization is permission-based: roles are collections of named permissions, and the UI is not the security boundary.
 
 ## Registered role families
 
@@ -41,9 +41,9 @@ Founder access cannot be granted through the department role assignment form. Th
 
 ## Current implementation boundary
 
-The first MΛIN Monitor build includes:
+The first Study Space Monitor build includes:
 
-- The existing Monitor shell rebranded as MΛIN Monitor.
+- The existing Monitor shell rebranded as Study Space Monitor.
 - The established enhanced neumorphic design language, light/dark themes and responsive navigation.
 - A command-center overview linking to existing working academic and learner workspaces.
 - A Founder-only Access Control screen for staff-role assignments, revocation and permission catalogue review.

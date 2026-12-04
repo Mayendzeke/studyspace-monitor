@@ -1,5 +1,6 @@
 import ContentStudio from './components/ContentStudio'
 import AccessControlPage from './components/AccessControlPage'
+import OperationsCenterPage from './components/OperationsCenterPage'
 import EducationDirectoryManager from './components/EducationDirectoryManager'
 import LearningMaterialReviewQueue from './components/LearningMaterialReviewQueue'
 import LabsManagementPage from './components/LabsManagementPage'
@@ -37,12 +38,13 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
 const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Overview', icon: LayoutDashboard },
+  { label: 'Operations Center', icon: Activity },
   { label: 'Access control', icon: ShieldCheck },
   { label: "Today's Session", icon: CalendarDays },
   { label: 'Learners', icon: Users },
@@ -65,7 +67,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ]
 
 const navigationGroups:{title:string;labels:Page[]}[]=[
-  {title:"COMMAND",labels:["Overview","Today's Session","Access control"]},
+  {title:"COMMAND",labels:["Overview","Operations Center","Today's Session","Access control"]},
   {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
   {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
   {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
@@ -145,7 +147,7 @@ function App() {
   }, [helpCardOpen])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 4800)
+    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 7200)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -327,9 +329,9 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to MΛIN Monitor home" title="Home">
+          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to Study Space Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
-            <div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div>
+            <div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div>
           </button>
           <button type="button" className={"icon-button desktop-sidebar-toggle"+(sidebarCollapsed?" is-collapsed":"")} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setSidebarCollapsed(value=>!value)}><ChevronRight size={16}/></button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
@@ -347,7 +349,7 @@ function App() {
         <div className="nav-label">COMMAND CENTER</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
-            const items=navigation.filter(item=>group.labels.includes(item.label) && (item.label!=='Access control'||canManageRoles));
+            const items=navigation.filter(item=>group.labels.includes(item.label) && (item.label!=='Access control'||canManageRoles) && (item.label!=='Operations Center'||canManageRoles));
             return <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
@@ -401,7 +403,7 @@ function App() {
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
-            <div className="toolbar-context"><span>MΛIN Monitor</span><strong>{page}</strong></div>
+            <div className="toolbar-context"><span>Study Space Monitor</span><strong>{page}</strong></div>
           </div>
           <div className="topbar-actions">
             <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>
@@ -416,6 +418,7 @@ function App() {
 
         <div className="content-wrap">
           {page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
+          {page === 'Operations Center' && canManageRoles && <OperationsCenterPage />}
           {page === 'Access control' && canManageRoles && <AccessControlPage />}
           {page === "Today's Session" && <MonitorTodaySession onCreateLesson={() => navigate('Classroom Studio')} />}
           {page === 'Learners' && <LearnersPage onCreatePin={() => navigate('Access PINs')} />}
@@ -435,7 +438,7 @@ function App() {
           {page === 'Testimonials' && <TestimonialsInbox />}
           {page === 'Education directory' && <EducationDirectoryManager />}
           {page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
-
+          <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>
       <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation">
@@ -899,7 +902,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
     <>
       <div className="welcome-row">
         <div>
-          <div className="eyebrow"><Sparkles size={14} /> MΛIN MONITOR · COMMAND CENTER</div>
+          <div className="eyebrow"><Sparkles size={14} /> STUDY SPACE MONITOR · COMMAND CENTER</div>
           <h1>Operations <span>at a glance.</span></h1>
           <p className="page-subtitle">A unified control workspace for learner operations, academic delivery, content governance and institutional activity.</p>
         </div>
@@ -909,7 +912,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
       <div className="setup-banner">
         <div className="setup-banner-icon"><ShieldCheck size={21} /></div>
         <div className="setup-banner-copy">
-          <strong>{supabaseConfigured ? 'Shared MΛIN data connection configured' : 'Connect the shared MΛIN workspace'}</strong>
+          <strong>{supabaseConfigured ? 'Shared Study Space data connection configured' : 'Connect the shared Study Space workspace'}</strong>
           <p>{supabaseConfigured ? 'Live learner, enrolment, session and audit data are read from the existing shared Study Space backend.' : 'The workspace remains locked until its Supabase project URL and publishable key are configured.'}</p>
         </div>
         <button className="text-button" onClick={() => navigate('Settings')}>Connection settings <ArrowUpRight size={15} /></button>
@@ -926,7 +929,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
         <button className="subtle-button" onClick={() => void refreshOverview()} disabled={statsLoading}>{statsLoading ? "Refreshing…" : "Refresh live counts"}</button>
       </div>
 
-      <section className="command-workspaces" aria-label="MΛIN Monitor workspaces">
+      <section className="command-workspaces" aria-label="Study Space Monitor workspaces">
         <div className="command-workspaces-heading">
           <div><span>WORKSPACES</span><h2>Move work forward</h2><p>Open a connected workspace. Access is governed by your signed-in administrator session.</p></div>
         </div>

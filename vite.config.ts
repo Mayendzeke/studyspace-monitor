@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['studyspace-monitor.svg', 'monitor-icon-192.png', 'monitor-icon-512.png'],
       manifest: {
-        name: 'MΛIN Monitor',
-        short_name: 'MΛIN',
-        description: 'MΛIN operations and academic management workspace.',
+        name: 'Study Space Monitor',
+        short_name: 'Study Space',
+        description: 'Study Space Monitor — operations and academic management workspace.',
         theme_color: '#242938',
         background_color: '#242938',
         display: 'standalone',

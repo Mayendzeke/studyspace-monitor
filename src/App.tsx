@@ -145,7 +145,7 @@ function App() {
   }, [helpCardOpen])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 6000)
+    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 7200)
     return () => window.clearTimeout(timer)
   }, [])
 

@@ -47,9 +47,7 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
         <span className="studyspace-splash-status">
           {isMonitor ? "PREPARING YOUR MONITOR WORKSPACE" : "PREPARING YOUR LEARNING SPACE"}
         </span>
-        <span className="studyspace-splash-footnote">
-          {isMonitor ? "LEARN · TEACH · GROW" : "LEARN · GROW · ACHIEVE"}
-        </span>
+        <span className="studyspace-splash-footnote">Powered by Λ Consortium</span>
       </div>
     </main>
   );

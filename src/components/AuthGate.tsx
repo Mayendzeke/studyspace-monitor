@@ -92,7 +92,7 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
     {installControl}
     <div className="auth-lock-icon"><LockKeyhole size={25}/></div>
     <h1>Study Space Monitor access is locked</h1>
-    <p>Supabase authentication must be configured before the Monitor dashboard can open. This prevents an unprotected public administrator console.</p>
+    <p>Supabase authentication must be configured before the Monitor dashboard can open. This prevents an unprotected public operations console.</p>
     <div className="auth-security-list"><span><ShieldCheck size={16}/> Supabase-managed passwords</span><span><LockKeyhole size={16}/> Active Founder or department role required</span><span><Activity size={16}/> Audited privileged actions</span></div>
     <p className="auth-footnote">Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the deployment environment, then activate the Founder or department staff account through Study Space Monitor. The legacy VITE_SUPABASE_ANON_KEY is accepted only as a fallback.</p>
   </section></div>

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261205110000_main_monitor_rbac_foundation.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261204223214_main_monitor_rbac_foundation.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");

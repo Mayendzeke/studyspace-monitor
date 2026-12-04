@@ -327,9 +327,9 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to MΛIN Monitor home" title="Home">
+          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to Study Space Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
-            <div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div>
+            <div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div>
           </button>
           <button type="button" className={"icon-button desktop-sidebar-toggle"+(sidebarCollapsed?" is-collapsed":"")} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setSidebarCollapsed(value=>!value)}><ChevronRight size={16}/></button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
@@ -401,7 +401,7 @@ function App() {
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
-            <div className="toolbar-context"><span>MΛIN Monitor</span><strong>{page}</strong></div>
+            <div className="toolbar-context"><span>Study Space Monitor</span><strong>{page}</strong></div>
           </div>
           <div className="topbar-actions">
             <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>
@@ -899,7 +899,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
     <>
       <div className="welcome-row">
         <div>
-          <div className="eyebrow"><Sparkles size={14} /> MΛIN MONITOR · COMMAND CENTER</div>
+          <div className="eyebrow"><Sparkles size={14} /> STUDY SPACE MONITOR · COMMAND CENTER</div>
           <h1>Operations <span>at a glance.</span></h1>
           <p className="page-subtitle">A unified control workspace for learner operations, academic delivery, content governance and institutional activity.</p>
         </div>
@@ -926,7 +926,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
         <button className="subtle-button" onClick={() => void refreshOverview()} disabled={statsLoading}>{statsLoading ? "Refreshing…" : "Refresh live counts"}</button>
       </div>
 
-      <section className="command-workspaces" aria-label="MΛIN Monitor workspaces">
+      <section className="command-workspaces" aria-label="Study Space Monitor workspaces">
         <div className="command-workspaces-heading">
           <div><span>WORKSPACES</span><h2>Move work forward</h2><p>Open a connected workspace. Access is governed by your signed-in administrator session.</p></div>
         </div>

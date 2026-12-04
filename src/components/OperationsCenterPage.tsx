@@ -255,7 +255,8 @@ export default function OperationsCenterPage() {
         {selectedModule === 'recovery' && <div className="operations-source-boundary"><Cloud size={18}/><p><strong>Recovery evidence:</strong> plans, restore exercises and backup checks can be recorded here. A successful backup or restore is never inferred from a schedule alone.</p></div>}
         {selectedModule === 'integrations' && <div className="operations-source-boundary"><Workflow size={18}/><p><strong>Connection registry:</strong> records document approved systems and operator-reported status. A connector is not considered verified until it has authenticated ingestion and a successful health check.</p></div>}
 
-        {selectedModule === 'telemetry' && <TelemetryPanel />}
+        {selectedModule === 'infrastructure' && <InfrastructurePanel />}
+        {selectedModule === 'telemetry' && <TelemetryPanel />
         {selectedModule === 'ai' && <AiHealthPanel />}
         {selectedModule === 'analytics' && <BusinessIntelligencePanel />}
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
@@ -450,5 +451,27 @@ function HrStaffPanel({canManage}:{canManage:boolean}) {
       <div className="operations-form-footer"><span>Each staff member has one HR record. Saving updates that record and writes an HR audit entry.</span><button className="primary-button" type="submit" disabled={saving||!profileId}>{saving?'Saving…':'Save HR record'}</button></div>
     </form>}
     {records.length?<div className="operations-record-list">{records.map(record=><article key={record.id}><span className="operations-record-severity">{record.employment_status.replaceAll('_',' ')}</span><div className="operations-record-content"><strong>{record.staff_name} · {record.job_title}</strong><p>{record.department} · {record.employment_type.replaceAll('_',' ')}{record.start_date?' · Started '+record.start_date:''}</p><small>{record.notes||'No additional HR notes.'}</small></div></article>)}</div>:<div className="operations-no-records"><Users size={20}/><strong>{loading?'Loading HR records…':'No HR records yet'}</strong><p>{people.length} staff profile(s) are available in the HR directory. HR managers can create the employment record for each staff member.</p></div>}
+  </section>
+}
+
+function InfrastructurePanel() {
+  const [result,setResult]=useState<{checkedAt:string;records:number}|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const check=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {count,error:queryError}=await supabase.from('monitor_operations_records').select('id',{count:'exact',head:true}).eq('module','infrastructure')
+    if(queryError)setError(queryError.message)
+    else setResult({checkedAt:new Date().toISOString(),records:count??0})
+    setLoading(false)
+  },[])
+  useEffect(()=>{void check()},[check])
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Infrastructure connectivity checks</h3><p>Live authenticated request to the shared Study Space database</p></div><button className="subtle-button" type="button" onClick={()=>void check()} disabled={loading}>{loading?'Checking…':'Run check'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    <div className="operations-mini-kpis"><article><span>Database Data API</span><strong>{loading?'…':error?'Error':'Reachable'}</strong></article><article><span>Infrastructure records</span><strong>{loading?'…':Number(result?.records??0).toLocaleString()}</strong></article></div>
+    {result?.checkedAt&&<p className="operations-data-timestamp">Last successful query {new Date(result.checkedAt).toLocaleString()}</p>}
+    <div className="operations-source-boundary"><Server size={18}/><p><strong>Provider boundary:</strong> this confirms the authenticated database API is reachable and the module's RLS policy is responding. Supabase host CPU, memory, network throughput, storage capacity and regional health require provider-level telemetry credentials that are not exposed to this browser application.</p></div>
   </section>
 }

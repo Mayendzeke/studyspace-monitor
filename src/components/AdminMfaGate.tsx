@@ -45,7 +45,7 @@ export default function AdminMfaGate({ onVerified, theme = 'light', displayName 
           if(enrollError)throw enrollError
           if(alive){setFactorId(enrollment.id);setQrCode(enrollment.totp.qr_code);setSecret(enrollment.totp.secret);setEnrolling(true)}
         }
-      }catch(err){if(alive)setError(err instanceof Error?err.message:'Could not prepare administrator MFA.')}
+      }catch(err){if(alive)setError(err instanceof Error?err.message:'Could not prepare Monitor MFA.')}
       finally{if(alive)setLoading(false)}
     }
     void prepare()

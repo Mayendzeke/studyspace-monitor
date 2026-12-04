@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(new URL("../supabase/migrations/20261205110000_main_monitor_rbac_foundation.sql", import.meta.url), "utf8");
+const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const manifest = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+
+test("MΛIN Monitor defines a permission registry and assignable department roles", () => {
+  for (const table of ["main_roles", "main_permissions", "main_role_permissions", "main_user_roles"]) {
+    assert.match(migration, new RegExp("create table if not exists public\\." + table));
+  }
+  for (const role of ["founder_ceo", "coo", "cto", "security_officer", "devops", "support", "finance", "hr", "data_analytics", "ai_engineer", "school_success", "content_team", "marketing", "sales", "compliance"]) {
+    assert.ok(migration.includes("('" + role + "'"), "role must be registered: " + role);
+  }
+});
+
+test("MΛIN Monitor authorizes actions through backend permission checks", () => {
+  assert.match(migration, /create or replace function public\.main_has_permission/);
+  assert.match(migration, /auth\.jwt\(\)->>'aal'/);
+  assert.match(migration, /errcode='42501'/);
+  assert.match(migration, /create policy main_user_roles_manage[\s\S]*main_has_permission\('roles\.manage'\)/);
+  assert.match(migration, /create or replace function public\.main_bootstrap_founder[\s\S]*auth\.role\(\).*service_role/);
+  assert.match(migration, /Only the active Founder can assign Founder access/);
+});
+
+test("MΛIN Monitor dashboard launchers navigate only to implemented workspaces", () => {
+  for (const page of ["Learners", "Today's Session", "Learning materials", "Content Studio", "Academic progress", "Subscriptions"]) {
+    assert.ok(app.includes("navigate('" + page + "')") || app.includes('navigate("' + page + '")'), "workspace launcher must navigate to " + page);
+  }
+  assert.match(app, /MΛIN MONITOR · COMMAND CENTER/);
+  assert.match(app, /MΛIN Monitor/);
+});
+
+test("MΛIN Monitor keeps its neumorphic light and dark theme across responsive layouts", () => {
+  assert.match(css, /--raised:/);
+  assert.match(css, /data-theme='dark'/);
+  assert.match(css, /\.command-workspaces-grid/);
+  assert.match(css, /max-width:760px/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(manifest, /name: 'MΛIN Monitor'/);
+});

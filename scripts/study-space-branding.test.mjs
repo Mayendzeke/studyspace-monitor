@@ -24,11 +24,9 @@ test("Monitor splash reveals the cap, then colour, then Hub and parent credit", 
   assert.match(splash, /studyspace-logo-cap-top/);
   assert.match(splash, /studyspace-splash-app-name">HUB/);
   assert.match(splash, /Powered by Λ Consortium/);
-  const draw = css.indexOf(".studyspace-logo-cap-tassel");
-  const colour = css.indexOf(".studyspace-logo-colour");
-  const wordmark = css.indexOf(".studyspace-splash-wordmark");
-  const appName = css.indexOf(".studyspace-splash-app-name");
-  assert.ok(draw >= 0 && colour > draw && wordmark > colour && appName > wordmark);
+  assert.match(css, /studyspace-logo-background-in \.8s ease-out 2\.95s/);
+  assert.match(css, /studyspace-text-in \.75s ease-out 3\.75s/);
+  assert.match(css, /studyspace-text-in \.55s ease-out 4\.05s/);
 });
 
 test("MIΛ carries the Λ Consortium product credit", () => {

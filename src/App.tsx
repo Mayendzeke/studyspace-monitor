@@ -340,7 +340,7 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) return
-    const recordClientError = (event: ErrorEvent) => {
+    const recordClientError = () => {
       void supabase?.rpc('monitor_capture_client_telemetry', {
         p_event_type: 'client_error',
         p_route: page,
@@ -412,7 +412,7 @@ function App() {
         <div className="nav-label">{isFounder ? 'COMMAND CENTER' : 'DEPARTMENT WORKSPACE'}</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
-            const items=navigation.filter(item=>group.labels.includes(item.label) && (isFounder || item.label === 'Operations Center') && (isFounder || item.label === 'Operations Center') && (item.label!=='Access control'||canManageRoles));
+            const items=navigation.filter(item=>group.labels.includes(item.label) && (isFounder || item.label === 'Operations Center') && (item.label!=='Access control'||canManageRoles));
             return <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>

@@ -13,6 +13,8 @@ const staffFunction = readFileSync(new URL("../supabase/functions/manage-monitor
 const accessPage = readFileSync(new URL("../src/components/AccessControlPage.tsx", import.meta.url), "utf8");
 const telemetryMigration = readFileSync(new URL("../supabase/migrations/20261205000500_monitor_live_telemetry_bi_finance_hr.sql", import.meta.url), "utf8");
 const departmentMigration = readFileSync(new URL("../supabase/migrations/20261205000800_monitor_department_workspaces.sql", import.meta.url), "utf8");
+const telemetryHardening = readFileSync(new URL("../supabase/migrations/20261205000900_monitor_telemetry_input_hardening.sql", import.meta.url), "utf8");
+const founderInheritance = readFileSync(new URL("../supabase/migrations/20261205001000_monitor_founder_permission_inheritance.sql", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
@@ -93,4 +95,13 @@ test("All department roles have a scoped Operations Center workspace", () => {
   assert.match(departmentMigration, /monitor_operations_records_module_check/);
   assert.match(departmentMigration, /main_has_permission\('commercial.manage'\)/);
   assert.match(departmentMigration, /main_has_permission\('support.view'\)/);
+});
+
+test("Founder has every current and future permission while telemetry remains low-risk", () => {
+  assert.match(founderInheritance, /cross join public\.main_permissions/);
+  assert.match(founderInheritance, /main_permissions_founder_default_grant/);
+  assert.match(telemetryHardening, /Unknown Monitor route/);
+  assert.match(telemetryHardening, /safe_detail := case p_event_type/);
+  assert.match(telemetryHardening, /Runtime exception/);
+  assert.doesNotMatch(telemetryHardening, /values\(auth\.uid\(\),p_event_type,p_route,p_duration_ms,nullif/);
 });

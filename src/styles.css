@@ -3104,3 +3104,7 @@ a:focus-visible {
 .operations-special-panel .operations-records-heading .subtle-button{flex:0 0 auto}
 @media(max-width:900px){.operations-mini-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.operations-special-panel{padding:11px}.operations-mini-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.operations-special-panel .operations-records-heading{align-items:flex-start;flex-direction:column}}
+
+
+.operations-record-action{flex:0 0 auto;min-height:29px;padding:0 9px;border:1px solid var(--border);border-radius:8px;color:var(--purple);background:var(--surface);font-size:8px;font-weight:850}
+.operations-record-action:disabled{opacity:.55}

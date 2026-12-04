@@ -59,7 +59,7 @@ export default function AccessControlPage() {
     setBusy(true);setError('');setNotice('')
     const {error:grantError}=await supabase.rpc('main_assign_role',{target_user_id:selectedUser,target_role_key:selectedRole,expires_at:null})
     if(grantError)setError(grantError.message)
-    else{setNotice('Role assigned. The new permissions take effect on the next authenticated request.');await refresh()}
+    else{setNotice('Department access activated. The assigned permissions take effect on the next authenticated request.');await refresh()}
     setBusy(false)
   }
 
@@ -93,22 +93,18 @@ export default function AccessControlPage() {
 
   return <div className="subpage access-control-page">
     <div className="welcome-row">
-      <div><div className="eyebrow"><ShieldCheck size={14}/> GOVERNANCE · IDENTITY & ACCESS</div><h1>Access <span>control.</span></h1><p className="page-subtitle">Manage department roles and assign only the permissions required for each responsibility. Access changes are enforced by the shared database, not just by navigation.</p></div>
+      <div><div className="eyebrow"><ShieldCheck size={14}/> GOVERNANCE · IDENTITY & ACCESS</div><h1>Access <span>control.</span></h1><p className="page-subtitle">Activate department access, assign staff roles and manage permissions from the Founder workspace. Changes are enforced by the shared database, not just by navigation.</p></div>
       <button className="primary-button" type="button" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/>{loading?'Refreshing…':'Refresh access'}</button>
     </div>
     {error&&<p className="inline-message error-message" role="alert">{error}</p>}
     {notice&&<p className="inline-message success-message" role="status">{notice}</p>}
-    <section className="setup-banner warning-banner access-rollout-notice">
-      <div className="setup-banner-icon"><LockKeyhole size={19}/></div>
-      <div className="setup-banner-copy"><strong>Department sign-in is not enabled yet</strong><p>The role registry and permission sets are in place. Do not activate staff accounts for live department work until each module has its own verified database and server-side access policies.</p></div>
-    </section>
     <section className="access-control-summary">
       <article><span className="access-summary-icon"><KeyRound size={17}/></span><div><small>REGISTERED ROLES</small><strong>{roles.length}</strong></div></article>
       <article><span className="access-summary-icon"><LockKeyhole size={17}/></span><div><small>DEFINED PERMISSIONS</small><strong>{permissions.length}</strong></div></article>
       <article><span className="access-summary-icon"><Users size={17}/></span><div><small>ROLE ASSIGNMENTS</small><strong>{assignments.length}</strong></div></article>
     </section>
     <section className="panel access-grant-panel">
-      <div className="panel-heading"><div><h2>Assign department access</h2><p>Only active staff profiles are available. Learner accounts are excluded.</p></div><UserPlus size={18} className="muted-icon"/></div>
+      <div className="panel-heading"><div><h2>Assign department access</h2><p>Select a staff profile, then activate its department workspace by assigning a role. Learner accounts are excluded.</p></div><UserPlus size={18} className="muted-icon"/></div>
       <div className="access-grant-fields">
         <label>Staff account<select value={selectedUser} onChange={event=>setSelectedUser(event.target.value)}><option value="">Select a staff account</option>{people.map(person=><option key={person.id} value={person.id}>{person.preferred_name||person.full_name||person.id} · {person.role}</option>)}</select></label>
         <label>Department role<select value={selectedRole} onChange={event=>setSelectedRole(event.target.value)}>{roles.filter(role=>role.role_key!=='founder_ceo').map(role=><option key={role.role_key} value={role.role_key}>{role.display_name} · {role.department}</option>)}</select></label>
@@ -126,7 +122,7 @@ export default function AccessControlPage() {
         </article>)}
       </section>
       <section className="panel access-people-panel">
-        <div className="panel-heading"><div><h2>Staff access assignments</h2><p>Review and revoke departmental access.</p></div></div>
+        <div className="panel-heading"><div><h2>Staff access assignments</h2><p>Review active department assignments and revoke access when required.</p></div></div>
         <label className="access-search">Find staff<input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search staff accounts"/></label>
         {loading?<div className="classroom-empty">Loading staff access…</div>:visiblePeople.map(person=>{
           const personRoles=assignments.filter(item=>item.user_id===person.id).map(item=>roleForId(item.role_id)).filter((role):role is Role=>Boolean(role))

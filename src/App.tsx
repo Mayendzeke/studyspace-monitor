@@ -328,6 +328,42 @@ function App() {
     return () => { alive = false }
   }, [session]);
 
+  useEffect(() => {
+    if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    void supabase.rpc('monitor_capture_client_telemetry', {
+      p_event_type: 'navigation',
+      p_route: page,
+      p_duration_ms: null,
+      p_detail: null,
+    })
+  }, [session?.user.id, adminAllowed, mfaVerified, page])
+
+  useEffect(() => {
+    if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    const recordClientError = (event: ErrorEvent) => {
+      void supabase?.rpc('monitor_capture_client_telemetry', {
+        p_event_type: 'client_error',
+        p_route: page,
+        p_duration_ms: null,
+        p_detail: event.error?.name || 'Window runtime error',
+      })
+    }
+    const recordUnhandledRejection = () => {
+      void supabase?.rpc('monitor_capture_client_telemetry', {
+        p_event_type: 'unhandled_rejection',
+        p_route: page,
+        p_duration_ms: null,
+        p_detail: 'Unhandled promise rejection',
+      })
+    }
+    window.addEventListener('error', recordClientError)
+    window.addEventListener('unhandledrejection', recordUnhandledRejection)
+    return () => {
+      window.removeEventListener('error', recordClientError)
+      window.removeEventListener('unhandledrejection', recordUnhandledRejection)
+    }
+  }, [session?.user.id, adminAllowed, mfaVerified, page])
+
   const navigate = (next: Page) => {
     if (!isFounder && next !== 'Operations Center') return
     setPage(next)

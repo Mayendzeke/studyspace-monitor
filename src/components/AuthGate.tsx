@@ -88,17 +88,17 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
   }
 
   if (mode === 'unconfigured') return <div className="auth-screen"><section className="auth-card">
-    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space"/></div><div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div></div>
+    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="MΛIN Monitor"/></div><div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div></div>
     {installControl}
     <div className="auth-lock-icon"><LockKeyhole size={25}/></div>
-    <h1>Administrator access is locked</h1>
+    <h1>MΛIN Monitor access is locked</h1>
     <p>Supabase authentication must be configured before the Monitor dashboard can open. This prevents an unprotected public administrator console.</p>
     <div className="auth-security-list"><span><ShieldCheck size={16}/> Supabase-managed passwords</span><span><LockKeyhole size={16}/> Active administrator role required</span><span><Activity size={16}/> Audited privileged actions</span></div>
     <p className="auth-footnote">Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the deployment environment, then create and promote your administrator account through Supabase. The legacy VITE_SUPABASE_ANON_KEY is accepted only as a fallback.</p>
   </section></div>
 
   return <div className="auth-screen"><form className="auth-card" onSubmit={submit}>
-    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space"/></div><div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div></div>
+    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="MΛIN Monitor"/></div><div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div></div>
     <div className="auth-lock-icon"><LockKeyhole size={25}/></div>
     <h1>{screen === 'signin' ? 'Administrator sign in' : screen === 'reset' ? 'Reset your password' : 'Choose a new password'}</h1>
     <p>{screen === 'signin' ? 'Sign in with your administrator account. Only active administrator profiles can open this workspace.' : screen === 'reset' ? 'Supabase Auth will send a secure password-reset link to your registered email.' : 'Set a new password for your Supabase account.'}</p>

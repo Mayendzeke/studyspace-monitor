@@ -909,7 +909,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
       <div className="setup-banner">
         <div className="setup-banner-icon"><ShieldCheck size={21} /></div>
         <div className="setup-banner-copy">
-          <strong>{supabaseConfigured ? 'Shared MΛIN data connection configured' : 'Connect the shared MΛIN workspace'}</strong>
+          <strong>{supabaseConfigured ? 'Shared Study Space data connection configured' : 'Connect the shared Study Space workspace'}</strong>
           <p>{supabaseConfigured ? 'Live learner, enrolment, session and audit data are read from the existing shared Study Space backend.' : 'The workspace remains locked until its Supabase project URL and publishable key are configured.'}</p>
         </div>
         <button className="text-button" onClick={() => navigate('Settings')}>Connection settings <ArrowUpRight size={15} /></button>

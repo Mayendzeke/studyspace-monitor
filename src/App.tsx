@@ -122,7 +122,7 @@ function App() {
   const [adminLoading, setAdminLoading] = useState(false)
   const [authError, setAuthError] = useState('')
   const [passwordRecovery, setPasswordRecovery] = useState(false)
-  const [adminName, setAdminName] = useState('Ayanda Zwane')
+  const [adminName, setAdminName] = useState('Mr Zwane')
   const [canManageRoles, setCanManageRoles] = useState(false)
   const [helpCardOpen, setHelpCardOpen] = useState(true)
   const [helpCardFading, setHelpCardFading] = useState(false)
@@ -284,7 +284,7 @@ function App() {
           setIsFounder(false)
           void supabase?.auth.signOut()
         } else {
-          setAdminName(data.preferred_name || data.full_name || session.user.email || 'Staff member')
+          setAdminName(!founderError && founder === true ? 'Mr Zwane' : (data.preferred_name || data.full_name || 'Staff member'))
           setAdminAllowed(true)
           setIsFounder(!founderError && founder === true)
           if (founderError || founder !== true) setPage('Operations Center')
@@ -403,7 +403,7 @@ function App() {
         <button type="button" className="workspace-switcher" onClick={() => navigate('Settings')} aria-label="Open workspace settings">
           <span className="workspace-avatar" aria-hidden="true">{adminInitials}</span>
           <span className="workspace-copy">
-            <strong title={session.user.email || adminName}>{session.user.email || adminName}</strong>
+            <strong>{adminName}</strong>
             <small>{isFounder ? 'Founder workspace' : 'Department workspace'}</small>
           </span>
           <ChevronDown size={16} className="muted-icon" />

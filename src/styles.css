@@ -3090,3 +3090,17 @@ a:focus-visible {
   .app-shell.app-shell-sidebar-collapsed .brand-copy{display:flex;width:0;max-width:0;flex:0 0 0;opacity:0;transform:translateX(-7px);pointer-events:none}
   .app-shell.app-shell-sidebar-collapsed .brand-mark{margin:0}
 }
+
+
+/* Data-backed sub-workspaces inside the integrated Operations Center. */
+.operations-special-panel{display:grid;gap:12px;margin:0 0 18px;padding:14px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--surface) 92%,var(--purple) 2%)}
+.operations-mini-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.operations-mini-kpis article{display:grid;gap:5px;min-width:0;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.operations-mini-kpis span{color:var(--muted);font-size:8px;font-weight:750}
+.operations-mini-kpis strong{overflow-wrap:anywhere;color:var(--ink);font:800 17px Manrope,sans-serif}
+.operations-data-timestamp{margin:0;color:var(--muted);font-size:8px}
+.operations-special-panel .operations-records-heading{margin:0}
+.operations-special-panel .operations-records-heading .primary-button,
+.operations-special-panel .operations-records-heading .subtle-button{flex:0 0 auto}
+@media(max-width:900px){.operations-mini-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.operations-special-panel{padding:11px}.operations-mini-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.operations-special-panel .operations-records-heading{align-items:flex-start;flex-direction:column}}

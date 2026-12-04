@@ -73,18 +73,6 @@ Deno.serve(async (request) => {
   const roleKey = String(body.roleKey ?? "").trim();
   const redirectTo = String(body.redirectTo ?? "").trim();
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(400, { error: "Enter a valid staff email address." });
-  if (fullName.length < 2 || fullName.length > 120) return json(400, { error: "Enter the staff member's full name (2–120 characters)." });
-  if (!STAFF_ROLES.has(roleKey)) return json(400, { error: "Choose a valid department role. Founder access cannot be created here." });
-  try {
-    const target = new URL(redirectTo);
-    if (target.origin !== allowedOrigin || !target.pathname.startsWith("/")) throw new Error("invalid redirect");
-    target.search = "";
-    target.hash = "";
-  } catch {
-    return json(400, { error: "The invitation redirect must point to the approved Study Space Monitor origin." });
-  }
-
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   if (action === "activate" || action === "deactivate") {
@@ -119,6 +107,17 @@ Deno.serve(async (request) => {
     return json(200, { success: true, accountStatus: nextStatus, message: "Staff account " + (action === "activate" ? "activated." : "deactivated. Existing role assignments are preserved.") });
   }
   if (action !== "invite") return json(400, { error: "Unsupported staff management action." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(400, { error: "Enter a valid staff email address." });
+  if (fullName.length < 2 || fullName.length > 120) return json(400, { error: "Enter the staff member's full name (2–120 characters)." });
+  if (!STAFF_ROLES.has(roleKey)) return json(400, { error: "Choose a valid department role. Founder access cannot be created here." });
+  try {
+    const target = new URL(redirectTo);
+    if (target.origin !== allowedOrigin || !target.pathname.startsWith("/")) throw new Error("invalid redirect");
+    target.search = "";
+    target.hash = "";
+  } catch {
+    return json(400, { error: "The invitation redirect must point to the approved Study Space Monitor origin." });
+  }
 
   const { data: role, error: roleError } = await admin.from("main_roles").select("id").eq("role_key", roleKey).single();
   if (roleError || !role) return json(500, { error: "The selected department role is not registered." });

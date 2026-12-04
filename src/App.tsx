@@ -401,7 +401,7 @@ function App() {
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
-            <div className="breadcrumb"><span>MΛIN Monitor</span><span> / </span><strong>{page}</strong></div>
+            <div className="toolbar-context"><span>MΛIN Monitor</span><strong>{page}</strong></div>
           </div>
           <div className="topbar-actions">
             <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>

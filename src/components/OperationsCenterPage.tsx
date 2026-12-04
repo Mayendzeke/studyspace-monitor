@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import {
   Activity, AlertTriangle, BarChart3, Brain, CheckCircle2, Clock3, Cloud,
   Database, GitBranch, HeartPulse, LockKeyhole, Plus, RefreshCw, Server,
@@ -238,15 +239,20 @@ export default function OperationsCenterPage() {
           <div className="operations-audit-list">{auditEvents.slice(0,8).map(event => <article key={event.id}><span><ShieldAlert size={14}/></span><strong>{event.event_type.replaceAll('_',' ')}</strong><time>{new Date(event.created_at).toLocaleString()}</time></article>)}</div>
         </section>}
 
-        {selectedModule === 'telemetry' && <div className="operations-source-boundary"><HeartPulse size={18}/><p><strong>Telemetry boundary:</strong> this workspace stores verified operational observations. Host CPU, memory, network and application traces are not fabricated; they require an authenticated server-side collector before they can be shown as live metrics.</p></div>}
+        {selectedModule === 'telemetry' && <div className="operations-source-boundary"><HeartPulse size={18}/><p><strong>Live application telemetry:</strong> authenticated Monitor navigation and browser runtime errors are collected below. Host CPU, memory, network and server traces still require a verified server-side collector.</p></div>}
         {selectedModule === 'infrastructure' && <div className="operations-source-boundary"><Database size={18}/><p><strong>Infrastructure boundary:</strong> database reachability is confirmed by this live session. Provider-level host metrics and storage capacity are shown only when a verified telemetry source is connected.</p></div>}
-        {selectedModule === 'ai' && <div className="operations-source-boundary"><Brain size={18}/><p><strong>AI health boundary:</strong> provider status, token usage, latency and fallback rates require server-side instrumentation. Use records below for incidents and verified observations until that feed is connected.</p></div>}
-        {selectedModule === 'analytics' && <div className="operations-source-boundary"><BarChart3 size={18}/><p><strong>Governed reporting:</strong> this workspace currently tracks analysis records. Financial and learner KPIs must come from approved aggregate views, not guessed or client-calculated totals.</p></div>}
-        {selectedModule === 'finance' && <div className="operations-source-boundary"><Wallet size={18}/><p><strong>Finance controls:</strong> department-only record access is enforced. No bank, mobile-money or accounting provider is represented as connected without a verified integration.</p></div>}
-        {selectedModule === 'hr' && <div className="operations-source-boundary"><Users size={18}/><p><strong>HR controls:</strong> access is restricted to HR permissions. Employee personal records and payroll data should be added only through a dedicated, field-level protected HR workflow.</p></div>}
+        {selectedModule === 'ai' && <div className="operations-source-boundary"><Brain size={18}/><p><strong>AI usage:</strong> request volume, provider/purpose distribution and input/output character totals are aggregated from the existing AI usage ledger. Provider uptime, latency and fallback rates require additional server-side probes.</p></div>}
+        {selectedModule === 'analytics' && <div className="operations-source-boundary"><BarChart3 size={18}/><p><strong>Governed reporting:</strong> learner totals, recent active learners, study sessions, assessment submissions, AI generation volume and posted finance totals are calculated by a permission-checked database aggregate.</p></div>}
+        {selectedModule === 'finance' && <div className="operations-source-boundary"><Wallet size={18}/><p><strong>Finance controls:</strong> the department has a permission-scoped ledger with posted/draft entries and an audit trail. Mobile-money, bank and accounting feeds are not represented as connected.</p></div>}
+        {selectedModule === 'hr' && <div className="operations-source-boundary"><Users size={18}/><p><strong>HR controls:</strong> HR can view the staff directory and maintain restricted employment records. Payroll amounts and highly sensitive personnel documents are not stored in this workflow.</p></div>}
         {selectedModule === 'recovery' && <div className="operations-source-boundary"><Cloud size={18}/><p><strong>Recovery evidence:</strong> plans, restore exercises and backup checks can be recorded here. A successful backup or restore is never inferred from a schedule alone.</p></div>}
         {selectedModule === 'integrations' && <div className="operations-source-boundary"><Workflow size={18}/><p><strong>Connection registry:</strong> records document approved systems and operator-reported status. A connector is not considered verified until it has authenticated ingestion and a successful health check.</p></div>}
 
+        {selectedModule === 'telemetry' && <TelemetryPanel />}
+        {selectedModule === 'ai' && <AiHealthPanel />}
+        {selectedModule === 'analytics' && <BusinessIntelligencePanel />}
+        {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
+        {selectedModule === 'hr' && <HrStaffPanel canManage={canManage} />}
         <div className="operations-records-heading"><div><h3>{selectedModule === 'security' ? 'Incident & security records' : 'Operational records'}</h3><p>{selectedRecords.length} record(s) visible under your permissions</p></div>{loading && <span>Refreshing…</span>}</div>
         {selectedRecords.length ? <div className="operations-record-list">{selectedRecords.map(record => <article key={record.id}>
           <span className={'operations-record-severity ' + record.severity}>{record.severity}</span>
@@ -257,4 +263,185 @@ export default function OperationsCenterPage() {
     </section>
     <div className="operations-security-footnote"><ShieldCheck size={15}/> Module access is checked by database RPCs and RLS. Record changes create a restricted audit entry; the browser UI is not the security boundary.</div>
   </div>
+}
+
+
+type TelemetryRow = { id:number; event_type:string; route:string; duration_ms:number|null; detail:string|null; created_at:string }
+function TelemetryPanel() {
+  const [rows,setRows]=useState<TelemetryRow[]>([])
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:queryError}=await supabase.from('monitor_client_telemetry').select('id,event_type,route,duration_ms,detail,created_at').order('created_at',{ascending:false}).limit(60)
+    if(queryError)setError(queryError.message)
+    else setRows((data??[]) as TelemetryRow[])
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Live application telemetry</h3><p>{rows.length} recent authenticated client events</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh telemetry'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    {rows.length?<div className="operations-record-list">{rows.map(row=><article key={row.id}><span className="operations-record-severity">{row.event_type.replaceAll('_',' ')}</span><div className="operations-record-content"><strong>{row.route||'Monitor workspace'}</strong><p>{row.detail||'No additional diagnostic detail.'}</p><small>{new Date(row.created_at).toLocaleString()}{row.duration_ms===null?'':' · '+row.duration_ms+' ms'}</small></div></article>)}</div>:<div className="operations-no-records"><Activity size={20}/><strong>{loading?'Loading telemetry…':'No telemetry events yet'}</strong><p>Authenticated page navigation and runtime errors are collected after a staff member signs in.</p></div>}
+  </section>
+}
+
+type AiHealthRow = { provider:string; purpose:string; request_count:number; input_characters:number; output_characters:number; last_used_at:string }
+function AiHealthPanel() {
+  const [rows,setRows]=useState<AiHealthRow[]>([])
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:queryError}=await supabase.rpc('monitor_ai_health_summary',{p_days:7})
+    if(queryError)setError(queryError.message)
+    else setRows((data??[]) as AiHealthRow[])
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  const requests=rows.reduce((sum,row)=>sum+Number(row.request_count||0),0)
+  const input=rows.reduce((sum,row)=>sum+Number(row.input_characters||0),0)
+  const output=rows.reduce((sum,row)=>sum+Number(row.output_characters||0),0)
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>AI usage health · last 7 days</h3><p>Aggregated from the existing server-side AI generation ledger</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh AI data'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    <div className="operations-mini-kpis"><article><span>Requests</span><strong>{loading?'…':requests.toLocaleString()}</strong></article><article><span>Input characters</span><strong>{loading?'…':input.toLocaleString()}</strong></article><article><span>Output characters</span><strong>{loading?'…':output.toLocaleString()}</strong></article></div>
+    {rows.length?<div className="operations-record-list">{rows.map((row,index)=><article key={row.provider+row.purpose+index}><span className="operations-record-severity">{row.provider}</span><div className="operations-record-content"><strong>{row.purpose.replaceAll('_',' ')}</strong><p>{Number(row.request_count).toLocaleString()} requests · {Number(row.input_characters).toLocaleString()} input · {Number(row.output_characters).toLocaleString()} output characters</p><small>Last used {new Date(row.last_used_at).toLocaleString()}</small></div></article>)}</div>:!loading&&!error&&<div className="operations-no-records"><Brain size={20}/><strong>No AI usage in this window</strong><p>The usage ledger currently contains no events in the last seven days.</p></div>}
+  </section>
+}
+
+type BiSummary = { window_days:number; learners_total:number; active_learners:number; study_sessions:number; assessment_submissions:number; ai_generations:number; finance_totals:{currency:string;income:number;expenses:number;net:number}[]; generated_at:string }
+function BusinessIntelligencePanel() {
+  const [summary,setSummary]=useState<BiSummary|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:queryError}=await supabase.rpc('monitor_bi_summary',{p_days:30})
+    if(queryError)setError(queryError.message)
+    else setSummary(data as BiSummary)
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Business intelligence · 30-day window</h3><p>Aggregate-only metrics from governed database sources</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh BI'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    <div className="operations-mini-kpis">
+      <article><span>Total learners</span><strong>{loading?'…':Number(summary?.learners_total??0).toLocaleString()}</strong></article>
+      <article><span>Active learners</span><strong>{loading?'…':Number(summary?.active_learners??0).toLocaleString()}</strong></article>
+      <article><span>Study sessions</span><strong>{loading?'…':Number(summary?.study_sessions??0).toLocaleString()}</strong></article>
+      <article><span>Assessment submissions</span><strong>{loading?'…':Number(summary?.assessment_submissions??0).toLocaleString()}</strong></article>
+      <article><span>AI generations</span><strong>{loading?'…':Number(summary?.ai_generations??0).toLocaleString()}</strong></article>
+    </div>
+    <div className="operations-record-list">{(summary?.finance_totals??[]).map(item=><article key={item.currency}><span className="operations-record-severity">{item.currency}</span><div className="operations-record-content"><strong>Posted finance totals</strong><p>Income {Number(item.income).toFixed(2)} · Expenses {Number(item.expenses).toFixed(2)} · Net {Number(item.net).toFixed(2)}</p></div></article>)}</div>
+    {summary?.generated_at&&<p className="operations-data-timestamp">Calculated {new Date(summary.generated_at).toLocaleString()}</p>}
+  </section>
+}
+
+type FinanceEntry = { id:string; entry_date:string; entry_type:string; category:string; description:string; amount:number; currency:string; status:string; reference:string|null }
+function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
+  const [entries,setEntries]=useState<FinanceEntry[]>([])
+  const [loading,setLoading]=useState(true)
+  const [saving,setSaving]=useState(false)
+  const [showForm,setShowForm]=useState(false)
+  const [error,setError]=useState('')
+  const [entryType,setEntryType]=useState('income')
+  const [category,setCategory]=useState('')
+  const [description,setDescription]=useState('')
+  const [amount,setAmount]=useState('')
+  const [currency,setCurrency]=useState('SZL')
+  const [entryStatus,setEntryStatus]=useState('draft')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:queryError}=await supabase.from('monitor_finance_entries').select('id,entry_date,entry_type,category,description,amount,currency,status,reference').order('entry_date',{ascending:false}).limit(100)
+    if(queryError)setError(queryError.message)
+    else setEntries((data??[]) as FinanceEntry[])
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  const save=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault()
+    if(!supabase||!canManage||!category.trim()||!amount||Number(amount)<=0)return
+    setSaving(true);setError('')
+    const {data:userData,error:userError}=await supabase.auth.getUser()
+    if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setSaving(false);return}
+    const {error:insertError}=await supabase.from('monitor_finance_entries').insert({entry_type:entryType,category:category.trim(),description:description.trim(),amount:Number(amount),currency,status:entryStatus,created_by:userData.user.id,updated_by:userData.user.id})
+    if(insertError)setError(insertError.message)
+    else{setCategory('');setDescription('');setAmount('');setShowForm(false);await refresh()}
+    setSaving(false)
+  }
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Finance ledger</h3><p>Department-restricted entries with an auditable change history</p></div>{canManage&&<button className="primary-button" type="button" onClick={()=>setShowForm(value=>!value)}><Plus size={14}/>{showForm?'Close':'New ledger entry'}</button>}</div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    {showForm&&canManage&&<form className="operations-record-form" onSubmit={save}>
+      <div className="operations-form-row"><label>Entry type<select value={entryType} onChange={event=>setEntryType(event.target.value)}><option value="income">Income</option><option value="expense">Expense</option><option value="refund">Refund</option><option value="payroll">Payroll</option><option value="other">Other</option></select></label><label>Status<select value={entryStatus} onChange={event=>setEntryStatus(event.target.value)}><option value="draft">Draft</option><option value="posted">Posted</option><option value="void">Void</option></select></label></div>
+      <div className="operations-form-row"><label>Category<input required maxLength={100} value={category} onChange={event=>setCategory(event.target.value)} placeholder="Subscription, expense, payroll…"/></label><label>Amount<input required type="number" min="0.01" step="0.01" value={amount} onChange={event=>setAmount(event.target.value)} placeholder="0.00"/></label></div>
+      <div className="operations-form-row"><label>Currency<select value={currency} onChange={event=>setCurrency(event.target.value)}><option value="SZL">SZL · Emalangeni</option><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label><label>Description<input maxLength={1200} value={description} onChange={event=>setDescription(event.target.value)} placeholder="Optional note"/></label></div>
+      <div className="operations-form-footer"><span>Posted entries contribute to BI totals. Amounts remain grouped by currency.</span><button className="primary-button" type="submit" disabled={saving}>{saving?'Saving…':'Save entry'}</button></div>
+    </form>}
+    {entries.length?<div className="operations-record-list">{entries.map(entry=><article key={entry.id}><span className="operations-record-severity">{entry.entry_type}</span><div className="operations-record-content"><strong>{entry.category} · {Number(entry.amount).toFixed(2)} {entry.currency}</strong><p>{entry.description||'No description recorded.'}</p><small>{entry.entry_date} · {entry.status}</small></div></article>)}</div>:<div className="operations-no-records"><Wallet size={20}/><strong>{loading?'Loading ledger…':'No finance entries yet'}</strong><p>Finance managers can add income, expense, refund and payroll ledger entries.</p></div>}
+  </section>
+}
+
+type HrDirectoryPerson = { profile_id:string; display_name:string; account_status:string }
+type HrRecord = { id:string; profile_id:string; staff_name:string; job_title:string; department:string; employment_type:string; employment_status:string; start_date:string|null; notes:string }
+function HrStaffPanel({canManage}:{canManage:boolean}) {
+  const [people,setPeople]=useState<HrDirectoryPerson[]>([])
+  const [records,setRecords]=useState<HrRecord[]>([])
+  const [loading,setLoading]=useState(true)
+  const [saving,setSaving]=useState(false)
+  const [showForm,setShowForm]=useState(false)
+  const [error,setError]=useState('')
+  const [profileId,setProfileId]=useState('')
+  const [jobTitle,setJobTitle]=useState('')
+  const [department,setDepartment]=useState('')
+  const [employmentType,setEmploymentType]=useState('full_time')
+  const [employmentStatus,setEmploymentStatus]=useState('active')
+  const [startDate,setStartDate]=useState('')
+  const [notes,setNotes]=useState('')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const [directoryResult,recordsResult]=await Promise.all([
+      supabase.rpc('monitor_hr_staff_directory'),
+      supabase.from('monitor_hr_staff_records').select('id,profile_id,staff_name,job_title,department,employment_type,employment_status,start_date,notes').order('created_at',{ascending:false}),
+    ])
+    if(directoryResult.error||recordsResult.error)setError(directoryResult.error?.message||recordsResult.error?.message||'HR records could not be loaded.')
+    setPeople((directoryResult.data??[]) as HrDirectoryPerson[])
+    setRecords((recordsResult.data??[]) as HrRecord[])
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  const save=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault()
+    const person=people.find(item=>item.profile_id===profileId)
+    if(!supabase||!canManage||!person||!jobTitle.trim()||!department.trim())return
+    setSaving(true);setError('')
+    const {data:userData,error:userError}=await supabase.auth.getUser()
+    if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setSaving(false);return}
+    const {error:saveError}=await supabase.from('monitor_hr_staff_records').upsert({
+      profile_id:profileId,staff_name:person.display_name,job_title:jobTitle.trim(),department:department.trim(),
+      employment_type:employmentType,employment_status:employmentStatus,start_date:startDate||null,notes:notes.trim(),
+      created_by:userData.user.id,updated_by:userData.user.id,
+    },{onConflict:'profile_id'})
+    if(saveError)setError(saveError.message)
+    else{setShowForm(false);setJobTitle('');setDepartment('');setStartDate('');setNotes('');await refresh()}
+    setSaving(false)
+  }
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Staff directory & HR records</h3><p>Restricted staff employment records; learner accounts are excluded</p></div>{canManage&&<button className="primary-button" type="button" onClick={()=>setShowForm(value=>!value)}><Plus size={14}/>{showForm?'Close':'Add / update staff record'}</button>}</div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    {showForm&&canManage&&<form className="operations-record-form" onSubmit={save}>
+      <label>Staff account<select required value={profileId} onChange={event=>setProfileId(event.target.value)}><option value="">Select staff account</option>{people.map(person=><option key={person.profile_id} value={person.profile_id}>{person.display_name} · {person.account_status}</option>)}</select></label>
+      <div className="operations-form-row"><label>Job title<input required maxLength={120} value={jobTitle} onChange={event=>setJobTitle(event.target.value)} placeholder="Role / position"/></label><label>Department<input required maxLength={100} value={department} onChange={event=>setDepartment(event.target.value)} placeholder="Department"/></label></div>
+      <div className="operations-form-row"><label>Employment type<select value={employmentType} onChange={event=>setEmploymentType(event.target.value)}><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option><option value="temporary">Temporary</option><option value="intern">Intern</option></select></label><label>Status<select value={employmentStatus} onChange={event=>setEmploymentStatus(event.target.value)}><option value="active">Active</option><option value="on_leave">On leave</option><option value="suspended">Suspended</option><option value="ended">Ended</option></select></label></div>
+      <div className="operations-form-row"><label>Start date<input type="date" value={startDate} onChange={event=>setStartDate(event.target.value)}/></label><label>HR notes<input maxLength={2000} value={notes} onChange={event=>setNotes(event.target.value)} placeholder="Restricted internal notes"/></label></div>
+      <div className="operations-form-footer"><span>Each staff member has one HR record. Saving updates that record and writes an HR audit entry.</span><button className="primary-button" type="submit" disabled={saving||!profileId}>{saving?'Saving…':'Save HR record'}</button></div>
+    </form>}
+    {records.length?<div className="operations-record-list">{records.map(record=><article key={record.id}><span className="operations-record-severity">{record.employment_status.replaceAll('_',' ')}</span><div className="operations-record-content"><strong>{record.staff_name} · {record.job_title}</strong><p>{record.department} · {record.employment_type.replaceAll('_',' ')}{record.start_date?' · Started '+record.start_date:''}</p><small>{record.notes||'No additional HR notes.'}</small></div></article>)}</div>:<div className="operations-no-records"><Users size={20}/><strong>{loading?'Loading HR records…':'No HR records yet'}</strong><p>{people.length} staff profile(s) are available in the HR directory. HR managers can create the employment record for each staff member.</p></div>}
+  </section>
 }

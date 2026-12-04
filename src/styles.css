@@ -2796,3 +2796,5 @@ a:focus-visible {
  .access-grant-fields .primary-button{width:100%}
  .permission-catalog-grid{grid-template-columns:1fr}
 }
+
+.platform-legal-footer{padding:22px 4px 12px;color:var(--muted,#8991a5);font-size:10px;font-weight:650;letter-spacing:.2px;text-align:center}

@@ -75,3 +75,6 @@ verify_jwt = true
 
 [functions.fetch-emis-school-directory]
 verify_jwt = true
+
+[functions.manage-monitor-staff]
+verify_jwt = true

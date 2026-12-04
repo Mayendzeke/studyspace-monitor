@@ -145,7 +145,7 @@ function App() {
   }, [helpCardOpen])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 4800)
+    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 6000)
     return () => window.clearTimeout(timer)
   }, [])
 
@@ -435,7 +435,7 @@ function App() {
           {page === 'Testimonials' && <TestimonialsInbox />}
           {page === 'Education directory' && <EducationDirectoryManager />}
           {page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
-
+          <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>
       <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation">

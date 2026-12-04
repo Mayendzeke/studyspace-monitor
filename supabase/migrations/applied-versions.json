@@ -158,5 +158,7 @@
     "20261129110203",
     "20261130194026"
   ],
-  "pending": []
+  "pending": [
+    "20261205110000_main_monitor_rbac_foundation.sql"
+  ]
 }

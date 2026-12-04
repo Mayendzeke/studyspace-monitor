@@ -1,4 +1,5 @@
 import ContentStudio from './components/ContentStudio'
+import AccessControlPage from './components/AccessControlPage'
 import EducationDirectoryManager from './components/EducationDirectoryManager'
 import LearningMaterialReviewQueue from './components/LearningMaterialReviewQueue'
 import LabsManagementPage from './components/LabsManagementPage'
@@ -36,12 +37,13 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
 const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Overview', icon: LayoutDashboard },
+  { label: 'Access control', icon: ShieldCheck },
   { label: "Today's Session", icon: CalendarDays },
   { label: 'Learners', icon: Users },
   { label: 'Guardian verification', icon: ShieldCheck },
@@ -63,12 +65,12 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ]
 
 const navigationGroups:{title:string;labels:Page[]}[]=[
-  {title:"START HERE",labels:["Overview","Today's Session"]},
-  {title:"LEARNERS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
-  {title:"LEARNING",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
-  {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
-  {title:"CONNECT",labels:["Messages","Testimonials"]},
-  {title:"ORGANISE",labels:["Education directory","Timetable","Settings"]},
+  {title:"COMMAND",labels:["Overview","Today's Session","Access control"]},
+  {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
+  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
+  {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
+  {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
+  {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -117,6 +119,7 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [adminName, setAdminName] = useState('Ayanda Zwane')
+  const [canManageRoles, setCanManageRoles] = useState(false)
   const [helpCardOpen, setHelpCardOpen] = useState(true)
   const [helpCardFading, setHelpCardFading] = useState(false)
   const adminInitials = adminName.trim().split(/\s+/).map(part => part.charAt(0)).join('').slice(0, 2).toUpperCase() || 'AD'
@@ -276,6 +279,18 @@ function App() {
   }, [session])
 
   useEffect(() => {
+    if (!supabase || !session || !mfaVerified) {
+      setCanManageRoles(false)
+      return
+    }
+    let alive = true
+    void supabase.rpc('main_has_permission', { required_permission: 'roles.manage' }).then(({ data, error }) => {
+      if (alive) setCanManageRoles(!error && data === true)
+    })
+    return () => { alive = false }
+  }, [session, mfaVerified])
+
+  useEffect(() => {
     if (!supabase || !session) {
       setMfaVerified(false)
       setMfaCheckComplete(true)
@@ -312,9 +327,9 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to Study Space home" title="Home">
+          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to MΛIN Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
-            <div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div>
+            <div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div>
           </button>
           <button type="button" className={"icon-button desktop-sidebar-toggle"+(sidebarCollapsed?" is-collapsed":"")} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setSidebarCollapsed(value=>!value)}><ChevronRight size={16}/></button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
@@ -329,10 +344,10 @@ function App() {
           <ChevronDown size={16} className="muted-icon" />
         </button>
 
-        <div className="nav-label">YOUR WORKSPACE</div>
+        <div className="nav-label">COMMAND CENTER</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
-            const items=navigation.filter(item=>group.labels.includes(item.label));
+            const items=navigation.filter(item=>group.labels.includes(item.label) && (item.label!=='Access control'||canManageRoles));
             return <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
@@ -386,6 +401,7 @@ function App() {
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
+            <div className="toolbar-context"><span>MΛIN Monitor</span><strong>{page}</strong></div>
           </div>
           <div className="topbar-actions">
             <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>
@@ -400,6 +416,7 @@ function App() {
 
         <div className="content-wrap">
           {page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
+          {page === 'Access control' && canManageRoles && <AccessControlPage />}
           {page === "Today's Session" && <MonitorTodaySession onCreateLesson={() => navigate('Classroom Studio')} />}
           {page === 'Learners' && <LearnersPage onCreatePin={() => navigate('Access PINs')} />}
           {page === 'Labs' && <LabsManagementPage />}
@@ -882,9 +899,9 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
     <>
       <div className="welcome-row">
         <div>
-          <div className="eyebrow"><Sparkles size={14} /> ADMINISTRATOR CONSOLE</div>
-          <h1>Your learning <span>at a glance.</span></h1>
-          <p className="page-subtitle">Manage your learners, enrolment access and academic activity from one place.</p>
+          <div className="eyebrow"><Sparkles size={14} /> MΛIN MONITOR · COMMAND CENTER</div>
+          <h1>Operations <span>at a glance.</span></h1>
+          <p className="page-subtitle">A unified control workspace for learner operations, academic delivery, content governance and institutional activity.</p>
         </div>
         <button className="primary-button" onClick={() => navigate('Access PINs')}><Plus size={17} /> Generate PIN</button>
       </div>
@@ -892,8 +909,8 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
       <div className="setup-banner">
         <div className="setup-banner-icon"><ShieldCheck size={21} /></div>
         <div className="setup-banner-copy">
-          <strong>{supabaseConfigured ? 'Studyspace connection configured' : 'Connect your Studyspace workspace'}</strong>
-          <p>{supabaseConfigured ? 'The Monitor is connected to the shared Studyspace project. Live dashboard records are checked below.' : 'The dashboard remains locked until its Supabase project URL and publishable key are configured.'}</p>
+          <strong>{supabaseConfigured ? 'Shared MΛIN data connection configured' : 'Connect the shared MΛIN workspace'}</strong>
+          <p>{supabaseConfigured ? 'Live learner, enrolment, session and audit data are read from the existing shared Study Space backend.' : 'The workspace remains locked until its Supabase project URL and publishable key are configured.'}</p>
         </div>
         <button className="text-button" onClick={() => navigate('Settings')}>Connection settings <ArrowUpRight size={15} /></button>
       </div>
@@ -908,6 +925,20 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
         {statsError && <p className="inline-message error-message" role="alert">{statsError}</p>}
         <button className="subtle-button" onClick={() => void refreshOverview()} disabled={statsLoading}>{statsLoading ? "Refreshing…" : "Refresh live counts"}</button>
       </div>
+
+      <section className="command-workspaces" aria-label="MΛIN Monitor workspaces">
+        <div className="command-workspaces-heading">
+          <div><span>WORKSPACES</span><h2>Move work forward</h2><p>Open a connected workspace. Access is governed by your signed-in administrator session.</p></div>
+        </div>
+        <div className="command-workspaces-grid">
+          <button type="button" className="command-workspace-card" onClick={() => navigate('Learners')}><span className="command-workspace-icon violet"><Users size={19}/></span><span><strong>Learner operations</strong><small>Accounts, enrolment, guardians and access</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card" onClick={() => navigate("Today's Session")}><span className="command-workspace-icon blue"><CalendarDays size={19}/></span><span><strong>Academic delivery</strong><small>Today's classes, timetable and teaching</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card" onClick={() => navigate('Learning materials')}><span className="command-workspace-icon green"><BookOpen size={19}/></span><span><strong>Content governance</strong><small>Review and approve learning materials</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card" onClick={() => navigate('Content Studio')}><span className="command-workspace-icon amber"><PenTool size={19}/></span><span><strong>Assessment studio</strong><small>Create and manage academic assessments</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card" onClick={() => navigate('Academic progress')}><span className="command-workspace-icon teal"><Activity size={19}/></span><span><strong>Learning intelligence</strong><small>Progress, engagement and student activity</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card" onClick={() => navigate('Subscriptions')}><span className="command-workspace-icon rose"><CreditCard size={19}/></span><span><strong>Business administration</strong><small>Subscriptions and account services</small></span><ArrowUpRight size={16}/></button>
+        </div>
+      </section>
 
       <div className="dashboard-grid">
         <section className="panel activity-panel">

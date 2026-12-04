@@ -103,7 +103,7 @@ test('Monitor uses the canonical Study Space logo and installable standalone man
   assert.match(logo, /#7164d8/);
   assert.match(sharedLogo, /#927df5/);
   assert.match(sharedLogo, /M112 215 256 143 400 215/);
-  assert.match(config, /name: 'Study Space Monitor'/);
+  assert.match(config, /name: 'MΛIN Monitor'/);
   assert.match(config, /display: 'standalone'/);
   assert.match(config, /start_url: '\/studyspace-monitor\/'/);
   assert.match(config, /scope: '\/studyspace-monitor\/'/);
@@ -244,12 +244,12 @@ test('Monitor navigation uses grouped sections, a collapsible desktop rail and a
   const app = read('src/App.tsx');
   const styles = read('src/styles.css');
   assert.match(app, /navigationGroups\.map/);
-  assert.match(app, /START HERE/);
-  assert.match(app, /LEARNERS/);
-  assert.match(app, /LEARNING/);
-  assert.match(app, /INSIGHTS/);
-  assert.match(app, /CONNECT/);
-  assert.match(app, /ORGANISE/);
+  assert.match(app, /COMMAND/);
+  assert.match(app, /PEOPLE & ACCESS/);
+  assert.match(app, /ACADEMIC OPERATIONS/);
+  assert.match(app, /INTELLIGENCE/);
+  assert.match(app, /COMMUNICATIONS/);
+  assert.match(app, /GOVERNANCE/);
   assert.match(app, /desktop-sidebar-toggle/);
   assert.match(app, /studyspace-monitor-sidebar-collapsed/);
   assert.match(app, /monitor-mobile-bottom-nav/);

@@ -340,6 +340,29 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    let checking = false
+    const verifyActiveAccess = async () => {
+      if (checking) return
+      checking = true
+      const [{ data: profile }, { data: access, error: accessError }] = await Promise.all([
+        supabase!.from('profiles').select('account_status').eq('id', session.user.id).maybeSingle(),
+        supabase!.rpc('main_has_permission', { required_permission: 'monitor.access' }),
+      ])
+      checking = false
+      if (!profile || profile.account_status !== 'active' || accessError || access !== true) {
+        await supabase?.auth.signOut()
+      }
+    }
+    const interval = window.setInterval(() => void verifyActiveAccess(), 30000)
+    window.addEventListener('focus', verifyActiveAccess)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', verifyActiveAccess)
+    }
+  }, [session?.user.id, adminAllowed, mfaVerified])
+
+  useEffect(() => {
+    if (!supabase || !session || !adminAllowed || !mfaVerified) return
     const recordClientError = () => {
       void supabase?.rpc('monitor_capture_client_telemetry', {
         p_event_type: 'client_error',

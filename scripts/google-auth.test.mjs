@@ -20,7 +20,8 @@ test("Monitor Google account linking is also feature-gated and requires an authe
 });
 
 test("Google OAuth does not bypass the existing administrator role and MFA gates", () => {
-  assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);\n  assert.match(app, /main_is_founder/);
+  assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
+  assert.match(app, /main_is_founder/);
   assert.match(app, /AdminMfaGate/);
   assert.match(authGate, /mandatory authenticator verification/);
   assert.match(deploy, /VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED/);

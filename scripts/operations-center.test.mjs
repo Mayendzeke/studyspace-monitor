@@ -11,6 +11,8 @@ const staffGuard = readFileSync(new URL("../supabase/migrations/20261205000300_m
 const activationGuard = readFileSync(new URL("../supabase/migrations/20261205000400_monitor_enforce_active_staff_identity.sql", import.meta.url), "utf8");
 const staffFunction = readFileSync(new URL("../supabase/functions/manage-monitor-staff/index.ts", import.meta.url), "utf8");
 const accessPage = readFileSync(new URL("../src/components/AccessControlPage.tsx", import.meta.url), "utf8");
+const telemetryMigration = readFileSync(new URL("../supabase/migrations/20261205000500_monitor_live_telemetry_bi_finance_hr.sql", import.meta.url), "utf8");
+const departmentMigration = readFileSync(new URL("../supabase/migrations/20261205000800_monitor_department_workspaces.sql", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
@@ -66,4 +68,29 @@ test("Founder controls staff invitations, role changes and account activation", 
   assert.match(accessPage, /manage-monitor-staff/);
   assert.match(accessPage, /Invite and activate staff/);
   assert.match(accessPage, /Deactivate/);
+});
+
+test("Live SOC ingestion, telemetry, AI health, BI, Finance and HR are backed by database sources", () => {
+  assert.match(telemetryMigration, /monitor_bridge_audit_event/);
+  assert.match(telemetryMigration, /monitor_client_telemetry/);
+  assert.match(telemetryMigration, /monitor_capture_client_telemetry/);
+  assert.match(telemetryMigration, /monitor_ai_health_summary/);
+  assert.match(telemetryMigration, /monitor_bi_summary/);
+  assert.match(telemetryMigration, /monitor_finance_entries/);
+  assert.match(telemetryMigration, /monitor_hr_staff_records/);
+  assert.match(page, /<TelemetryPanel \/>/);
+  assert.match(page, /<AiHealthPanel \/>/);
+  assert.match(page, /<BusinessIntelligencePanel \/>/);
+  assert.match(page, /<FinanceLedgerPanel canManage=\{canManage\} \/>/);
+  assert.match(page, /<HrStaffPanel canManage=\{canManage\} \/>/);
+  assert.match(page, /<InfrastructurePanel \/>/);
+});
+
+test("All department roles have a scoped Operations Center workspace", () => {
+  for (const module of ["operations", "support", "schools", "content", "growth", "commercial"]) {
+    assert.ok(page.includes("key: '" + module + "'"), "missing department workspace " + module);
+  }
+  assert.match(departmentMigration, /monitor_operations_records_module_check/);
+  assert.match(departmentMigration, /main_has_permission\('commercial.manage'\)/);
+  assert.match(departmentMigration, /main_has_permission\('support.view'\)/);
 });

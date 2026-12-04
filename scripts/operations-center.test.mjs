@@ -6,6 +6,11 @@ const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/components/OperationsCenterPage.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261205000100_monitor_enterprise_operations_data_plane.sql", import.meta.url), "utf8");
+const staffIdentity = readFileSync(new URL("../supabase/migrations/20261205000200_monitor_staff_profile_identity.sql", import.meta.url), "utf8");
+const staffGuard = readFileSync(new URL("../supabase/migrations/20261205000300_monitor_founder_staff_role_guard.sql", import.meta.url), "utf8");
+const activationGuard = readFileSync(new URL("../supabase/migrations/20261205000400_monitor_enforce_active_staff_identity.sql", import.meta.url), "utf8");
+const staffFunction = readFileSync(new URL("../supabase/functions/manage-monitor-staff/index.ts", import.meta.url), "utf8");
+const accessPage = readFileSync(new URL("../src/components/AccessControlPage.tsx", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
@@ -47,4 +52,18 @@ test("Monitor sidebar follows the Student fixed-logo, three-dot and bottom-toggl
   assert.match(css, /\.sidebar-more-popover/);
   assert.match(css, /\.sidebar-bottom-toggle/);
   assert.match(css, /@media\(max-width:760px\)/);
+});
+
+test("Founder controls staff invitations, role changes and account activation", () => {
+  assert.match(staffIdentity, /'staff'::text/);
+  assert.match(staffGuard, /target_profile_role is distinct from 'staff'/);
+  assert.match(staffGuard, /Only the active Founder can assign department roles/);
+  assert.match(activationGuard, /profile\.account_status='active'/);
+  assert.match(staffFunction, /main_is_founder/);
+  assert.match(staffFunction, /getAuthenticatorAssuranceLevel/);
+  assert.match(staffFunction, /inviteUserByEmail/);
+  assert.match(staffFunction, /monitor_staff_account_deactivated/);
+  assert.match(accessPage, /manage-monitor-staff/);
+  assert.match(accessPage, /Invite and activate staff/);
+  assert.match(accessPage, /Deactivate/);
 });

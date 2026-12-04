@@ -3,11 +3,12 @@ import type { FormEvent } from 'react'
 import {
   Activity, AlertTriangle, BarChart3, Brain, CheckCircle2, Clock3, Cloud,
   Database, GitBranch, HeartPulse, LockKeyhole, Plus, RefreshCw, Server,
-  ShieldAlert, ShieldCheck, Users, Wallet, Workflow, X,
+  ShieldAlert, ShieldCheck, Users, Wallet, Workflow, X, Headset, School,
+  FileText, Megaphone, Briefcase, Building2,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type ModuleKey = 'security' | 'telemetry' | 'infrastructure' | 'ai' | 'analytics' | 'finance' | 'hr' | 'deployments' | 'recovery' | 'integrations'
+type ModuleKey = 'security' | 'telemetry' | 'infrastructure' | 'ai' | 'analytics' | 'finance' | 'hr' | 'deployments' | 'recovery' | 'integrations' | 'operations' | 'support' | 'schools' | 'content' | 'growth' | 'commercial'
 type ModuleAccess = { view: boolean; manage: boolean }
 type OperationRecord = {
   id: string
@@ -53,6 +54,12 @@ const modules: {
   { key: 'deployments', title: 'Deployment management', short: 'Releases', description: 'Live public GitHub Actions status plus release notes and deployment records.', viewPermission: 'deployments.view', managePermission: 'deployments.manage', icon: GitBranch },
   { key: 'recovery', title: 'Backup & disaster recovery', short: 'Recovery', description: 'Backup evidence, recovery plans, restore exercises and follow-up actions.', viewPermission: 'recovery.view', managePermission: 'backups.manage', icon: Cloud },
   { key: 'integrations', title: 'Integration registry', short: 'Integrations', description: 'Approved integration inventory and operator-reported connection status.', viewPermission: 'integrations.view', managePermission: 'integrations.manage', icon: Workflow },
+  { key: 'operations', title: 'Enterprise operations', short: 'Operations', description: 'Cross-functional operating procedures, work items and executive follow-ups.', viewPermission: 'operations.view', managePermission: 'operations.manage', icon: Building2 },
+  { key: 'support', title: 'Customer support', short: 'Support', description: 'Support cases, learner issues and service follow-ups.', viewPermission: 'support.view', managePermission: 'support.manage', icon: Headset },
+  { key: 'schools', title: 'School success', short: 'Schools', description: 'School onboarding, implementation and learner success work.', viewPermission: 'schools.view', managePermission: 'schools.manage', icon: School },
+  { key: 'content', title: 'Content operations', short: 'Content', description: 'Content production, review and publishing workflow records.', viewPermission: 'content.view', managePermission: 'content.manage', icon: FileText },
+  { key: 'growth', title: 'Marketing & growth', short: 'Growth', description: 'Campaign, acquisition and growth operations records.', viewPermission: 'growth.view', managePermission: 'growth.manage', icon: Megaphone },
+  { key: 'commercial', title: 'Sales & commercial', short: 'Commercial', description: 'Sales pipeline, customer follow-ups and commercial workflow records.', viewPermission: 'commercial.view', managePermission: 'commercial.manage', icon: Briefcase },
 ]
 
 const statusOptions = ['open', 'investigating', 'in_progress', 'resolved', 'closed', 'healthy', 'degraded', 'failed', 'planned', 'completed']

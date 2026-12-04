@@ -33,7 +33,8 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
           </svg>
           <span className="studyspace-splash-halo" />
         </div>
-        <div className="studyspace-splash-wordmark">Study Space<span>.</span></div>\n        <div className="studyspace-splash-app-name">MONITOR</div>
+        <div className="studyspace-splash-wordmark">Study Space<span>.</span></div>
+        <div className="studyspace-splash-app-name">MONITOR</div>
         <div className="studyspace-splash-divider" />
         <p className="studyspace-splash-welcome">
           {name ? `Welcome, ${name}` : isMonitor ? "Your teaching workspace" : "Your learning companion"}

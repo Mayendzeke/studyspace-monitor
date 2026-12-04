@@ -126,10 +126,11 @@ declare
   sole_admin_id uuid;
   founder_role_id uuid;
 begin
-  select count(*), min(id) into active_admin_count, sole_admin_id
+  select count(*) into active_admin_count
   from public.profiles
   where role='admin' and account_status='active';
   if active_admin_count=1 then
+    select id into sole_admin_id from public.profiles where role='admin' and account_status='active' limit 1;
     select id into founder_role_id from public.main_roles where role_key='founder_ceo';
     insert into public.main_user_roles(user_id,role_id,assigned_by)
     values(sole_admin_id,founder_role_id,null)

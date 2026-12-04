@@ -73,6 +73,7 @@ export default function OperationsCenterPage() {
   const [selectedModule, setSelectedModule] = useState<ModuleKey>('security')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [updatingRecordId, setUpdatingRecordId] = useState('')
   const [error, setError] = useState('')
   const [checkedAt, setCheckedAt] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -185,6 +186,18 @@ export default function OperationsCenterPage() {
     }
   }
 
+  const updateRecordStatus = async (record: OperationRecord) => {
+    if (!supabase || !canManage) return
+    const nextStatus = ['resolved','closed','completed','healthy'].includes(record.status) ? 'open' : 'resolved'
+    setUpdatingRecordId(record.id);setError('')
+    const {data:userData,error:userError}=await supabase.auth.getUser()
+    if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setUpdatingRecordId('');return}
+    const {error:updateError}=await supabase.from('monitor_operations_records').update({status:nextStatus,updated_by:userData.user.id}).eq('id',record.id).eq('module',selectedModule)
+    if(updateError)setError(updateError.message)
+    else await refresh()
+    setUpdatingRecordId('')
+  }
+
   if (!visibleModules.length && !loading) {
     return <div className="subpage operations-center-page"><section className="panel operations-empty-state"><ShieldCheck size={30}/><h1>Department access is not active</h1><p>Your account is signed in, but it has no active Operations Center module permissions. Contact the Founder to assign the correct department role.</p></section></div>
   }
@@ -266,6 +279,7 @@ export default function OperationsCenterPage() {
           <span className={'operations-record-severity ' + record.severity}>{record.severity}</span>
           <div className="operations-record-content"><strong>{record.title}</strong><p>{record.description || 'No additional description recorded.'}</p><small>{record.status.replaceAll('_',' ')} · {record.source} · {new Date(record.occurred_at).toLocaleString()}</small></div>
           {record.external_ref && <a href={record.external_ref.startsWith('https://') ? record.external_ref : undefined} target="_blank" rel="noreferrer">Reference</a>}
+          {canManage && <button type="button" className="subtle-button operations-record-action" disabled={updatingRecordId===record.id} onClick={()=>void updateRecordStatus(record)}>{updatingRecordId===record.id?'Saving…':['resolved','closed','completed','healthy'].includes(record.status)?'Reopen':'Resolve'}</button>}
         </article>)}</div> : <div className="operations-no-records"><CheckCircle2 size={21}/><strong>No records yet</strong><p>There are no records in this module. Add the first one when a verified event, issue or operational action occurs.</p></div>}
       </section>}
     </section>
@@ -354,6 +368,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   const [entries,setEntries]=useState<FinanceEntry[]>([])
   const [loading,setLoading]=useState(true)
   const [saving,setSaving]=useState(false)
+  const [statusBusyId,setStatusBusyId]=useState('')
   const [showForm,setShowForm]=useState(false)
   const [error,setError]=useState('')
   const [entryType,setEntryType]=useState('income')
@@ -371,6 +386,17 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
     setLoading(false)
   },[])
   useEffect(()=>{void refresh()},[refresh])
+  const updateFinanceStatus=async(entry:FinanceEntry)=>{
+    if(!supabase||!canManage)return
+    const nextStatus=entry.status==='draft'?'posted':entry.status==='posted'?'void':'draft'
+    setStatusBusyId(entry.id);setError('')
+    const {data:userData,error:userError}=await supabase.auth.getUser()
+    if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setStatusBusyId('');return}
+    const {error:updateError}=await supabase.from('monitor_finance_entries').update({status:nextStatus,updated_by:userData.user.id}).eq('id',entry.id)
+    if(updateError)setError(updateError.message)
+    else await refresh()
+    setStatusBusyId('')
+  }
   const save=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault()
     if(!supabase||!canManage||!category.trim()||!amount||Number(amount)<=0)return
@@ -391,7 +417,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
       <div className="operations-form-row"><label>Currency<select value={currency} onChange={event=>setCurrency(event.target.value)}><option value="SZL">SZL · Emalangeni</option><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label><label>Description<input maxLength={1200} value={description} onChange={event=>setDescription(event.target.value)} placeholder="Optional note"/></label></div>
       <div className="operations-form-footer"><span>Posted entries contribute to BI totals. Amounts remain grouped by currency.</span><button className="primary-button" type="submit" disabled={saving}>{saving?'Saving…':'Save entry'}</button></div>
     </form>}
-    {entries.length?<div className="operations-record-list">{entries.map(entry=><article key={entry.id}><span className="operations-record-severity">{entry.entry_type}</span><div className="operations-record-content"><strong>{entry.category} · {Number(entry.amount).toFixed(2)} {entry.currency}</strong><p>{entry.description||'No description recorded.'}</p><small>{entry.entry_date} · {entry.status}</small></div></article>)}</div>:<div className="operations-no-records"><Wallet size={20}/><strong>{loading?'Loading ledger…':'No finance entries yet'}</strong><p>Finance managers can add income, expense, refund and payroll ledger entries.</p></div>}
+    {entries.length?<div className="operations-record-list">{entries.map(entry=><article key={entry.id}><span className="operations-record-severity">{entry.entry_type}</span><div className="operations-record-content"><strong>{entry.category} · {Number(entry.amount).toFixed(2)} {entry.currency}</strong><p>{entry.description||'No description recorded.'}</p><small>{entry.entry_date} · {entry.status}</small></div>{canManage&&<button type="button" className="subtle-button operations-record-action" disabled={statusBusyId===entry.id} onClick={()=>void updateFinanceStatus(entry)}>{statusBusyId===entry.id?'Saving…':entry.status==='draft'?'Post':entry.status==='posted'?'Void':'Reopen'}</button>}</article>)}</div>:<div className="operations-no-records"><Wallet size={20}/><strong>{loading?'Loading ledger…':'No finance entries yet'}</strong><p>Finance managers can add income, expense, refund and payroll ledger entries.</p></div>}
   </section>
 }
 

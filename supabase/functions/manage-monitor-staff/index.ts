@@ -64,8 +64,10 @@ Deno.serve(async (request) => {
     return json(403, { error: "Only the active Founder with verified MFA can activate department accounts." });
   }
 
-  let body: { email?: string; fullName?: string; roleKey?: string; redirectTo?: string };
+  let body: { action?: string; staffId?: string; email?: string; fullName?: string; roleKey?: string; redirectTo?: string };
   try { body = await request.json(); } catch { return json(400, { error: "Invalid request body." }); }
+  const action = String(body.action ?? "invite").trim();
+  const staffId = String(body.staffId ?? "").trim();
   const email = String(body.email ?? "").trim().toLowerCase();
   const fullName = String(body.fullName ?? "").replace(/\s+/g, " ").trim();
   const roleKey = String(body.roleKey ?? "").trim();
@@ -84,6 +86,40 @@ Deno.serve(async (request) => {
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+
+  if (action === "activate" || action === "deactivate") {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(staffId)) {
+      return json(400, { error: "A valid staff account ID is required." });
+    }
+    const { data: targetProfile, error: targetError } = await admin.from("profiles")
+      .select("id,role,account_status").eq("id", staffId).single();
+    if (targetError || !targetProfile || targetProfile.role !== "staff") {
+      return json(404, { error: "Staff profile not found. Learner and Founder accounts cannot be managed here." });
+    }
+    const nextStatus = action === "activate" ? "active" : "disabled";
+    if (targetProfile.account_status === nextStatus) {
+      return json(200, { success: true, accountStatus: nextStatus, message: "Staff account is already " + nextStatus + "." });
+    }
+    const { error: updateError } = await admin.from("profiles").update({
+      account_status: nextStatus,
+      updated_at: new Date().toISOString(),
+    }).eq("id", staffId).eq("role", "staff");
+    if (updateError) return json(500, { error: "Staff account status could not be updated: " + updateError.message });
+    const { error: auditError } = await admin.from("audit_events").insert({
+      actor_id: authData.user.id,
+      event_type: action === "activate" ? "monitor_staff_account_activated" : "monitor_staff_account_deactivated",
+      target_type: "profile",
+      target_id: staffId,
+      details: { previous_status: targetProfile.account_status, account_status: nextStatus },
+    });
+    if (auditError) {
+      await admin.from("profiles").update({ account_status: targetProfile.account_status }).eq("id", staffId).eq("role", "staff");
+      return json(500, { error: "The account-status audit could not be recorded. The change was rolled back." });
+    }
+    return json(200, { success: true, accountStatus: nextStatus, message: "Staff account " + (action === "activate" ? "activated." : "deactivated. Existing role assignments are preserved.") });
+  }
+  if (action !== "invite") return json(400, { error: "Unsupported staff management action." });
+
   const { data: role, error: roleError } = await admin.from("main_roles").select("id").eq("role_key", roleKey).single();
   if (roleError || !role) return json(500, { error: "The selected department role is not registered." });
 

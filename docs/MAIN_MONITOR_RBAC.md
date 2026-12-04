@@ -1,8 +1,18 @@
-# Study Space Monitor access-control architecture
+# Study Space Monitor access-control and enterprise operations architecture
 
 ## Purpose
 
-Study Space Monitor is moving from a single-administrator workspace to a department-aware operations platform. Authorization is permission-based: roles are collections of named permissions, and the UI is not the security boundary.
+Study Space Monitor is the Founder-led control plane for Study Space. Founder retains full platform visibility and authority. Department users enter only their assigned workspace. The application UI is not the security boundary: PostgreSQL permission checks and Row Level Security enforce access.
+
+## Identity and authentication
+
+- Founder uses the existing active `admin` profile and the `founder_ceo` role.
+- Department users use a distinct `staff` profile identity. Staff are not assigned the legacy `admin` profile role, so they do not inherit the legacy administrator data policies.
+- Learner identities remain `learner` and cannot receive department roles.
+- Monitor sign-in requires an active profile, an active `monitor.access` permission and AAL2 authenticator verification.
+- `main_has_permission` checks the profile's active state and the role-permission mapping on every protected database request. Deactivation therefore blocks subsequent RLS-authorized requests even if an older JWT has not expired.
+- The Founder can invite, activate, deactivate, assign and revoke staff department roles in Access Control. Invitations are sent through Supabase Auth. The invited staff member must accept the invitation and set a password before signing in.
+- Founder access cannot be created or revoked through the department access workflow. The existing trusted Founder bootstrap remains separate.
 
 ## Registered role families
 
@@ -22,39 +32,73 @@ Study Space Monitor is moving from a single-administrator workspace to a departm
 - Sales
 - Compliance
 
-## Database model
+## Permission and data model
 
-The RBAC migration introduces four shared PostgreSQL tables:
+The RBAC registry uses:
 
 - `main_roles`: stable role keys and department metadata.
 - `main_permissions`: stable `module.action` permission keys.
 - `main_role_permissions`: permission sets assigned to each role.
-- `main_user_roles`: user-to-role assignments with optional expiry and assignment provenance.
+- `main_user_roles`: user-to-role assignments with expiry and assignment provenance.
 
-The `main_has_permission(permission_key)` and `main_is_founder()` functions require an authenticated AAL2 session. Role assignment and revocation are performed through security-definer RPCs that check the caller's permission in the database.
+Founder-only staff provisioning is implemented by the `manage-monitor-staff` Edge Function. It validates the signed-in caller, AAL2, Founder role and `roles.manage` before using the service role to invite a user and create a `staff` profile. Service credentials remain server-side.
 
-## Founder bootstrap
+The generic operational work queue is `monitor_operations_records`. Its RLS policies map each record's module to that module's view/manage permissions. Changes are written to a restricted audit table. Modules include:
 
-The migration promotes the existing active administrator to `founder_ceo` only when exactly one active administrator exists at migration time. If the database has zero or multiple active administrators, the migration does not guess which person is the Founder. Manual, trusted provisioning is then required.
+- Security Operations Center
+- Application telemetry
+- Infrastructure operations
+- AI Health
+- Business intelligence
+- Finance
+- Human Resources
+- Deployment management
+- Backup and disaster recovery
+- Integrations
+- Enterprise operations
+- Support
+- School success
+- Content operations
+- Marketing and growth
+- Sales and commercial
 
-Founder access cannot be granted through the department role assignment form. The database blocks a user from assigning roles to themselves, revoking their own role through the workspace, or granting Founder access without already holding Founder authority.
+Department users only see modules for which their assigned role grants view permission. The Founder receives every registered permission.
 
-## Current implementation boundary
+## Integrated data sources currently implemented
 
-The first Study Space Monitor build includes:
+- Existing Study Space `audit_events` are mirrored into the SOC record stream. The bridge intentionally omits learner identifiers and raw event details.
+- Authenticated Monitor page navigation and client runtime errors are captured through a rate-limited telemetry RPC. Direct client inserts into the telemetry table are denied.
+- AI health summaries aggregate the existing server-side `ai_generation_usage` ledger by provider and purpose. They do not expose actor identities or prompts.
+- BI summaries are computed in a permission-checked database function and return aggregate learner, study-session, assessment, AI-usage and finance totals.
+- Finance has a separate ledger, currency-aware totals and a finance-only audit trail.
+- HR has a staff-only directory RPC, employment records and an HR-only audit trail.
+- Deployment management reads the public Study Space Monitor GitHub Actions workflow status and supports operational release records.
+- Infrastructure includes an authenticated database API reachability check.
 
-- The existing Monitor shell rebranded as Study Space Monitor.
-- The established enhanced neumorphic design language, light/dark themes and responsive navigation.
-- A command-center overview linking to existing working academic and learner workspaces.
-- A Founder-only Access Control screen for staff-role assignments, revocation and permission catalogue review.
-- The database role and permission registry.
+## Integration boundaries
 
-This is the RBAC foundation, not the completed enterprise Operations Center. Department-specific dashboards, permission checks on every existing data operation, and full SOC, infrastructure, telemetry, deployment, finance, HR, threat-centre, backup and disaster-recovery workspaces remain separate implementation phases. Until each data surface has its corresponding database policies and server-side checks, new department accounts must not be treated as fully isolated production operators.
+The platform does not claim a source is connected when it is not. The following require provider credentials, server-side collectors or operational procedures that are not available to the browser client:
 
-## Deployment safety
+- Supabase host CPU, memory, network, storage-capacity and regional service metrics.
+- Full server/Edge Function tracing and provider-level AI latency, availability and fallback instrumentation.
+- GitHub workflow dispatch, release approvals and rollback execution; the current repository integration is status-read only.
+- Supabase backup inventory, restore execution and verified disaster-recovery drills.
+- Bank, mobile-money and accounting-provider ingestion.
+- External connector health checks and authenticated event ingestion.
 
-- Keep the migration in the reviewed pending ledger until it is merged and applied to the shared Supabase project.
-- Confirm the migration is present in Supabase migration history before relying on Access Control.
-- Test Founder login with AAL2, role assignment, role revocation, expired assignments and direct unauthorized RPC calls.
-- Test each department against its own RLS and Edge Function boundaries before enabling that department for production.
-- Do not change learner authentication, profiles, subscriptions, academic records or the shared backend identity during the Monitor rebrand.
+These are shown as explicit integration boundaries, not fabricated healthy statuses. The Finance ledger and HR workflow are internal records, not substitutes for external accounting/payroll or document-management systems.
+
+## Production safety
+
+- Existing learner profiles, subscriptions, academic records and student authentication remain separate from department staff identities.
+- Existing academic/learner workspaces remain Founder-only in Monitor. Department accounts are restricted to the Operations Center and module-specific RLS-protected data.
+- Operational and HR/Finance tables have RLS enabled and module-scoped policies.
+- Sensitive finance and HR audit snapshots are restricted to their respective departments.
+- The public client contains no service-role key.
+- Founder MFA is mandatory for Access Control and staff provisioning.
+
+## Deployment and migration ledger
+
+The enterprise operations migrations through `20261205000800` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
+
+The GitHub Actions workflow type-checks the new staff function and runs the Monitor regression suite before publishing the frontend.

@@ -120,7 +120,7 @@ on conflict do nothing;
 
 -- Bootstrap the existing sole operator as Founder. If zero or multiple active
 -- administrators exist, leave Founder provisioning untouched for a manual review.
-do $
+do $bootstrap$
 declare
   active_admin_count integer;
   sole_admin_id uuid;
@@ -137,7 +137,7 @@ begin
     on conflict(user_id,role_id) do nothing;
   end if;
 end;
-$;
+$bootstrap$;
 
 -- Department roles receive only the permissions needed for their responsibilities.
 with grants(role_key, permission_key) as (values
@@ -230,7 +230,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $revoke$
 declare target_role_id uuid;
 begin
   if auth.uid() is null or not public.main_has_permission('roles.manage') then
@@ -246,7 +246,7 @@ begin
   if target_role_id is null then raise exception 'Unknown role' using errcode='22023'; end if;
   delete from public.main_user_roles where user_id=target_user_id and role_id=target_role_id;
 end;
-$;
+$revoke$;
 
 -- One-time provisioning entry point. Only the trusted Supabase service role can invoke it.
 create or replace function public.main_bootstrap_founder(target_user_id uuid)

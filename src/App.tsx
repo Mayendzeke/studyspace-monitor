@@ -387,6 +387,22 @@ function App() {
     }
   }, [session?.user.id, adminAllowed, mfaVerified, page])
 
+  useEffect(() => {
+    if (!sidebarMoreOpen) return
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('.sidebar-utility-row')) setSidebarMoreOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSidebarMoreOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [sidebarMoreOpen])
+
   const navigate = (next: Page) => {
     if (!isFounder && next !== 'Operations Center') return
     setPage(next)

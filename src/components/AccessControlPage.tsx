@@ -17,6 +17,7 @@ export default function AccessControlPage() {
   const [inviteName,setInviteName]=useState('')
   const [inviteEmail,setInviteEmail]=useState('')
   const [inviting,setInviting]=useState(false)
+  const [statusBusyId,setStatusBusyId]=useState('')
   const [search,setSearch]=useState('')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
@@ -74,6 +75,17 @@ export default function AccessControlPage() {
     else if(data?.error){setError(String(data.error))}
     else{setNotice(data?.message||'Staff account activated and invitation sent.');setInviteName('');setInviteEmail('');await refresh()}
     setInviting(false)
+  }
+
+  const setStaffStatus=async(staffId:string,action:'activate'|'deactivate')=>{
+    if(!supabase)return
+    if(action==='deactivate'&&!window.confirm('Deactivate this staff account now? New Monitor database access will be blocked immediately.'))return
+    setStatusBusyId(staffId);setError('');setNotice('')
+    const {data,error:statusError}=await supabase.functions.invoke('manage-monitor-staff',{body:{action,staffId}})
+    if(statusError)setError(statusError.message||'Staff account status could not be changed.')
+    else if(data?.error)setError(String(data.error))
+    else{setNotice(data?.message||'Staff account status updated.');await refresh()}
+    setStatusBusyId('')
   }
 
   const revoke=async(userId:string,roleKey:string)=>{
@@ -152,6 +164,7 @@ export default function AccessControlPage() {
           return <article className="access-person-row" key={person.id}>
             <div className="access-person-avatar">{(person.preferred_name||person.full_name||'S').slice(0,1).toUpperCase()}</div>
             <div className="access-person-copy"><strong>{person.preferred_name||person.full_name||'Staff account'}</strong><small>{person.role} · {person.account_status}</small><div className="access-role-chips">{personRoles.length?personRoles.map(role=><span key={role.id}>{role.display_name}<button type="button" aria-label={'Revoke '+role.display_name} disabled={busy} onClick={()=>void revoke(person.id,role.role_key)}><UserMinus size={12}/></button></span>):<em>No department role assigned</em>}</div></div>
+            <button type="button" className={person.account_status==='active'?'access-staff-deactivate':'access-staff-activate'} disabled={statusBusyId===person.id} onClick={()=>void setStaffStatus(person.id,person.account_status==='active'?'deactivate':'activate')}>{statusBusyId===person.id?'Saving…':person.account_status==='active'?'Deactivate':'Activate'}</button>
           </article>
         })}
         {!loading&&visiblePeople.length===0&&<div className="classroom-empty">No staff profiles match this search.</div>}

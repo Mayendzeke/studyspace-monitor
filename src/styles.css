@@ -3076,3 +3076,17 @@ a:focus-visible {
 .access-staff-deactivate:disabled,.access-staff-activate:disabled{opacity:.55}
 @media(max-width:1050px){.access-invite-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.access-invite-fields{grid-template-columns:1fr}.access-person-row{align-items:flex-start;flex-wrap:wrap}.access-person-copy{min-width:calc(100% - 45px)}.access-staff-deactivate,.access-staff-activate{margin-left:41px}}
+
+
+/* Keep the cap anchored to the same upper-left coordinate in both desktop states. */
+.app-shell>.sidebar{padding-top:27px}
+.app-shell .brand{padding:0 7px 0 0}
+.app-shell .brand-home-link{justify-content:flex-start}
+.app-shell .brand-copy{display:flex;width:170px;max-width:170px;flex:0 1 170px}
+@media(min-width:761px){
+  .app-shell.app-shell-sidebar-collapsed>.sidebar{padding:27px 8px 13px 18px}
+  .app-shell.app-shell-sidebar-collapsed .brand{justify-content:flex-start;padding:0}
+  .app-shell.app-shell-sidebar-collapsed .brand-home-link{justify-content:flex-start;width:100%}
+  .app-shell.app-shell-sidebar-collapsed .brand-copy{display:flex;width:0;max-width:0;flex:0 0 0;opacity:0;transform:translateX(-7px);pointer-events:none}
+  .app-shell.app-shell-sidebar-collapsed .brand-mark{margin:0}
+}

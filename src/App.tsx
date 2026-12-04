@@ -345,7 +345,7 @@ function App() {
         p_event_type: 'client_error',
         p_route: page,
         p_duration_ms: null,
-        p_detail: event.error?.name || 'Window runtime error',
+        p_detail: null,
       })
     }
     const recordUnhandledRejection = () => {

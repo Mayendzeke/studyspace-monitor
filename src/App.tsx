@@ -1,4 +1,5 @@
 import ContentStudio from './components/ContentStudio'
+import AccessControlPage from './components/AccessControlPage'
 import EducationDirectoryManager from './components/EducationDirectoryManager'
 import LearningMaterialReviewQueue from './components/LearningMaterialReviewQueue'
 import LabsManagementPage from './components/LabsManagementPage'
@@ -36,12 +37,13 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
 const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Overview', icon: LayoutDashboard },
+  { label: 'Access control', icon: ShieldCheck },
   { label: "Today's Session", icon: CalendarDays },
   { label: 'Learners', icon: Users },
   { label: 'Guardian verification', icon: ShieldCheck },
@@ -63,7 +65,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ]
 
 const navigationGroups:{title:string;labels:Page[]}[]=[
-  {title:"COMMAND",labels:["Overview","Today's Session"]},
+  {title:"COMMAND",labels:["Overview","Today's Session","Access control"]},
   {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
   {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","MIΛ"]},
   {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
@@ -117,6 +119,7 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [adminName, setAdminName] = useState('Ayanda Zwane')
+  const [canManageRoles, setCanManageRoles] = useState(false)
   const [helpCardOpen, setHelpCardOpen] = useState(true)
   const [helpCardFading, setHelpCardFading] = useState(false)
   const adminInitials = adminName.trim().split(/\s+/).map(part => part.charAt(0)).join('').slice(0, 2).toUpperCase() || 'AD'
@@ -276,6 +279,18 @@ function App() {
   }, [session])
 
   useEffect(() => {
+    if (!supabase || !session || !mfaVerified) {
+      setCanManageRoles(false)
+      return
+    }
+    let alive = true
+    void supabase.rpc('main_has_permission', { required_permission: 'roles.manage' }).then(({ data, error }) => {
+      if (alive) setCanManageRoles(!error && data === true)
+    })
+    return () => { alive = false }
+  }, [session, mfaVerified])
+
+  useEffect(() => {
     if (!supabase || !session) {
       setMfaVerified(false)
       setMfaCheckComplete(true)
@@ -332,7 +347,7 @@ function App() {
         <div className="nav-label">COMMAND CENTER</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
-            const items=navigation.filter(item=>group.labels.includes(item.label));
+            const items=navigation.filter(item=>group.labels.includes(item.label) && (item.label!=='Access control'||canManageRoles));
             return <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
@@ -401,6 +416,7 @@ function App() {
 
         <div className="content-wrap">
           {page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
+          {page === 'Access control' && canManageRoles && <AccessControlPage />}
           {page === "Today's Session" && <MonitorTodaySession onCreateLesson={() => navigate('Classroom Studio')} />}
           {page === 'Learners' && <LearnersPage onCreatePin={() => navigate('Access PINs')} />}
           {page === 'Labs' && <LabsManagementPage />}

@@ -480,7 +480,7 @@ function App() {
         </header>
 
         <div className="content-wrap">
-          {page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
+          {isFounder && page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
           {page === 'Operations Center' && <OperationsCenterPage />}
           {isFounder && page === 'Access control' && canManageRoles && <AccessControlPage />}
           {isFounder && page === "Today's Session" && <MonitorTodaySession onCreateLesson={() => navigate('Classroom Studio')} />}

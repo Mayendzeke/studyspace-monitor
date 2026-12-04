@@ -97,7 +97,7 @@ Deno.serve(async (request) => {
       actor_id: authData.user.id,
       event_type: action === "activate" ? "monitor_staff_account_activated" : "monitor_staff_account_deactivated",
       target_type: "profile",
-      target_id: invitedStaffId,
+      target_id: staffId,
       details: { previous_status: targetProfile.account_status, account_status: nextStatus },
     });
     if (auditError) {
@@ -167,7 +167,7 @@ Deno.serve(async (request) => {
     actor_id: authData.user.id,
     event_type: "monitor_staff_invited_and_activated",
     target_type: "profile",
-    target_id: staffId,
+    target_id: invitedStaffId,
     details: { role_key: roleKey, department_account: true },
   });
   if (auditError) {

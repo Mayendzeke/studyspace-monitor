@@ -377,7 +377,7 @@ export default function MiaStudio() {
         <div className="mia-brand-mark"><Sparkles size={25}/></div>
         <div className="mia-hero-copy">
           <span className="eyebrow">MAYENDZEKE'S ARTIFICIAL INTELLIGENCE</span>
-          <h1>MIΛ <span>· Your StudySpace companion</span></h1>
+          <h1>MIΛ <span>· Your StudySpace companion</span></h1><small className="mia-powered-by">Powered by Λ Consortium</small>
           <p>Your teaching assistant for lesson planning, assessments, worksheets, study schedules and learner support. Choose an activity and complete a few selections; type only the topic or details that are not already in StudySpace.</p>
         </div>
         <div className="mia-availability"><i/> Administrator assistant</div>

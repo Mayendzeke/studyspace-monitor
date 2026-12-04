@@ -63,7 +63,7 @@ export default function AccessControlPage() {
     setBusy(true);setError('');setNotice('')
     const {error:grantError}=await supabase.rpc('main_assign_role',{target_user_id:selectedUser,target_role_key:selectedRole,expires_at:null})
     if(grantError)setError(grantError.message)
-    else{setNotice('Department access activated. The assigned permissions take effect on the next authenticated request.');await refresh()}
+    else{setNotice('Department role assigned. If this account is disabled, activate it separately to restore Monitor sign-in.');await refresh()}
     setBusy(false)
   }
 

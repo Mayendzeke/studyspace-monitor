@@ -74,13 +74,13 @@ export default function AdminMfaGate({ onVerified, theme = 'light', displayName 
   }
 
   if(loading)return <div className="auth-screen" data-theme={theme}><section className="auth-card">
-    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space"/></div><div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div></div>
+    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="MΛIN Monitor"/></div><div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div></div>
     <div className="auth-lock-icon"><Activity size={26}/></div>
     <h1>Preparing secure verification</h1>
     <p>Checking {displayName}’s administrator authenticator before opening Monitor.</p>
   </section></div>
   return <div className="auth-screen"><form className="auth-card" onSubmit={verify}>
-    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space"/></div><div className="brand-copy"><strong>studyspace<span>.</span></strong><small>MONITOR</small></div></div>
+    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="MΛIN Monitor"/></div><div className="brand-copy"><strong>MΛIN<span>.</span></strong><small>MONITOR</small></div></div>
     <div className="auth-lock-icon"><ShieldCheck size={26}/></div>
     <h1>{enrolling?'Secure your administrator account':'Verify your identity'}</h1>
     <p>{enrolling?'Set up an authenticator app for this administrator account. Scan the QR code, then enter the six-digit code it generates.':'Enter the current six-digit code from your registered authenticator app to continue.'}</p>
@@ -89,6 +89,6 @@ export default function AdminMfaGate({ onVerified, theme = 'light', displayName 
     <label className="studio-field">6-digit verification code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="000000"/></label>
     {error&&<div className="auth-error" role="alert">{error}</div>}
     <button className="primary-button auth-submit" disabled={busy||code.length!==6}>{busy?'Verifying…':enrolling?'Enable two-factor authentication':'Verify and continue'}</button>
-    <div className="auth-footnote"><Activity size={13}/> Studyspace Monitor requires administrator MFA. Learner accounts will use their own Supabase Auth credentials.</div>
+    <div className="auth-footnote"><Activity size={13}/> MΛIN Monitor requires administrator MFA. Learner accounts will use their own Supabase Auth credentials.</div>
   </form></div>
 }

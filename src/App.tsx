@@ -31,7 +31,7 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2,
+  Activity, ArrowUpRight, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, MoreHorizontal, ChevronLeft,
   CheckCircle2, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
@@ -105,6 +105,7 @@ async function describeFunctionError(reason: unknown, fallback: string): Promise
 function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [sidebarMoreOpen, setSidebarMoreOpen] = useState(false)
   const [sidebarCollapsed,setSidebarCollapsed] = useState(()=>{try{return localStorage.getItem("studyspace-monitor-sidebar-collapsed")==="true"}catch{return false}})
   const [session, setSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -116,6 +117,7 @@ function App() {
   const [installHelpOpen, setInstallHelpOpen] = useState(false)
   const [isStandalone, setIsStandalone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
   const [adminAllowed, setAdminAllowed] = useState(false)
+  const [isFounder, setIsFounder] = useState(false)
   const [mfaVerified, setMfaVerified] = useState(false)
   const [adminLoading, setAdminLoading] = useState(false)
   const [authError, setAuthError] = useState('')
@@ -256,6 +258,7 @@ function App() {
   useEffect(() => {
     if (!supabase || !session) {
       setAdminAllowed(false)
+      setIsFounder(false)
       setAdminLoading(false)
       setAdminCheckComplete(true)
       return
@@ -263,16 +266,29 @@ function App() {
     let alive = true
     setAdminCheckComplete(false)
     setAdminLoading(true)
-    supabase.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single().then(({ data, error }) => {
+    supabase.from('profiles').select('account_status,preferred_name,full_name').eq('id', session.user.id).single().then(async ({ data, error }) => {
       if (!alive) return
-      if (error || data?.role !== 'admin' || data?.account_status !== 'active') {
-        setAuthError('This account does not have active Studyspace administrator access.')
+      if (error || data?.account_status !== 'active') {
+        setAuthError('This account is not active for Study Space Monitor. Ask the Founder to activate the staff account.')
         setAdminAllowed(false)
+        setIsFounder(false)
         void supabase?.auth.signOut()
       } else {
-        setAdminName(data.preferred_name || data.full_name || session.user.email || 'Administrator')
-        setAdminAllowed(true)
-        setAuthError('')
+        const [{ data: access, error: accessError }, { data: founder, error: founderError }] = await Promise.all([
+          supabase!.rpc('main_has_permission', { required_permission: 'monitor.access' }),
+          supabase!.rpc('main_is_founder'),
+        ])
+        if (accessError || access !== true) {
+          setAuthError('This account has no active Study Space Monitor department role.')
+          setAdminAllowed(false)
+          setIsFounder(false)
+          void supabase?.auth.signOut()
+        } else {
+          setAdminName(data.preferred_name || data.full_name || session.user.email || 'Staff member')
+          setAdminAllowed(true)
+          setIsFounder(!founderError && founder === true)
+          setAuthError('')
+        }
       }
       setAdminLoading(false)
       setAdminCheckComplete(true)
@@ -312,8 +328,10 @@ function App() {
   }, [session]);
 
   const navigate = (next: Page) => {
+    if (!isFounder && next !== 'Operations Center') return
     setPage(next)
     setMobileOpen(false)
+    setSidebarMoreOpen(false)
   }
 
   if (!splashElapsed || !splashDestinationReady) return <SplashScreen theme={theme} displayName={adminName} />
@@ -329,12 +347,20 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
-          <button type="button" className="brand-home-link" onClick={() => navigate('Overview')} aria-label="Go to Study Space Monitor home" title="Home">
+          <button type="button" className="brand-home-link" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Go to Study Space Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
             <div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div>
           </button>
-          <button type="button" className={"icon-button desktop-sidebar-toggle"+(sidebarCollapsed?" is-collapsed":"")} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} onClick={()=>setSidebarCollapsed(value=>!value)}><ChevronRight size={16}/></button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
+        </div>
+        <div className="sidebar-utility-row">
+          <button type="button" className="sidebar-more-button" aria-label="Open workspace shortcuts" aria-expanded={sidebarMoreOpen} onClick={() => setSidebarMoreOpen(value => !value)}><MoreHorizontal size={19}/><span>Workspace menu</span></button>
+          {sidebarMoreOpen && <div className="sidebar-more-popover" role="menu">
+            <button type="button" role="menuitem" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')}>Command home</button>
+            <button type="button" role="menuitem" onClick={() => navigate('Operations Center')}>Operations Center</button>
+            {isFounder && <button type="button" role="menuitem" onClick={() => navigate('Access control')}>Staff access control</button>}
+            <button type="button" role="menuitem" onClick={() => void supabase?.auth.signOut()}>Sign out</button>
+          </div>}
         </div>
 
         <button type="button" className="workspace-switcher" onClick={() => navigate('Settings')} aria-label="Open workspace settings">
@@ -346,10 +372,10 @@ function App() {
           <ChevronDown size={16} className="muted-icon" />
         </button>
 
-        <div className="nav-label">COMMAND CENTER</div>
+        <div className="nav-label">{isFounder ? 'COMMAND CENTER' : 'DEPARTMENT WORKSPACE'}</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
-            const items=navigation.filter(item=>group.labels.includes(item.label) && (item.label!=='Access control'||canManageRoles) && (item.label!=='Operations Center'||canManageRoles));
+            const items=navigation.filter(item=>group.labels.includes(item.label) && (isFounder || item.label === 'Operations Center') && (item.label!=='Access control'||canManageRoles) && (item.label!=='Operations Center'||canManageRoles));
             return <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
@@ -391,10 +417,10 @@ function App() {
           )}
           <button type="button" className="nav-item monitor-sidebar-install" aria-label={isStandalone ? 'Installed' : 'Install app'} onClick={() => void installMonitor()}><Download size={18}/><span>{installPrompt ? 'Install Studyspace Monitor' : 'Install / add to device'}</span></button>
           <div className="sidebar-profile">
-            <div className="profile-avatar">A</div>
-            <div className="profile-copy"><strong>{adminName}</strong><small>Authenticated administrator</small></div>
-
+            <div className="profile-avatar">{adminInitials}</div>
+            <div className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></div>
           </div>
+          <button type="button" className="desktop-sidebar-toggle sidebar-bottom-toggle" aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setSidebarCollapsed(value => !value)}><ChevronRight size={17}/><span>{sidebarCollapsed ? 'Expand menu' : 'Collapse menu'}</span></button>
         </div>
       </aside>
 
@@ -418,26 +444,26 @@ function App() {
 
         <div className="content-wrap">
           {page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
-          {page === 'Operations Center' && canManageRoles && <OperationsCenterPage />}
-          {page === 'Access control' && canManageRoles && <AccessControlPage />}
-          {page === "Today's Session" && <MonitorTodaySession onCreateLesson={() => navigate('Classroom Studio')} />}
-          {page === 'Learners' && <LearnersPage onCreatePin={() => navigate('Access PINs')} />}
-          {page === 'Labs' && <LabsManagementPage />}
-          {page === 'Timetable' && <TeacherWeeklyTimetable />}
-          {page === 'Messages' && <MessagesPage onOpenHomework={() => setPage('Classroom Studio')} />}
-          {page === 'Guardian verification' && <GuardianVerificationPage />}
-          {page === 'Subscriptions' && <SubscriptionsPage />}
-          {page === 'MIΛ' && <MiaStudio />}
-          {page === 'Content Studio' && <ContentStudio />}
-          {page === 'Learning materials' && <LearningMaterialReviewQueue />}
-          {page === 'Classroom Studio' && <><ClassroomStudio /><HomeworkBuilder /><HomeworkHelpInbox /><AssessmentReviewQueue /></>}
-          {page === 'Access PINs' && <PinPage />}
-          {page === 'Academic progress' && <AcademicProgressPage />}
-          {page === 'Learning engagement' && <LearnerEngagementPage />}
-          {page === 'Student activity' && <StudentAssessmentActivityPage />}
-          {page === 'Testimonials' && <TestimonialsInbox />}
-          {page === 'Education directory' && <EducationDirectoryManager />}
-          {page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
+          {page === 'Operations Center' && <OperationsCenterPage />}
+          {isFounder && page === 'Access control' && canManageRoles && <AccessControlPage />}
+          {isFounder && page === "Today's Session" && <MonitorTodaySession onCreateLesson={() => navigate('Classroom Studio')} />}
+          {isFounder && page === 'Learners' && <LearnersPage onCreatePin={() => navigate('Access PINs')} />}
+          {isFounder && page === 'Labs' && <LabsManagementPage />}
+          {isFounder && page === 'Timetable' && <TeacherWeeklyTimetable />}
+          {isFounder && page === 'Messages' && <MessagesPage onOpenHomework={() => setPage('Classroom Studio')} />}
+          {isFounder && page === 'Guardian verification' && <GuardianVerificationPage />}
+          {isFounder && page === 'Subscriptions' && <SubscriptionsPage />}
+          {isFounder && page === 'MIΛ' && <MiaStudio />}
+          {isFounder && page === 'Content Studio' && <ContentStudio />}
+          {isFounder && page === 'Learning materials' && <LearningMaterialReviewQueue />}
+          {isFounder && page === 'Classroom Studio' && <><ClassroomStudio /><HomeworkBuilder /><HomeworkHelpInbox /><AssessmentReviewQueue /></>}
+          {isFounder && page === 'Access PINs' && <PinPage />}
+          {isFounder && page === 'Academic progress' && <AcademicProgressPage />}
+          {isFounder && page === 'Learning engagement' && <LearnerEngagementPage />}
+          {isFounder && page === 'Student activity' && <StudentAssessmentActivityPage />}
+          {isFounder && page === 'Testimonials' && <TestimonialsInbox />}
+          {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
+          {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>

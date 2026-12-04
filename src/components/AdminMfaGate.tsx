@@ -4,7 +4,7 @@ import { Activity, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Props = { onVerified: () => void; theme?: 'light' | 'dark'; displayName?: string }
-export default function AdminMfaGate({ onVerified, theme = 'light', displayName = 'Ayanda Zwane' }: Props) {
+export default function AdminMfaGate({ onVerified, theme = 'light', displayName = 'Mr Zwane' }: Props) {
   const [loading,setLoading]=useState(true)
   const [factorId,setFactorId]=useState('')
   const [challengeId,setChallengeId]=useState('')

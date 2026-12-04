@@ -368,7 +368,7 @@ function App() {
           <span className="workspace-avatar" aria-hidden="true">{adminInitials}</span>
           <span className="workspace-copy">
             <strong title={session.user.email || adminName}>{session.user.email || adminName}</strong>
-            <small>Administrator workspace</small>
+            <small>{isFounder ? 'Founder workspace' : 'Department workspace'}</small>
           </span>
           <ChevronDown size={16} className="muted-icon" />
         </button>
@@ -402,8 +402,8 @@ function App() {
                 </button>
               </div>
               <strong>Need a hand?</strong>
-              <p>Your learner workspace is being prepared.</p>
-              <button type="button" onClick={() => navigate('Settings')}>View setup guide <ArrowUpRight size={14} /></button>
+              <p>{isFounder ? 'Your enterprise command workspace is ready.' : 'Your assigned department workspace is active.'}</p>
+              <button type="button" onClick={() => navigate(isFounder ? 'Settings' : 'Operations Center')}>{isFounder ? 'View setup guide' : 'Open workspace'} <ArrowUpRight size={14} /></button>
             </section>
           ) : (
             <button
@@ -438,7 +438,7 @@ function App() {
               {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}<span>{theme === 'light' ? 'Light' : 'Dark'}</span><i className={theme === 'dark' ? 'switch-knob is-dark' : 'switch-knob'} />
             </button>
             <NotificationCenter />
-            <div className="top-avatar" aria-label="Signed in administrator">{adminName.slice(0,1).toUpperCase()}</div>
+            <div className="top-avatar" aria-label={isFounder ? 'Signed in Founder' : 'Signed in department staff'}>{adminName.slice(0,1).toUpperCase()}</div>
             <button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={16} /></button>
           </div>
         </header>
@@ -469,12 +469,14 @@ function App() {
         </div>
       </main>
       <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation">
-        {[
+        {(isFounder ? [
           {label:"Home",page:"Overview" as Page,icon:LayoutDashboard},
           {label:"Learners",page:"Learners" as Page,icon:Users},
           {label:"Today",page:"Today's Session" as Page,icon:CalendarDays},
           {label:"Messages",page:"Messages" as Page,icon:MessageCircle},
-        ].map(item=><button type="button" key={item.label} className={"monitor-mobile-bottom-item"+(page===item.page?" active":"")} aria-current={page===item.page?"page":undefined} onClick={()=>navigate(item.page)}>
+        ] : [
+          {label:"Operations",page:"Operations Center" as Page,icon:Activity},
+        ]).map(item=><button type="button" key={item.label} className={"monitor-mobile-bottom-item"+(page===item.page?" active":"")} aria-current={page===item.page?"page":undefined} onClick={()=>navigate(item.page)}>
           <item.icon size={18}/><span>{item.label}</span>
         </button>)}
         <button type="button" className={"monitor-mobile-bottom-item"+(mobileOpen?" active":"")} aria-expanded={mobileOpen} aria-controls="monitor-navigation-drawer" onClick={()=>setMobileOpen(value=>!value)}>

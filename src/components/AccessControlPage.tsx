@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { KeyRound, RefreshCw, ShieldCheck, Users, UserPlus, UserMinus, LockKeyhole } from 'lucide-react'
+import { KeyRound, RefreshCw, ShieldCheck, Users, UserPlus, UserMinus, LockKeyhole, Mail } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Role = { id: string; role_key: string; display_name: string; department: string; description: string }
@@ -14,6 +14,9 @@ export default function AccessControlPage() {
   const [people,setPeople]=useState<StaffProfile[]>([])
   const [selectedUser,setSelectedUser]=useState('')
   const [selectedRole,setSelectedRole]=useState('support')
+  const [inviteName,setInviteName]=useState('')
+  const [inviteEmail,setInviteEmail]=useState('')
+  const [inviting,setInviting]=useState(false)
   const [search,setSearch]=useState('')
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
@@ -27,7 +30,7 @@ export default function AccessControlPage() {
       supabase.from('main_roles').select('id,role_key,display_name,department,description').order('department').order('display_name'),
       supabase.from('main_permissions').select('id,permission_key,module,action,description').order('module').order('action'),
       supabase.from('main_user_roles').select('user_id,role_id,assigned_at,expires_at'),
-      supabase.from('profiles').select('id,full_name,preferred_name,role,account_status').in('role',['admin','staff']).order('full_name'),
+      supabase.from('profiles').select('id,full_name,preferred_name,role,account_status').eq('role','staff').order('full_name'),
       supabase.rpc('main_has_permission',{required_permission:'roles.manage'}),
     ])
     if(accessResult.error||accessResult.data!==true){setError('Access control is restricted to the Founder workspace. Your session must have an active AAL2 authenticator and roles.manage permission.');setLoading(false);return}
@@ -61,6 +64,16 @@ export default function AccessControlPage() {
     if(grantError)setError(grantError.message)
     else{setNotice('Department access activated. The assigned permissions take effect on the next authenticated request.');await refresh()}
     setBusy(false)
+  }
+
+  const inviteStaff=async()=>{
+    if(!supabase||!inviteName.trim()||!inviteEmail.trim()||!selectedRole)return
+    setInviting(true);setError('');setNotice('')
+    const {data,error:inviteError}=await supabase.functions.invoke('manage-monitor-staff',{body:{email:inviteEmail.trim(),fullName:inviteName.trim(),roleKey:selectedRole,redirectTo:window.location.origin+window.location.pathname}})
+    if(inviteError){setError(inviteError.message||'The staff invitation could not be sent.')}
+    else if(data?.error){setError(String(data.error))}
+    else{setNotice(data?.message||'Staff account activated and invitation sent.');setInviteName('');setInviteEmail('');await refresh()}
+    setInviting(false)
   }
 
   const revoke=async(userId:string,roleKey:string)=>{
@@ -104,7 +117,17 @@ export default function AccessControlPage() {
       <article><span className="access-summary-icon"><Users size={17}/></span><div><small>ROLE ASSIGNMENTS</small><strong>{assignments.length}</strong></div></article>
     </section>
     <section className="panel access-grant-panel">
-      <div className="panel-heading"><div><h2>Assign department access</h2><p>Select a staff profile, then activate its department workspace by assigning a role. Learner accounts are excluded.</p></div><UserPlus size={18} className="muted-icon"/></div>
+      <div className="panel-heading"><div><h2>Invite and activate staff</h2><p>Create a staff identity, send a secure invitation and activate its department role from Monitor. Staff identities remain separate from learner and Founder accounts.</p></div><Mail size={18} className="muted-icon"/></div>
+      <div className="access-grant-fields access-invite-fields">
+        <label>Full name<input value={inviteName} onChange={event=>setInviteName(event.target.value)} placeholder="Staff member name" maxLength={120}/></label>
+        <label>Work email<input type="email" value={inviteEmail} onChange={event=>setInviteEmail(event.target.value)} placeholder="staff@example.com" maxLength={254}/></label>
+        <label>Department role<select value={selectedRole} onChange={event=>setSelectedRole(event.target.value)}>{roles.filter(role=>role.role_key!=='founder_ceo').map(role=><option key={role.role_key} value={role.role_key}>{role.display_name} · {role.department}</option>)}</select></label>
+        <button className="primary-button" type="button" onClick={()=>void inviteStaff()} disabled={inviting||!inviteName.trim()||!inviteEmail.trim()||!selectedRole}>{inviting?'Sending invitation…':'Invite and activate'}</button>
+      </div>
+      <p className="access-security-note"><ShieldCheck size={14}/> Only the authenticated Founder with AAL2 can provision staff. The invitation must be accepted before the new staff member can sign in.</p>
+    </section>
+    <section className="panel access-grant-panel">
+      <div className="panel-heading"><div><h2>Assign department access</h2><p>Select an existing staff profile to change its department role. Learner and Founder accounts are excluded.</p></div><UserPlus size={18} className="muted-icon"/></div>
       <div className="access-grant-fields">
         <label>Staff account<select value={selectedUser} onChange={event=>setSelectedUser(event.target.value)}><option value="">Select a staff account</option>{people.map(person=><option key={person.id} value={person.id}>{person.preferred_name||person.full_name||person.id} · {person.role}</option>)}</select></label>
         <label>Department role<select value={selectedRole} onChange={event=>setSelectedRole(event.target.value)}>{roles.filter(role=>role.role_key!=='founder_ceo').map(role=><option key={role.role_key} value={role.role_key}>{role.display_name} · {role.department}</option>)}</select></label>

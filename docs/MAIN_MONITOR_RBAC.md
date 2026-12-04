@@ -73,7 +73,7 @@ Department users only see modules for which their assigned role grants view perm
 - Finance has a separate ledger, currency-aware totals and a finance-only audit trail.
 - HR has a staff-only directory RPC, employment records and an HR-only audit trail.
 - Deployment management reads the public Study Space Monitor GitHub Actions workflow status and supports operational release records.
-- Infrastructure includes an authenticated database API reachability check.
+- Infrastructure includes an authenticated database API reachability check and permission-checked PostgreSQL size, session, transaction, cache-hit and deadlock metrics.
 
 ## Integration boundaries
 
@@ -99,6 +99,6 @@ These are shown as explicit integration boundaries, not fabricated healthy statu
 
 ## Deployment and migration ledger
 
-The enterprise operations migrations through `20261205001000` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
+The enterprise operations migrations through `20261205001100` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
 
 The GitHub Actions workflow type-checks the new staff function and runs the Monitor regression suite before publishing the frontend.

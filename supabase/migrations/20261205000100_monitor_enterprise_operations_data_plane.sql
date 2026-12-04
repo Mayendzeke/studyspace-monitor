@@ -171,16 +171,16 @@ as $$
 begin
   if tg_op = 'INSERT' then
     insert into public.monitor_operations_audit(record_id,module,action,actor_id,after_state)
-    values(new.id,new.module,tg_op,auth.uid(),to_jsonb(new));
+    values(new.id,new.module,tg_op,auth.uid(),jsonb_build_object('title',new.title,'status',new.status,'severity',new.severity));
     return new;
   elsif tg_op = 'UPDATE' then
     new.updated_at = now();
     insert into public.monitor_operations_audit(record_id,module,action,actor_id,before_state,after_state)
-    values(new.id,new.module,tg_op,auth.uid(),to_jsonb(old),to_jsonb(new));
+    values(new.id,new.module,tg_op,auth.uid(),jsonb_build_object('title',old.title,'status',old.status,'severity',old.severity),jsonb_build_object('title',new.title,'status',new.status,'severity',new.severity));
     return new;
   else
     insert into public.monitor_operations_audit(record_id,module,action,actor_id,before_state)
-    values(old.id,old.module,tg_op,auth.uid(),to_jsonb(old));
+    values(old.id,old.module,tg_op,auth.uid(),jsonb_build_object('title',old.title,'status',old.status,'severity',old.severity));
     return old;
   end if;
 end;

@@ -11,7 +11,7 @@ export default function SplashScreen({ theme = "light", displayName = "" }: Prop
       role="status"
       aria-live="polite"
       aria-busy="true"
-      aria-label={isMonitor ? "Study Space Monitor is loading" : "Study Space is loading"}
+      aria-label={isMonitor ? "MΛIN Monitor is loading" : "Study Space is loading"}
     >
       <div className="studyspace-splash-glow studyspace-splash-glow-one" />
       <div className="studyspace-splash-glow studyspace-splash-glow-two" />

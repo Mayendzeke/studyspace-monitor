@@ -3063,3 +3063,16 @@ a:focus-visible {
  .operations-audit-list article{flex-wrap:wrap}.operations-audit-list time{width:100%;padding-left:35px}
 }
 @media(max-width:390px){.operations-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.operations-form-row{grid-template-columns:1fr}}
+
+
+/* Founder-only staff provisioning controls */
+.access-invite-fields{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr) auto}
+.access-grant-fields input{width:100%;min-height:40px;padding:0 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--inset);color:var(--ink);font:600 10px var(--font-body)}
+.access-grant-fields input:focus{outline:2px solid color-mix(in srgb,var(--purple) 40%,transparent);outline-offset:1px}
+.access-person-row{align-items:center}
+.access-person-copy{min-width:0;flex:1}
+.access-staff-deactivate,.access-staff-activate{flex:0 0 auto;min-height:31px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--danger);font-size:8px;font-weight:850}
+.access-staff-activate{color:#23845f;border-color:color-mix(in srgb,#279b72 30%,var(--border))}
+.access-staff-deactivate:disabled,.access-staff-activate:disabled{opacity:.55}
+@media(max-width:1050px){.access-invite-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.access-invite-fields{grid-template-columns:1fr}.access-person-row{align-items:flex-start;flex-wrap:wrap}.access-person-copy{min-width:calc(100% - 45px)}.access-staff-deactivate,.access-staff-activate{margin-left:41px}}

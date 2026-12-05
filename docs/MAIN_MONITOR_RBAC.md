@@ -111,3 +111,20 @@ These are shown as explicit integration boundaries, not fabricated healthy statu
 The enterprise operations migrations through `20261205002300` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
 
 The GitHub Actions workflow type-checks the new staff function and runs the Monitor regression suite before publishing the frontend.
+
+
+## Current production readiness — 5 December 2026
+
+The enterprise UI and data-plane foundations are implemented in the main branch. The latest production build/deploy and automated regression/security workflow passed on commit `2b409107e9342debae82ac6ab37f61fa9a1628d5`. This does not certify external providers or live restore readiness.
+
+Founder-side setup still required:
+- Supabase Management API credential for provider metrics, unified logs and backup inventory.
+- Fine-grained GitHub Actions credential for workflow dispatch/rollback and secure backup-secret provisioning.
+- Backup database URI, Storage service key and age public recipient, configured only through the secure Integrations screen; keep the age private identity offline.
+- Successful backup run plus an isolated restore drill.
+- Role-by-role positive and negative access tests before department activation.
+- Real-account end-to-end acceptance for learner/guardian, subscription, content, assessment and classroom workflows.
+
+The current trial policy is 7 consecutive days (168 hours), superseding the historical 48-hour implementation. Finance remains manual MTN MoMo verification; no automated mobile-money or bank feed is claimed.
+
+See [MONITOR_PRODUCTION_READINESS.md](MONITOR_PRODUCTION_READINESS.md) for the release evidence and outstanding acceptance checklist.

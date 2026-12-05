@@ -209,6 +209,8 @@ export default function GameContentGovernancePage() {
         p_question_id:chosenQuestion.id,
       })
       if (submitError) throw submitError
+      const { error: submissionError } = await supabase.rpc('submit_studyspace_game_question_for_review',{p_question_id:chosenQuestion.id})
+      if (submissionError) throw new Error('The question could not enter the educator review queue: '+submissionError.message)
       const { data, error: reviewError } = await supabase.from('studyspace_game_content_reviews').insert({
         question_id:chosenQuestion.id, reviewer_id:chosenReviewer.id, reviewer_name_snapshot:chosenReviewer.full_name,
         subject:chosenQuestion.subject, minimum_age:chosenQuestion.min_age, maximum_age:chosenQuestion.max_age,

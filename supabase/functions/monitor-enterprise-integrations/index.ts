@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import sodium from "npm:libsodium-wrappers@0.7.15";
 
 const PROJECT_REF = "tibcoottzstnqkfpwabk";
 const GITHUB_OWNER = "Mayendzeke";
@@ -177,6 +178,24 @@ async function verifyFounderMfa(ctx: Context, request: Request) {
   const {data,error}=await caller.auth.mfa.getAuthenticatorAssuranceLevel(token);
   if(error||data.currentLevel!=="aal2"||!ctx.isFounder)throw new Response(JSON.stringify({error:"Founder authenticator verification is required."}),{status:403,headers});
 }
+async function saveGitHubRepositorySecret(token:string,name:string,value:string) {
+  await sodium.ready;
+  const api="https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO;
+  const authHeaders={Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+  const keyResponse=await fetch(api+"/actions/secrets/public-key",{headers:authHeaders,signal:AbortSignal.timeout(15000)});
+  if(!keyResponse.ok)throw new Error("GitHub Secrets API is unavailable. Grant repository Secrets: write permission.");
+  const keyPayload=await keyResponse.json();
+  if(typeof keyPayload.key!=="string"||typeof keyPayload.key_id!=="string")throw new Error("GitHub did not return its repository encryption key.");
+  const publicKey=sodium.from_base64(keyPayload.key,sodium.base64_variants.ORIGINAL);
+  const encrypted=sodium.crypto_box_seal(sodium.from_string(value),publicKey);
+  const encryptedValue=sodium.to_base64(encrypted,sodium.base64_variants.ORIGINAL);
+  const response=await fetch(api+"/actions/secrets/"+encodeURIComponent(name),{
+    method:"PUT",headers:{...authHeaders,"Content-Type":"application/json"},
+    body:JSON.stringify({encrypted_value:encryptedValue,key_id:keyPayload.key_id}),
+    signal:AbortSignal.timeout(15000),
+  });
+  if(!response.ok)throw new Error("GitHub rejected the encrypted "+name+" repository secret. Confirm Secrets: write permission.");
+}
 async function recoveryCheck(ctx: Context) {
   const githubToken=await readSecret(ctx.admin,"studyspace_monitor_github_actions_token");
   const githubHeaders:Record<string,string>={Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
@@ -191,8 +210,18 @@ async function recoveryCheck(ctx: Context) {
     conclusion:run.conclusion,html_url:run.html_url,run_started_at:run.run_started_at,
     head_branch:run.head_branch,head_sha:run.head_sha,event:run.event,run_number:run.run_number,
   }));
+  let backupSecretNames:string[]=[];
+  let backupSecretsConfigured:boolean|null=null;
+  if(githubToken){
+    const secretList=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/actions/secrets?per_page=100",{headers:githubHeaders,signal:AbortSignal.timeout(15000)});
+    if(secretList.ok){
+      const secretPayload=await secretList.json();
+      backupSecretNames=(secretPayload.secrets??[]).map((item:any)=>String(item.name));
+      backupSecretsConfigured=["SUPABASE_DB_URL","SUPABASE_SERVICE_ROLE_KEY","BACKUP_AGE_RECIPIENT"].every(name=>backupSecretNames.includes(name));
+    }
+  }
   const githubStatus=githubResponse.ok?(runs.length?"connected":"degraded"):githubResponse.status===403?"permission_missing":"error";
-  await recordCheck(ctx.admin,ctx.userId,"github_actions","backup_inventory",githubStatus,null,githubResponse.status,{run_count:runs.length,latest_conclusion:runs[0]?.conclusion??null});
+  await recordCheck(ctx.admin,ctx.userId,"github_actions","backup_inventory",githubStatus,null,githubResponse.status,{run_count:runs.length,latest_conclusion:runs[0]?.conclusion??null,backup_secrets_configured:backupSecretsConfigured});
 
   const supabaseToken=await readSecret(ctx.admin,"studyspace_monitor_supabase_management_token");
   let backups:any=null;
@@ -215,7 +244,7 @@ async function recoveryCheck(ctx: Context) {
   }
   await recordCheck(ctx.admin,ctx.userId,"supabase_backups","backup_inventory",backupStatus,null,backupHttpStatus,backups??{reason:"Supabase Management API credential has not been configured."});
   return {
-    github:{status:githubStatus,httpStatus:githubResponse.status,authenticated:!!githubToken,runs},
+    github:{status:githubStatus,httpStatus:githubResponse.status,authenticated:!!githubToken,backupSecretsConfigured,backupSecretNames,runs},
     supabase:{status:backupStatus,httpStatus:backupHttpStatus,configured:!!supabaseToken,...(backups??{})},
     checkedAt:new Date().toISOString(),
   };
@@ -266,7 +295,7 @@ Deno.serve(async request=>{
     const body=await request.json().catch(()=>null);
     if(!body||typeof body!=="object")return json(400,{error:"Invalid request body."});
     const action=String(body.action??"status");
-    const ctx=await authenticate(request,["save_supabase_token","save_github_token","deploy_main","rollback","run_backup"].includes(action),action==="check_github"?"deployments.view":action==="check_recovery"?"recovery.view":"integrations.view");
+    const ctx=await authenticate(request,["save_supabase_token","save_github_token","configure_backup","deploy_main","rollback","run_backup"].includes(action),action==="check_github"?"deployments.view":action==="check_recovery"?"recovery.view":"integrations.view");
     if(action==="status"){
       const [supabaseToken,githubToken,checks]=await Promise.all([
         readSecret(ctx.admin,"studyspace_monitor_supabase_management_token"),
@@ -300,6 +329,28 @@ Deno.serve(async request=>{
     if(action==="check_supabase")return json(200,{supabase:await supabaseCheck(ctx)});
     if(action==="check_github")return json(200,{github:await githubCheck(ctx)});
     if(action==="check_recovery")return json(200,{recovery:await recoveryCheck(ctx)});
+    if(action==="configure_backup"){
+      const dbUrl=String(body.databaseUrl??"").trim();
+      const storageKey=String(body.storageServiceKey??"").trim();
+      const recipient=String(body.ageRecipient??"").trim();
+      if(dbUrl.length>2048||storageKey.length<20||storageKey.length>4096||!/^age1[0-9a-z]{40,}$/i.test(recipient))
+        return json(400,{error:"Enter a valid project database URL, Storage service key and age public recipient."});
+      let parsed:URL;
+      try{parsed=new URL(dbUrl)}catch{return json(400,{error:"The database connection string is not a valid URL."})}
+      const username=decodeURIComponent(parsed.username);
+      if(!["postgres:","postgresql:"].includes(parsed.protocol)||(!parsed.hostname.includes(PROJECT_REF)&&!username.includes(PROJECT_REF)))
+        return json(400,{error:"The database connection string must belong to the configured Study Space Supabase project."});
+      const supabaseUrl=Deno.env.get("SUPABASE_URL")??"";
+      const storageProbe=await fetch(supabaseUrl+"/storage/v1/bucket",{headers:{apikey:storageKey,Authorization:"Bearer "+storageKey},signal:AbortSignal.timeout(15000)});
+      if(!storageProbe.ok)return json(422,{error:"Supabase rejected the Storage service key. Use the production service_role or secret API key for this project."});
+      const githubToken=await readSecret(ctx.admin,"studyspace_monitor_github_actions_token");
+      if(!githubToken)return json(409,{error:"Connect the GitHub Actions token first. It needs repository Actions: write and Secrets: write permissions."});
+      await saveGitHubRepositorySecret(githubToken,"SUPABASE_DB_URL",dbUrl);
+      await saveGitHubRepositorySecret(githubToken,"SUPABASE_SERVICE_ROLE_KEY",storageKey);
+      await saveGitHubRepositorySecret(githubToken,"BACKUP_AGE_RECIPIENT",recipient);
+      await recordCheck(ctx.admin,ctx.userId,"github_actions","backup_inventory","connected",null,200,{backup_secrets_configured:true,encrypted_repository_secrets:3});
+      return json(200,{success:true,message:"Backup credentials were encrypted and stored as GitHub repository secrets. The age private identity remains offline; run the backup workflow and verify its result."});
+    }
     if(action==="deploy_main"||action==="rollback"||action==="run_backup")return json(200,await dispatchWorkflow(ctx,request,action,typeof body.targetSha==="string"?body.targetSha:undefined));
     return json(400,{error:"Unsupported integration action."});
   }catch(error){

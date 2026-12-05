@@ -39,7 +39,7 @@ create table if not exists private.studyspace_game_answer_keys (
   created_by uuid references auth.users(id)
 );
 alter table private.studyspace_game_answer_keys enable row level security;
-revoke all on table private.studyspace_game_answer_keys from public, anon, authenticated;
+revoke all on table private.studyspace_game_answer_keys from public, anon, authenticated, service_role;
 
 create index if not exists studyspace_game_questions_active_idx
   on public.studyspace_game_questions(game_key, is_active)

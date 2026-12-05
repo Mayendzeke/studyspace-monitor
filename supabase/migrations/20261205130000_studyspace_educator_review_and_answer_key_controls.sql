@@ -15,6 +15,20 @@ alter table public.studyspace_game_questions
   add column if not exists approved_by uuid references auth.users(id);
 
 alter table public.studyspace_game_questions
+  drop constraint if exists studyspace_game_questions_no_answer_material_check;
+alter table public.studyspace_game_questions
+  add constraint studyspace_game_questions_no_answer_material_check
+  check (not (
+    challenge @? '$.**.answer_key'
+    or challenge @? '$.**.correct_answer'
+    or challenge @? '$.**.expected_answer'
+    or challenge @? '$.**.accepted_answers'
+    or challenge @? '$.**.correct_choice'
+    or challenge @? '$.**.correct_option'
+    or challenge @? '$.**.solution'
+  ));
+
+alter table public.studyspace_game_questions
   drop constraint if exists studyspace_game_questions_approval_status_check;
 alter table public.studyspace_game_questions
   add constraint studyspace_game_questions_approval_status_check

@@ -278,6 +278,10 @@ function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
   const [githubStatus,setGithubStatus]=useState('')
   const [supabaseToken,setSupabaseToken]=useState('')
   const [githubToken,setGithubToken]=useState('')
+  const [backupDbUrl,setBackupDbUrl]=useState('')
+  const [backupServiceRoleKey,setBackupServiceRoleKey]=useState('')
+  const [backupAgeRecipient,setBackupAgeRecipient]=useState('')
+  const [savingBackup,setSavingBackup]=useState(false)
   const [saving,setSaving]=useState('')
   const [checking,setChecking]=useState('')
   const [loading,setLoading]=useState(true)
@@ -326,6 +330,17 @@ function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
     }catch(reason){setError(reason instanceof Error?reason.message:'Credential could not be stored.')}
     setSaving('')
   }
+  const saveBackupSetup=async()=>{
+    if(!backupDbUrl.trim()||!backupServiceRoleKey.trim()||!backupAgeRecipient.trim())return
+    setSavingBackup(true);setError('');setMessage('')
+    try{
+      const data=await invoke('configure_backup',{databaseUrl:backupDbUrl.trim(),storageServiceKey:backupServiceRoleKey.trim(),ageRecipient:backupAgeRecipient.trim()})
+      setMessage(data.message||'Encrypted backup credentials configured.')
+      setBackupDbUrl('');setBackupServiceRoleKey('');setBackupAgeRecipient('')
+      await refresh()
+    }catch(reason){setError(reason instanceof Error?reason.message:'Backup credentials could not be configured.')}
+    setSavingBackup(false)
+  }
   const checkSupabase=async()=>{
     setChecking('supabase');setError('');setMessage('')
     try{const data=await invoke('check_supabase');setSupabaseCheck(data.supabase);setMessage('Supabase provider checks completed from live API responses.');await refresh()}
@@ -361,9 +376,17 @@ function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
       </form>
       <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveCredential('github')}}>
         <strong>GitHub Actions token</strong>
-        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: write, Actions: read and Contents: read.</p>
+        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: read/write, Secrets: write and Contents: read. Secrets: read is recommended for backup setup verification.</p>
         <label>GitHub token<input type="password" autoComplete="off" value={githubToken} onChange={event=>setGithubToken(event.target.value)} placeholder="Paste repository-scoped GitHub token"/></label>
         <button className="primary-button" type="submit" disabled={saving==='github'||!githubToken.trim()}>{saving==='github'?'Validating and storing…':credentials.githubActions?'Replace GitHub token':'Connect GitHub'}</button>
+      </form>
+      <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveBackupSetup()}}>
+        <strong>Encrypted backup credentials</strong>
+        <p>These are encrypted to the repository's GitHub public key and stored as Actions secrets. They are not saved in the browser or returned. Keep the age private identity offline.</p>
+        <label>Supabase PostgreSQL connection string<input type="password" autoComplete="off" value={backupDbUrl} onChange={event=>setBackupDbUrl(event.target.value)} placeholder="postgresql://…"/></label>
+        <label>Supabase service role / secret API key<input type="password" autoComplete="off" value={backupServiceRoleKey} onChange={event=>setBackupServiceRoleKey(event.target.value)} placeholder="Production Storage service key"/></label>
+        <label>Age public recipient<input type="password" autoComplete="off" value={backupAgeRecipient} onChange={event=>setBackupAgeRecipient(event.target.value)} placeholder="age1… public recipient"/></label>
+        <button className="primary-button" type="submit" disabled={savingBackup||!credentials.githubActions||!backupDbUrl.trim()||!backupServiceRoleKey.trim()||!backupAgeRecipient.trim()}>{savingBackup?'Validating and encrypting…':'Configure encrypted backups'}</button>
       </form>
     </div>}
     <div className="operations-integration-checks">

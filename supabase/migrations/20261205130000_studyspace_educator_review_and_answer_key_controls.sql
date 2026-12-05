@@ -114,25 +114,14 @@ begin
     if tg_op = 'INSERT' then
       v_action := 'reviewer_created';
       v_details := jsonb_build_object('reviewer_id', new.id, 'status', new.status);
-    elsif old.status is distinct from new.status then
-      if new.status = 'verified' then v_action := 'reviewer_verified';
-      elsif new.status = 'suspended' then v_action := 'reviewer_suspended';
-      end if;
-      v_details := jsonb_build_object('reviewer_id', new.id, 'status', new.status);
     end if;
   elsif tg_table_name = 'studyspace_game_questions' then
     v_question_id := new.id;
     if tg_op = 'INSERT' then
       v_action := 'question_created';
-    elsif old.approval_status is distinct from new.approval_status then
-      v_action := case new.approval_status
-        when 'in_review' then 'question_submitted'
-        when 'approved' then 'question_approved'
-        when 'rejected' then 'question_rejected'
-        when 'changes_requested' then 'question_changes_requested'
-        when 'retired' then 'question_retired'
-        else null
-      end;
+    elsif old.approval_status is distinct from new.approval_status
+      and new.approval_status = 'in_review' then
+      v_action := 'question_submitted';
     end if;
     v_details := jsonb_build_object('game_key', new.game_key, 'subject', new.subject,
       'approval_status', new.approval_status, 'active', new.is_active);
@@ -157,7 +146,7 @@ create trigger studyspace_game_question_audit
   after insert or update on public.studyspace_game_questions
   for each row execute function private.audit_studyspace_game_content_change();
 create trigger studyspace_educator_reviewer_audit
-  after insert or update on public.studyspace_educator_reviewers
+  after insert on public.studyspace_educator_reviewers
   for each row execute function private.audit_studyspace_game_content_change();
 create trigger studyspace_game_review_audit
   after insert on public.studyspace_game_content_reviews
@@ -385,6 +374,9 @@ begin
   update public.studyspace_game_content_reviews
   set review_status = 'accepted'
   where id = p_review_id;
+  insert into public.studyspace_game_content_audit(question_id, review_id, actor_id, action, details)
+  values (p_question_id, p_review_id, auth.uid(), 'question_approved',
+    jsonb_build_object('reviewer_id', (select reviewer_id from public.studyspace_game_content_reviews where id=p_review_id)));
   return true;
 end;
 $function$;
@@ -441,17 +433,24 @@ begin
   ) then raise exception 'Active MFA-verified administrator access is required'; end if;
   if p_outcome not in ('changes_requested','rejected') then raise exception 'Invalid review outcome'; end if;
   if not exists (
-    select 1 from public.studyspace_game_content_reviews cr
+    select 1
+    from public.studyspace_game_content_reviews cr
+    join public.studyspace_educator_reviewers r on r.id=cr.reviewer_id
+    join public.studyspace_game_questions q on q.id=cr.question_id
     where cr.question_id=p_question_id
       and ((p_outcome='changes_requested' and cr.recommendation='revise')
         or (p_outcome='rejected' and cr.recommendation='reject'))
       and cr.review_status='submitted'
+      and r.status='verified' and cr.reviewer_name_snapshot=r.full_name
+      and cr.subject=q.subject and cr.minimum_age=q.min_age and cr.maximum_age=q.max_age
+      and r.subjects @> array[q.subject]
+      and q.min_age >= r.minimum_age and q.max_age <= r.maximum_age
   ) then raise exception 'A matching verified educator decision is required'; end if;
   update public.studyspace_game_questions
   set approval_status=p_outcome, is_active=false, needs_educator_review=true, updated_at=now(), updated_by=auth.uid()
   where id=p_question_id and approval_status in ('draft','in_review','changes_requested');
   if not found then raise exception 'Question is not eligible for this review outcome'; end if;
-  v_action := case when p_outcome='rejected' then 'question_rejected' else 'review_recorded' end;
+  v_action := case when p_outcome='rejected' then 'question_rejected' else 'question_changes_requested' end;
   insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
   values(p_question_id,auth.uid(),v_action,jsonb_build_object('outcome',p_outcome));
   return true;

@@ -14,6 +14,7 @@ type GuardianSubmission = {
   approval_status: "pending" | "approved" | "rejected";
   verified_at: string | null;
   testimonial_marketing_consent: boolean;
+  leaderboard_consent_given: boolean;
 };
 
 type PendingLearner = {
@@ -45,6 +46,7 @@ export default function GuardianVerificationPage() {
   const [guardianPhone, setGuardianPhone] = useState("");
   const [guardianConsent, setGuardianConsent] = useState(false);
   const [testimonialMarketingConsent, setTestimonialMarketingConsent] = useState(false);
+  const [leaderboardConsent, setLeaderboardConsent] = useState(false);
   const [forceInPerson, setForceInPerson] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -88,6 +90,7 @@ export default function GuardianVerificationPage() {
     setGuardianPhone(learner.guardianSubmission?.guardian_phone ?? "");
     setGuardianConsent(false);
     setTestimonialMarketingConsent(learner.guardianSubmission?.testimonial_marketing_consent ?? false);
+    setLeaderboardConsent(learner.guardianSubmission?.leaderboard_consent_given ?? false);
     setForceInPerson(false);
     setError("");
     setNotice("");
@@ -148,6 +151,7 @@ export default function GuardianVerificationPage() {
             guardianConsent,
             termsVersion: TERMS_VERSION,
             testimonialMarketingConsent,
+            leaderboardConsent,
           },
     });
     if (invokeError || !data?.success) {
@@ -162,6 +166,7 @@ export default function GuardianVerificationPage() {
     setRelationshipDetails("");
     setGuardianConsent(false);
     setTestimonialMarketingConsent(false);
+    setLeaderboardConsent(false);
     setForceInPerson(false);
     await refresh();
     setSaving(false);
@@ -217,7 +222,7 @@ export default function GuardianVerificationPage() {
           {selected.guardianSubmission?.verification_source === "guardian_link" && !forceInPerson ? (
             <>
               <p className="guardian-consent-instruction">The parent or legal guardian has submitted these details online. The learner is still locked. Review the submission and independently confirm the guardian’s authority and consent before approval. An online link submission is not, by itself, proof of identity or guardian authority.</p>
-              <button type="button" className="subtle-button guardian-switch-inperson" onClick={() => { setForceInPerson(true); setGuardianConsent(false); setTestimonialMarketingConsent(false); }}>Guardian is here — complete verification in person</button>
+              <button type="button" className="subtle-button guardian-switch-inperson" onClick={() => { setForceInPerson(true); setGuardianConsent(false); setTestimonialMarketingConsent(false); setLeaderboardConsent(false); }}>Guardian is here — complete verification in person</button>
             </>
           ) : (
             <p className="guardian-consent-instruction">Use this route only when the parent or legal guardian is physically with you. Read the current StudySpace Terms and Conditions and Privacy Notice with them, explain the data collected and how the learner’s account works, and answer their questions before recording consent. The full terms are available in the <a href="https://mayendzeke.github.io/planner/?studyspace_terms=1" target="_blank" rel="noreferrer">StudySpace Student App</a>. This route will replace any earlier unapproved online submission with the details you confirm in person.</p>
@@ -238,8 +243,11 @@ export default function GuardianVerificationPage() {
               <span>{selected.guardianSubmission?.verification_source === "guardian_link" && !forceInPerson ? "I have reviewed the online submission and independently confirmed the guardian’s details, authority and consent before approving this learner’s account." : "I confirm the guardian is present and has personally given the consent described above. I am recording the guardian’s decision accurately."}</span>
             </label>
             {selected.guardianSubmission?.verification_source === "guardian_link" && !forceInPerson
-              ? <p className="guardian-privacy-note">Marketing permission: {selected.guardianSubmission.testimonial_marketing_consent ? "The guardian opted in to limited use of testimonial words and preferred name." : "The guardian did not give marketing permission."}</p>
-              : <label className="testimonial-consent"><input type="checkbox" checked={testimonialMarketingConsent} onChange={event => setTestimonialMarketingConsent(event.target.checked)}/><span><strong>Optional: guardian authorises limited testimonial marketing.</strong><small>Only testimonial words and the learner’s preferred name may appear in promotional images. No student ID, contact details or profile photo. This is voluntary and does not affect account activation.</small></span></label>}
+              ? <p className="guardian-privacy-note">Marketing permission: {selected.guardianSubmission.testimonial_marketing_consent ? "The guardian opted in to limited use of testimonial words and preferred name." : "The guardian did not give marketing permission."}<br/>Leaderboard permission: {selected.guardianSubmission.leaderboard_consent_given ? "The guardian separately opted in to display name, school, level and XP." : "The guardian did not opt in to leaderboard display."}</p>
+              : <>
+                <label className="testimonial-consent"><input type="checkbox" checked={leaderboardConsent} onChange={event => setLeaderboardConsent(event.target.checked)}/><span><strong>Optional: separate guardian consent for learner leaderboard display.</strong><small>This permits the learner’s display name, school, level and XP to appear to eligible participating learners. It is not required for account activation, peer chat or learning access. Leave unchecked unless the guardian explicitly agrees.</small></span></label>
+                <label className="testimonial-consent"><input type="checkbox" checked={testimonialMarketingConsent} onChange={event => setTestimonialMarketingConsent(event.target.checked)}/><span><strong>Optional: guardian authorises limited testimonial marketing.</strong><small>Only testimonial words and the learner’s preferred name may appear in promotional images. No student ID, contact details or profile photo. This is voluntary and does not affect account activation.</small></span></label>
+              </>}
             <div className="guardian-form-actions">
               <button type="button" className="subtle-button" disabled={saving} onClick={() => setSelected(null)}>Cancel</button>
               <button type="submit" className="primary-button" disabled={saving || !guardianConsent || guardianFullName.trim().length < 2 || guardianPhone.trim().length < 7 || (relationship === "other" && relationshipDetails.trim().length < 2)}><Users size={15}/>{saving ? "Recording consent…" : selected.guardianSubmission?.verification_source === "guardian_link" && !forceInPerson ? "Approve guardian consent & activate" : "Record consent & activate account"}</button>

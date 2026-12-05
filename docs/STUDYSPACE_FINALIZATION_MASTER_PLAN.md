@@ -29,7 +29,7 @@ The Monitor repository owns shared-backend migrations and Edge Function source. 
 - Learner eligibility starts at age 9. Learners under 18 remain locked until guardian consent is verified and approved; in-person approval must not require the guardian to own a smartphone.
 - Public registration does not require a pre-issued Student ID. The server generates the Student ID and synchronises the learner record to Monitor.
 - Profile completion can be skipped and resumed; show setup progress. Do not make optional education details block dashboard access.
-- The current intended free trial is 48 consecutive hours. The trial starts only when the account becomes active; for minors, that is after guardian approval. Existing live trial expiry timestamps must not be shortened retroactively when changing the rule for future activations.
+- The current intended free trial is exactly 7 consecutive days (168 hours). The trial starts only when the account becomes active; for minors, that is after guardian approval. Preserve existing learners' recorded expiry timestamps.
 - One-time post-trial access PINs are single-use and expire after 24 hours.
 - Paid plans remain E100 / 7 days, E180 / 14 days and E350 / 28 days. MTN MoMo is manually verified; Student ID is the payment reference. No automatic payment confirmation is implied.
 - Refund policy remains no-refund except where a major provider/platform error is confirmed.
@@ -155,7 +155,7 @@ The initial audit above records the pre-implementation baseline. The following c
 3. Confirm the pending migrations are present in the correct order and apply them to the shared Supabase project.
 4. Deploy the updated Edge Functions from the Monitor repository only.
 5. Confirm the public Student and Monitor Pages deployments use the matching frontend/backend versions.
-6. Test with real test accounts: new learner registration, under-18 guardian approval, 48-hour trial start/expiry, post-trial PIN, resource approval, study-pack creation, scheduled assessments, practice tests, answer submission and results.
+6. Test with real test accounts: new learner registration, under-18 guardian approval, 7-day (168-hour) trial start/expiry, post-trial PIN, resource approval, study-pack creation, scheduled assessments, practice tests, answer submission and results.
 7. Verify RLS and private storage from both learner and Monitor roles.
 8. Record separate outcomes for source tests, deployed endpoint checks and real-account end-to-end tests.
 
@@ -219,7 +219,7 @@ Supabase function-edge logs showed:
 
 ### Release gates still requiring live operator access
 
-1. Run a real public enrolment with a disposable adult test account and verify its generated Student ID, login and 48-hour activation. Repeat with an under-18 test account and verify that neither access nor the trial starts until guardian approval. Test both in-person and guardian-link approval routes.
+1. Run a real public enrolment with a disposable adult test account and verify its generated Student ID, login and 7-day (168-hour) activation. Repeat with an under-18 test account and verify that neither access nor the trial starts until guardian approval. Test both in-person and guardian-link approval routes.
 2. Issue and redeem a post-trial PIN using a disposable test account; verify the 24-hour expiry, single-use behaviour, attempt throttling and that paid-access renewal follows manual payment verification. Do not use a live payment for testing.
 3. Upload a representative text-based PDF/DOCX or teacher-assigned source as a test learner; verify extraction, persisted study-pack creation, reopen/refresh behaviour and subsequent stored assessment generation. Also verify the no-upload curriculum/topic fallback for a registered Eswatini subject.
 4. Sign in to Monitor with the authorised administrator account and complete MFA. Run the MIΛ provider health check, verify Gemini primary and Gemma fallback configuration without exposing secrets, then test one anonymised teaching prompt and one material-review request through approval and learner assignment.
@@ -228,3 +228,8 @@ Supabase function-edge logs showed:
 7. Obtain a qualified Eswatini legal/privacy review of the Terms, Privacy Notice, guardian-consent process, retention and cross-border AI processing. The data-related certificate is not, by itself, a substitute for a complete legal assessment.
 
 **Release assessment:** source implementation, automated CI, production builds/deployments and core unauthenticated endpoint checks are green. The platform is deployed and the principal feature paths are wired. Do not mark every workflow as end-to-end verified or claim full production sign-off until the live operator checks above are completed and recorded.
+
+
+## Current policy correction — 5 December 2026
+
+The 48-hour trial implementation recorded in the historical 24–25 November updates was superseded. The current Study Space policy is exactly **7 consecutive days (168 hours)** for new learner trials. Do not shorten or rewrite existing learners' recorded trial expiry timestamps. Paid plans remain E100 / 7 days, E180 / 14 days and E350 / 28 days. This current policy must be kept aligned across the Monitor, Student app, shared Supabase functions and public website.

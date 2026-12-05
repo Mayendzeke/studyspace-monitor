@@ -43,14 +43,20 @@ insert into public.studyspace_game_questions (
    100,9,120,true,'Disposable QA arithmetic','Mathematics','Multiplication and addition','developing','in_review'),
   ('30000000-0000-4000-8000-000000000002','the_rescue',
    '{"answer_type":"letter_guess","hint":"A person who studies the past through objects and sites.","word_length":13,"instruction":"Reveal the word."}'::jsonb,
-   100,12,120,true,'Disposable QA vocabulary','English','Vocabulary','advanced','in_review');
+   100,12,120,true,'Disposable QA vocabulary','English','Vocabulary','advanced','in_review'),
+  ('30000000-0000-4000-8000-000000000003','target_24',
+   '{"answer_type":"number","prompt":"Make 24 using the numbers 2, 3, 4 and 6."}'::jsonb,
+   100,9,120,true,'Disposable QA arithmetic','Mathematics','Number operations','proficient','in_review'),
+  ('30000000-0000-4000-8000-000000000004','science_sorter',
+   '{"answer_type":"choice","prompt":"Which state of matter has a fixed volume but no fixed shape?","options":["Solid","Liquid","Gas"]}'::jsonb,
+   100,9,120,true,'Disposable QA science','General Science','States of matter','foundation','in_review');
 
 insert into public.studyspace_educator_reviewers (
   id, full_name, email, affiliation, professional_title, subjects, age_ranges, minimum_age, maximum_age,
   status, verification_notes, verified_by, verified_at, created_by
 ) values (
   '40000000-0000-4000-8000-000000000001','QA Educator','qa-educator@example.invalid',
-  'Study Space disposable test','Educator',array['Mathematics','English'],array['9-120'],9,120,
+  'Study Space disposable test','Educator',array['Mathematics','English','General Science'],array['9-120'],9,120,
   'pending','Synthetic test reviewer', null,null,
   '10000000-0000-4000-8000-000000000004'
 );
@@ -67,18 +73,33 @@ insert into public.studyspace_game_content_reviews (
   ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002',
    '40000000-0000-4000-8000-000000000001','QA Educator','English',12,120,
    'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','QA evidence record 2026-12-05','approve',
+   '10000000-0000-4000-8000-000000000004'),
+  ('50000000-0000-4000-8000-000000000003','30000000-0000-4000-8000-000000000003',
+   '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,120,
+   'Correct','Clear','Clear','Suitable','Proficient','Original QA','Readable','Needs a clearer instruction','QA evidence record 2026-12-05','revise',
+   '10000000-0000-4000-8000-000000000004'),
+  ('50000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000004',
+   '40000000-0000-4000-8000-000000000001','QA Educator','General Science',9,120,
+   'Correct','Clear','Clear','Suitable','Foundation','Original QA','Readable','None','QA evidence record 2026-12-05','reject',
    '10000000-0000-4000-8000-000000000004');
 
 select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000003','24'::jsonb);
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000004','"Liquid"'::jsonb);
 -- Move the disposable fixtures back to draft to exercise the real submission RPC.
 update public.studyspace_game_questions set approval_status='draft'
 where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000001');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000003');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000004');
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
+select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000003','changes_requested');
+select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000004','rejected');
+select public.retire_studyspace_game_question('30000000-0000-4000-8000-000000000004');
 do $audit_check$
 declare v_events integer;
 begin
@@ -133,7 +154,7 @@ begin
   if v_count <> 4 then raise exception 'Expected two approved scored and two local-only catalogue entries, got %', v_count; end if;
 
   select count(*) into v_count from public.studyspace_game_questions;
-  if v_count <> 2 then raise exception 'Expected only two disposable educator-approved QA questions, got %', v_count; end if;
+  if v_count <> 4 then raise exception 'Expected four disposable QA questions across approved, revise and retired states, got %', v_count; end if;
 
   if has_table_privilege('authenticated','public.studyspace_game_sessions','select')
      or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select') then

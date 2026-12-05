@@ -41,8 +41,8 @@ for(const bucket of manifest.buckets){
       ...(Array.isArray(bucket.allowed_mime_types)?{allowed_mime_types:bucket.allowed_mime_types}:{})
     })});
     createdBuckets++;
-  }else if((existing.public===true)!==(bucket.public===true)){
-    throw new Error("Target bucket privacy does not match the backup for bucket "+bucket.name+". Correct the target bucket before restoring.");
+  }else if((existing.public===true)!==(bucket.public===true)||String(existing.file_size_limit??"")!==String(bucket.file_size_limit??"")||JSON.stringify(existing.allowed_mime_types??null)!==JSON.stringify(bucket.allowed_mime_types??null)){
+    throw new Error("Target bucket settings do not match the backup for bucket "+bucket.name+". Correct the target bucket before restoring.");
   }
   const files=bucket.objects??[];
   let cursor=0;

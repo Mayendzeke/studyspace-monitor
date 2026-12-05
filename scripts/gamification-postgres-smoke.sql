@@ -46,7 +46,7 @@ insert into public.studyspace_game_content_reviews (
    '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,17,
    'Correct','Clear','Clear','Suitable','Developing','Original QA','Readable','None','approve',
    '10000000-0000-4000-8000-000000000004'),
-  ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001',
+  ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002',
    '40000000-0000-4000-8000-000000000001','QA Educator','English',12,17,
    'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','approve',
    '10000000-0000-4000-8000-000000000004');

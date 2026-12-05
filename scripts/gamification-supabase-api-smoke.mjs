@@ -92,7 +92,7 @@ try {
   const learnerToken = signedIn.data.access_token;
 
   const catalogue = await rpc("get_studyspace_game_catalog", learnerToken);
-  assert.equal(catalogue.length, 3, "Authenticated learner should receive only the reviewed scored game and two local-only games.");
+  assert.equal(catalogue.length, 4, "Authenticated learner should receive two reviewed scored games and two local-only games.");
 
   const questionRead = await api("/rest/v1/studyspace_game_questions?select=id", { token: learnerToken });
   assert.ok(questionRead.response.ok && Array.isArray(questionRead.data) && questionRead.data.length === 0,

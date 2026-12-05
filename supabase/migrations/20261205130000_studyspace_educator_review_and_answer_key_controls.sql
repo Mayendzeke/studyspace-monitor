@@ -512,6 +512,7 @@ begin
   where id=p_question_id and approval_status in ('draft','in_review','changes_requested');
   if not found then raise exception 'Question is not eligible for this review outcome'; end if;
   update public.studyspace_game_content_reviews set review_status='accepted' where id=v_review_id;
+  if p_outcome='rejected' then delete from private.studyspace_game_answer_keys where question_id=p_question_id; end if;
   v_action := case when p_outcome='rejected' then 'question_rejected' else 'question_changes_requested' end;
   insert into public.studyspace_game_content_audit(question_id,review_id,actor_id,action,details)
   values(p_question_id,v_review_id,auth.uid(),v_action,jsonb_build_object('outcome',p_outcome));
@@ -537,6 +538,7 @@ begin
   set approval_status='retired', is_active=false, needs_educator_review=true, updated_at=now(), updated_by=auth.uid()
   where id=p_question_id and approval_status <> 'retired';
   if not found then raise exception 'Question is already retired or unavailable'; end if;
+  delete from private.studyspace_game_answer_keys where question_id=p_question_id;
   insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
   values(p_question_id,auth.uid(),'question_retired','{}'::jsonb);
   return true;

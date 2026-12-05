@@ -189,7 +189,6 @@ grant execute on function public.set_studyspace_leaderboard_visibility(boolean) 
 create or replace function public.get_studyspace_leaderboard()
 returns table (rank integer, display_name text, institution text, total_xp bigint, level integer)
 language plpgsql
-stable
 security definer
 set search_path = public, private, pg_temp
 as $function$

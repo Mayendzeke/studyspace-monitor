@@ -1,9 +1,16 @@
 -- End-to-end SQL assertions run only against a disposable PostgreSQL service.
-insert into public.profiles (id, role, account_status, preferred_name, full_name, institution, date_of_birth)
+insert into public.profiles (
+  id, role, account_status, preferred_name, full_name, institution, date_of_birth,
+  terms_accepted_at, terms_version, subscription_tier, subscription_expires_at,
+  trial_started_at, trial_expires_at
+)
 values
-  ('10000000-0000-4000-8000-000000000001','learner','active','Lerato','Lerato M.','School A','2015-04-01'),
-  ('10000000-0000-4000-8000-000000000002','learner','active','Sibusiso','Sibusiso N.','School B','2010-08-10'),
-  ('10000000-0000-4000-8000-000000000003','learner','active','Nomsa','Nomsa D.','School C','2000-01-01');
+  ('10000000-0000-4000-8000-000000000001','learner','active','Lerato','Lerato M.','School A','2015-04-01',
+   now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days'),
+  ('10000000-0000-4000-8000-000000000002','learner','active','Sibusiso','Sibusiso N.','School B','2010-08-10',
+   now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days'),
+  ('10000000-0000-4000-8000-000000000003','learner','active','Nomsa','Nomsa D.','School C','2000-01-01',
+   now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days');
 
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
@@ -184,6 +191,30 @@ set approval_status='approved',
     verified_by='10000000-0000-4000-8000-000000000003',
     verified_at=now()
 where learner_id='10000000-0000-4000-8000-000000000002';
+
+
+-- A previously opted-in learner disappears from the leaderboard when their trial expires.
+update public.profiles
+set trial_expires_at = now() - interval '1 day'
+where id = '10000000-0000-4000-8000-000000000001';
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000003';
+select public.set_studyspace_leaderboard_visibility(true);
+do $eligibility$
+declare v_count integer;
+begin
+  select count(*) into v_count from public.get_studyspace_leaderboard();
+  if v_count <> 1 then
+    raise exception 'Expired learner remained visible on the leaderboard; expected only the opted-in adult';
+  end if;
+  if not exists (select 1 from public.get_studyspace_leaderboard() where display_name='Nomsa') then
+    raise exception 'Eligible adult could not opt in without guardian consent';
+  end if;
+end;
+$eligibility$;
+update public.profiles
+set trial_expires_at = now() + interval '7 days'
+where id = '10000000-0000-4000-8000-000000000001';
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
 -- The daily game-XP cap is tested with a second learner at 90 existing game XP.
 insert into public.student_xp_events (learner_id,event_key,event_type,points,metadata)

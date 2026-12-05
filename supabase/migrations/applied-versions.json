@@ -200,5 +200,7 @@
     "20261128223111",
     "20261128223121"
   ],
-  "pending": []
+  "pending": [
+    "20261206000100_studyspace_game_catalog_availability.sql"
+  ]
 }

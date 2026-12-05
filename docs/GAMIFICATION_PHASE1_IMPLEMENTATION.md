@@ -1,7 +1,7 @@
 # Gamification Phase 1 — Backend Implementation Status
 
 Branch: `feature/gamification-private-answer-store`
-PR: https://github.com/Mayendzeke/studyspace-monitor/pull/81
+PR: https://github.com/Mayendzeke/studyspace-monitor/pull/81 (merged into main)
 Superseded draft: PR #78 (closed)
 Student companion: https://github.com/Mayendzeke/planner/pull/88
 
@@ -44,8 +44,8 @@ The repository migration filenames now use those exact applied version prefixes,
 ## CI and release boundary
 
 - The original PostgreSQL smoke, local Supabase Auth/PostgREST integration, branch regression and Google integration workflows passed.
-- After aligning migration filenames and the applied-version ledger, PostgreSQL smoke, branch regression and Google integration passed again. The refreshed local Supabase integration run is completing.
+- After aligning migration filenames and the applied-version ledger, PostgreSQL smoke, branch regression and Google integration passed again. The refreshed local Supabase Auth/PostgREST integration run passed.
 - Production was used only for the deliberate schema migration and read-only verification, not as a test fixture.
 - The live Supabase project reports ACTIVE_HEALTHY. Its branch metadata separately reports MIGRATIONS_FAILED while the preview project status is ACTIVE_HEALTHY; investigate that branch status before any further migration rollout.
 - A separate security advisory remains for `private.studyspace_homework_cron_tokens`: RLS is disabled. Its current explicit grants are restricted to postgres/service_role, but the advisory should be reviewed and remediated with an intentional service-role policy. It was not changed automatically.
-- The Student PR remains draft until the updated offline Rescue browser test passes. The Monitor PR remains draft until the refreshed local Supabase integration run passes and the governance workflow is reviewed.
+- The Monitor implementation is merged. Its GitHub Pages deployment still requires a successful Actions deployment run; no such post-merge run is currently recorded. The Student companion PR #88 remains draft until the updated offline Rescue browser test passes. Fresh scored content and verified educator approval remain outstanding.

@@ -19,6 +19,8 @@ const infrastructureMigration = readFileSync(new URL("../supabase/migrations/202
 const integrationMigration = readFileSync(new URL("../supabase/migrations/20261205001200_monitor_real_integrations_ai_telemetry.sql", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
 const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
+const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
+const storageBackupScript = readFileSync(new URL("../scripts/backup-storage.mjs", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
@@ -150,4 +152,28 @@ test("GitHub deployment dispatch can deploy a verified commit SHA", () => {
   assert.match(deployWorkflow, /target_sha/);
   assert.match(deployWorkflow, /inputs\.target_sha/);
   assert.match(deployWorkflow, /monitor-enterprise-integrations/);
+});
+
+test("SOC contains security-relevant audit events rather than every routine product event", () => {
+  assert.match(integrationMigration, /event_key !~/);
+  assert.match(integrationMigration, /account_enrolled/);
+  assert.match(integrationMigration, /password_reset/);
+  assert.match(integrationMigration, /security-relevant audit stream/);
+  assert.match(page, /Incident & security records/);
+});
+
+test("Disaster recovery creates encrypted database and Storage backups from live project sources", () => {
+  assert.match(backupWorkflow, /schedule:/);
+  assert.match(backupWorkflow, /SUPABASE_DB_URL/);
+  assert.match(backupWorkflow, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(backupWorkflow, /BACKUP_AGE_RECIPIENT/);
+  assert.match(backupWorkflow, /pg_dump/);
+  assert.match(backupWorkflow, /age --recipient/);
+  assert.match(backupWorkflow, /retention-days: 7/);
+  assert.match(storageBackupScript, /storage\/v1\/bucket/);
+  assert.match(storageBackupScript, /storage\/v1\/object\/list/);
+  assert.match(storageBackupScript, /storage\/v1\/object/);
+  assert.match(page, /Encrypted GitHub Actions artifacts/);
+  assert.match(page, /check_recovery/);
+  assert.match(page, /run_backup/);
 });

@@ -34,4 +34,4 @@ These files are branch-only proposals. They have not been added to the applied-v
 
 ## Verification boundary
 
-The prior Monitor CI run passed typecheck, the complete Node regression suite and production build after the migration ledger was corrected. A new run is in progress for the scored game-session migration. No SQL execution, Supabase connection, production migration, merge or deployment has been performed in this session.
+The latest Monitor CI run passed the complete Node regression suite, typecheck, Edge Function checks, production build and Google integration checks. No SQL execution, Supabase connection, production migration, merge or deployment has been performed. No SQL execution, Supabase connection, production migration, merge or deployment has been performed in this session.

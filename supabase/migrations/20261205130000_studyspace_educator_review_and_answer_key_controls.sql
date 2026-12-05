@@ -1,0 +1,348 @@
+-- Study Space: educator-controlled game content and approval workflow.
+-- Answer keys remain in private.studyspace_game_answer_keys and are never
+-- readable by the Student client. The old exposed starter bank is not restored.
+
+begin;
+
+alter table public.studyspace_game_questions
+  add column if not exists subject text not null default 'General',
+  add column if not exists skill text not null default 'General practice',
+  add column if not exists difficulty text not null default 'varied',
+  add column if not exists approval_status text not null default 'draft',
+  add column if not exists created_by uuid references auth.users(id),
+  add column if not exists updated_by uuid references auth.users(id),
+  add column if not exists approved_at timestamptz,
+  add column if not exists approved_by uuid references auth.users(id);
+
+alter table public.studyspace_game_questions
+  drop constraint if exists studyspace_game_questions_approval_status_check;
+alter table public.studyspace_game_questions
+  add constraint studyspace_game_questions_approval_status_check
+  check (approval_status in ('draft','in_review','changes_requested','approved','rejected','retired'));
+alter table public.studyspace_game_questions
+  drop constraint if exists studyspace_game_questions_difficulty_check;
+alter table public.studyspace_game_questions
+  add constraint studyspace_game_questions_difficulty_check
+  check (difficulty in ('foundation','developing','proficient','advanced','varied'));
+alter table public.studyspace_game_questions
+  drop constraint if exists studyspace_game_questions_subject_check;
+alter table public.studyspace_game_questions
+  add constraint studyspace_game_questions_subject_check
+  check (char_length(btrim(subject)) between 2 and 80);
+alter table public.studyspace_game_questions
+  drop constraint if exists studyspace_game_questions_skill_check;
+alter table public.studyspace_game_questions
+  add constraint studyspace_game_questions_skill_check
+  check (char_length(btrim(skill)) between 2 and 120);
+
+create table if not exists public.studyspace_educator_reviewers (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null check (char_length(btrim(full_name)) between 2 and 120),
+  email text not null check (email = lower(btrim(email)) and email ~* '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'),
+  affiliation text not null default '' check (char_length(affiliation) <= 160),
+  professional_title text not null default '' check (char_length(professional_title) <= 120),
+  subjects text[] not null default '{}',
+  age_ranges text[] not null default '{}',
+  status text not null default 'pending' check (status in ('pending','verified','suspended')),
+  verification_notes text not null default '' check (char_length(verification_notes) <= 2000),
+  verified_by uuid references auth.users(id),
+  verified_at timestamptz,
+  created_by uuid not null default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (email)
+);
+
+create table if not exists public.studyspace_game_content_reviews (
+  id uuid primary key default gen_random_uuid(),
+  question_id uuid not null references public.studyspace_game_questions(id) on delete cascade,
+  reviewer_id uuid not null references public.studyspace_educator_reviewers(id) on delete restrict,
+  reviewer_name_snapshot text not null check (char_length(btrim(reviewer_name_snapshot)) between 2 and 120),
+  subject text not null,
+  minimum_age integer not null check (minimum_age between 9 and 120),
+  maximum_age integer not null check (maximum_age between minimum_age and 120),
+  factual_accuracy text not null default '' check (char_length(factual_accuracy) <= 3000),
+  clarity_and_ambiguity text not null default '' check (char_length(clarity_and_ambiguity) <= 3000),
+  language_and_grammar text not null default '' check (char_length(language_and_grammar) <= 3000),
+  age_appropriateness text not null default '' check (char_length(age_appropriateness) <= 3000),
+  difficulty_fit text not null default '' check (char_length(difficulty_fit) <= 3000),
+  source_quality text not null default '' check (char_length(source_quality) <= 3000),
+  accessibility text not null default '' check (char_length(accessibility) <= 3000),
+  corrections text not null default '' check (char_length(corrections) <= 5000),
+  recommendation text not null check (recommendation in ('approve','revise','reject')),
+  review_status text not null default 'submitted' check (review_status in ('submitted','accepted','superseded')),
+  reviewed_at timestamptz not null default now(),
+  recorded_by uuid not null default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists studyspace_game_content_reviews_question_idx
+  on public.studyspace_game_content_reviews(question_id, reviewed_at desc);
+create index if not exists studyspace_educator_reviewers_status_idx
+  on public.studyspace_educator_reviewers(status, created_at desc);
+
+create table if not exists public.studyspace_game_content_audit (
+  id bigint generated always as identity primary key,
+  question_id uuid references public.studyspace_game_questions(id) on delete set null,
+  review_id uuid references public.studyspace_game_content_reviews(id) on delete set null,
+  actor_id uuid references auth.users(id),
+  action text not null check (action in ('reviewer_created','reviewer_verified','reviewer_suspended','question_created','question_submitted','review_recorded','question_approved','question_rejected','question_retired','answer_key_saved')),
+  details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 8192),
+  created_at timestamptz not null default now()
+);
+
+alter table public.studyspace_educator_reviewers enable row level security;
+alter table public.studyspace_game_content_reviews enable row level security;
+alter table public.studyspace_game_content_audit enable row level security;
+
+revoke all on public.studyspace_educator_reviewers from public, anon;
+revoke all on public.studyspace_game_content_reviews from public, anon;
+revoke all on public.studyspace_game_content_audit from public, anon;
+grant select, insert, update, delete on public.studyspace_educator_reviewers to authenticated;
+grant select, insert, update, delete on public.studyspace_game_content_reviews to authenticated;
+grant select on public.studyspace_game_content_audit to authenticated;
+
+create policy "studyspace educators admin mfa access"
+  on public.studyspace_educator_reviewers for all to authenticated
+  using (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ))
+  with check (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ));
+
+create policy "studyspace content reviews admin mfa access"
+  on public.studyspace_game_content_reviews for all to authenticated
+  using (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ))
+  with check (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ));
+
+create policy "studyspace content audit admin mfa read"
+  on public.studyspace_game_content_audit for select to authenticated
+  using (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ));
+
+-- No client-readable answer-key endpoint exists. This function accepts a key
+-- only from an authenticated, active MFA-verified administrator and never
+-- returns key material.
+create or replace function public.save_studyspace_game_answer_key(
+  p_question_id uuid,
+  p_answer_key jsonb
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog, pg_temp
+as $function$
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ) then
+    raise exception 'Active MFA-verified administrator access is required';
+  end if;
+  if p_question_id is null or p_answer_key is null
+     or octet_length(p_answer_key::text) > 2048
+     or jsonb_typeof(p_answer_key) not in ('string','number','array','object','boolean') then
+    raise exception 'A valid answer key is required';
+  end if;
+  if not exists (
+    select 1 from public.studyspace_game_questions q
+    where q.id = p_question_id and q.approval_status in ('draft','in_review','changes_requested')
+  ) then
+    raise exception 'Answer keys can only be set for draft or in-review questions';
+  end if;
+  insert into private.studyspace_game_answer_keys(question_id, answer_key, created_by)
+  values (p_question_id, p_answer_key, auth.uid())
+  on conflict (question_id) do update
+    set answer_key = excluded.answer_key,
+        created_at = now(),
+        created_by = auth.uid();
+  insert into public.studyspace_game_content_audit(question_id, actor_id, action, details)
+  values (p_question_id, auth.uid(), 'answer_key_saved', jsonb_build_object('answer_key_present', true));
+  return true;
+end;
+$function$;
+revoke all on function public.save_studyspace_game_answer_key(uuid,jsonb) from public, anon;
+grant execute on function public.save_studyspace_game_answer_key(uuid,jsonb) to authenticated;
+
+create or replace function public.approve_studyspace_game_question(
+  p_question_id uuid,
+  p_review_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog, pg_temp
+as $function$
+declare
+  v_reviewer_status text;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ) then
+    raise exception 'Active MFA-verified administrator access is required';
+  end if;
+  select r.status into v_reviewer_status
+  from public.studyspace_game_content_reviews cr
+  join public.studyspace_educator_reviewers r on r.id = cr.reviewer_id
+  where cr.id = p_review_id and cr.question_id = p_question_id
+    and cr.recommendation = 'approve' and cr.review_status = 'submitted';
+  if v_reviewer_status is distinct from 'verified' then
+    raise exception 'A verified educator approval is required before publication';
+  end if;
+  if not exists (select 1 from private.studyspace_game_answer_keys k where k.question_id = p_question_id) then
+    raise exception 'A private answer key must be configured before publication';
+  end if;
+  update public.studyspace_game_questions
+  set approval_status = 'approved',
+      needs_educator_review = false,
+      is_active = true,
+      approved_at = now(),
+      approved_by = auth.uid(),
+      updated_by = auth.uid(),
+      updated_at = now()
+  where id = p_question_id and approval_status in ('in_review','changes_requested','draft');
+  if not found then
+    raise exception 'Question is not eligible for approval';
+  end if;
+  update public.studyspace_game_content_reviews
+  set review_status = 'accepted'
+  where id = p_review_id;
+  insert into public.studyspace_game_content_audit(question_id, review_id, actor_id, action, details)
+  values (p_question_id, p_review_id, auth.uid(), 'question_approved',
+    jsonb_build_object('reviewer_id', (select reviewer_id from public.studyspace_game_content_reviews where id=p_review_id)));
+  return true;
+end;
+$function$;
+revoke all on function public.approve_studyspace_game_question(uuid,uuid) from public, anon;
+grant execute on function public.approve_studyspace_game_question(uuid,uuid) to authenticated;
+
+create or replace function public.get_studyspace_game_catalog()
+returns table (game_key text, title text, description text, game_mode text, content_language text)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+begin
+  if not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  return query
+  select c.game_key, c.title, c.description, c.game_mode, c.content_language
+  from public.studyspace_game_catalog c
+  where c.is_active
+    and (
+      c.game_mode = 'local_only'
+      or exists (
+        select 1
+        from public.studyspace_game_questions q
+        join private.studyspace_game_answer_keys k on k.question_id = q.id
+        where q.game_key = c.game_key
+          and q.is_active
+          and q.approval_status = 'approved'
+          and not q.needs_educator_review
+      )
+    )
+  order by case when c.game_mode = 'scored' then 0 else 1 end, c.title;
+end;
+$function$;
+
+create or replace function public.start_studyspace_game(
+  p_game_key text,
+  p_client_request_id uuid
+)
+returns table (session_id uuid, game_key text, challenge jsonb, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session_id uuid;
+  v_question_id uuid;
+  v_challenge jsonb;
+  v_expires_at timestamptz;
+  v_existing_game_key text;
+  v_max_points integer;
+  v_learner_age integer := 9;
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_game_key is null or p_client_request_id is null then
+    raise exception 'A valid game and request identifier are required';
+  end if;
+  perform private.enforce_studyspace_gamification_rate_limit('game_start', 20, 60);
+
+  select s.id, s.game_key, q.id, q.challenge, s.expires_at
+    into v_session_id, v_existing_game_key, v_question_id, v_challenge, v_expires_at
+  from public.studyspace_game_sessions s
+  join public.studyspace_game_questions q on q.id = s.question_id
+  where s.learner_id = v_user and s.client_request_id = p_client_request_id;
+
+  if found then
+    if v_existing_game_key <> p_game_key then
+      raise exception 'The request identifier is already assigned to another game';
+    end if;
+    return query select v_session_id, v_existing_game_key, v_challenge, v_expires_at;
+    return;
+  end if;
+
+  select coalesce(extract(year from age(timezone('Africa/Mbabane', now())::date, p.date_of_birth))::integer, 9)
+    into v_learner_age
+  from public.profiles p
+  where p.id = v_user and p.role = 'learner' and p.account_status = 'active';
+
+  if not exists (
+    select 1 from public.studyspace_game_catalog c
+    where c.game_key = p_game_key and c.is_active and c.game_mode = 'scored'
+  ) then
+    raise exception 'This scored game is not available';
+  end if;
+
+  select q.id, q.challenge, q.max_points into v_question_id, v_challenge, v_max_points
+  from public.studyspace_game_questions q
+  join private.studyspace_game_answer_keys k on k.question_id = q.id
+  where q.game_key = p_game_key
+    and q.is_active
+    and q.content_language = 'English'
+    and v_learner_age between q.min_age and q.max_age
+    and not q.needs_educator_review
+    and q.approval_status = 'approved'
+  order by random()
+  limit 1;
+
+  if not found then
+    raise exception 'No approved question is available for this game yet';
+  end if;
+
+  v_expires_at := clock_timestamp() + interval '7 days';
+  insert into public.studyspace_game_sessions (
+    learner_id, game_key, question_id, client_request_id, max_score, expires_at
+  ) values (
+    v_user, p_game_key, v_question_id, p_client_request_id, v_max_points, v_expires_at
+  ) returning id into v_session_id;
+
+  return query select v_session_id, p_game_key, v_challenge, v_expires_at;
+end;
+$function$;
+
+commit;

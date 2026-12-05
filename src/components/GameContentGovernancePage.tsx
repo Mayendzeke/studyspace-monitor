@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { AlertCircle, CheckCircle2, ClipboardCheck, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './game-content-governance.css'
@@ -25,6 +26,9 @@ type Reviewer = {
   professional_title: string
   subjects: string[]
   age_ranges: string[]
+  minimum_age: number
+  maximum_age: number
+  verification_notes: string
   status: 'pending' | 'verified' | 'suspended'
 }
 type Review = {
@@ -47,8 +51,8 @@ const gameOptions = [
   ['spelling_bee', 'Spelling Bee'], ['time_anchor', 'Time Anchor'], ['who_am_i', 'Who Am I?'],
   ['memory_match', 'Memory Match'], ['science_sorter', 'Science Sorter'],
 ]
-const fieldStyle: React.CSSProperties = { width: '100%', padding: '11px 12px', borderRadius: 12, border: '1px solid var(--border, #d7dce5)', background: 'var(--surface, #fff)', color: 'var(--text, #172033)', font: 'inherit' }
-const buttonStyle: React.CSSProperties = { border: 0, borderRadius: 12, padding: '10px 14px', fontWeight: 700, cursor: 'pointer', background: 'var(--accent, #2457d6)', color: '#fff' }
+const fieldStyle: CSSProperties = { width: '100%', padding: '11px 12px', borderRadius: 12, border: '1px solid var(--border, #d7dce5)', background: 'var(--surface, #fff)', color: 'var(--text, #172033)', font: 'inherit' }
+const buttonStyle: CSSProperties = { border: 0, borderRadius: 12, padding: '10px 14px', fontWeight: 700, cursor: 'pointer', background: 'var(--accent, #2457d6)', color: '#fff' }
 
 export default function GameContentGovernancePage() {
   const [questions, setQuestions] = useState<Question[]>([])
@@ -63,7 +67,7 @@ export default function GameContentGovernancePage() {
   const [recommendation, setRecommendation] = useState<'approve'|'revise'|'reject'>('revise')
   const [reviewNotes, setReviewNotes] = useState('')
   const [reviewFields, setReviewFields] = useState({ factual_accuracy:'', clarity_and_ambiguity:'', language_and_grammar:'', age_appropriateness:'', difficulty_fit:'', source_quality:'', accessibility:'' })
-  const [reviewerForm, setReviewerForm] = useState({ full_name:'', email:'', affiliation:'', professional_title:'', subjects:'Mathematics, English, General Science', age_ranges:'9-17' })
+  const [reviewerForm, setReviewerForm] = useState({ full_name:'', email:'', affiliation:'', professional_title:'', subjects:'Mathematics, English, General Science', age_ranges:'9-17', minimum_age:'9', maximum_age:'17', verification_notes:'' })
   const [questionForm, setQuestionForm] = useState({ game_key:'mental_math_sprint', subject:'Mathematics', skill:'', difficulty:'developing', min_age:'9', max_age:'17', source_reference:'', challenge:'{"prompt":"","instruction":"Answer the question."}', answer_key:'' })
 
   const load = useCallback(async () => {
@@ -72,7 +76,7 @@ export default function GameContentGovernancePage() {
     try {
       const [q, r, v] = await Promise.all([
         supabase.from('studyspace_game_questions').select('id,game_key,challenge,subject,skill,difficulty,min_age,max_age,source_reference,approval_status,is_active,created_at').order('created_at',{ascending:false}),
-        supabase.from('studyspace_educator_reviewers').select('id,full_name,email,affiliation,professional_title,subjects,age_ranges,status').order('created_at',{ascending:false}),
+        supabase.from('studyspace_educator_reviewers').select('id,full_name,email,affiliation,professional_title,subjects,age_ranges,minimum_age,maximum_age,verification_notes,status').order('created_at',{ascending:false}),
         supabase.from('studyspace_game_content_reviews').select('id,question_id,reviewer_id,reviewer_name_snapshot,subject,minimum_age,maximum_age,recommendation,corrections,reviewed_at').order('reviewed_at',{ascending:false}),
       ])
       const failed = q.error || r.error || v.error
@@ -124,11 +128,11 @@ export default function GameContentGovernancePage() {
         full_name:reviewerForm.full_name.trim(), email:reviewerForm.email.trim().toLowerCase(),
         affiliation:reviewerForm.affiliation.trim(), professional_title:reviewerForm.professional_title.trim(),
         subjects:reviewerForm.subjects.split(',').map(x=>x.trim()).filter(Boolean),
-        age_ranges:reviewerForm.age_ranges.split(',').map(x=>x.trim()).filter(Boolean), status:'pending',
+        age_ranges:reviewerForm.age_ranges.split(',').map(x=>x.trim()).filter(Boolean), minimum_age:Number(reviewerForm.minimum_age), maximum_age:Number(reviewerForm.maximum_age), verification_notes:reviewerForm.verification_notes.trim(), status:'pending',
       }).select('id').single()
       if (insertError) throw insertError
       setNotice('Educator record created as pending verification. Confirm credentials and affiliation before marking the reviewer verified.')
-      setReviewerForm({full_name:'',email:'',affiliation:'',professional_title:'',subjects:'Mathematics, English, General Science',age_ranges:'9-17'})
+      setReviewerForm({full_name:'',email:'',affiliation:'',professional_title:'',subjects:'Mathematics, English, General Science',age_ranges:'9-17',minimum_age:'9',maximum_age:'17',verification_notes:''})
       setSelectedReviewer(data.id)
       await load()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'The educator record could not be saved.') }
@@ -141,6 +145,7 @@ export default function GameContentGovernancePage() {
     try {
       const { data:auth } = await supabase.auth.getUser()
       if (!auth.user) throw new Error('Your Monitor session could not be verified.')
+      if (!reviewer.verification_notes.trim()) throw new Error('Add credential and affiliation verification evidence before verifying this educator.')
       const { error: updateError } = await supabase.from('studyspace_educator_reviewers').update({
         status:'verified', verified_by:auth.user.id, verified_at:new Date().toISOString(),
       }).eq('id',reviewer.id)
@@ -157,6 +162,7 @@ export default function GameContentGovernancePage() {
     try {
       if (chosenReviewer.status !== 'verified') throw new Error('Only a verified educator can be recorded as a reviewer.')
       if (!reviewNotes.trim()) throw new Error('Add the educator’s corrections or a clear note explaining the recommendation.')
+      if (Object.values(reviewFields).some(value => !value.trim())) throw new Error('Complete every review criterion before recording a decision.')
       const { data:auth } = await supabase.auth.getUser()
       if (!auth.user) throw new Error('Your Monitor session could not be verified.')
       const { error: statusError } = await supabase.from('studyspace_game_questions').update({
@@ -242,8 +248,10 @@ export default function GameContentGovernancePage() {
           {input('Professional title',reviewerForm.professional_title,v=>setReviewerForm(x=>({...x,professional_title:v})))}
           {input('Subjects (comma-separated)',reviewerForm.subjects,v=>setReviewerForm(x=>({...x,subjects:v})))}
           {input('Age ranges (comma-separated)',reviewerForm.age_ranges,v=>setReviewerForm(x=>({...x,age_ranges:v})))}
+          <div className="game-governance-two">{input('Minimum learner age',reviewerForm.minimum_age,v=>setReviewerForm(x=>({...x,minimum_age:v})))}{input('Maximum learner age',reviewerForm.maximum_age,v=>setReviewerForm(x=>({...x,maximum_age:v})))}</div>
+          {textarea('Credential / affiliation verification evidence',reviewerForm.verification_notes,v=>setReviewerForm(x=>({...x,verification_notes:v})),'Record qualification check, institution confirmation and date before verification.')}
           <button style={buttonStyle} disabled={busy} onClick={()=>void createReviewer()}>Add educator</button>
-          <div className="game-governance-list">{reviewers.map(reviewer=><div className="game-governance-list-row" key={reviewer.id}><div><strong>{reviewer.full_name}</strong><span>{reviewer.affiliation||reviewer.email} · {reviewer.subjects.join(', ')}</span></div><div><span className={'game-governance-status '+reviewer.status}>{reviewer.status}</span>{reviewer.status==='pending'&&<button className="game-governance-text-button" disabled={busy} onClick={()=>void verifyReviewer(reviewer)}>Verify</button>}</div></div>)}</div>
+          <div className="game-governance-list">{reviewers.map(reviewer=><div className="game-governance-list-row" key={reviewer.id}><div><strong>{reviewer.full_name}</strong><span>{reviewer.affiliation||reviewer.email} · {reviewer.subjects.join(', ')} · ages {reviewer.minimum_age}–{reviewer.maximum_age}</span></div><div><span className={'game-governance-status '+reviewer.status}>{reviewer.status}</span>{reviewer.status==='pending'&&<button className="game-governance-text-button" disabled={busy} onClick={()=>void verifyReviewer(reviewer)}>Verify</button>}</div></div>)}</div>
         </section>
       </div>
 

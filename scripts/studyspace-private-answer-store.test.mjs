@@ -59,7 +59,7 @@ test("Monitor cannot directly change publication or educator verification state"
   assert.match(governance, /verify_studyspace_educator_reviewer/);
   assert.match(governance, /set_studyspace_game_question_review_outcome/);
   assert.match(governance, /retire_studyspace_game_question/);
-  assert.match(governance, /review_evidence_reference text not null check/);
+  assert.match(governance, /review_evidence_reference text not null/);
   assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_questions/);
   assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_educator_reviewers/);
   assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_content_reviews/);

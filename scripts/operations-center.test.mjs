@@ -26,6 +26,7 @@ const subscriptionCategoryGuard = readFileSync(new URL("../supabase/migrations/2
 const financeEntitlements = readFileSync(new URL("../supabase/migrations/20261205001900_monitor_finance_subscription_entitlements.sql", import.meta.url), "utf8");
 const financeReconciliation = readFileSync(new URL("../supabase/migrations/20261205002000_monitor_finance_payment_audit_reconciliation.sql", import.meta.url), "utf8");
 const verifiedEventMatch = readFileSync(new URL("../supabase/migrations/20261205002100_monitor_finance_verified_event_match.sql", import.meta.url), "utf8");
+const verifiedActorMatch = readFileSync(new URL("../supabase/migrations/20261205002200_monitor_finance_verified_actor_match.sql", import.meta.url), "utf8");
 const learnerAccountFunction = readFileSync(new URL("../supabase/functions/manage-learner-account/index.ts", import.meta.url), "utf8");
 const sharedAiTelemetry = readFileSync(new URL("../supabase/functions/_shared/ai-telemetry.ts", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
@@ -243,6 +244,8 @@ test("Verified MTN MoMo subscription audits create immutable real finance income
   assert.match(verifiedEventMatch, /payment_reference/);
   assert.match(verifiedEventMatch, /payment_transaction_reference/);
   assert.match(verifiedEventMatch, /p.student_id/);
+  assert.match(verifiedActorMatch, /payment_verified_by/);
+  assert.match(verifiedActorMatch, /e.actor_id/);
   assert.match(page, /Active plans without payment audit/);
   assert.match(page, /Verified MTN MoMo payment events/);
   assert.match(page, /Verified MTN MoMo receipts are immutable/);

@@ -27,6 +27,7 @@ const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-
 const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
 const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
 const storageBackupScript = readFileSync(new URL("../scripts/backup-storage.mjs", import.meta.url), "utf8");
+const storageRestoreScript = readFileSync(new URL("../scripts/restore-storage.mjs", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
@@ -185,6 +186,10 @@ test("Disaster recovery creates encrypted database and Storage backups from live
   assert.match(storageBackupScript, /storage\/v1\/bucket/);
   assert.match(storageBackupScript, /storage\/v1\/object\/list/);
   assert.match(storageBackupScript, /storage\/v1\/object/);
+  assert.match(storageRestoreScript, /CONFIRM_RECOVERY_RESTORE/);
+  assert.match(storageRestoreScript, /ALLOW_PRODUCTION_RESTORE/);
+  assert.match(storageRestoreScript, /x-upsert/);
+  assert.match(storageRestoreScript, /file_size_limit/);
   assert.match(page, /Encrypted GitHub Actions artifacts/);
   assert.match(page, /check_recovery/);
   assert.match(page, /run_backup/);

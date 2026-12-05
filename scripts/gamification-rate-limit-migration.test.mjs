@@ -23,7 +23,7 @@ test("rate limiter is learner-scoped, transaction-safe, and bounded", () => {
 });
 
 test("rate limiter rejects unknown actions and does not reveal learner identifiers", () => {
-  assert.match(migration, /'game_submit', 'leaderboard_read', 'badge_read', 'progress_read'/);
+  assert.match(migration, /'game_start', 'game_submit', 'game_guess', 'leaderboard_read', 'badge_read', 'progress_read'/);
   assert.match(migration, /Too many requests\. Please wait before trying again\./);
   assert.doesNotMatch(migration, /returning\s+learner_id/i);
   assert.match(migration, /revoke all on function private\.enforce_studyspace_gamification_rate_limit/);

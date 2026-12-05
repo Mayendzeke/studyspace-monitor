@@ -12,7 +12,7 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 - Opt-in learner leaderboard, hidden by default, gated by an active learner account with accepted Study Space terms, a current subscription or trial, and verified adult status or separate recorded guardian consent specifically for leaderboard disclosure; the RPC returns rank, display name, institution, XP and level only.
 - Server-owned catalogue and scored sessions for all 12 games; answer keys remain in private-access tables and are never returned to the browser.
 - Five English general skill-practice rounds per scored game (60 total), with age bands and source references. These are not represented as official ECESWA syllabus or exam questions; the server excludes any future item marked for educator review.
-- The Rescue letter-guess RPC returns only a masked word, tracks incorrect guesses and ends the round after six misses.
+- The Rescue letter-guess RPC returns only a masked word, tracks incorrect guesses and ends the round after six misses. The advanced archaeologist prompt is restricted to learners aged 12 and older.
 - Seven-day offline submission window, idempotent session requests, learner-owned sessions, server-side answer validation, daily XP cap, audit event and integration with existing XP/activity/badge ledgers.
 - Digital Charades and Taboo Trivia are catalogued as local-only and do not award server XP.
 

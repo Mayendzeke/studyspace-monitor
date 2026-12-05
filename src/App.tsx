@@ -330,11 +330,26 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    const navigationEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+    void supabase.rpc('monitor_capture_client_telemetry', {
+      p_event_type: 'page_load',
+      p_route: page,
+      p_duration_ms: navigationEntry ? Math.min(120000, Math.max(0, Math.round(navigationEntry.duration))) : null,
+      p_detail: null,
+    }).then(({ error }) => {
+      if (error) console.warn('Monitor page-load telemetry was not accepted.')
+    })
+  }, [session?.user.id, adminAllowed, mfaVerified])
+
+  useEffect(() => {
+    if (!supabase || !session || !adminAllowed || !mfaVerified) return
     void supabase.rpc('monitor_capture_client_telemetry', {
       p_event_type: 'navigation',
       p_route: page,
       p_duration_ms: null,
       p_detail: null,
+    }).then(({ error }) => {
+      if (error) console.warn('Monitor navigation telemetry was not accepted.')
     })
   }, [session?.user.id, adminAllowed, mfaVerified, page])
 

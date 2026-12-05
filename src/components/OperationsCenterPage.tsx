@@ -459,6 +459,7 @@ type RecoveryRun = {id:number;name:string;display_title:string;status:string;con
 function RecoveryPanel({isFounder}:{isFounder:boolean}) {
   const [runs,setRuns]=useState<RecoveryRun[]>([])
   const [githubAuthenticated,setGithubAuthenticated]=useState(false)
+  const [backupSecretsConfigured,setBackupSecretsConfigured]=useState<boolean|null>(null)
   const [githubStatus,setGithubStatus]=useState('not_checked')
   const [backupInfo,setBackupInfo]=useState<{status:string;configured:boolean;region?:string|null;walg_enabled?:boolean;pitr_enabled?:boolean;backup_count?:number;completed_count?:number;latest_status?:string|null;latest_completed_at?:string|null}|null>(null)
   const [loading,setLoading]=useState(true)
@@ -474,6 +475,7 @@ function RecoveryPanel({isFounder}:{isFounder:boolean}) {
       const recovery=data.recovery
       setRuns((recovery?.github?.runs??[]) as RecoveryRun[])
       setGithubAuthenticated(recovery?.github?.authenticated===true)
+      setBackupSecretsConfigured(recovery?.github?.backupSecretsConfigured??null)
       setGithubStatus(recovery?.github?.status??'error')
       setBackupInfo(recovery?.supabase??null)
     }
@@ -481,7 +483,7 @@ function RecoveryPanel({isFounder}:{isFounder:boolean}) {
   },[])
   useEffect(()=>{void refresh()},[refresh])
   const runBackup=async()=>{
-    if(!supabase||!isFounder||!githubAuthenticated||running)return
+    if(!supabase||!isFounder||!githubAuthenticated||backupSecretsConfigured!==true||running)return
     if(!window.confirm('Start the encrypted production database and Storage backup workflow now? The backup is not complete until GitHub reports a successful run.'))return
     setRunning(true);setError('');setMessage('')
     const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{body:{action:'run_backup'}})
@@ -499,16 +501,16 @@ function RecoveryPanel({isFounder}:{isFounder:boolean}) {
       <article><span>Backup workflow</span><strong>{loading?'…':latest?.conclusion??latest?.status??'No runs'}</strong></article>
       <article><span>Last successful backup job</span><strong>{loading?'…':latestSuccess?new Date(latestSuccess.run_started_at).toLocaleDateString():'None recorded'}</strong></article>
       <article><span>Supabase physical backups</span><strong>{loading?'…':backupInfo?.configured?backupInfo.completed_count??0:'Not connected'}</strong></article>
-      <article><span>Point-in-time recovery</span><strong>{loading?'…':backupInfo?.configured?(backupInfo.pitr_enabled?'Enabled':'Not enabled'):'Not verified'}</strong></article>
+      <article><span>Point-in-time recovery</span><strong>{loading?'…':backupInfo?.configured?(backupInfo.pitr_enabled?'Enabled':'Not enabled'):'Not verified'}</strong></article><article><span>Encrypted backup setup</span><strong>{loading?'…':backupSecretsConfigured===true?'Configured':backupSecretsConfigured===false?'Incomplete':'Not verified'}</strong></article>
     </div>
     <div className="operations-deployment-actions">
-      {isFounder&&<button className="primary-button" type="button" disabled={running||!githubAuthenticated} onClick={()=>void runBackup()}>{running?'Queueing backup…':'Run encrypted backup now'}</button>}
-      <div><strong>GitHub backup runner</strong><p>{githubStatus==='connected'?'Workflow history is available from GitHub.':githubStatus==='degraded'?'Public workflow history is read-only; authenticated dispatch is not configured.':'Workflow history is currently unavailable.'}</p></div>
+      {isFounder&&<button className="primary-button" type="button" disabled={running||!githubAuthenticated||backupSecretsConfigured!==true} onClick={()=>void runBackup()}>{running?'Queueing backup…':'Run encrypted backup now'}</button>}
+      <div><strong>GitHub backup runner</strong><p>{githubStatus==='connected'?'Workflow history is available from GitHub.':githubStatus==='degraded'?'Public workflow history is read-only; authenticated dispatch is not configured.':'Workflow history is currently unavailable.'} Backup secrets {backupSecretsConfigured===true?'are verified.':backupSecretsConfigured===false?'are incomplete.':'have not been verified.'}</p></div>
       <div><strong>Backup destination</strong><p>Encrypted GitHub Actions artifacts · seven-day retention · database and Storage objects</p></div>
     </div>
     {!backupInfo?.configured&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Supabase backup inventory is not connected.</strong> Connect a Management API token with backups_read permission in Integrations to inspect provider-managed backups. No backup availability is assumed.</p></div>}
     {backupInfo?.configured&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Supabase backup inventory:</strong> {backupInfo.completed_count??0} completed backup(s), latest {backupInfo.latest_completed_at?new Date(backupInfo.latest_completed_at).toLocaleString():'none reported'}; WAL-G {backupInfo.walg_enabled?'enabled':'not enabled'}, PITR {backupInfo.pitr_enabled?'enabled':'not enabled'}.</p></div>}
-    {runs.length?<div className="operations-run-list">{runs.map(run=><article key={run.id}><span className={'operations-run-state '+(run.conclusion||run.status)}>{run.conclusion||run.status}</span><div><strong>{run.display_title||run.name}</strong><small>Run #{run.run_number} · {run.event} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div>:<div className="operations-no-records"><ShieldAlert size={20}/><strong>{loading?'Loading backup workflow history…':'No backup workflow runs recorded'}</strong><p>The scheduled backup workflow will fail visibly until its database URL, Storage service key and encryption recipient are configured in GitHub Actions. A missing run is not a successful backup.</p></div>}
+    {runs.length?<div className="operations-run-list">{runs.map(run=><article key={run.id}><span className={'operations-run-state '+(run.conclusion||run.status)}>{run.conclusion||run.status}</span><div><strong>{run.display_title||run.name}</strong><small>Run #{run.run_number} · {run.event} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div>:<div className="operations-no-records"><ShieldAlert size={20}/><strong>{loading?'Loading backup workflow history…':'No backup workflow runs recorded'}</strong><p>The scheduled backup workflow remains blocked until its database URL, Storage service key and encryption recipient are configured and verified in GitHub Actions. A missing run is not a successful backup.</p></div>}
     <div className="operations-source-boundary"><ShieldCheck size={18}/><p><strong>Recovery boundary:</strong> backups are encrypted before upload. The age private identity must remain offline. Database restores should first be tested against a separate recovery project; restoring production is a destructive, downtime-causing action.</p></div>
   </section>
 }

@@ -35,11 +35,11 @@ insert into public.studyspace_game_questions (
    100,12,120,true,'Disposable QA vocabulary','English','Vocabulary','advanced','in_review');
 
 insert into public.studyspace_educator_reviewers (
-  id, full_name, email, affiliation, professional_title, subjects, age_ranges,
+  id, full_name, email, affiliation, professional_title, subjects, age_ranges, minimum_age, maximum_age,
   status, verification_notes, verified_by, verified_at, created_by
 ) values (
   '40000000-0000-4000-8000-000000000001','QA Educator','qa-educator@example.invalid',
-  'Study Space disposable test','Educator',array['Mathematics','English'],array['9-120'],
+  'Study Space disposable test','Educator',array['Mathematics','English'],array['9-120'],9,120,
   'verified','Synthetic test reviewer', '10000000-0000-4000-8000-000000000004',now(),
   '10000000-0000-4000-8000-000000000004'
 );

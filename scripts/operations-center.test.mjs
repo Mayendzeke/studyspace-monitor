@@ -195,7 +195,7 @@ test("Disaster recovery creates encrypted database and Storage backups from live
   assert.match(storageRestoreScript, /ALLOW_PRODUCTION_RESTORE/);
   assert.match(storageRestoreScript, /x-upsert/);
   assert.match(storageRestoreScript, /file_size_limit/);
-  assert.match(page, /Encrypted GitHub Actions artifacts/);
+  assert.match(page, /Encrypted GitHub Releases/);
   assert.match(page, /check_recovery/);
   assert.match(page, /run_backup/);
 });

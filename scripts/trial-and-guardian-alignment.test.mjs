@@ -103,7 +103,7 @@ test("private study material engine uses the shared learner AI provider and hide
   const responseStart = engine.lastIndexOf('return json(200,{success:true,status:"ready"');
   const responseEnd = engine.indexOf('} catch(error)', responseStart);
   const response = engine.slice(responseStart, responseEnd);
-  assert.match(response, /return json\\(200,\\{success:true,status:"ready",packId,sourceHash,content:pack\\}\\)/);
+  assert.match(response, /return json\(200,\{success:true,status:"ready",packId,sourceHash,content:pack\}\)/);
   assert.doesNotMatch(response, /provider|model|fallbackUsed/i);
 });
 

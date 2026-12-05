@@ -8,7 +8,7 @@ create schema private;
 create or replace function auth.uid()
 returns uuid
 language sql stable
-as $$$
+as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
 
@@ -74,11 +74,11 @@ create table public.audit_events (
 );
 
 create or replace function public.is_studyspace_admin()
-returns boolean language sql stable as $$$ select false $$;
+returns boolean language sql stable as $$ select false $$;
 
 create or replace function public.is_active_studyspace_learner()
 returns boolean language sql stable security definer set search_path = public, auth, pg_temp
-as $$$
+as $$
   select exists (
     select 1 from public.profiles p
     where p.id = auth.uid() and p.role = 'learner' and p.account_status = 'active'
@@ -109,7 +109,7 @@ create or replace function private.record_studyspace_daily_activity(
   p_flashcards_reviewed integer default 0
 )
 returns void language plpgsql security definer set search_path = public, private, pg_temp
-as $$$
+as $$
 begin
   insert into public.student_daily_activity (
     learner_id, activity_date, study_minutes, completed_sessions,

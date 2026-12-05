@@ -98,3 +98,14 @@ Founder / CEO retains full platform authority. Other roles receive only their as
 - Do not claim a service is healthy unless a real check succeeded.
 - Do not fabricate logs, alerts, KPIs, provider health, infrastructure or deployment state.
 - Prefer free/current infrastructure and existing services. No paid upgrades or APIs without explicit approval.
+
+## Current implementation and release update — 5 December 2026
+
+This update supersedes the older status below where it describes SOC, telemetry, AI Health, BI, Finance/HR and other enterprise modules as merely planned. Their application workspaces, database foundations and permission-aware data paths now exist in the main branch. The exact integration and acceptance gaps are tracked in [MONITOR_PRODUCTION_READINESS.md](MONITOR_PRODUCTION_READINESS.md).
+
+- Main commit `2b409107e9342debae82ac6ab37f61fa9a1628d5` passed the full GitHub Actions build and Pages deployment.
+- The deployed workflow passed the complete regression suite, production Edge Function type-checks, dependency audit, authentication probes and PWA/MIΛ handoff verification.
+- The current 7-day/168-hour trial policy supersedes the historical 48-hour trial implementation described in older updates.
+- External telemetry, authenticated deployment controls and encrypted backup setup require Founder-configured credentials; no provider health or backup success is assumed.
+- Department accounts remain subject to role-by-role negative authorization tests before broad activation.
+- The Monitor design remains the established responsive neumorphic/3D interface with light/dark themes, official graduation-cap mark and shared Study Space identity.

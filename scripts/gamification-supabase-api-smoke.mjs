@@ -92,34 +92,30 @@ try {
   const learnerToken = signedIn.data.access_token;
 
   const catalogue = await rpc("get_studyspace_game_catalog", learnerToken);
-  assert.equal(catalogue.length, 14, "Authenticated learner should receive all 14 game catalogue entries.");
+  assert.equal(catalogue.length, 3, "Authenticated learner should receive only the reviewed scored game and two local-only games.");
 
-  for (const table of ["studyspace_game_questions", "studyspace_game_sessions"]) {
-    const directRead = await api("/rest/v1/" + table + "?select=id", { token: learnerToken });
-    assert.ok(
-      directRead.response.status === 401 || directRead.response.status === 403,
-      "Authenticated learner must not read private table " + table + "; received HTTP " + directRead.response.status,
-    );
-  }
+  const questionRead = await api("/rest/v1/studyspace_game_questions?select=id", { token: learnerToken });
+  assert.ok(questionRead.response.ok && Array.isArray(questionRead.data) && questionRead.data.length === 0,
+    "Learner RLS must hide all educator-only question rows.");
+  const sessionRead = await api("/rest/v1/studyspace_game_sessions?select=id", { token: learnerToken });
+  assert.ok(sessionRead.response.status === 401 || sessionRead.response.status === 403,
+    "Learner must not read game sessions directly.");
+  const answerRead = await api("/rest/v1/studyspace_game_answer_keys?select=question_id", {
+    token: learnerToken, headers: { "Accept-Profile": "private" },
+  });
+  assert.ok(answerRead.response.status === 401 || answerRead.response.status === 403 || answerRead.response.status === 404,
+    "Private answer store must not be exposed through the Data API.");
 
   const started = await rpc("start_studyspace_game", learnerToken, {
-    p_game_key: "word_snap",
+    p_game_key: "mental_math_sprint",
     p_client_request_id: crypto.randomUUID(),
   });
   const session = Array.isArray(started) ? started[0] : started;
   assert.ok(session?.session_id, "Game start must return an owned server-issued session.");
-  assert.equal(session.game_key, "word_snap");
+  assert.equal(session.game_key, "mental_math_sprint");
   assert.ok(!JSON.stringify(session.challenge).includes("answer_key"), "Challenge response must not expose its answer key.");
 
-  const acceptedWords = {
-    rapid: "fast",
-    enormous: "huge",
-    assist: "help",
-    accurate: "correct",
-    cautious: "careful",
-  };
-  const answer = acceptedWords[session.challenge?.word];
-  assert.ok(answer, "The returned Word Snap challenge must have a known server-seeded answer.");
+  const answer = 110;
 
   const submitted = await rpc("submit_studyspace_game", learnerToken, {
     p_session_id: session.session_id,

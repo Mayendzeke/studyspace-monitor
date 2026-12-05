@@ -643,7 +643,7 @@ grant execute on function public.submit_studyspace_game(uuid, jsonb, integer) to
 -- Separate, purpose-specific guardian consent for leaderboard disclosure.
 -- These wrappers preserve atomicity with the existing guardian activation/submission
 -- functions. A general account or peer-chat consent is never treated as leaderboard consent.
-create or replace function public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(
+create or replace function public.submit_studyspace_guardian_link_consent_v2(
   p_token_hash text,
   p_guardian_full_name text,
   p_relationship text,
@@ -704,12 +704,12 @@ begin
 end;
 $function$;
 
-revoke all on function public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(text,text,text,text,text,boolean,text,boolean,boolean)
+revoke all on function public.submit_studyspace_guardian_link_consent_v2(text,text,text,text,text,boolean,text,boolean,boolean)
   from public, anon, authenticated;
-grant execute on function public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(text,text,text,text,text,boolean,text,boolean,boolean)
+grant execute on function public.submit_studyspace_guardian_link_consent_v2(text,text,text,text,text,boolean,text,boolean,boolean)
   to service_role;
 
-create or replace function public.activate_studyspace_minor_learner_with_leaderboard_consent(
+create or replace function public.activate_studyspace_minor_learner_v2(
   p_learner_id uuid,
   p_guardian_full_name text,
   p_relationship text,
@@ -765,9 +765,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.activate_studyspace_minor_learner_with_leaderboard_consent(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
+revoke all on function public.activate_studyspace_minor_learner_v2(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
   from public, anon, authenticated;
-grant execute on function public.activate_studyspace_minor_learner_with_leaderboard_consent(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
+grant execute on function public.activate_studyspace_minor_learner_v2(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
   to service_role;
 
 commit;

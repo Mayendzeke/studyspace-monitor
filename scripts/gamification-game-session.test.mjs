@@ -35,8 +35,8 @@ test("scored games use server-issued challenges and keep answer keys out of star
   assert.match(migration, /v_learner_age between q\.min_age and q\.max_age/);
   assert.ok(migration.includes("age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)"));
   const start = migration.slice(migration.indexOf("create or replace function public.start_studyspace_game"), migration.indexOf("revoke all on function public.start_studyspace_game"));
-  assert.match(start, /join private\\.studyspace_game_answer_keys k/);
-  assert.doesNotMatch(start, /returns table\\s*\\([^)]*answer_key/i);
+  assert.ok(start.includes("join private.studyspace_game_answer_keys k"));
+  assert.ok(start.includes("returns table (session_id uuid, game_key text, challenge jsonb, expires_at timestamptz)"));
 });
 
 test("game submission validates an owned live session, caps input, and is idempotent", () => {

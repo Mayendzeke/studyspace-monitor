@@ -14,6 +14,13 @@ values
   ('10000000-0000-4000-8000-000000000004','admin','active','Study Space','Support Admin','Study Space','1980-01-01',
    now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days');
 
+insert into auth.users(id) values
+  ('10000000-0000-4000-8000-000000000001'),
+  ('10000000-0000-4000-8000-000000000002'),
+  ('10000000-0000-4000-8000-000000000003'),
+  ('10000000-0000-4000-8000-000000000004')
+on conflict do nothing;
+
 
 -- Disposable QA content enters through the educator approval path only.
 insert into public.studyspace_game_questions (

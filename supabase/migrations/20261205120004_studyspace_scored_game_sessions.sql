@@ -23,6 +23,7 @@ create table if not exists public.studyspace_game_questions (
   min_age integer not null default 9 check (min_age between 9 and 120),
   max_age integer not null default 120 check (max_age between min_age and 120),
   needs_educator_review boolean not null default false,
+  approval_status text not null default 'draft' check (approval_status in ('draft','in_review','changes_requested','approved','rejected','retired')),
   source_reference text not null default 'Original arithmetic or language exercise',
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -151,6 +152,12 @@ begin
   select c.game_key, c.title, c.description, c.game_mode, c.content_language
   from public.studyspace_game_catalog c
   where c.is_active
+    and (c.game_mode = 'local_only' or exists (
+      select 1 from public.studyspace_game_questions q
+      join private.studyspace_game_answer_keys k on k.question_id = q.id
+      where q.game_key = c.game_key and q.is_active and not q.needs_educator_review
+        and q.approval_status = 'approved'
+    ))
   order by case when c.game_mode = 'scored' then 0 else 1 end, c.title;
 end;
 $function$;
@@ -189,7 +196,8 @@ begin
     into v_session_id, v_existing_game_key, v_question_id, v_challenge, v_expires_at
   from public.studyspace_game_sessions s
   join public.studyspace_game_questions q on q.id = s.question_id
-  where s.learner_id = v_user and s.client_request_id = p_client_request_id;
+  where s.learner_id = v_user and s.client_request_id = p_client_request_id
+    and q.is_active and q.approval_status = 'approved';
 
   if found then
     if v_existing_game_key <> p_game_key then
@@ -213,11 +221,13 @@ begin
 
   select q.id, q.challenge, q.max_points into v_question_id, v_challenge, v_max_points
   from public.studyspace_game_questions q
+  join private.studyspace_game_answer_keys k on k.question_id = q.id
   where q.game_key = p_game_key
     and q.is_active
     and q.content_language = 'English'
     and v_learner_age between q.min_age and q.max_age
     and not q.needs_educator_review
+    and q.approval_status = 'approved'
   order by random()
   limit 1;
 

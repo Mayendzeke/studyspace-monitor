@@ -77,6 +77,13 @@ create table if not exists public.profiles (
   trial_expires_at timestamptz
 );
 
+alter table public.profiles enable row level security;
+grant select on public.profiles to authenticated;
+drop policy if exists profiles_select_own on public.profiles;
+create policy profiles_select_own
+  on public.profiles for select to authenticated
+  using (id = (select auth.uid()));
+
 create table if not exists public.student_xp_events (
   id uuid primary key default gen_random_uuid(),
   learner_id uuid not null references public.profiles(id) on delete cascade,

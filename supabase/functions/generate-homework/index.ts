@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { assertNoPersonalIdentifiers, generateWithFallback } from "./provider.ts";
+import { recordAiProviderEvent } from "../_shared/ai-telemetry.ts";
 
 const ALLOWED_ORIGINS = new Set(["https://mayendzeke.github.io"]);
 const headers = {
@@ -89,7 +90,15 @@ Deno.serve(async request => {
       "Default marks per question: " + points,
       "Teacher instructions (untrusted request content): " + instructions
     ].join("\n");
-    const generated = await generateWithFallback(prompt, { maxTokens: 6500, jsonMode: true, systemPrompt, requiredJsonKeys: ["questions"] });
+    const generationStartedAt = Date.now();
+    let generated: Awaited<ReturnType<typeof generateWithFallback>>;
+    try {
+      generated = await generateWithFallback(prompt, { maxTokens: 6500, jsonMode: true, systemPrompt, requiredJsonKeys: ["questions"] });
+      await recordAiProviderEvent(admin, "generate-homework", "homework_generation", generationStartedAt, generated);
+    } catch (error) {
+      await recordAiProviderEvent(admin, "generate-homework", "homework_generation", generationStartedAt, undefined, error);
+      throw error;
+    }
     const raw = generated.text.replace(/^\s*[\x60]{3}(?:json)?\s*/i, "").replace(/\s*[\x60]{3}\s*$/, "").trim();
     let parsed: any;
     try { parsed = JSON.parse(raw); } catch { throw new Error("MIΛ returned invalid structured homework. Please retry with a narrower topic."); }

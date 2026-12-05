@@ -175,6 +175,8 @@ declare
   v_question_id uuid;
   v_challenge jsonb;
   v_expires_at timestamptz;
+  v_existing_game_key text;
+  v_max_points integer;
 begin
   if v_user is null or not public.is_active_studyspace_learner() then
     raise exception 'An active learner account is required';
@@ -184,14 +186,17 @@ begin
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
 
-  select s.id, q.id, q.challenge, s.expires_at
-    into v_session_id, v_question_id, v_challenge, v_expires_at
+  select s.id, s.game_key, q.id, q.challenge, s.expires_at
+    into v_session_id, v_existing_game_key, v_question_id, v_challenge, v_expires_at
   from public.studyspace_game_sessions s
   join public.studyspace_game_questions q on q.id = s.question_id
   where s.learner_id = v_user and s.client_request_id = p_client_request_id;
 
   if found then
-    return query select v_session_id, p_game_key, v_challenge, v_expires_at;
+    if v_existing_game_key <> p_game_key then
+      raise exception 'The request identifier is already assigned to another game';
+    end if;
+    return query select v_session_id, v_existing_game_key, v_challenge, v_expires_at;
     return;
   end if;
 
@@ -202,7 +207,7 @@ begin
     raise exception 'This scored game is not available';
   end if;
 
-  select q.id, q.challenge into v_question_id, v_challenge
+  select q.id, q.challenge, q.max_points into v_question_id, v_challenge, v_max_points
   from public.studyspace_game_questions q
   where q.game_key = p_game_key
     and q.is_active
@@ -219,7 +224,7 @@ begin
   insert into public.studyspace_game_sessions (
     learner_id, game_key, question_id, client_request_id, max_score, expires_at
   ) values (
-    v_user, p_game_key, v_question_id, p_client_request_id, 100, v_expires_at
+    v_user, p_game_key, v_question_id, p_client_request_id, v_max_points, v_expires_at
   ) returning id into v_session_id;
 
   return query select v_session_id, p_game_key, v_challenge, v_expires_at;

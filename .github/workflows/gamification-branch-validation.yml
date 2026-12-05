@@ -1,0 +1,33 @@
+name: Gamification branch build and regression validation
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "supabase/migrations/2026120512000*.sql"
+      - "supabase/migrations/20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
+      - "docs/GAMIFICATION_EDUCATOR_REVIEW.md"
+      - ".github/workflows/gamification-branch-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  monitor-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run complete regression suite
+        run: npm test
+      - name: Type-check and build Monitor
+        run: npm run build

@@ -34,7 +34,8 @@ test("student catalogue and session start require approved content and a private
   assert.match(governance, /q\.approval_status = 'approved'/);
   assert.match(governance, /join private\.studyspace_game_answer_keys k on k\.question_id = q\.id/);
   assert.match(governance, /studyspace_game_questions_no_answer_material_check/);
-  assert.ok(governance.includes("p_letter !~ '^[a-zA-Z]
+  assert.ok(governance.includes("p_letter !~ '^[a-zA-Z]$'"));
+  assert.ok(governance.includes("v_word !~ '^[a-z]+$'"));
   assert.match(governance, /c\.game_mode = 'local_only'/);
 });
 

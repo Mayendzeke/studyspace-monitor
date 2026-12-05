@@ -70,7 +70,23 @@ test("migration files use applied Supabase versions and retain every applied mig
   const ledger = JSON.parse(readFileSync("supabase/migrations/applied-versions.json", "utf8"));
   const pendingVersions = (ledger.pending ?? []).map((file) => String(file).slice(0, 14));
   const expected = [...ledger.versions, ...pendingVersions].sort();
-  assert.deepEqual(versions.slice().sort(), expected, "Monitor migration source must exactly match the applied production ledger plus explicitly reviewed pending migrations.");
+  assert.deepEqual(versions.slice().sort(), expected, "Checked-in migration files must match the source-applied ledger plus explicitly reviewed pending migrations.");
+  const remoteApplied = (ledger.remoteApplied ?? []).map(String).sort();
+  assert.equal(new Set(remoteApplied).size, remoteApplied.length, "Remote-only applied migration versions must be unique.");
+  assert.ok(remoteApplied.every((version) => !versions.includes(version) && !pendingVersions.includes(version)), "Remote-only applied migrations must not collide with local source or pending versions.");
+  assert.deepEqual(remoteApplied, [
+    "20261128141533",
+    "20261128141541",
+    "20261128142458",
+    "20261128223111",
+    "20261128223121",
+    "20261204212002",
+    "20261204212215",
+    "20261204212521",
+  ], "Document the eight hosted migrations whose SQL source is not checked into this repository.");
+  const latestRemoteVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
+  assert.equal(latestRemoteVersion, "20261205083300", "Migration source must align with the latest recorded hosted migration.");
+  assert.ok(pendingVersions.every((version) => version > latestRemoteVersion), "New pending migrations must follow the hosted migration history.");
 });
 
 const realtimeMigrations = [

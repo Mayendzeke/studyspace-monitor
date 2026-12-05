@@ -352,8 +352,11 @@ begin
   update public.studyspace_game_questions
   set approval_status='in_review', is_active=false, needs_educator_review=true,
       updated_at=now(), updated_by=auth.uid()
-  where id=p_question_id and approval_status in ('draft','changes_requested','approved');
+  where id=p_question_id and approval_status in ('draft','in_review','changes_requested','approved');
   if not found then raise exception 'Question is not eligible for educator review'; end if;
+  update public.studyspace_game_content_reviews
+  set review_status='superseded'
+  where question_id=p_question_id and review_status='submitted';
   insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
   values(p_question_id,auth.uid(),'question_submitted',jsonb_build_object('review_evidence_pending',true));
   return true;
@@ -467,7 +470,7 @@ language plpgsql
 security definer
 set search_path = public, pg_catalog, pg_temp
 as $function$
-declare v_action text;
+declare v_action text; v_review_id uuid;
 begin
   if auth.uid() is null or not exists (
     select 1 from public.profiles p
@@ -475,8 +478,7 @@ begin
       and (auth.jwt() ->> 'aal')='aal2'
   ) then raise exception 'Active MFA-verified administrator access is required'; end if;
   if p_outcome not in ('changes_requested','rejected') then raise exception 'Invalid review outcome'; end if;
-  if not exists (
-    select 1
+  select cr.id into v_review_id
     from public.studyspace_game_content_reviews cr
     join public.studyspace_educator_reviewers r on r.id=cr.reviewer_id
     join public.studyspace_game_questions q on q.id=cr.question_id
@@ -489,14 +491,16 @@ begin
       and cr.subject=q.subject and cr.minimum_age=q.min_age and cr.maximum_age=q.max_age
       and r.subjects @> array[q.subject]
       and q.min_age >= r.minimum_age and q.max_age <= r.maximum_age
-  ) then raise exception 'A matching verified educator decision is required'; end if;
+    order by cr.reviewed_at desc limit 1;
+  if v_review_id is null then raise exception 'A matching verified educator decision is required'; end if;
   update public.studyspace_game_questions
   set approval_status=p_outcome, is_active=false, needs_educator_review=true, updated_at=now(), updated_by=auth.uid()
   where id=p_question_id and approval_status in ('draft','in_review','changes_requested');
   if not found then raise exception 'Question is not eligible for this review outcome'; end if;
+  update public.studyspace_game_content_reviews set review_status='accepted' where id=v_review_id;
   v_action := case when p_outcome='rejected' then 'question_rejected' else 'question_changes_requested' end;
-  insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
-  values(p_question_id,auth.uid(),v_action,jsonb_build_object('outcome',p_outcome));
+  insert into public.studyspace_game_content_audit(question_id,review_id,actor_id,action,details)
+  values(p_question_id,v_review_id,auth.uid(),v_action,jsonb_build_object('outcome',p_outcome));
   return true;
 end;
 $function$;

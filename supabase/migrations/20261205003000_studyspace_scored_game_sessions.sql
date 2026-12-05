@@ -400,7 +400,7 @@ begin
     raise exception 'No approved question is available for this game yet';
   end if;
 
-  v_expires_at := clock_timestamp() + interval '24 hours';
+  v_expires_at := clock_timestamp() + interval '7 days';
   insert into public.studyspace_game_sessions (
     learner_id, game_key, question_id, client_request_id, max_score, expires_at
   ) values (

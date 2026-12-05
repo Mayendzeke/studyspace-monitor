@@ -66,6 +66,7 @@ export default function GameContentGovernancePage() {
   const [selectedReviewer, setSelectedReviewer] = useState('')
   const [recommendation, setRecommendation] = useState<'approve'|'revise'|'reject'>('revise')
   const [reviewNotes, setReviewNotes] = useState('')
+  const [reviewEvidence, setReviewEvidence] = useState('')
   const [reviewFields, setReviewFields] = useState({ factual_accuracy:'', clarity_and_ambiguity:'', language_and_grammar:'', age_appropriateness:'', difficulty_fit:'', source_quality:'', accessibility:'' })
   const [reviewerForm, setReviewerForm] = useState({ full_name:'', email:'', affiliation:'', professional_title:'', subjects:'Mathematics, English, General Science', age_ranges:'9-17', minimum_age:'9', maximum_age:'17', verification_notes:'' })
   const [questionForm, setQuestionForm] = useState({ game_key:'mental_math_sprint', subject:'Mathematics', skill:'', difficulty:'developing', min_age:'9', max_age:'17', source_reference:'', challenge:'{"prompt":"","instruction":"Answer the question."}', answer_key:'' })
@@ -115,9 +116,8 @@ export default function GameContentGovernancePage() {
       if (!questionForm.skill.trim() || !questionForm.source_reference.trim()) throw new Error('Skill and source/reference are required.')
       const { data, error: insertError } = await supabase.from('studyspace_game_questions').insert({
         game_key: questionForm.game_key, challenge, max_points:100, min_age:Number(questionForm.min_age),
-        max_age:Number(questionForm.max_age), needs_educator_review:true, source_reference:questionForm.source_reference.trim(),
+        max_age:Number(questionForm.max_age), source_reference:questionForm.source_reference.trim(),
         subject:questionForm.subject, skill:questionForm.skill.trim(), difficulty:questionForm.difficulty,
-        approval_status:'draft', is_active:false,
       }).select('id').single()
       if (insertError) throw insertError
       const { error: keyError } = await supabase.rpc('save_studyspace_game_answer_key', { p_question_id:data.id, p_answer_key:answerKey })
@@ -141,14 +141,11 @@ export default function GameContentGovernancePage() {
     try {
       const challenge = JSON.parse(questionForm.challenge) as Record<string, unknown>
       const answerKey = JSON.parse(questionForm.answer_key) as unknown
-      const { data:auth } = await supabase.auth.getUser()
-      if (!auth.user) throw new Error('Your Monitor session could not be verified.')
       const { error: updateError } = await supabase.from('studyspace_game_questions').update({
         game_key:questionForm.game_key, challenge, subject:questionForm.subject,
         skill:questionForm.skill.trim(), difficulty:questionForm.difficulty,
         min_age:Number(questionForm.min_age), max_age:Number(questionForm.max_age),
-        source_reference:questionForm.source_reference.trim(), needs_educator_review:true,
-        is_active:false, updated_by:auth.user.id,
+        source_reference:questionForm.source_reference.trim(),
       }).eq('id',chosenQuestion.id)
       if (updateError) throw updateError
       const { error:keyError } = await supabase.rpc('save_studyspace_game_answer_key',{p_question_id:chosenQuestion.id,p_answer_key:answerKey})
@@ -168,7 +165,7 @@ export default function GameContentGovernancePage() {
         full_name:reviewerForm.full_name.trim(), email:reviewerForm.email.trim().toLowerCase(),
         affiliation:reviewerForm.affiliation.trim(), professional_title:reviewerForm.professional_title.trim(),
         subjects:reviewerForm.subjects.split(',').map(x=>x.trim()).filter(Boolean),
-        age_ranges:reviewerForm.age_ranges.split(',').map(x=>x.trim()).filter(Boolean), minimum_age:Number(reviewerForm.minimum_age), maximum_age:Number(reviewerForm.maximum_age), verification_notes:reviewerForm.verification_notes.trim(), status:'pending',
+        age_ranges:reviewerForm.age_ranges.split(',').map(x=>x.trim()).filter(Boolean), minimum_age:Number(reviewerForm.minimum_age), maximum_age:Number(reviewerForm.maximum_age), verification_notes:reviewerForm.verification_notes.trim(),
       }).select('id').single()
       if (insertError) throw insertError
       setNotice('Educator record created as pending verification. Confirm credentials and affiliation before marking the reviewer verified.')
@@ -183,13 +180,11 @@ export default function GameContentGovernancePage() {
     if (!supabase) return
     setBusy(true); setError(''); setNotice('')
     try {
-      const { data:auth } = await supabase.auth.getUser()
-      if (!auth.user) throw new Error('Your Monitor session could not be verified.')
       if (!reviewer.verification_notes.trim()) throw new Error('Add credential and affiliation verification evidence before verifying this educator.')
-      const { error: updateError } = await supabase.from('studyspace_educator_reviewers').update({
-        status:'verified', verified_by:auth.user.id, verified_at:new Date().toISOString(),
-      }).eq('id',reviewer.id)
-      if (updateError) throw updateError
+      const { error: verifyError } = await supabase.rpc('verify_studyspace_educator_reviewer', {
+        p_reviewer_id:reviewer.id, p_verification_notes:reviewer.verification_notes.trim(),
+      })
+      if (verifyError) throw verifyError
       setNotice('Educator marked verified. This records the Monitor administrator’s verification; it does not imply institutional endorsement.')
       await load()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'The educator could not be verified.') }
@@ -202,17 +197,12 @@ export default function GameContentGovernancePage() {
     try {
       if (chosenReviewer.status !== 'verified') throw new Error('Only a verified educator can be recorded as a reviewer.')
       if (!reviewNotes.trim()) throw new Error('Add the educator’s corrections or a clear note explaining the recommendation.')
+      if (!reviewEvidence.trim()) throw new Error('Record the review evidence reference, such as the signed review date or correspondence reference.')
       if (Object.values(reviewFields).some(value => !value.trim())) throw new Error('Complete every review criterion before recording a decision.')
-      const { data:auth } = await supabase.auth.getUser()
-      if (!auth.user) throw new Error('Your Monitor session could not be verified.')
-      const { error: statusError } = await supabase.from('studyspace_game_questions').update({
-        approval_status:'in_review', needs_educator_review:true, is_active:false, updated_by:auth.user.id,
-      }).eq('id',chosenQuestion.id)
-      if (statusError) throw statusError
       const { data, error: reviewError } = await supabase.from('studyspace_game_content_reviews').insert({
         question_id:chosenQuestion.id, reviewer_id:chosenReviewer.id, reviewer_name_snapshot:chosenReviewer.full_name,
         subject:chosenQuestion.subject, minimum_age:chosenQuestion.min_age, maximum_age:chosenQuestion.max_age,
-        ...reviewFields, corrections:reviewNotes.trim(), recommendation, recorded_by:auth.user.id,
+        ...reviewFields, corrections:reviewNotes.trim(), review_evidence_reference:reviewEvidence.trim(), recommendation,
       }).select('id').single()
       if (reviewError) throw reviewError
       if (recommendation === 'approve') {
@@ -221,13 +211,14 @@ export default function GameContentGovernancePage() {
         setNotice('Educator approval recorded and the question published. It can now be issued through the server-scored catalogue.')
       } else {
         const nextStatus = recommendation === 'reject' ? 'rejected' : 'changes_requested'
-        const { error: decisionError } = await supabase.from('studyspace_game_questions').update({
-          approval_status:nextStatus, is_active:false, needs_educator_review:true, updated_by:auth.user.id,
-        }).eq('id',chosenQuestion.id)
+        const { error: decisionError } = await supabase.rpc('set_studyspace_game_question_review_outcome', {
+          p_question_id:chosenQuestion.id, p_outcome:nextStatus,
+        })
         if (decisionError) throw decisionError
         setNotice(recommendation === 'reject' ? 'Question rejected and kept out of the student catalogue.' : 'Changes requested. The question remains unavailable to students until corrected and reviewed again.')
       }
       setReviewNotes('')
+      setReviewEvidence('')
       setReviewFields({ factual_accuracy:'', clarity_and_ambiguity:'', language_and_grammar:'', age_appropriateness:'', difficulty_fit:'', source_quality:'', accessibility:'' })
       await load()
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'The review decision could not be saved.') }
@@ -238,7 +229,7 @@ export default function GameContentGovernancePage() {
     if (!supabase || !chosenQuestion) return
     setBusy(true); setError(''); setNotice('')
     try {
-      const { error: updateError } = await supabase.from('studyspace_game_questions').update({approval_status:'retired',is_active:false,needs_educator_review:true}).eq('id',chosenQuestion.id)
+      const { error: updateError } = await supabase.rpc('retire_studyspace_game_question',{p_question_id:chosenQuestion.id})
       if (updateError) throw updateError
       setNotice('Question retired. It will not be issued to students.')
       await load()
@@ -307,6 +298,7 @@ export default function GameContentGovernancePage() {
         <div className="game-governance-two">{Object.entries(reviewFields).slice(0,4).map(([key,value])=>input(key.replaceAll('_',' '),value,v=>setReviewFields(x=>({...x,[key]:v}))))}</div>
         <div className="game-governance-two">{Object.entries(reviewFields).slice(4).map(([key,value])=>input(key.replaceAll('_',' '),value,v=>setReviewFields(x=>({...x,[key]:v}))))}</div>
         {textarea('Corrections / reviewer notes',reviewNotes,setReviewNotes,'Record specific corrections, evidence and reasoning')}
+        {input('Review evidence reference',reviewEvidence,setReviewEvidence,'Signed review date, correspondence or document reference')}
         <div className="game-governance-two">
           <label className="game-governance-field"><span>Educator recommendation</span><select style={fieldStyle} value={recommendation} onChange={e=>setRecommendation(e.target.value as typeof recommendation)}><option value="approve">Approve</option><option value="revise">Request revisions</option><option value="reject">Reject</option></select></label>
           <div className="game-governance-actions"><button style={buttonStyle} disabled={busy||!chosenQuestion||!chosenReviewer} onClick={()=>void submitReview()}><ClipboardCheck size={15}/> Record review decision</button>{chosenQuestion && <button className="game-governance-danger" disabled={busy} onClick={()=>void retireQuestion()}>Retire question</button>}</div>

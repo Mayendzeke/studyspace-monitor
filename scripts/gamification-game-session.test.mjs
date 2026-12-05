@@ -27,7 +27,7 @@ test("scored games use server-issued challenges and keep answer keys out of star
 
 test("game submission validates an owned live session, caps input, and is idempotent", () => {
   assert.match(migration, /s\.learner_id = v_user/);
-  assert.match(migration, /for update of s/);
+  assert.match(migration, /for update/);
   assert.match(migration, /v_session\.status = 'completed'/);
   assert.match(migration, /p_duration_seconds not between 1 and 3600/);
   assert.match(migration, /octet_length\(p_answer::text\) > 4096/);

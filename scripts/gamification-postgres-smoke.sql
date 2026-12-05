@@ -210,6 +210,7 @@ declare
   v_started record;
   v_result record;
   v_denied boolean := false;
+  v_count integer;
 begin
   if has_table_privilege(current_user, 'public.studyspace_game_sessions', 'select')
      or has_table_privilege(current_user, 'private.studyspace_game_answer_keys', 'select') then

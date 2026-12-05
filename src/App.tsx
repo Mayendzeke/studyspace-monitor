@@ -267,7 +267,7 @@ function App() {
     let alive = true
     setAdminCheckComplete(false)
     setAdminLoading(true)
-    supabase.from('profiles').select('account_status,preferred_name,full_name').eq('id', session.user.id).single().then(async ({ data, error }) => {
+    supabase.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single().then(async ({ data, error }) => {
       if (!alive) return
       if (error || data?.account_status !== 'active') {
         setAuthError('This account is not active for Study Space Monitor. Ask the Founder to activate the staff account.')
@@ -282,11 +282,13 @@ function App() {
           setIsFounder(false)
           void supabase?.auth.signOut()
         } else {
-          // A role check is deliberately separate from AAL2 permission checks.
-          // This lets the Founder reach the authenticator gate before protected RPCs run.
-          setAdminName(data.preferred_name || data.full_name || 'Staff member')
+          // Resolve the Founder identity during the initial account check so
+          // the UI never briefly classifies the active admin profile as staff.
+          // Protected data/actions remain gated by AAL2 and main_has_permission.
+          const founderIdentity = data.role === 'admin'
+          setAdminName(founderIdentity ? 'Mr Zwane' : (data.preferred_name || data.full_name || 'Staff member'))
+          setIsFounder(founderIdentity)
           setAdminAllowed(true)
-          setIsFounder(false)
           setAuthError('')
         }
       }

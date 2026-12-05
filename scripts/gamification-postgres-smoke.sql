@@ -49,7 +49,7 @@ insert into public.studyspace_educator_reviewers (
 insert into public.studyspace_game_content_reviews (
   id, question_id, reviewer_id, reviewer_name_snapshot, subject, minimum_age, maximum_age,
   factual_accuracy, clarity_and_ambiguity, language_and_grammar, age_appropriateness,
-  difficulty_fit, source_quality, accessibility, corrections, recommendation, recorded_by
+  difficulty_fit, source_quality, accessibility, corrections, review_evidence_reference, recommendation, recorded_by
 ) values
   ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
    '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,120,
@@ -60,9 +60,6 @@ insert into public.studyspace_game_content_reviews (
    'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','QA evidence record 2026-12-05','approve',
    '10000000-0000-4000-8000-000000000004');
 
-update public.studyspace_educator_reviewers
-set status='verified', verified_by=auth.uid(), verified_at=now()
-where id='40000000-0000-4000-8000-000000000001';
 select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');

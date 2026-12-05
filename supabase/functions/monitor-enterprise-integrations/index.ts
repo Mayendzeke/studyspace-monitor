@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const sodiumModule = await import("https://esm.sh/libsodium-wrappers@0.7.15");
-const sodium = (sodiumModule.default ?? sodiumModule) as any;
+const sodium = sodiumModule as any;
 
 const PROJECT_REF = "tibcoottzstnqkfpwabk";
 const GITHUB_OWNER = "Mayendzeke";

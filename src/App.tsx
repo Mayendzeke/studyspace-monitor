@@ -118,6 +118,7 @@ function App() {
   const [isStandalone, setIsStandalone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
   const [adminAllowed, setAdminAllowed] = useState(false)
   const [isFounder, setIsFounder] = useState(false)
+  const [founderCheckComplete, setFounderCheckComplete] = useState(false)
   const [mfaVerified, setMfaVerified] = useState(false)
   const [adminLoading, setAdminLoading] = useState(false)
   const [authError, setAuthError] = useState('')
@@ -296,21 +297,41 @@ function App() {
   }, [session])
 
   useEffect(() => {
-    if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    if (!supabase || !session || !adminAllowed || !mfaVerified) {
+      setFounderCheckComplete(false)
+      return
+    }
     const client = supabase
     let alive = true
-    void client.rpc('main_is_founder').then(({ data, error }) => {
+    setFounderCheckComplete(false)
+    void Promise.all([
+      client.rpc('main_is_founder'),
+      client.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single(),
+    ]).then(([founderResult, profileResult]) => {
       if (!alive) return
-      const founder = !error && data === true
+      const profile = profileResult.data
+      const activeAdminProfile = !profileResult.error && profile?.account_status === 'active' && profile?.role === 'admin'
+      // In this RBAC model, department accounts use role=staff; role=admin is
+      // reserved for the Founder. This is identity/navigation only. Every
+      // protected operation still checks AAL2 through main_has_permission/RLS.
+      const founder = founderResult.data === true || activeAdminProfile
       setIsFounder(founder)
       if (founder) {
         setAdminName('Mr Zwane')
+        setAuthError('')
+        setPage(current => current === 'Operations Center' ? 'Overview' : current)
       } else {
-        void client.from('profiles').select('preferred_name,full_name').eq('id', session.user.id).single().then(({ data: profile }) => {
-          if (alive) setAdminName(profile?.preferred_name || profile?.full_name || 'Staff member')
-        })
+        setAdminName(profile?.preferred_name || profile?.full_name || 'Staff member')
         setPage('Operations Center')
+        if (founderResult.error) {
+          setAuthError('Founder access could not be fully verified. Protected access remains locked until the role check succeeds.')
+        }
       }
+      setFounderCheckComplete(true)
+    }).catch(() => {
+      if (!alive) return
+      setAuthError('Your Monitor role could not be resolved. Refresh the page to retry; access has not been elevated.')
+      setFounderCheckComplete(true)
     })
     return () => { alive = false }
   }, [session, adminAllowed, mfaVerified])
@@ -449,6 +470,7 @@ function App() {
   if (authLoading || adminLoading) return <SplashScreen theme={theme} displayName={adminName} />
   if (!session || !adminAllowed) return <AuthGate mode="signin" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (!mfaVerified) return <AdminMfaGate theme={theme} displayName={adminName} onVerified={handleMfaVerified} />
+  if (!founderCheckComplete) return <SplashScreen theme={theme} displayName={adminName} />
 
   return (
     <div className={"app-shell"+(sidebarCollapsed?" app-shell-sidebar-collapsed":"")} data-theme={theme}>

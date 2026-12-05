@@ -1,6 +1,6 @@
 -- Study Space Phase 1: learner badges and privacy-safe opt-in leaderboard.
--- Additive only. The leaderboard is hidden by default and reuses the existing
--- guardian/age eligibility decision. No learner UUID or Student ID is returned.
+-- Additive only. The leaderboard is hidden by default and uses separate
+-- purpose-specific guardian consent for minors. No learner UUID or Student ID is returned.
 begin;
 
 -- Guardian approval for peer chat is a different purpose from public-facing

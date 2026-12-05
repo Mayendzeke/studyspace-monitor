@@ -390,8 +390,10 @@ Deno.serve(async request=>{
       let parsed:URL;
       try{parsed=new URL(dbUrl)}catch{return json(400,{error:"The database connection string is not a valid URL."})}
       const username=decodeURIComponent(parsed.username);
-      if(!["postgres:","postgresql:"].includes(parsed.protocol)||(!parsed.hostname.includes(PROJECT_REF)&&!username.includes(PROJECT_REF)))
-        return json(400,{error:"The database connection string must belong to the configured Study Space Supabase project."});
+      const directHost=parsed.hostname===`db.${PROJECT_REF}.supabase.co`;
+      const sessionPooler=parsed.hostname.endsWith(".pooler.supabase.com")&&username.endsWith("."+PROJECT_REF);
+      if(!["postgres:","postgresql:"].includes(parsed.protocol)||!parsed.username||!parsed.password||![5432,6543].includes(Number(parsed.port||5432))||(!directHost&&!sessionPooler))
+        return json(400,{error:"Use this project's direct PostgreSQL host or Supabase pooler URI, with a password and supported database port."});
       const supabaseUrl=Deno.env.get("SUPABASE_URL")??"";
       const storageProbe=await fetch(supabaseUrl+"/storage/v1/bucket",{headers:{apikey:storageKey,Authorization:"Bearer "+storageKey},signal:AbortSignal.timeout(15000)});
       if(!storageProbe.ok)return json(422,{error:"Supabase rejected the Storage service key. Use the production service_role or secret API key for this project."});

@@ -51,3 +51,29 @@ test("compromised starter content is explicitly retired from educator-facing doc
   assert.match(reviewPack, /compromised/);
   assert.doesNotMatch(reviewPack, /Expected answer \\(reviewer-only\\):/i);
 });
+
+
+test("Monitor cannot directly change publication or educator verification state", () => {
+  assert.match(governance, /grant insert \(game_key, challenge/);
+  assert.match(governance, /grant update \(game_key, challenge/);
+  assert.match(governance, /verify_studyspace_educator_reviewer/);
+  assert.match(governance, /set_studyspace_game_question_review_outcome/);
+  assert.match(governance, /retire_studyspace_game_question/);
+  assert.match(governance, /review_evidence_reference text not null check/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_questions/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_educator_reviewers/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_content_reviews/);
+});
+
+test("Monitor uses audited server RPCs for educator verification and review outcomes", () => {
+  const monitor = readFileSync(
+    new URL("../src/components/GameContentGovernancePage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(monitor, /verify_studyspace_educator_reviewer/);
+  assert.match(monitor, /set_studyspace_game_question_review_outcome/);
+  assert.match(monitor, /retire_studyspace_game_question/);
+  assert.match(monitor, /review_evidence_reference:reviewEvidence\.trim\(\)/);
+  assert.doesNotMatch(monitor, /from\('studyspace_educator_reviewers'\)\.update/);
+  assert.doesNotMatch(monitor, /approval_status:nextStatus/);
+});

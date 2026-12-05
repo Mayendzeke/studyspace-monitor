@@ -251,7 +251,7 @@ export default function OperationsCenterPage() {
           <span className={'operations-record-severity ' + record.severity}>{record.severity}</span>
           <div className="operations-record-content"><strong>{record.title}</strong><p>{record.description || 'No additional description recorded.'}</p><small>{record.status.replaceAll('_',' ')} · {record.source} · {new Date(record.occurred_at).toLocaleString()}</small></div>
           {record.external_ref && <a href={record.external_ref.startsWith('https://') ? record.external_ref : undefined} target="_blank" rel="noreferrer">Reference</a>}
-          {canManage && <button type="button" className="subtle-button operations-record-action" disabled={updatingRecordId===record.id} onClick={()=>void updateRecordStatus(record)}>{updatingRecordId===record.id?'Saving…':['resolved','closed','completed','healthy'].includes(record.status)?'Reopen':'Resolve'}</button>}
+          {canManage && <button type="button" className="subtle-button operations-record-action" disabled={updatingRecordId===record.id} onClick={()=>void updateRecordStatus(record)}>{updatingRecordId===record.id?'Saving…':['resolved','closed','completed'].includes(record.status)?'Reopen':'Resolve'}</button>}
         </article>)}</div> : <div className="operations-no-records"><CheckCircle2 size={21}/><strong>No records yet</strong><p>There are no records in this module. Add the first one when a verified event, issue or operational action occurs.</p></div>}
         </>}
       </section>}

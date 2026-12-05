@@ -16,6 +16,9 @@ const departmentMigration = readFileSync(new URL("../supabase/migrations/2026120
 const telemetryHardening = readFileSync(new URL("../supabase/migrations/20261205000900_monitor_telemetry_input_hardening.sql", import.meta.url), "utf8");
 const founderInheritance = readFileSync(new URL("../supabase/migrations/20261205001000_monitor_founder_permission_inheritance.sql", import.meta.url), "utf8");
 const infrastructureMigration = readFileSync(new URL("../supabase/migrations/20261205001100_monitor_infrastructure_metrics.sql", import.meta.url), "utf8");
+const integrationMigration = readFileSync(new URL("../supabase/migrations/20261205001200_monitor_real_integrations_ai_telemetry.sql", import.meta.url), "utf8");
+const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
+const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
@@ -115,4 +118,36 @@ test("Infrastructure workspace reads real aggregate PostgreSQL metrics", () => {
   assert.match(page, /monitor_infrastructure_summary/);
   assert.match(page, /Buffer cache hit/);
   assert.match(page, /Active DB sessions/);
+});
+
+test("Provider credentials are Vault-backed and integrations report only verified provider data", () => {
+  assert.match(integrationMigration, /vault\.create_secret/);
+  assert.match(integrationMigration, /vault\.update_secret/);
+  assert.match(integrationMigration, /monitor_get_integration_secret/);
+  assert.match(integrationMigration, /service_role/);
+  assert.match(integrationFunction, /monitor_store_integration_secret/);
+  assert.match(integrationFunction, /analytics\/endpoints\/metrics/);
+  assert.match(integrationFunction, /analytics\/endpoints\/logs/);
+  assert.match(integrationFunction, /database\/backups/);
+  assert.match(integrationFunction, /actions\/workflows\/deploy\.yml\/dispatches/);
+  assert.match(integrationFunction, /main_is_founder/);
+  assert.match(integrationFunction, /currentLevel !== "aal2"/);
+  assert.doesNotMatch(integrationFunction, /console\.log\([^\n]*token/i);
+});
+
+test("AI health telemetry records real request outcomes without learner identifiers", () => {
+  assert.match(integrationMigration, /monitor_ai_provider_events/);
+  assert.match(integrationMigration, /monitor_ai_provider_summary/);
+  assert.match(integrationMigration, /duration_ms/);
+  assert.match(integrationMigration, /fallback_used/);
+  assert.doesNotMatch(integrationMigration, /actor_id uuid/);
+  assert.match(integrationMigration, /return new;/);
+  assert.match(integrationMigration, /security-relevant audit stream/);
+});
+
+test("GitHub deployment dispatch can deploy a verified commit SHA", () => {
+  assert.match(deployWorkflow, /workflow_dispatch:/);
+  assert.match(deployWorkflow, /target_sha/);
+  assert.match(deployWorkflow, /inputs\.target_sha/);
+  assert.match(deployWorkflow, /monitor-enterprise-integrations/);
 });

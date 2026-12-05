@@ -28,6 +28,17 @@ New content must be authored as original Study Space practice material and revie
 - Rejected, retired or unreviewed items cannot be issued to learners.
 - Educator review does not imply ECESWA endorsement or official syllabus alignment.
 
+## Monitor operating procedure
+
+1. **Register the educator.** In Monitor → Game Content, record their name, professional email, institution, title, subjects and age-band coverage. Record how credentials and affiliation were checked, then use the verification action. Verification is performed by an MFA-verified Monitor administrator and is written to the audit trail.
+2. **Create a draft.** Enter the student-facing prompt and metadata separately from the expected answer. Monitor sends the expected answer directly to the restricted answer-key RPC. The answer key is not selected back into the page, exported or placed in the student cache.
+3. **Submit for review.** Use the question's review action after the private key is present. The question remains inactive and unavailable to learners.
+4. **Record the educator's decision.** After receiving the educator's feedback through the agreed channel, select the verified reviewer, complete every review criterion, record corrections and add a review-evidence reference (for example, the date and reference of a signed review or email thread). Monitor records the administrator who entered the decision.
+5. **Publish only after approval.** The database checks reviewer verification, subject expertise, age-band coverage, the explicit approval recommendation, review evidence and the presence of a private answer key. The administrator must have an active Monitor session with MFA assurance level AAL2.
+6. **Handle revisions and retirement.** A revise decision leaves the question inactive and editable for correction and a new review. Rejected and retired items remain unavailable to students.
+
+The current workflow records educator reviews entered by the Founder/Monitor administrator; it is not an educator self-service login portal. Keep the underlying correspondence or signed review record in the appropriate private business record system and store only its reference in Monitor. Do not put answer keys or private educator documents in the public repository.
+
 ## Reviewer standard
 
 Reviewers should independently assess correctness, ambiguity, grammar, reading level, cognitive demand, fairness of distractors, age suitability, accessibility and source quality. A reviewer may request changes or reject an item. An administrator may not convert a revise/reject recommendation into approval without a new review record.

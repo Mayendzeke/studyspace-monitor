@@ -19,6 +19,9 @@ test("scored games use server-issued challenges and keep answer keys out of star
   assert.match(migration, /q\.challenge/);
   assert.match(migration, /q\.answer_key/);
   assert.match(migration, /not q\.needs_educator_review/);
+  assert.match(migration, /min_age integer not null default 9/);
+  assert.match(migration, /v_learner_age between q\.min_age and q\.max_age/);
+  assert.ok(migration.includes("age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)"));
   assert.doesNotMatch(migration.slice(migration.indexOf("create or replace function public.start_studyspace_game"), migration.indexOf("revoke all on function public.start_studyspace_game")), /answer_key/);
 });
 

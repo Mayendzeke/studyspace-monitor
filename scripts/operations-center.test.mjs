@@ -35,9 +35,16 @@ const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", i
 const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
 const storageBackupScript = readFileSync(new URL("../scripts/backup-storage.mjs", import.meta.url), "utf8");
 const storageRestoreScript = readFileSync(new URL("../scripts/restore-storage.mjs", import.meta.url), "utf8");
+const preMfaRoleCheck = readFileSync(new URL("../supabase/migrations/20261205002400_monitor_founder_pre_mfa_access_check.sql", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
-  assert.match(app, /main_has_permission', \{ required_permission: 'monitor\.access' \}/);
+  assert.match(app, /main_has_active_monitor_role/);
+  assert.match(app, /main_is_founder/);
+  assert.match(preMfaRoleCheck, /main_has_active_monitor_role/);
+  assert.match(preMfaRoleCheck, /p\.account_status='active'/);
+  assert.match(preMfaRoleCheck, /permission\.permission_key='monitor\.access'/);
+  assert.doesNotMatch(preMfaRoleCheck, /aal2/);
+  assert.match(app, /setAdminName\('Mr Zwane'\)/);
   assert.match(app, /main_is_founder/);
   assert.match(app, /isFounder \|\| item\.label === 'Operations Center'/);
   assert.match(app, /page === 'Operations Center' && <OperationsCenterPage \/>/);

@@ -1,0 +1,29 @@
+.game-governance{display:grid;gap:18px;color:var(--text,#172033)}
+.game-governance-header{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:24px;border:1px solid var(--border,#dbe1ea);border-radius:22px;background:var(--surface,rgba(255,255,255,.78));box-shadow:0 12px 36px rgba(20,40,80,.06)}
+.game-governance-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--accent,#2457d6)}
+.game-governance-header h1{font-size:clamp(22px,3vw,30px);margin:8px 0}
+.game-governance-header p,.game-governance-card p{color:var(--muted,#687386);margin:0;line-height:1.55}
+.game-governance-metric{display:grid;min-width:112px;text-align:center;padding:14px;border-radius:16px;background:var(--surface-muted,#f1f4fa)}
+.game-governance-metric strong{font-size:30px}.game-governance-metric span{font-size:11px;color:var(--muted,#687386)}
+.game-governance-toolbar{display:flex;align-items:center;justify-content:space-between;color:var(--muted,#687386);font-size:13px}
+.game-governance-toolbar button,.game-governance-actions button{display:inline-flex;align-items:center;gap:8px}
+.game-governance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.game-governance-card{padding:22px;border:1px solid var(--border,#dbe1ea);border-radius:20px;background:var(--surface,rgba(255,255,255,.82));box-shadow:0 10px 28px rgba(20,40,80,.045);display:grid;gap:14px;min-width:0}
+.game-governance-card h2{font-size:17px;margin:0}.game-governance-card>p{font-size:13px;margin-top:-6px}
+.game-governance-field{display:grid;gap:6px;min-width:0}.game-governance-field>span{text-transform:capitalize;font-size:12px;font-weight:700;color:var(--muted,#687386)}
+.game-governance-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.game-governance-list{display:grid;gap:8px;margin-top:6px}
+.game-governance-list-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:13px;background:var(--surface-muted,#f4f6fa)}
+.game-governance-list-row>div:first-child{display:grid;gap:4px;min-width:0}.game-governance-list-row strong{font-size:13px}.game-governance-list-row span{font-size:11px;color:var(--muted,#687386)}
+.game-governance-status{font-size:10px!important;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:5px 8px;border-radius:99px;background:#edf0f5;color:#596579!important}
+.game-governance-status.verified,.game-governance-status.approve{background:#e5f6ee;color:#16734a!important}
+.game-governance-status.rejected,.game-governance-status.suspended{background:#fdecec;color:#a32e2e!important}
+.game-governance-text-button{border:0;background:none;color:var(--accent,#2457d6);font-size:11px;font-weight:800;cursor:pointer;margin-left:8px}
+.game-governance-review{margin-top:0}.game-governance-prompt{padding:14px;border-radius:14px;background:var(--surface-muted,#f3f5f9);display:grid;gap:8px}.game-governance-prompt span{font-size:12px;color:var(--muted,#687386)}.game-governance-prompt pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin:0}
+.game-governance-actions{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.game-governance-danger{border:1px solid #d65b5b;background:transparent;color:#b83232;padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer}
+.game-governance-alert{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:12px;font-size:13px}.game-governance-alert.error{background:#fff0f0;color:#9c2929}.game-governance-alert.success{background:#eaf8f0;color:#176b45}
+.game-governance-empty{color:var(--muted,#687386);font-size:13px;padding:8px 0}.game-governance-footnote{display:flex;align-items:center;gap:9px;color:var(--muted,#687386);font-size:12px;padding:4px 2px}
+@media(max-width:900px){.game-governance-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.game-governance-header{align-items:flex-start;padding:18px}.game-governance-metric{min-width:86px}.game-governance-two{grid-template-columns:1fr}.game-governance-card{padding:16px}.game-governance-list-row{align-items:flex-start}.game-governance-toolbar{align-items:flex-start}}
+
+.game-governance-secondary{border:1px solid var(--border,#cbd3e1);background:transparent;color:var(--text,#172033);padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer}

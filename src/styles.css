@@ -1148,6 +1148,19 @@ html,body,#root{max-width:100%;overflow-x:hidden}
 .guardian-queue-row{display:flex;gap:.6rem;align-items:stretch}
 .guardian-queue-row .guardian-queue-item{flex:1;min-width:0}
 .guardian-create-link{align-self:center;white-space:nowrap}
+
+.guardian-permission-row{display:flex;align-items:center;gap:.7rem}
+.guardian-permission-item{display:flex;align-items:center;gap:.85rem;flex:1;min-width:0;padding:.9rem;border:1px solid var(--border,#dce2ec);border-radius:14px;background:var(--surface,#fff)}
+.guardian-permission-actions{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;flex-wrap:wrap}
+.guardian-withdraw-confirm-label{font-size:.78rem;color:var(--muted,#7b8496);font-weight:650}
+.guardian-revoke-button,.guardian-revoke-confirm{border:1px solid var(--danger,#b42332);border-radius:10px;padding:.65rem .8rem;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.guardian-revoke-button{background:transparent;color:var(--danger,#b42332)}
+.guardian-revoke-button:hover{background:color-mix(in srgb,var(--danger,#b42332) 8%,transparent)}
+.guardian-revoke-confirm{background:var(--danger,#b42332);color:#fff}
+.guardian-revoke-button:disabled,.guardian-revoke-confirm:disabled{opacity:.55;cursor:not-allowed}
+.guardian-revoke-button:focus-visible,.guardian-revoke-confirm:focus-visible{outline:2px solid var(--accent,#6b8cff);outline-offset:2px}
+@media(max-width:720px){.guardian-permission-row{flex-direction:column;align-items:stretch}.guardian-permission-actions{justify-content:flex-start}}
+
 .guardian-link-panel{display:grid;gap:.7rem;margin-top:1rem;padding:1rem}
 .guardian-link-panel p{margin:0;color:var(--muted,#7b8496);font-size:.84rem;line-height:1.5}
 .guardian-link-panel input{width:100%;min-width:0;padding:.7rem;border:1px solid var(--border,#dce2ec);border-radius:10px;background:var(--surface,#fff);color:inherit;font-size:.82rem}

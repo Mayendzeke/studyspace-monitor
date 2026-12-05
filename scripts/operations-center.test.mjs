@@ -18,6 +18,8 @@ const founderInheritance = readFileSync(new URL("../supabase/migrations/20261205
 const infrastructureMigration = readFileSync(new URL("../supabase/migrations/20261205001100_monitor_infrastructure_metrics.sql", import.meta.url), "utf8");
 const integrationMigration = readFileSync(new URL("../supabase/migrations/20261205001200_monitor_real_integrations_ai_telemetry.sql", import.meta.url), "utf8");
 const telemetryReadScope = readFileSync(new URL("../supabase/migrations/20261205001300_monitor_platform_telemetry_read_scope.sql", import.meta.url), "utf8");
+const allAiTelemetry = readFileSync(new URL("../supabase/migrations/20261205001400_monitor_all_ai_provider_telemetry.sql", import.meta.url), "utf8");
+const sharedAiTelemetry = readFileSync(new URL("../supabase/functions/_shared/ai-telemetry.ts", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
 const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
 const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
@@ -188,4 +190,15 @@ test("Telemetry department can read only the platform log stream it is assigned"
   assert.match(integrationFunction, /analytics\/endpoints\/logs/);
   assert.match(page, /Supabase server & platform logs/);
   assert.match(page, /monitor_client_telemetry/);
+});
+
+test("AI health telemetry covers every active provider execution path without learner content", () => {
+  for (const functionName of ["mia-assistant","mia-monitor-assistant","generate-homework","generate-lesson-recap","lab-learning-engine","study-material-engine","process-homework-fallbacks"]) {
+    assert.ok(allAiTelemetry.includes("'" + functionName + "'"), "missing telemetry function " + functionName);
+    const source = readFileSync(new URL("../supabase/functions/" + functionName + "/index.ts", import.meta.url), "utf8");
+    assert.match(source, /recordProviderEvent|recordAiProviderEvent/);
+  }
+  assert.match(sharedAiTelemetry, /duration_ms/);
+  assert.match(sharedAiTelemetry, /fallback_used/);
+  assert.doesNotMatch(sharedAiTelemetry, /actor_id|prompt|response_text/i);
 });

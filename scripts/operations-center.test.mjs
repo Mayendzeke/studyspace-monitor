@@ -121,6 +121,7 @@ test("Infrastructure workspace reads real aggregate PostgreSQL metrics", () => {
   assert.match(page, /monitor_infrastructure_summary/);
   assert.match(page, /Buffer cache hit/);
   assert.match(page, /Active DB sessions/);
+  assert.match(page, /Provider infrastructure metrics/);
 });
 
 test("Provider credentials are Vault-backed and integrations report only verified provider data", () => {
@@ -183,6 +184,7 @@ test("Telemetry department can read only the platform log stream it is assigned"
   assert.match(telemetryReadScope, /main_has_permission\('telemetry\.view'\)/);
   assert.match(telemetryReadScope, /check_type='logs'/);
   assert.match(integrationFunction, /check_platform_logs/);
+  assert.match(integrationFunction, /check_infrastructure/);
   assert.match(integrationFunction, /analytics\/endpoints\/logs/);
   assert.match(page, /Supabase server & platform logs/);
   assert.match(page, /monitor_client_telemetry/);

@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: studyspace-database-backup
@@ -92,14 +92,30 @@ jobs:
           echo "BACKUP_FILE=$encrypted" >> "$GITHUB_ENV"
           echo "STORAGE_BACKUP_FILE=$storage_encrypted" >> "$GITHUB_ENV"
           echo "BACKUP_MANIFEST=$manifest" >> "$GITHUB_ENV"
+          echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
+
+      - name: Publish encrypted recovery release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          stamp="$BACKUP_STAMP"
+          db_prefix="$RUNNER_TEMP/studyspace-db-$stamp.part-"
+          storage_prefix="$RUNNER_TEMP/studyspace-storage-$stamp.part-"
+          split -b 1800M -d --additional-suffix=.age "$BACKUP_FILE" "$db_prefix"
+          split -b 1800M -d --additional-suffix=.age "$STORAGE_BACKUP_FILE" "$storage_prefix"
+          sha256sum "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age >> "$BACKUP_MANIFEST"
+          tag="studyspace-backup-$stamp"
+          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted PostgreSQL and Supabase Storage recovery snapshot. Keep the age private identity offline."
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt | jq -r '[.[] | select(.tagName | startswith("studyspace-backup-"))] | sort_by(.createdAt) | reverse | .[7:][] | .tagName' | while IFS= read -r old_tag; do
+            [[ -z "$old_tag" ]] || gh release delete "$old_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          done
 
       - name: Upload encrypted backup artifact
         uses: actions/upload-artifact@v5
         with:
           name: studyspace-db-backup-${{ github.run_id }}
-          path: |
-            ${{ env.BACKUP_FILE }}
-            ${{ env.STORAGE_BACKUP_FILE }}
-            ${{ env.BACKUP_MANIFEST }}
+          path: ${{ env.BACKUP_MANIFEST }}
           if-no-files-found: error
           retention-days: 7

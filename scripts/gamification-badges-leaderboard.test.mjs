@@ -27,6 +27,10 @@ test("leaderboard is opt-in, guardian-aware, and does not expose learner identif
   assert.match(migration, /private\.studyspace_leaderboard_eligible\(p\.id\)/);
   assert.match(migration, /leaderboard_consent_given = true/);
   assert.match(migration, /leaderboard_consent_recorded_at is not null/);
+  assert.match(migration, /terms_accepted_at is not null/);
+  assert.match(migration, /terms_version in \('2026-11-09-v8', '2026-11-24-v9'\)/);
+  assert.match(migration, /subscription_expires_at > now\(\)/);
+  assert.match(migration, /trial_expires_at > now\(\)/);
   assert.doesNotMatch(migration, /studyspace_peer_chat_eligible/);
   assert.match(migration, /enforce_studyspace_gamification_rate_limit\('leaderboard_read', 10, 60\)/);
   assert.match(migration, /returns table \(rank integer, display_name text, institution text, total_xp bigint, level integer\)/);

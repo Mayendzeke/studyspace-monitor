@@ -25,3 +25,5 @@
 .game-governance-empty{color:var(--muted,#687386);font-size:13px;padding:8px 0}.game-governance-footnote{display:flex;align-items:center;gap:9px;color:var(--muted,#687386);font-size:12px;padding:4px 2px}
 @media(max-width:900px){.game-governance-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.game-governance-header{align-items:flex-start;padding:18px}.game-governance-metric{min-width:86px}.game-governance-two{grid-template-columns:1fr}.game-governance-card{padding:16px}.game-governance-list-row{align-items:flex-start}.game-governance-toolbar{align-items:flex-start}}
+
+.game-governance-secondary{border:1px solid var(--border,#cbd3e1);background:transparent;color:var(--text,#172033);padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer}

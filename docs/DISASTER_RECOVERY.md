@@ -53,7 +53,7 @@ A queued or running workflow is not a completed backup. Failed or missing runs m
 
 A restore must first be tested in a separate recovery project. Do not restore over the production project as a routine test.
 
-1. Open the encrypted recovery release linked in **Operations Center → Disaster Recovery** and download every database part, every Storage part and the checksum manifest.
+1. Open one encrypted recovery release linked in **Operations Center → Disaster Recovery**. Download every database part, every Storage part and the checksum manifest into a separate empty directory for that release; do not mix files from different release dates.
 2. Reassemble the encrypted streams in filename order, then decrypt using the offline age identity:
 
 ```sh

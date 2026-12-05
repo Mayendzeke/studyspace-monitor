@@ -639,6 +639,137 @@ $function$;
 revoke all on function public.submit_studyspace_game(uuid, jsonb, integer) from public, anon;
 grant execute on function public.submit_studyspace_game(uuid, jsonb, integer) to authenticated;
 
+
+-- Separate, purpose-specific guardian consent for leaderboard disclosure.
+-- These wrappers preserve atomicity with the existing guardian activation/submission
+-- functions. A general account or peer-chat consent is never treated as leaderboard consent.
+create or replace function public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(
+  p_token_hash text,
+  p_guardian_full_name text,
+  p_relationship text,
+  p_relationship_details text,
+  p_guardian_phone text,
+  p_guardian_consent boolean,
+  p_terms_version text,
+  p_testimonial_marketing_consent boolean,
+  p_leaderboard_consent boolean
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_learner_id uuid;
+  v_submitted boolean;
+  v_consent boolean := coalesce(p_leaderboard_consent, false);
+  v_recorded_at timestamptz := case when coalesce(p_leaderboard_consent, false) then clock_timestamp() else null end;
+begin
+  select i.learner_id into v_learner_id
+  from public.guardian_verification_invites i
+  where i.token_hash = p_token_hash;
+  if v_learner_id is null then
+    raise exception 'This guardian invitation is invalid or has expired.';
+  end if;
+
+  select public.submit_studyspace_guardian_link_consent(
+    p_token_hash,
+    p_guardian_full_name,
+    p_relationship,
+    p_relationship_details,
+    p_guardian_phone,
+    p_guardian_consent,
+    p_terms_version,
+    p_testimonial_marketing_consent
+  ) into v_submitted;
+  if v_submitted is distinct from true then
+    raise exception 'Guardian consent could not be submitted.';
+  end if;
+
+  update public.guardian_verifications
+  set leaderboard_consent_given = v_consent,
+      leaderboard_consent_recorded_at = v_recorded_at
+  where learner_id = v_learner_id
+    and verification_source = 'guardian_link'
+    and approval_status = 'pending';
+  if not found then
+    raise exception 'The separate leaderboard consent could not be recorded.';
+  end if;
+
+  insert into public.audit_events(actor_id,event_type,target_type,target_id,details)
+  values (null, 'learner_guardian_leaderboard_consent_recorded', 'profile', v_learner_id::text,
+    jsonb_build_object('consent_given', v_consent, 'consent_purpose', 'learner_leaderboard_display'));
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(text,text,text,text,text,boolean,text,boolean,boolean)
+  from public, anon, authenticated;
+grant execute on function public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(text,text,text,text,text,boolean,text,boolean,boolean)
+  to service_role;
+
+create or replace function public.activate_studyspace_minor_learner_with_leaderboard_consent(
+  p_learner_id uuid,
+  p_guardian_full_name text,
+  p_relationship text,
+  p_relationship_details text,
+  p_guardian_phone text,
+  p_guardian_consent boolean,
+  p_terms_version text,
+  p_verified_by uuid,
+  p_testimonial_marketing_consent boolean,
+  p_leaderboard_consent boolean
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_activated boolean;
+  v_consent boolean := coalesce(p_leaderboard_consent, false);
+  v_recorded_at timestamptz := case when coalesce(p_leaderboard_consent, false) then clock_timestamp() else null end;
+begin
+  select public.activate_studyspace_minor_learner(
+    p_learner_id,
+    p_guardian_full_name,
+    p_relationship,
+    p_relationship_details,
+    p_guardian_phone,
+    p_guardian_consent,
+    p_terms_version,
+    p_verified_by,
+    p_testimonial_marketing_consent
+  ) into v_activated;
+  if v_activated is distinct from true then
+    raise exception 'Guardian verification could not be completed.';
+  end if;
+
+  update public.guardian_verifications
+  set leaderboard_consent_given = v_consent,
+      leaderboard_consent_recorded_at = v_recorded_at
+  where learner_id = p_learner_id
+    and verification_source = 'in_person'
+    and approval_status = 'approved'
+    and verified_by = p_verified_by;
+  if not found then
+    raise exception 'The separate leaderboard consent could not be recorded.';
+  end if;
+
+  insert into public.audit_events(actor_id,event_type,target_type,target_id,details)
+  values (p_verified_by, 'learner_guardian_leaderboard_consent_recorded', 'profile', p_learner_id::text,
+    jsonb_build_object('consent_given', v_consent, 'consent_purpose', 'learner_leaderboard_display'));
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.activate_studyspace_minor_learner_with_leaderboard_consent(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
+  from public, anon, authenticated;
+grant execute on function public.activate_studyspace_minor_learner_with_leaderboard_consent(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
+  to service_role;
+
 commit;
 
 -- Rollback:

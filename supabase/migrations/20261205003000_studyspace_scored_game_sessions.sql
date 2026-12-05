@@ -21,6 +21,8 @@ create table if not exists public.studyspace_game_questions (
   answer_key jsonb not null check (octet_length(answer_key::text) <= 2048),
   max_points integer not null default 100 check (max_points between 1 and 100),
   content_language text not null default 'English',
+  min_age integer not null default 9 check (min_age between 9 and 120),
+  max_age integer not null default 120 check (max_age between min_age and 120),
   needs_educator_review boolean not null default false,
   source_reference text not null default 'Original arithmetic or language exercise',
   is_active boolean not null default true,
@@ -256,6 +258,7 @@ declare
   v_expires_at timestamptz;
   v_existing_game_key text;
   v_max_points integer;
+  v_learner_age integer := 9;
 begin
   if v_user is null or not public.is_active_studyspace_learner() then
     raise exception 'An active learner account is required';
@@ -279,6 +282,11 @@ begin
     return;
   end if;
 
+  select coalesce(extract(year from age(timezone('Africa/Mbabane', now())::date, p.date_of_birth))::integer, 9)
+    into v_learner_age
+  from public.profiles p
+  where p.id = v_user and p.role = 'learner' and p.account_status = 'active';
+
   if not exists (
     select 1 from public.studyspace_game_catalog c
     where c.game_key = p_game_key and c.is_active and c.game_mode = 'scored'
@@ -291,6 +299,7 @@ begin
   where q.game_key = p_game_key
     and q.is_active
     and q.content_language = 'English'
+    and v_learner_age between q.min_age and q.max_age
     and not q.needs_educator_review
   order by random()
   limit 1;

@@ -64,3 +64,12 @@ test("game starts and submissions have distinct rate-limit buckets and serialize
   assert.match(migration, /enforce_studyspace_gamification_rate_limit\('game_submit', 20, 60\)/);
   assert.match(migration, /hashtextextended\(v_user::text \|\| ':game-xp:' \|\| v_local_date::text, 0\)/);
 });
+
+test("The Rescue reveals only server-validated letters and enforces a six-miss limit", () => {
+  assert.match(migration, /create or replace function public\.guess_studyspace_game_letter/);
+  assert.match(migration, /returns table \(masked_word text, incorrect_guesses integer, remaining_attempts integer, is_solved boolean, is_failed boolean\)/);
+  assert.match(migration, /letter_guesses text\[\] not null default '\{\}'/);
+  assert.match(migration, /v_wrong >= 6 and not v_solved/);
+  assert.match(migration, /Finish the letter challenge before submitting/);
+  assert.match(migration, /'game_guess', 60, 60/);
+});

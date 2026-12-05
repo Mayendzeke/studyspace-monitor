@@ -53,16 +53,17 @@ insert into public.studyspace_game_content_reviews (
 ) values
   ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
    '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,120,
-   'Correct','Clear','Clear','Suitable','Developing','Original QA','Readable','None','approve',
+   'Correct','Clear','Clear','Suitable','Developing','Original QA','Readable','None','QA evidence record 2026-12-05','approve',
    '10000000-0000-4000-8000-000000000004'),
   ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002',
    '40000000-0000-4000-8000-000000000001','QA Educator','English',12,120,
-   'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','approve',
+   'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','QA evidence record 2026-12-05','approve',
    '10000000-0000-4000-8000-000000000004');
 
 update public.studyspace_educator_reviewers
 set status='verified', verified_by=auth.uid(), verified_at=now()
 where id='40000000-0000-4000-8000-000000000001';
+select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
@@ -78,6 +79,21 @@ $audit_check$;
 
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 set request.jwt.claims = '{"aal":"aal1","sub":"10000000-0000-4000-8000-000000000001"}';
+
+do $privileges$
+begin
+  if has_column_privilege('authenticated','public.studyspace_game_questions','approval_status','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_game_questions','is_active','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_game_questions','needs_educator_review','UPDATE') then
+    raise exception 'Authenticated clients can directly publish or activate game content';
+  end if;
+  if has_column_privilege('authenticated','public.studyspace_educator_reviewers','status','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_educator_reviewers','verified_by','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_game_content_reviews','recommendation','UPDATE') then
+    raise exception 'Authenticated clients can directly rewrite educator governance decisions';
+  end if;
+end;
+$privileges$;
 
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;

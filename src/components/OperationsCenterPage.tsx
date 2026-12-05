@@ -376,7 +376,7 @@ function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
       </form>
       <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveCredential('github')}}>
         <strong>GitHub Actions token</strong>
-        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: read/write, Secrets: write and Contents: read. Secrets: read and write are required for backup setup and verification.</p>
+        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: read/write, Secrets: read/write and Contents: read. Restrict the token to this repository.</p>
         <label>GitHub token<input type="password" autoComplete="off" value={githubToken} onChange={event=>setGithubToken(event.target.value)} placeholder="Paste repository-scoped GitHub token"/></label>
         <button className="primary-button" type="submit" disabled={saving==='github'||!githubToken.trim()}>{saving==='github'?'Validating and storing…':credentials.githubActions?'Replace GitHub token':'Connect GitHub'}</button>
       </form>

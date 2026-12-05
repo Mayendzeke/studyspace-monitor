@@ -45,3 +45,10 @@ test("catalog includes the 12 scored games and two local-only games", () => {
   }
   assert.match(migration, /'local_only'/);
 });
+
+test("question bank seeding and game request identifiers are idempotent and bound", () => {
+  assert.match(migration, /studyspace_game_questions_content_unique/);
+  assert.match(migration, /on conflict do nothing/);
+  assert.match(migration, /v_existing_game_key <> p_game_key/);
+  assert.match(migration, /q\.max_points into v_question_id, v_challenge, v_max_points/);
+});

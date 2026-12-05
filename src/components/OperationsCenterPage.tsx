@@ -240,7 +240,7 @@ export default function OperationsCenterPage() {
 
         {selectedModule === 'infrastructure' && <InfrastructurePanel />}
         {selectedModule === 'telemetry' && <TelemetryPanel />}
-        {selectedModule === 'ai' && <AiHealthPanel />}
+        {selectedModule === 'ai' && <AiHealthPanel canManage={canManage} />}
         {selectedModule === 'analytics' && <BusinessIntelligencePanel />}
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
         {selectedModule === 'hr' && <HrStaffPanel canManage={canManage} />}
@@ -558,7 +558,7 @@ function TelemetryPanel() {
 
 type AiHealthRow = { provider:string; purpose:string; request_count:number; input_characters:number; output_characters:number; last_used_at:string }
 type AiProviderEventSummary = { provider:string; model:string; purpose:string; request_count:number; successful_count:number; failed_count:number; fallback_count:number; average_duration_ms:number|null; p95_duration_ms:number|null; last_event_at:string }
-function AiHealthPanel() {
+function AiHealthPanel({canManage}:{canManage:boolean}) {
   const [rows,setRows]=useState<AiHealthRow[]>([])
   const [events,setEvents]=useState<AiProviderEventSummary[]>([])
   const [loading,setLoading]=useState(true)
@@ -598,7 +598,7 @@ function AiHealthPanel() {
     setTesting(false)
   }
   return <section className="operations-special-panel">
-    <div className="operations-records-heading"><div><h3>AI Health Center</h3><p>Real generation usage and server-recorded provider outcomes; no synthetic uptime or latency values</p></div><div className="operations-workspace-actions"><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh data'}</button><button className="primary-button" type="button" onClick={()=>void testProviders()} disabled={testing}>{testing?'Testing providers…':'Run live provider test'}</button></div></div>
+    <div className="operations-records-heading"><div><h3>AI Health Center</h3><p>Real generation usage and server-recorded provider outcomes; no synthetic uptime or latency values</p></div><div className="operations-workspace-actions"><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh data'}</button>{canManage&&<button className="primary-button" type="button" onClick={()=>void testProviders()} disabled={testing}>{testing?'Testing providers…':'Run live provider test'}</button>}</div></div>
     {error&&<p className="inline-message error-message">{error}</p>}
     {testResult&&<p className="inline-message success-message">{testResult}</p>}
     <div className="operations-mini-kpis">

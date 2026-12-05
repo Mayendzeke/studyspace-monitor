@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261205002700_studyspace_badges_and_leaderboard.sql", import.meta.url),
+  new URL("../supabase/migrations/20261205120001_studyspace_badges_and_leaderboard.sql", import.meta.url),
   "utf8",
 );
 
@@ -36,7 +36,7 @@ test("leaderboard is opt-in, guardian-aware, and does not expose learner identif
 test("guardian consent for peer chat is not reused as consent for leaderboard disclosure", () => {
   assert.match(migration, /add column if not exists leaderboard_consent_given boolean not null default false/);
   assert.match(migration, /learner_leaderboard_display/);
-  const sessions = readFileSync(new URL("../supabase/migrations/20261205003000_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
+  const sessions = readFileSync(new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
   assert.match(sessions, /submit_studyspace_guardian_link_consent_with_leaderboard_consent/);
   assert.match(sessions, /activate_studyspace_minor_learner_with_leaderboard_consent/);
   assert.match(sessions, /grant execute on function public\.submit_studyspace_guardian_link_consent_with_leaderboard_consent[\s\S]*to service_role/);

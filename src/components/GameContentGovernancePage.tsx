@@ -196,9 +196,16 @@ export default function GameContentGovernancePage() {
     setBusy(true); setError(''); setNotice('')
     try {
       if (chosenReviewer.status !== 'verified') throw new Error('Only a verified educator can be recorded as a reviewer.')
+      if (['rejected','retired'].includes(chosenQuestion.approval_status)) throw new Error('Rejected or retired questions cannot be resubmitted. Create a new question instead.')
       if (!reviewNotes.trim()) throw new Error('Add the educator’s corrections or a clear note explaining the recommendation.')
       if (!reviewEvidence.trim()) throw new Error('Record the review evidence reference, such as the signed review date or correspondence reference.')
       if (Object.values(reviewFields).some(value => !value.trim())) throw new Error('Complete every review criterion before recording a decision.')
+      const { data:auth } = await supabase.auth.getUser()
+      if (!auth.user) throw new Error('Your Monitor session could not be verified.')
+      const { error:submitError } = await supabase.from('studyspace_game_questions').update({
+        approval_status:'in_review', needs_educator_review:true, is_active:false, updated_by:auth.user.id,
+      }).eq('id',chosenQuestion.id)
+      if (submitError) throw submitError
       const { data, error: reviewError } = await supabase.from('studyspace_game_content_reviews').insert({
         question_id:chosenQuestion.id, reviewer_id:chosenReviewer.id, reviewer_name_snapshot:chosenReviewer.full_name,
         subject:chosenQuestion.subject, minimum_age:chosenQuestion.min_age, maximum_age:chosenQuestion.max_age,

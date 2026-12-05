@@ -5,6 +5,7 @@ on:
     branches: [feature/phase1-gamification]
     paths:
       - "supabase/migrations/2026120512000*.sql"
+      - "supabase/migrations/20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
       - "scripts/gamification-postgres-*.sql"
       - ".github/workflows/gamification-postgres-smoke.yml"
   pull_request:
@@ -54,7 +55,8 @@ jobs:
             supabase/migrations/20261205120001_studyspace_badges_and_leaderboard.sql \
             supabase/migrations/20261205120002_studyspace_leaderboard_visibility_read.sql \
             supabase/migrations/20261205120003_studyspace_gamification_rpc_rate_limits.sql \
-            supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql
+            supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql \
+            supabase/migrations/20261205130000_studyspace_educator_review_and_answer_key_controls.sql
           do
             echo "Applying $migration"
             psql -h localhost -U postgres -d studyspace_test -v ON_ERROR_STOP=1 -f "$migration"

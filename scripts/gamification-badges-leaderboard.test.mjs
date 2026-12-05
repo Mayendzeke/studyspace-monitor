@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261205002700_studyspace_badges_and_leaderboard.sql", import.meta.url),
+  "utf8",
+);
+
+test("badge awards are server-owned, idempotent, and use the existing XP/activity sources", () => {
+  assert.match(migration, /private\.evaluate_studyspace_badges/);
+  assert.match(migration, /public\.student_xp_events/);
+  assert.match(migration, /public\.student_daily_activity/);
+  assert.match(migration, /on conflict \(learner_id, badge_key\) do nothing/);
+  assert.match(migration, /revoke all on function private\.evaluate_studyspace_badges\(uuid\) from public, anon, authenticated/);
+});
+
+test("badge reads are learner-scoped and rate limited", () => {
+  assert.match(migration, /enforce_studyspace_gamification_rate_limit\('badge_read', 30, 60\)/);
+  assert.match(migration, /where b\.learner_id = v_user/);
+  assert.match(migration, /grant execute on function public\.get_studyspace_my_badges\(\) to authenticated/);
+});
+
+test("leaderboard is opt-in, guardian-aware, and does not expose learner identifiers", () => {
+  assert.match(migration, /is_visible boolean not null default false/);
+  assert.match(migration, /studyspace_peer_chat_eligible\(v_user\)/);
+  assert.match(migration, /studyspace_peer_chat_eligible\(p\.id\)/);
+  assert.match(migration, /enforce_studyspace_gamification_rate_limit\('leaderboard_read', 10, 60\)/);
+  assert.match(migration, /returns table \(rank integer, display_name text, institution text, total_xp bigint, level integer\)/);
+  assert.doesNotMatch(migration, /returns table\s*\([^)]*learner_id/i);
+});
+
+test("new public tables have timestamps and no client write grants", () => {
+  for (const table of ["student_badge_definitions", "student_badges", "student_leaderboard_preferences"]) {
+    assert.match(migration, new RegExp("create table if not exists public\\." + table));
+  }
+  assert.match(migration, /created_at timestamptz not null default now\(\)/);
+  assert.match(migration, /updated_at timestamptz not null default now\(\)/);
+  assert.match(migration, /revoke all on public\.student_badges from public, anon, authenticated/);
+  assert.match(migration, /revoke all on public\.student_leaderboard_preferences from public, anon, authenticated/);
+});

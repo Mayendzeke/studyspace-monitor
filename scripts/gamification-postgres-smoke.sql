@@ -539,3 +539,42 @@ end;
 $$;
 
 select 'Gamification PostgreSQL smoke checks passed' as result;
+
+-- The Student catalogue RPC returns all active game cards without exposing
+-- question prompts or answer keys; scored availability is a learner-safe flag.
+do $catalog_availability$
+declare
+  v_signature regprocedure := to_regprocedure('public.get_studyspace_game_catalog_with_availability()');
+  v_definition text;
+  v_result text;
+begin
+  if v_signature is null then
+    raise exception 'Learner-safe game catalogue availability RPC is missing';
+  end if;
+
+  select pg_get_functiondef(v_signature), pg_get_function_result(v_signature)
+    into v_definition, v_result;
+
+  if v_result not like '%has_approved_content boolean%' then
+    raise exception 'Catalogue RPC must return a boolean approved-content flag';
+  end if;
+  if position('private.studyspace_game_answer_keys' in v_definition) = 0
+     or position('q.approval_status = ''approved''' in v_definition) = 0
+     or position('not q.needs_educator_review' in v_definition) = 0 then
+    raise exception 'Catalogue availability must depend on approved, reviewed content and a private answer key';
+  end if;
+  if position('v_learner_age between q.min_age and q.max_age' in v_definition) = 0 then
+    raise exception 'Catalogue availability must respect the active learner age';
+  end if;
+  if has_function_privilege('anon', v_signature, 'EXECUTE') then
+    raise exception 'Anonymous users must not execute the game catalogue RPC';
+  end if;
+  if not has_function_privilege('authenticated', v_signature, 'EXECUTE') then
+    raise exception 'Authenticated learners must be able to execute the game catalogue RPC';
+  end if;
+  if position('answer_key' in v_result) > 0 or position('challenge' in v_result) > 0 then
+    raise exception 'Catalogue RPC result must not expose challenge or answer-key material';
+  end if;
+end;
+$catalog_availability$;
+

@@ -274,7 +274,7 @@ values
    '{"answer_type":"time","hour_hand":11,"minute_hand":11,"prompt":"The minute hand points to 11 and the hour hand is almost at 12. Enter the digital time."}'::jsonb,
    '"11:55"'::jsonb, 100, 'Original clock-reading exercise; minute hand at 11 represents 55 minutes'),
   ('who_am_i',
-   '{"answer_type":"text","clues":["I describe the change of a liquid into a gas at its surface.","I can happen below the boiling point.","I is an important part of the water cycle."],"instruction":"Name the process."}'::jsonb,
+   '{"answer_type":"text","clues":["I describe the change of a liquid into a gas at its surface.","I can happen below the boiling point.","I am an important part of the water cycle."],"instruction":"Name the process."}'::jsonb,
    '"evaporation"'::jsonb, 100, 'OpenStax Chemistry 2e, Changes of State: https://openstax.org/books/chemistry-2e/pages/10-3-phase-transitions'),
   ('who_am_i',
    '{"answer_type":"text","clues":["I am made of two or more atoms chemically bonded together.","Water is an example of me.","I am a basic unit of many substances."],"instruction":"Name the particle."}'::jsonb,

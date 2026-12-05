@@ -107,6 +107,6 @@ These are shown as explicit integration boundaries, not fabricated healthy statu
 
 ## Deployment and migration ledger
 
-The enterprise operations migrations through `20261205002100` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
+The enterprise operations migrations through `20261205002200` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
 
 The GitHub Actions workflow type-checks the new staff function and runs the Monitor regression suite before publishing the frontend.

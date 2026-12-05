@@ -303,6 +303,9 @@ begin
   where id = v_session.id;
 
   if v_correct then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(v_user::text || ':game-xp:' || v_local_date::text, 0)
+    );
     select coalesce(sum(e.points), 0)::integer into v_xp_today
     from public.student_xp_events e
     where e.learner_id = v_user
@@ -329,7 +332,7 @@ begin
     end if;
   end if;
 
-  perform private.record_studyspace_daily_activity(v_user, v_local_date, 0, 1, 0, 0);
+  perform private.record_studyspace_daily_activity(v_user, v_local_date, 0, 0, 0, 0);
   perform private.evaluate_studyspace_badges(v_user);
 
   update public.studyspace_game_sessions

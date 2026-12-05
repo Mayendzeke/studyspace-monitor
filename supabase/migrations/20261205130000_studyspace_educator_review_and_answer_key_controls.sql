@@ -178,6 +178,7 @@ grant insert (game_key, challenge, max_points, content_language, min_age, max_ag
 grant update (game_key, challenge, max_points, content_language, min_age, max_age, source_reference, subject, skill, difficulty)
   on public.studyspace_game_questions to authenticated;
 
+drop policy if exists "studyspace game questions admin mfa read" on public.studyspace_game_questions;
 create policy "studyspace game questions admin mfa read"
   on public.studyspace_game_questions for select to authenticated
   using (exists (
@@ -185,6 +186,7 @@ create policy "studyspace game questions admin mfa read"
     where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
       and (auth.jwt() ->> 'aal') = 'aal2'
   ));
+drop policy if exists "studyspace game questions admin mfa insert drafts" on public.studyspace_game_questions;
 create policy "studyspace game questions admin mfa insert drafts"
   on public.studyspace_game_questions for insert to authenticated
   with check (
@@ -195,6 +197,7 @@ create policy "studyspace game questions admin mfa insert drafts"
         and (auth.jwt() ->> 'aal') = 'aal2'
     )
   );
+drop policy if exists "studyspace game questions admin mfa edit drafts" on public.studyspace_game_questions;
 create policy "studyspace game questions admin mfa edit drafts"
   on public.studyspace_game_questions for update to authenticated
   using (
@@ -228,6 +231,7 @@ grant insert (question_id,reviewer_id,reviewer_name_snapshot,subject,minimum_age
   on public.studyspace_game_content_reviews to authenticated;
 grant select on public.studyspace_game_content_audit to authenticated;
 
+drop policy if exists "studyspace educators admin mfa read" on public.studyspace_educator_reviewers;
 create policy "studyspace educators admin mfa read"
   on public.studyspace_educator_reviewers for select to authenticated
   using (exists (
@@ -235,6 +239,7 @@ create policy "studyspace educators admin mfa read"
     where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
       and (auth.jwt() ->> 'aal') = 'aal2'
   ));
+drop policy if exists "studyspace educators admin mfa create pending" on public.studyspace_educator_reviewers;
 create policy "studyspace educators admin mfa create pending"
   on public.studyspace_educator_reviewers for insert to authenticated
   with check (status = 'pending' and verified_by is null and verified_at is null
@@ -244,6 +249,7 @@ create policy "studyspace educators admin mfa create pending"
       where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
         and (auth.jwt() ->> 'aal') = 'aal2'
     ));
+drop policy if exists "studyspace content reviews admin mfa read" on public.studyspace_game_content_reviews;
 create policy "studyspace content reviews admin mfa read"
   on public.studyspace_game_content_reviews for select to authenticated
   using (exists (
@@ -251,6 +257,7 @@ create policy "studyspace content reviews admin mfa read"
     where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
       and (auth.jwt() ->> 'aal') = 'aal2'
   ));
+drop policy if exists "studyspace content reviews verified reviewer scope" on public.studyspace_game_content_reviews;
 create policy "studyspace content reviews verified reviewer scope"
   on public.studyspace_game_content_reviews for insert to authenticated
   with check (
@@ -272,6 +279,7 @@ create policy "studyspace content reviews verified reviewer scope"
         and studyspace_game_content_reviews.maximum_age <= r.maximum_age
     )
   );
+drop policy if exists "studyspace content audit admin mfa read" on public.studyspace_game_content_audit;
 create policy "studyspace content audit admin mfa read"
   on public.studyspace_game_content_audit for select to authenticated
   using (exists (

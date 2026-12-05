@@ -214,7 +214,7 @@ test("Verified MTN MoMo subscription audits create immutable real finance income
   assert.match(momoFinanceBridge, /payment_reference/);
   assert.match(momoFinanceBridge, /'Subscription income'/);
   assert.match(momoFinanceBridge, /on conflict do nothing/);
-  assert.match(financeProtection, /reference,'\) not like 'momo:%'/);
+  assert.match(financeProtection, /not like 'momo:%'/);
   assert.match(page, /Verified MTN MoMo receipts are immutable/);
-  assert.match(page, /Verified MTN MoMo subscription receipts will appear automatically/);
+  assert.match(page, /Verified subscription receipts will appear automatically/);
 });

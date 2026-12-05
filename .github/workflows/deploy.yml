@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      target_sha:
+        description: 'Verified commit SHA to deploy (leave blank for the workflow ref)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -22,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_sha != '' && inputs.target_sha || github.sha }}
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -61,6 +68,7 @@ jobs:
           deno check supabase/functions/process-homework-fallbacks/index.ts
           deno check supabase/functions/fetch-emis-school-directory/index.ts
           deno check supabase/functions/manage-monitor-staff/index.ts
+          deno check supabase/functions/monitor-enterprise-integrations/index.ts
       - name: Report dependency audit
         run: |
           npm audit --json > audit-all.json || true

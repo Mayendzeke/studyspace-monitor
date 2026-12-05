@@ -98,3 +98,11 @@ test("daily game XP cap is concurrency-safe and game activity does not inflate a
   assert.match(migration, /record_studyspace_daily_activity\(v_user, v_local_date, 0, 0, 0, 0\)/);
   assert.match(migration, /v_xp_today < 100/);
 });
+
+test("every scored game has at least five English starter rounds", () => {
+  const games = ["target_24","mental_math_sprint","number_sequence_runner","grid_match","the_rescue","word_snap","context_clues","spelling_bee","time_anchor","who_am_i","memory_match","science_sorter"];
+  for (const game of games) {
+    const count = (migration.match(new RegExp("\\('" + game + "',", "g")) || []).length;
+    assert.ok(count >= 6, game + " must have a catalogue row and five question rows; found " + count);
+  }
+});

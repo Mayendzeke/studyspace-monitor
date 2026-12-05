@@ -94,6 +94,16 @@ try {
   const catalogue = await rpc("get_studyspace_game_catalog", learnerToken);
   assert.equal(catalogue.length, 4, "Authenticated learner should receive two reviewed scored games and two local-only games.");
 
+  const fullCatalogue = await rpc("get_studyspace_game_catalog_with_availability", learnerToken);
+  assert.equal(fullCatalogue.length, 14, "Learner catalogue should show all active game entries with availability state.");
+  const availability = new Map(fullCatalogue.map(game => [game.game_key, game.has_approved_content]));
+  assert.equal(availability.get("mental_math_sprint"), true, "Approved age-eligible scored content must be available.");
+  assert.equal(availability.get("the_rescue"), true, "The adult QA learner must be eligible for the approved Rescue round.");
+  assert.equal(availability.get("target_24"), false, "Revision-requested content must not be marked available.");
+  assert.equal(availability.get("science_sorter"), false, "Rejected content must not be marked available.");
+  assert.equal(availability.get("digital_charades"), true, "Local-only games remain available without scored questions.");
+  assert.ok(!JSON.stringify(fullCatalogue).includes("answer_key"), "Availability response must never expose answer material.");
+
   const questionRead = await api("/rest/v1/studyspace_game_questions?select=id", { token: learnerToken });
   assert.ok(questionRead.response.ok && Array.isArray(questionRead.data) && questionRead.data.length === 0,
     "Learner RLS must hide all educator-only question rows.");

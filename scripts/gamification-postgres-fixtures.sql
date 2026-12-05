@@ -9,7 +9,25 @@ end;
 $roles$;
 create schema if not exists auth;
 create schema if not exists private;
-create table if not exists auth.users (id uuid primary key);
+do $auth_users$
+begin
+  if to_regclass('auth.users') is null then
+    execute 'create table auth.users (
+      id uuid primary key,
+      instance_id uuid,
+      aud text,
+      role text,
+      email text,
+      encrypted_password text,
+      email_confirmed_at timestamptz,
+      raw_app_meta_data jsonb,
+      raw_user_meta_data jsonb,
+      created_at timestamptz,
+      updated_at timestamptz
+    )';
+  end if;
+end;
+$auth_users$;
 
 do $auth_uid$
 begin

@@ -1,0 +1,70 @@
+# Study Space Monitor — production readiness and remaining work
+
+Last verified against the main branch: 5 December 2026.
+
+## Release evidence
+
+- Main branch commit: `2b409107e9342debae82ac6ab37f61fa9a1628d5`.
+- GitHub Actions run: [Deploy Studyspace Monitor #1863](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/47508615285).
+- The build and deploy jobs completed successfully.
+- The workflow passed the complete Node regression suite, Deno type-checks for production Edge Functions, production dependency audit, Supabase configuration validation, unauthenticated/invalid-token security probes, frontend build, PWA/MIΛ handoff verification, and GitHub Pages deployment.
+- The session-persistence fix is included in this deployed commit. Supabase browser auth keeps `persistSession` and `autoRefreshToken` enabled. Temporary profile/permission check failures no longer call `signOut()`; protected access remains blocked if authorization cannot be confirmed or is revoked.
+- The migration ledger in the repository records enterprise operations migrations through `20261205002500` as applied, with no pending versions in that ledger. This is repository evidence, not a fresh independent query of the production database.
+
+## Implemented foundations in the application
+
+- Founder-led command centre, official Study Space identity, splash/logo handoff, responsive neumorphic/3D layout, light/dark themes, sticky top bar and collapsible navigation.
+- Existing learner and academic workspaces remain connected to the shared Study Space backend.
+- MFA/AAL2-gated Founder access, the Founder role, 15 registered role families, permission registry, module-level permission checks, RLS-backed operational records and staff provisioning workflow.
+- Enterprise module workspaces: SOC, application/server telemetry, infrastructure, AI Health, BI, Finance, HR, deployment management, backup/disaster recovery, integrations, enterprise operations, support, school success, content operations, marketing/growth and sales/commercial.
+- Real data panels are backed by the existing audit, telemetry, AI usage/provider event, BI aggregate, Finance and HR data sources. The interface labels unavailable external sources instead of showing invented healthy values.
+- Integration service supports encrypted Vault storage and live checks for Supabase Management API and GitHub Actions credentials; it also supports Founder-controlled deployment/rollback dispatch and encrypted backup setup/dispatch.
+
+## Remaining production tasks — require Founder-side credentials or real-world verification
+
+These are not safe to fabricate or silently bypass. Configure them through the Monitor Integrations workspace; never paste secrets into chat, source files or browser-visible settings.
+
+1. **Supabase platform telemetry and logs**
+   - Add a scoped Supabase Management API token with the required analytics/metrics/log and backup-read scopes.
+   - Run the live checks and verify returned metrics/log categories. Host CPU, memory, network and storage capacity remain unavailable until the provider returns them.
+
+2. **GitHub deployment controls**
+   - Add a fine-grained token scoped to the Study Space Monitor repository with Actions read/write and the required repository Secrets read/write access for backup setup.
+   - Verify a harmless workflow dispatch first. Verify rollback only against a known successful main-branch commit.
+
+3. **Encrypted backup and disaster recovery**
+   - Configure the database connection URI, Storage service key and age public recipient using the secure Integrations setup.
+   - Keep the age private identity offline and protected; it is required to decrypt recovery archives.
+   - Run the backup workflow and verify the encrypted database archive, Storage archive, checksums, manifest and retention.
+   - Perform a controlled restore drill in an isolated/non-production target and record the result. A successful backup job alone does not prove restore readiness.
+
+4. **AI provider operations**
+   - Run the live provider test from AI Health Center and verify actual provider/model, success/failure, latency and fallback telemetry.
+   - Confirm existing free-tier/provider policy remains in effect. Do not add paid APIs or expose provider branding in the student interface.
+
+5. **Department access acceptance**
+   - Use designated test staff accounts to test each of the 15 role families.
+   - Verify positive access and negative tests for direct RPC/table/Storage/Edge Function calls, cross-department reads, privileged actions, staff deactivation and role revocation.
+   - Keep staff activation restricted until these tests pass. Founder remains the only all-access account.
+
+6. **Academic and commercial end-to-end acceptance**
+   - Test learner enrolment, Student ID sync, guardian approval (both routes), exact 7-day/168-hour trial, paid-plan/manual MTN MoMo verification, access PIN lifecycle, material approval, assessment release/marking, classroom/live lessons, timetable, MIΛ, messages and subscriptions using controlled test accounts.
+   - Preserve all existing learner records. Do not run destructive tests against real learners.
+
+7. **Visual acceptance**
+   - Perform final visual inspection at desktop, tablet and mobile widths in both light and dark themes, including the splash, sidebar, dialogs, long tables, empty/error/loading states and every enterprise module.
+   - Keep the established Monitor neumorphic/3D treatment, Study Space graduation-cap logo, purple/mint brand language, typography, spacing, keyboard focus and reduced-motion support. Do not replace it with the Student app's glass treatment.
+
+## Explicit integration boundaries
+
+- MTN MoMo payment verification remains manual. Do not invent an automated MoMo feed or payment confirmation.
+- Bank/accounting/payroll systems are not connected unless a real provider and credentials are configured.
+- Redis, Docker, ChromaDB and Ollama are not assumed to exist; do not display them as connected without an authenticated probe.
+- A scheduled backup, a deployment request, a stored operational note or a UI badge is not evidence that the underlying operation succeeded.
+- Never expose service-role keys, database credentials, provider secrets, learner data, prompts or answer keys in the client.
+
+## Release decision
+
+**Frontend build/deployment: passed. Source-level regression/security checks: passed. Production integration and full role/learner end-to-end acceptance: not yet fully verified.**
+
+Do not describe the Monitor as fully enterprise-production-ready until the credential-dependent checks, restore drill, department isolation tests and real-account academic acceptance above are completed.

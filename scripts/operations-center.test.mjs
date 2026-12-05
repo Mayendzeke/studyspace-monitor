@@ -21,6 +21,7 @@ const telemetryReadScope = readFileSync(new URL("../supabase/migrations/20261205
 const allAiTelemetry = readFileSync(new URL("../supabase/migrations/20261205001400_monitor_all_ai_provider_telemetry.sql", import.meta.url), "utf8");
 const momoFinanceBridge = readFileSync(new URL("../supabase/migrations/20261205001500_monitor_momo_finance_ledger_bridge.sql", import.meta.url), "utf8");
 const financeProtection = readFileSync(new URL("../supabase/migrations/20261205001600_monitor_finance_verified_receipt_protection.sql", import.meta.url), "utf8");
+const subscriptionIncomeGuard = readFileSync(new URL("../supabase/migrations/20261205001700_monitor_subscription_income_server_guard.sql", import.meta.url), "utf8");
 const learnerAccountFunction = readFileSync(new URL("../supabase/functions/manage-learner-account/index.ts", import.meta.url), "utf8");
 const sharedAiTelemetry = readFileSync(new URL("../supabase/functions/_shared/ai-telemetry.ts", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
@@ -230,6 +231,7 @@ test("Verified MTN MoMo subscription audits create immutable real finance income
   assert.match(momoFinanceBridge, /'Subscription income'/);
   assert.match(momoFinanceBridge, /on conflict do nothing/);
   assert.match(financeProtection, /not like 'momo:%'/);
+  assert.match(subscriptionIncomeGuard, /lower\\(btrim\\(category\\)\\) <> 'subscription income'/);
   assert.match(page, /Verified MTN MoMo receipts are immutable/);
   assert.match(page, /Verified subscription receipts will appear automatically/);
 });

@@ -112,6 +112,16 @@ select public.approve_studyspace_game_question('30000000-0000-4000-8000-00000000
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000003','changes_requested');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000004','rejected');
 select public.retire_studyspace_game_question('30000000-0000-4000-8000-000000000004');
+do $retirement_check$
+begin
+  if exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000004') then
+    raise exception 'Rejected/retired content retained a private answer key';
+  end if;
+  if not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000003') then
+    raise exception 'Changes-requested content should retain its private key for correction';
+  end if;
+end;
+$retirement_check$;
 do $audit_check$
 declare v_events integer;
 begin

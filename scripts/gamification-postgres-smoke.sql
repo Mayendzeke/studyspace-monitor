@@ -115,6 +115,8 @@ begin
   if public.get_studyspace_leaderboard_visibility() then
     raise exception 'Leaderboard must be hidden by default';
   end if;
+  insert into public.test_guardian_consents (learner_id)
+  values (auth.uid()) on conflict do nothing;
   perform public.set_studyspace_leaderboard_visibility(true);
   if not public.get_studyspace_leaderboard_visibility() then
     raise exception 'Leaderboard visibility preference did not persist';
@@ -131,7 +133,36 @@ values ('10000000-0000-4000-8000-000000000002','cap-seed:'||timezone('Africa/Mba
 
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
-do $$
+do $
+declare
+  v_denied boolean := false;
+begin
+  begin
+    perform public.set_studyspace_leaderboard_visibility(true);
+  exception when raise_exception then
+    if sqlerrm like 'Verified adult status or approved guardian consent%' then
+      v_denied := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_denied then raise exception 'Minor without guardian consent joined the leaderboard'; end if;
+
+  v_denied := false;
+  begin
+    perform * from public.get_studyspace_leaderboard();
+  exception when raise_exception then
+    if sqlerrm like 'Verified adult status or approved guardian consent%' then
+      v_denied := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_denied then raise exception 'Minor without guardian consent viewed the leaderboard'; end if;
+end;
+$;
+
+do $
 declare
   v_started record;
   v_answer jsonb;

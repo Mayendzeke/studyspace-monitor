@@ -9,6 +9,7 @@ end;
 $roles$;
 create schema if not exists auth;
 create schema if not exists private;
+create table if not exists auth.users (id uuid primary key);
 
 do $auth_uid$
 begin

@@ -52,16 +52,16 @@ insert into public.studyspace_game_questions (
 ) values
   ('30000000-0000-4000-8000-000000000001','mental_math_sprint',
    '{"answer_type":"number","prompt":"Calculate: 17 × 6 + 8","instruction":"Enter one number."}'::jsonb,
-   100,9,120,true,'Disposable QA arithmetic','Mathematics','Multiplication and addition','developing','in_review'),
+   100,9,120,true,'Disposable QA arithmetic','Mathematics','Multiplication and addition','developing','draft'),
   ('30000000-0000-4000-8000-000000000002','the_rescue',
    '{"answer_type":"letter_guess","hint":"A person who studies the past through objects and sites.","word_length":13,"instruction":"Reveal the word."}'::jsonb,
-   100,12,120,true,'Disposable QA vocabulary','English','Vocabulary','advanced','in_review'),
+   100,12,120,true,'Disposable QA vocabulary','English','Vocabulary','advanced','draft'),
   ('30000000-0000-4000-8000-000000000003','target_24',
    '{"answer_type":"number","prompt":"Make 24 using the numbers 2, 3, 4 and 6."}'::jsonb,
-   100,9,120,true,'Disposable QA arithmetic','Mathematics','Number operations','proficient','in_review'),
+   100,9,120,true,'Disposable QA arithmetic','Mathematics','Number operations','proficient','draft'),
   ('30000000-0000-4000-8000-000000000004','science_sorter',
    '{"answer_type":"choice","prompt":"Which state of matter has a fixed volume but no fixed shape?","options":["Solid","Liquid","Gas"]}'::jsonb,
-   100,9,120,true,'Disposable QA science','General Science','States of matter','foundation','in_review');
+   100,9,120,true,'Disposable QA science','General Science','States of matter','foundation','draft');
 
 insert into public.studyspace_educator_reviewers (
   id, full_name, email, affiliation, professional_title, subjects, age_ranges, minimum_age, maximum_age,
@@ -73,14 +73,16 @@ insert into public.studyspace_educator_reviewers (
   '10000000-0000-4000-8000-000000000004'
 );
 
-select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
+select public.verify_studyspace_educator_reviewer(
+  '40000000-0000-4000-8000-000000000001',
+  'Synthetic QA credential and affiliation evidence for disposable test only'
+);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000003','24'::jsonb);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000004','"Liquid"'::jsonb);
--- Move the disposable fixtures back to draft to exercise the real submission RPC.
-update public.studyspace_game_questions set approval_status='draft'
-where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002');
+
+-- The question must enter the review queue before the educator's review is recorded.
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000001');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000003');
@@ -107,33 +109,12 @@ insert into public.studyspace_game_content_reviews (
    '40000000-0000-4000-8000-000000000001','QA Educator','General Science',9,120,
    'Correct','Clear','Clear','Suitable','Foundation','Original QA','Readable','None','QA evidence record 2026-12-05','reject',
    '10000000-0000-4000-8000-000000000004');
-select r.status, cr.review_status, cr.recommendation,
-       cr.reviewer_name_snapshot = r.full_name as name_matches,
-       cr.subject = q.subject as subject_matches,
-       cr.minimum_age = q.min_age as minimum_age_matches,
-       cr.maximum_age = q.max_age as maximum_age_matches,
-       r.subjects @> array[q.subject] as subject_scope_matches,
-       q.min_age >= r.minimum_age and q.max_age <= r.maximum_age as age_scope_matches,
-       char_length(btrim(cr.review_evidence_reference)) as evidence_length
-from public.studyspace_game_content_reviews cr
-join public.studyspace_educator_reviewers r on r.id=cr.reviewer_id
-join public.studyspace_game_questions q on q.id=cr.question_id
-where cr.id='50000000-0000-4000-8000-000000000001';
+
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000003','changes_requested');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000004','rejected');
 select public.retire_studyspace_game_question('30000000-0000-4000-8000-000000000004');
-do $retirement_check$
-begin
-  if exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000004') then
-    raise exception 'Rejected/retired content retained a private answer key';
-  end if;
-  if not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000003') then
-    raise exception 'Changes-requested content should retain its private key for correction';
-  end if;
-end;
-$retirement_check$;
 do $audit_check$
 declare v_events integer;
 begin

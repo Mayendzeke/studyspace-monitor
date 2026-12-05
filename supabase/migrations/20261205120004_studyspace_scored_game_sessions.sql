@@ -297,7 +297,7 @@ on conflict do nothing;
 update public.studyspace_game_questions
 set min_age = 12, updated_at = now()
 where game_key = 'the_rescue'
-  and challenge ->> 'hint' = 'A person who studies the past through objects and sites';
+  and challenge ->> 'hint' like 'A person who studies the past through objects and sites%';
 
 update public.studyspace_game_questions
 set min_age = 12, updated_at = now()

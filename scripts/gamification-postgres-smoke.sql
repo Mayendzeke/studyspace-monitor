@@ -14,6 +14,52 @@ values
   ('10000000-0000-4000-8000-000000000004','admin','active','Study Space','Support Admin','Study Space','1980-01-01',
    now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days');
 
+
+-- Disposable QA content enters through the educator approval path only.
+insert into public.studyspace_game_questions (
+  id, game_key, challenge, max_points, min_age, max_age, needs_educator_review,
+  source_reference, subject, skill, difficulty, approval_status
+) values
+  ('30000000-0000-4000-8000-000000000001','mental_math_sprint',
+   '{"answer_type":"number","prompt":"Calculate: 17 × 6 + 8","instruction":"Enter one number."}'::jsonb,
+   100,9,120,true,'Disposable QA arithmetic','Mathematics','Multiplication and addition','developing','in_review'),
+  ('30000000-0000-4000-8000-000000000002','the_rescue',
+   '{"answer_type":"letter_guess","hint":"A person who studies the past through objects and sites.","word_length":13,"instruction":"Reveal the word."}'::jsonb,
+   100,12,120,true,'Disposable QA vocabulary','English','Vocabulary','advanced','in_review');
+
+insert into public.studyspace_educator_reviewers (
+  id, full_name, email, affiliation, professional_title, subjects, age_ranges,
+  status, verification_notes, verified_by, verified_at, created_by
+) values (
+  '40000000-0000-4000-8000-000000000001','QA Educator','qa-educator@example.invalid',
+  'Study Space disposable test','Educator',array['Mathematics','English'],array['9-17'],
+  'verified','Synthetic test reviewer', '10000000-0000-4000-8000-000000000004',now(),
+  '10000000-0000-4000-8000-000000000004'
+);
+
+insert into public.studyspace_game_content_reviews (
+  id, question_id, reviewer_id, reviewer_name_snapshot, subject, minimum_age, maximum_age,
+  factual_accuracy, clarity_and_ambiguity, language_and_grammar, age_appropriateness,
+  difficulty_fit, source_quality, accessibility, corrections, recommendation, recorded_by
+) values
+  ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
+   '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,17,
+   'Correct','Clear','Clear','Suitable','Developing','Original QA','Readable','None','approve',
+   '10000000-0000-4000-8000-000000000004'),
+  ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000001',
+   '40000000-0000-4000-8000-000000000001','QA Educator','English',12,17,
+   'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','approve',
+   '10000000-0000-4000-8000-000000000004');
+
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
+set request.jwt.claims = '{"aal":"aal2","sub":"10000000-0000-4000-8000-000000000004"}';
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
+select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
+select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+set request.jwt.claims = '{"aal":"aal1","sub":"10000000-0000-4000-8000-000000000001"}';
+
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 
@@ -34,23 +80,14 @@ declare
   v_count integer;
 begin
   select count(*) into v_count from public.get_studyspace_game_catalog();
-  if v_count <> 14 then raise exception 'Expected 14 catalogue entries, got %', v_count; end if;
+  if v_count <> 4 then raise exception 'Expected two approved scored and two local-only catalogue entries, got %', v_count; end if;
 
   select count(*) into v_count from public.studyspace_game_questions;
-  if v_count <> 60 then raise exception 'Expected 60 starter questions, got %', v_count; end if;
-
-  if not exists (
-    select 1 from public.studyspace_game_questions
-    where game_key = 'the_rescue'
-      and answer_key = '"archaeologist"'::jsonb
-      and min_age >= 12
-  ) then
-    raise exception 'The advanced archaeologist Rescue question must be age-gated to learners aged 12 and above';
-  end if;
+  if v_count <> 2 then raise exception 'Expected only two disposable educator-approved QA questions, got %', v_count; end if;
 
   if has_table_privilege('authenticated','public.studyspace_game_questions','select')
      or has_table_privilege('authenticated','public.studyspace_game_sessions','select')
-     or has_table_privilege('authenticated','public.studyspace_game_questions','insert') then
+     or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select') then
     raise exception 'Browser role unexpectedly has direct game-table privileges';
   end if;
 
@@ -77,9 +114,9 @@ begin
     raise exception 'Challenge response leaked an answer key';
   end if;
 
-  select q.answer_key into v_answer
+  select k.answer_key into v_answer
   from public.studyspace_game_sessions s
-  join public.studyspace_game_questions q on q.id=s.question_id
+  join private.studyspace_game_answer_keys k on k.question_id=s.question_id
   where s.id=v_started.session_id;
 
   select * into v_result
@@ -106,9 +143,9 @@ begin
 
   select * into v_word_session
   from public.start_studyspace_game('the_rescue','20000000-0000-4000-8000-000000000002');
-  select lower(q.answer_key #>> '{}') into v_word
+  select lower(k.answer_key #>> '{}') into v_word
   from public.studyspace_game_sessions s
-  join public.studyspace_game_questions q on q.id=s.question_id
+  join private.studyspace_game_answer_keys k on k.question_id=s.question_id
   where s.id=v_word_session.session_id;
 
   for v_letter in
@@ -167,8 +204,8 @@ declare
   v_result record;
   v_denied boolean := false;
 begin
-  if has_table_privilege(current_user, 'public.studyspace_game_questions', 'select')
-     or has_table_privilege(current_user, 'public.studyspace_game_sessions', 'select') then
+  if has_table_privilege(current_user, 'public.studyspace_game_sessions', 'select')
+     or has_table_privilege(current_user, 'private.studyspace_game_answer_keys', 'select') then
     raise exception 'Authenticated role has direct access to private game tables';
   end if;
   select * into v_started
@@ -179,12 +216,15 @@ begin
   if v_result.score <> 0 or v_result.xp_awarded <> 0 then
     raise exception 'An incorrect answer unexpectedly received score or XP';
   end if;
+  select count(*) into v_count from public.studyspace_game_questions;
+  if v_count <> 0 then raise exception 'Learner RLS exposed educator-only question content'; end if;
+  v_denied := false;
   begin
-    perform * from public.studyspace_game_questions;
+    perform * from private.studyspace_game_answer_keys;
   exception when insufficient_privilege then
     v_denied := true;
   end;
-  if not v_denied then raise exception 'Authenticated role directly read the private question table'; end if;
+  if not v_denied then raise exception 'Authenticated role directly read the private answer store'; end if;
 end;
 $authrole$;
 reset role;
@@ -341,8 +381,8 @@ declare
   v_result record;
 begin
   select * into v_started from public.start_studyspace_game('mental_math_sprint','20000000-0000-4000-8000-000000000003');
-  select q.answer_key into v_answer from public.studyspace_game_sessions s
-    join public.studyspace_game_questions q on q.id=s.question_id where s.id=v_started.session_id;
+  select k.answer_key into v_answer from public.studyspace_game_sessions s
+    join private.studyspace_game_answer_keys k on k.question_id=s.question_id where s.id=v_started.session_id;
   select * into v_result from public.submit_studyspace_game(v_started.session_id,v_answer,10);
   if v_result.xp_awarded <> 10 then raise exception 'Expected remaining daily game XP cap to award 10'; end if;
 
@@ -364,8 +404,8 @@ declare
   v_misses integer := 0;
 begin
   select * into v_started from public.start_studyspace_game('the_rescue','20000000-0000-4000-8000-000000000005');
-  select lower(q.answer_key #>> '{}') into v_word from public.studyspace_game_sessions s
-    join public.studyspace_game_questions q on q.id=s.question_id where s.id=v_started.session_id;
+  select lower(k.answer_key #>> '{}') into v_word from public.studyspace_game_sessions s
+    join private.studyspace_game_answer_keys k on k.question_id=s.question_id where s.id=v_started.session_id;
   for v_letter in
     select candidate
     from unnest(array['z','x','q','j','k','v','w','y','f','b']) as candidates(candidate)

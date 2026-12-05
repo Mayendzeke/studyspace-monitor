@@ -184,5 +184,10 @@
     "20261205002400",
     "20261205002500"
   ],
-  "pending": []
+  "pending": [
+    "20261205002600_studyspace_gamification_rate_limits.sql",
+    "20261205002700_studyspace_badges_and_leaderboard.sql",
+    "20261205002800_studyspace_leaderboard_visibility_read.sql",
+    "20261205002900_studyspace_gamification_rpc_rate_limits.sql"
+  ]
 }

@@ -456,8 +456,10 @@ function DeploymentPanel({isFounder}:{isFounder:boolean}) {
 
 
 type RecoveryRun = {id:number;name:string;display_title:string;status:string;conclusion:string|null;html_url:string;run_started_at:string;head_branch:string;head_sha:string;event:string;run_number:number}
+type BackupRelease = {tag_name:string;name:string;created_at:string;html_url:string;assets:{name:string;size:number;browser_download_url:string}[]}
 function RecoveryPanel({isFounder}:{isFounder:boolean}) {
   const [runs,setRuns]=useState<RecoveryRun[]>([])
+  const [backupReleases,setBackupReleases]=useState<BackupRelease[]>([])
   const [githubAuthenticated,setGithubAuthenticated]=useState(false)
   const [backupSecretsConfigured,setBackupSecretsConfigured]=useState<boolean|null>(null)
   const [githubStatus,setGithubStatus]=useState('not_checked')
@@ -474,6 +476,7 @@ function RecoveryPanel({isFounder}:{isFounder:boolean}) {
     else{
       const recovery=data.recovery
       setRuns((recovery?.github?.runs??[]) as RecoveryRun[])
+      setBackupReleases((recovery?.github?.backupReleases??[]) as BackupRelease[])
       setGithubAuthenticated(recovery?.github?.authenticated===true)
       setBackupSecretsConfigured(recovery?.github?.backupSecretsConfigured??null)
       setGithubStatus(recovery?.github?.status??'error')
@@ -501,16 +504,18 @@ function RecoveryPanel({isFounder}:{isFounder:boolean}) {
       <article><span>Backup workflow</span><strong>{loading?'…':latest?.conclusion??latest?.status??'No runs'}</strong></article>
       <article><span>Last successful backup job</span><strong>{loading?'…':latestSuccess?new Date(latestSuccess.run_started_at).toLocaleDateString():'None recorded'}</strong></article>
       <article><span>Supabase physical backups</span><strong>{loading?'…':backupInfo?.configured?backupInfo.completed_count??0:'Not connected'}</strong></article>
-      <article><span>Point-in-time recovery</span><strong>{loading?'…':backupInfo?.configured?(backupInfo.pitr_enabled?'Enabled':'Not enabled'):'Not verified'}</strong></article><article><span>Encrypted backup setup</span><strong>{loading?'…':backupSecretsConfigured===true?'Configured':backupSecretsConfigured===false?'Incomplete':'Not verified'}</strong></article>
+      <article><span>Point-in-time recovery</span><strong>{loading?'…':backupInfo?.configured?(backupInfo.pitr_enabled?'Enabled':'Not enabled'):'Not verified'}</strong></article><article><span>Encrypted backup setup</span><strong>{loading?'…':backupSecretsConfigured===true?'Configured':backupSecretsConfigured===false?'Incomplete':'Not verified'}</strong></article><article><span>Stored recovery releases</span><strong>{loading?'…':backupReleases.length}</strong></article>
     </div>
     <div className="operations-deployment-actions">
       {isFounder&&<button className="primary-button" type="button" disabled={running||!githubAuthenticated||backupSecretsConfigured!==true} onClick={()=>void runBackup()}>{running?'Queueing backup…':'Run encrypted backup now'}</button>}
       <div><strong>GitHub backup runner</strong><p>{githubStatus==='connected'?'Workflow history is available from GitHub.':githubStatus==='degraded'?'Public workflow history is read-only; authenticated dispatch is not configured.':'Workflow history is currently unavailable.'} Backup secrets {backupSecretsConfigured===true?'are verified.':backupSecretsConfigured===false?'are incomplete.':'have not been verified.'}</p></div>
-      <div><strong>Backup destination</strong><p>Encrypted GitHub Actions artifacts · seven-day retention · database and Storage objects</p></div>
+      <div><strong>Backup destination</strong><p>Encrypted GitHub Releases · rolling seven-release retention · database and Storage objects</p></div>
     </div>
     {!backupInfo?.configured&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Supabase backup inventory is not connected.</strong> Connect a Management API token with backups_read permission in Integrations to inspect provider-managed backups. No backup availability is assumed.</p></div>}
     {backupInfo?.configured&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Supabase backup inventory:</strong> {backupInfo.completed_count??0} completed backup(s), latest {backupInfo.latest_completed_at?new Date(backupInfo.latest_completed_at).toLocaleString():'none reported'}; WAL-G {backupInfo.walg_enabled?'enabled':'not enabled'}, PITR {backupInfo.pitr_enabled?'enabled':'not enabled'}.</p></div>}
     {runs.length?<div className="operations-run-list">{runs.map(run=><article key={run.id}><span className={'operations-run-state '+(run.conclusion||run.status)}>{run.conclusion||run.status}</span><div><strong>{run.display_title||run.name}</strong><small>Run #{run.run_number} · {run.event} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div>:<div className="operations-no-records"><ShieldAlert size={20}/><strong>{loading?'Loading backup workflow history…':'No backup workflow runs recorded'}</strong><p>The scheduled backup workflow remains blocked until its database URL, Storage service key and encryption recipient are configured and verified in GitHub Actions. A missing run is not a successful backup.</p></div>}
+    <div className="operations-records-heading"><div><h3>Encrypted recovery releases</h3><p>Rolling seven-release retention · encrypted database and Storage archive assets</p></div></div>
+    {backupReleases.length?<div className="operations-run-list">{backupReleases.map(release=><article key={release.tag_name}><span className="operations-run-state success">Encrypted</span><div><strong>{release.name||release.tag_name}</strong><small>{new Date(release.created_at).toLocaleString()} · {release.assets.length} assets · {(release.assets.reduce((sum,asset)=>sum+asset.size,0)/1024/1024).toFixed(1)} MB</small></div><a href={release.html_url} target="_blank" rel="noreferrer">Open release</a></article>)}</div>:<div className="operations-no-records"><Database size={20}/><strong>{loading?'Loading encrypted releases…':'No encrypted recovery releases yet'}</strong><p>A release is published only after a real database and Storage backup has been encrypted and completed successfully.</p></div>}
     <div className="operations-source-boundary"><ShieldCheck size={18}/><p><strong>Recovery boundary:</strong> backups are encrypted before upload. The age private identity must remain offline. Database restores should first be tested against a separate recovery project; restoring production is a destructive, downtime-causing action.</p></div>
   </section>
 }

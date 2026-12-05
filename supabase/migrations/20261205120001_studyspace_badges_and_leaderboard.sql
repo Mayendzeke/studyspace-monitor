@@ -23,7 +23,24 @@ as $function$
       and p.role = 'learner'
       and p.account_status = 'active'
       and p.date_of_birth is not null
-      and p.date_of_birth <= timezone('Africa/Mbabane', now())::date - interval '9 years'
+      and extract(year from age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)) >= 9
+      and p.terms_accepted_at is not null
+      and p.terms_version in ('2026-11-09-v8', '2026-11-24-v9')
+      and (
+        (
+          p.subscription_tier is not null
+          and p.subscription_expires_at is not null
+          and p.subscription_expires_at > now()
+        )
+        or
+        (
+          p.subscription_tier is null
+          and p.trial_started_at is not null
+          and p.trial_started_at <= now()
+          and p.trial_expires_at is not null
+          and p.trial_expires_at > now()
+        )
+      )
       and (
         extract(year from age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)) >= 18
         or exists (

@@ -7,14 +7,14 @@ const migration = readFileSync(
   "utf8",
 );
 
-test("game availability is a server-side, active-learner-only RPC", () => {
-  assert.match(migration, /create or replace function public\.get_studyspace_game_availability\(\)/);
-  assert.match(migration, /returns table \(game_key text, has_approved_content boolean\)/);
+test("full game catalogue is returned only to an active learner", () => {
+  assert.match(migration, /create or replace function public\.get_studyspace_game_catalog_with_availability\(\)/);
+  assert.match(migration, /returns table \([\s\S]*has_approved_content boolean/);
   assert.match(migration, /security definer/);
   assert.match(migration, /set search_path = pg_catalog/);
   assert.match(migration, /auth\.uid\(\)/);
   assert.match(migration, /public\.is_active_studyspace_learner\(\)/);
-  assert.match(migration, /timezone\('Africa\/Mbabane'/);
+  assert.match(migration, /c\.is_active/);
 });
 
 test("availability requires age-eligible approved content and a private answer key", () => {
@@ -26,7 +26,7 @@ test("availability requires age-eligible approved content and a private answer k
   assert.doesNotMatch(migration, /k\.answer_key/);
 });
 
-test("anonymous callers cannot execute the availability RPC", () => {
-  assert.match(migration, /revoke all on function public\.get_studyspace_game_availability\(\) from public, anon/);
-  assert.match(migration, /grant execute on function public\.get_studyspace_game_availability\(\) to authenticated/);
+test("anonymous callers cannot execute the catalogue availability RPC", () => {
+  assert.match(migration, /revoke all on function public\.get_studyspace_game_catalog_with_availability\(\) from public, anon/);
+  assert.match(migration, /grant execute on function public\.get_studyspace_game_catalog_with_availability\(\) to authenticated/);
 });

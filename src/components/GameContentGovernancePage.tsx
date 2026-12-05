@@ -104,7 +104,7 @@ export default function GameContentGovernancePage() {
       source_reference:chosenQuestion.source_reference,
       challenge:JSON.stringify(chosenQuestion.challenge,null,2), answer_key:'',
     }))
-  }, [selectedQuestion])
+  }, [chosenQuestion, selectedQuestion])
 
   const createQuestion = async () => {
     if (!supabase) return

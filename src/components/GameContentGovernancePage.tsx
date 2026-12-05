@@ -263,6 +263,17 @@ export default function GameContentGovernancePage() {
     {error && <div className="game-governance-alert error"><AlertCircle size={18}/>{error}</div>}
     {notice && <div className="game-governance-alert success"><CheckCircle2 size={18}/>{notice}</div>}
     <div className="game-governance-toolbar"><span>{questions.length} questions · {reviewers.length} educators · {reviews.length} reviews</span><button style={buttonStyle} onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={15}/> Refresh</button></div>
+    {!loading && (questions.length === 0 || reviewers.length === 0) && <section className="game-governance-card" style={{border:'1px solid var(--border, #d7dce5)',background:'var(--surface, #fff)'}}>
+      <h2>Set up the review pipeline before scored games can unlock</h2>
+      <p>{questions.length === 0 ? 'There are currently no game question drafts in the database.' : 'Question drafts exist, but there are no question records ready for review.'} {reviewers.length === 0 ? 'There are currently no educator reviewers registered or verified.' : 'Educator reviewers are listed below; only verified reviewers can be selected.'}</p>
+      <ol>
+        <li><strong>Register an educator:</strong> enter their real name, professional email, institution, title, subject expertise and age range in the Educator register.</li>
+        <li><strong>Verify credentials:</strong> check qualifications and affiliation, record the evidence, then use Verify. Do not verify an unconfirmed identity.</li>
+        <li><strong>Create question content:</strong> save the student-facing prompt separately from its private answer key and cite its source.</li>
+        <li><strong>Record the educator review:</strong> select the question and verified educator, complete every quality criterion and attach the review evidence. Only an approved decision can publish the question.</li>
+      </ol>
+      <p><strong>Governance note:</strong> this current Monitor form records a review supplied by an educator and entered by the Founder. It is not yet an educator self-service login or independent assignment portal. A dedicated reviewer workspace with direct educator authentication and assignment tracking is still required for end-to-end independent review.</p>
+    </section>}
     {loading ? <p className="game-governance-empty">Loading secure content records…</p> : <>
       <div className="game-governance-grid">
         <section className="game-governance-card">

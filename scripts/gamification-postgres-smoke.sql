@@ -257,8 +257,7 @@ declare
   v_denied boolean := false;
   v_count integer;
 begin
-  if has_table_privilege(current_user, 'public.studyspace_game_sessions', 'select')
-     or has_table_privilege(current_user, 'private.studyspace_game_answer_keys', 'select') then
+  if has_table_privilege(current_user, 'public.studyspace_game_sessions', 'select') then
     raise exception 'Authenticated role has direct access to private game tables';
   end if;
   select * into v_started

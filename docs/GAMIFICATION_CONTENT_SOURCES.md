@@ -4,16 +4,16 @@ This file records the sources and review boundary for the English starter questi
 
 | Game | Content type | Source / verification |
 |---|---|---|
-| Target 24 | Arithmetic puzzle | Original arithmetic puzzle; the accepted expression is checked against the supplied four numbers and equals 24 |
-| Mental Math Sprint | Arithmetic | Original calculation: 17 × 6 + 8 = 110 |
-| Number Sequence Runner | Arithmetic sequence | Original sequence with successive differences 4, 6, 8, 10, 12 |
+| Target 24 | Arithmetic puzzle | Original arithmetic puzzles; accepted expressions are checked against the supplied numbers and target |
+| Mental Math Sprint | Arithmetic | Original calculations independently checked: 17 × 6 + 8 = 110; 23 × 4 − 12 = 80; 144 ÷ 12 + 19 = 31 |
+| Number Sequence Runner | Arithmetic sequence | Original arithmetic sequences: increasing even differences, doubling, and consecutive squares |
 | Grid Match | Multiplication | Original multiplication facts; each product independently calculated |
-| The Rescue | Vocabulary | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/planet |
-| Word Snap | Vocabulary | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/rapid |
-| Context Clues | Vocabulary in context | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/famished |
-| Spelling Bee | Spelling / definition | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/necessary |
+| The Rescue | Vocabulary | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/planet; https://www.oxfordlearnersdictionaries.com/definition/english/architect; https://www.oxfordlearnersdictionaries.com/definition/english/archaeologist |
+| Word Snap | Vocabulary | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/rapid; https://www.oxfordlearnersdictionaries.com/definition/english/enormous; https://www.oxfordlearnersdictionaries.com/definition/english/assist |
+| Context Clues | Vocabulary in context | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/famished; https://www.oxfordlearnersdictionaries.com/definition/english/fragile; https://www.oxfordlearnersdictionaries.com/definition/english/narrow |
+| Spelling Bee | Spelling / definition | Oxford Learner's Dictionaries: https://www.oxfordlearnersdictionaries.com/definition/english/necessary; https://www.oxfordlearnersdictionaries.com/definition/english/laboratory; https://www.oxfordlearnersdictionaries.com/definition/english/improve |
 | Time Anchor | Time reading | Original clock-reading exercise; minute hand at 9 means 45 minutes |
-| Who Am I? | Biology | OpenStax Biology 2e, photosynthesis: https://openstax.org/books/biology-2e/pages/8-introduction |
+| Who Am I? | Biology / physics | OpenStax Biology 2e, photosynthesis and cells: https://openstax.org/books/biology-2e/pages/8-introduction; https://openstax.org/books/biology-2e/pages/4-introduction; OpenStax College Physics, friction: https://openstax.org/books/college-physics/pages/5-1-friction |
 | Memory Match | Memory / multiplication | Original matching exercise; values independently calculated |
 | Science Sorter | Chemistry | OpenStax Chemistry 2e, states of matter: https://openstax.org/books/chemistry-2e/pages/1-2-phases-and-classification-of-matter |
 
@@ -22,5 +22,5 @@ This file records the sources and review boundary for the English starter questi
 - Starter questions are English-only.
 - No SiSwati vocabulary, translations or generated content are included in this seed.
 - Questions requiring educator or curriculum review must be marked `needs_educator_review = true` and are excluded from game sessions by the server.
-- This starter bank currently contains one question per scored game. It is a backend proof of the server-issued challenge and answer-validation contract, not a complete question bank. Additional reviewed questions and game-specific play experiences remain outstanding.
+- The initial seed contains three English starter rounds per scored game. This is still a small starter bank, not a complete curriculum-aligned question bank. Monitor approval and ongoing content expansion remain necessary.
 - The two pass-and-play games, Digital Charades and Taboo Trivia, are catalogued as `local_only`; they do not receive server XP through this RPC.

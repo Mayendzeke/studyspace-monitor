@@ -34,4 +34,4 @@ All five remain under `pending` in the branch migration ledger. They are not in 
 
 ## Verification boundary
 
-Latest completed Monitor CI checks include the Node regression suite, typecheck, Edge Function checks, production build and Google integration checks. The deploy job is skipped on this feature branch. No Supabase connection, SQL execution, production migration, merge or deployment has occurred.
+Latest completed Monitor CI checks include the Node regression suite, typecheck, Edge Function checks, production build and Google integration checks. A dedicated CI workflow applies all five migrations to disposable PostgreSQL, executes database assertions for catalogue/session behaviour, XP idempotency/caps, leaderboard privacy and guardian-eligibility gating, rate limits and Rescue failure handling, then reapplies all migrations to verify idempotency. These tests use fixtures for pre-existing Study Space schema/helpers; they are not a live Supabase project test. The deploy job is skipped on this feature branch. No Supabase connection, production migration, merge or deployment has occurred.

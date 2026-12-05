@@ -561,6 +561,15 @@ begin
     raise exception 'This game session has expired. Start a new round';
   end if;
 
+  if v_session.game_key = 'the_rescue' and exists (
+    select 1
+    from regexp_split_to_table(lower(v_answer_key #>> '{}'), '') as letters(letter)
+    where letters.letter <> ''
+      and not (letters.letter = any(v_session.letter_guesses))
+  ) then
+    raise exception 'Finish the letter challenge before submitting';
+  end if;
+
   v_correct := case
     when jsonb_typeof(v_answer_key) = 'array' then v_answer_key @> jsonb_build_array(p_answer)
     when jsonb_typeof(v_answer_key) = 'string' and jsonb_typeof(p_answer) = 'string'

@@ -93,7 +93,8 @@ set request.jwt.claims = '{"aal":"aal1","sub":"10000000-0000-4000-8000-000000000
 
 do $privileges$
 begin
-  if has_schema_privilege('authenticated','private','USAGE') or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select') then
+  if has_schema_privilege('authenticated','private','USAGE') or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select')
+     or has_table_privilege('service_role','private.studyspace_game_answer_keys','select') then
     raise exception 'Authenticated role has access to private answer storage';
   end if;
   if has_column_privilege('authenticated','public.studyspace_game_questions','approval_status','UPDATE')

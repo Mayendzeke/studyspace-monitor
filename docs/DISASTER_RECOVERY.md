@@ -45,7 +45,7 @@ After configuring the credentials:
 2. Refresh recovery status and confirm all three encrypted backup secrets are verified.
 3. Select **Run encrypted backup now**.
 4. Open the linked GitHub Actions run and wait for a successful conclusion.
-5. Confirm both encrypted database and Storage artifacts exist and the manifest checksum is present.
+5. Refresh the recovery workspace and confirm a matching encrypted GitHub Release appears with database parts, Storage parts and the checksum manifest.
 
 A queued or running workflow is not a completed backup. Failed or missing runs must be treated as a backup gap.
 

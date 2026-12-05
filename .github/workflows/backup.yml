@@ -18,13 +18,20 @@ jobs:
     timeout-minutes: 45
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      STORAGE_BACKUP_DIR: ${{ runner.temp }}/storage-backup
     steps:
       - name: Validate backup credentials
         shell: bash
         run: |
           if [[ -z "$SUPABASE_DB_URL" ]]; then
             echo "::error::Missing repository secret SUPABASE_DB_URL. Add the PostgreSQL connection string for the Study Space production project."
+            exit 1
+          fi
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
+            echo "::error::Missing VITE_SUPABASE_URL repository variable or SUPABASE_SERVICE_ROLE_KEY repository secret. These are required to back up Storage objects."
             exit 1
           fi
           if [[ -z "$BACKUP_AGE_RECIPIENT" ]]; then
@@ -56,19 +63,30 @@ jobs:
 
           pg_dump --format=custom --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" --file "$plain"
           age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$plain"
-          sha256sum "$encrypted" > "$manifest"
+
+          node scripts/backup-storage.mjs
+          storage_archive="$RUNNER_TEMP/studyspace-storage-$stamp.tar.gz"
+          storage_encrypted="$RUNNER_TEMP/studyspace-storage-$stamp.tar.gz.age"
+          tar -czf "$storage_archive" -C "$RUNNER_TEMP" storage-backup
+          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$storage_encrypted" "$storage_archive"
+
+          sha256sum "$encrypted" "$storage_encrypted" > "$manifest"
           {
             echo "project_ref=tibcoottzstnqkfpwabk"
             echo "created_at_utc=$stamp"
             echo "source_commit=$GITHUB_SHA"
-            echo "format=pg_dump_custom_encrypted_age"
+            echo "database_format=pg_dump_custom_encrypted_age"
+            echo "storage_format=tar_gzip_encrypted_age"
             echo "encryption=age"
             echo "plaintext_removed=true"
           } >> "$manifest"
-          rm -f "$plain"
+          rm -f "$plain" "$storage_archive"
+          rm -rf "$STORAGE_BACKUP_DIR"
           test -s "$encrypted"
+          test -s "$storage_encrypted"
           test -s "$manifest"
           echo "BACKUP_FILE=$encrypted" >> "$GITHUB_ENV"
+          echo "STORAGE_BACKUP_FILE=$storage_encrypted" >> "$GITHUB_ENV"
           echo "BACKUP_MANIFEST=$manifest" >> "$GITHUB_ENV"
 
       - name: Upload encrypted backup artifact
@@ -77,6 +95,7 @@ jobs:
           name: studyspace-db-backup-${{ github.run_id }}
           path: |
             ${{ env.BACKUP_FILE }}
+            ${{ env.STORAGE_BACKUP_FILE }}
             ${{ env.BACKUP_MANIFEST }}
           if-no-files-found: error
           retention-days: 7

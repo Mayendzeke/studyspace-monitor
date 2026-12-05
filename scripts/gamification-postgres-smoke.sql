@@ -466,6 +466,7 @@ begin
   select k.answer_key into v_answer from public.studyspace_game_sessions s
     join private.studyspace_game_answer_keys k on k.question_id=s.question_id where s.id=v_started.session_id;
   select * into v_result from public.submit_studyspace_game(v_started.session_id,v_answer,10);
+  raise notice 'XP cap diagnostic: answer %, score %, max %, awarded %, todays_game_xp %', v_answer, v_result.score, v_result.max_score, v_result.xp_awarded, (select coalesce(sum(points),0) from public.student_xp_events where learner_id='10000000-0000-4000-8000-000000000002' and event_type='game_completed' and metadata->>'activity_date'=timezone('Africa/Mbabane',now())::date::text);
   if v_result.xp_awarded <> 10 then raise exception 'Expected remaining daily game XP cap to award 10'; end if;
 
   select * into v_started from public.start_studyspace_game('mental_math_sprint','20000000-0000-4000-8000-000000000004');

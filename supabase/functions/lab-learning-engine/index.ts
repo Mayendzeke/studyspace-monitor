@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { generateWithFallback, type ProviderMessage } from "./provider.ts";
+import { recordAiProviderEvent } from "../_shared/ai-telemetry.ts";
 const allowedOrigin = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
 const CURRENT_TERMS_VERSION = "2026-11-24-v9";
 const cors = {"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
@@ -56,8 +57,11 @@ Deno.serve(async request=>{
  const messages:ProviderMessage[]=[{role:"system",content:system},{role:"user",content:userPrompt}];
  const usage=await admin.from("ai_generation_usage").insert({actor_id:learnerId,provider:"multi-provider",purpose:"lab_material_generation",input_characters:JSON.stringify(messages).length,output_characters:0}).select("id").single();
  if(usage.error||!usage.data)return json(503,{error:"The learning service could not record this request. Try again later."});
+ const generationStartedAt=Date.now();let providerSucceeded=false;
  try{
-  const generated=await generateWithFallback(messages,{maxTokens:Math.min(2800,1200+requested*100),jsonMode:true,requiredJsonKeys:["title","summary","sections","questions","flashcards","workedExamples","keyTerms","studyPlan"]}),source=parseJson(generated.text),questions=safeQuestions(source.questions,requested);
+  const generated=await generateWithFallback(messages,{maxTokens:Math.min(2800,1200+requested*100),jsonMode:true,requiredJsonKeys:["title","summary","sections","questions","flashcards","workedExamples","keyTerms","studyPlan"]});
+  await recordAiProviderEvent(admin,"lab-learning-engine","lab_material_generation",generationStartedAt,generated);providerSucceeded=true;
+  const source=parseJson(generated.text),questions=safeQuestions(source.questions,requested);
   if(questions.length<3)throw new Error("The learning engine could not create enough valid practice questions.");
   const sections=safeSections(source.sections),flashcards=safeCards(source.flashcards),workedExamples=safeExamples(source.workedExamples),keyTerms=safeTerms(source.keyTerms),studyPlan=safePlan(source.studyPlan);
   if(materialType==="flashcards"&&flashcards.length<6)throw new Error("The flashcard set was incomplete. Please generate it again.");
@@ -69,5 +73,5 @@ Deno.serve(async request=>{
   if(new TextEncoder().encode(JSON.stringify(material)).length>150000)throw new Error("The generated material was too large to save. Try a shorter topic or fewer questions.");
   await admin.from("ai_generation_usage").update({output_characters:generated.text.length,provider:"cloudflare-workers-ai"}).eq("id",usage.data.id).eq("actor_id",learnerId);
   return json(200,{success:true,material,providerNotice:generated.fallbackUsed?"The primary learning model was unavailable, so a backup model completed this material.":null});
- }catch(error){await admin.from("ai_generation_usage").delete().eq("id",usage.data.id).eq("actor_id",learnerId);const detail=error instanceof Error?error.message:"Unknown generation failure.";console.error("[StudySpace Lab generation]",detail.slice(0,500));const status=/usage or capacity limit|HTTP 429/i.test(detail)?429:/credentials|not configured|HTTP 401|HTTP 403/i.test(detail)?503:/timed out|timeout/i.test(detail)?504:502;return json(status,{error:"The Lab learning engine could not complete this material. "+detail.slice(0,220)+" Your failed request was not charged. Please retry shortly."});}
+ }catch(error){if(!providerSucceeded)await recordAiProviderEvent(admin,"lab-learning-engine","lab_material_generation",generationStartedAt,undefined,error);await admin.from("ai_generation_usage").delete().eq("id",usage.data.id).eq("actor_id",learnerId);const detail=error instanceof Error?error.message:"Unknown generation failure.";console.error("[StudySpace Lab generation]",detail.slice(0,500));const status=/usage or capacity limit|HTTP 429/i.test(detail)?429:/credentials|not configured|HTTP 401|HTTP 403/i.test(detail)?503:/timed out|timeout/i.test(detail)?504:502;return json(status,{error:"The Lab learning engine could not complete this material. "+detail.slice(0,220)+" Your failed request was not charged. Please retry shortly."});}
 });

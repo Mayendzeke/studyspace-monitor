@@ -33,6 +33,18 @@ on conflict (id) do update set
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
 set request.jwt.claims = '{"aal":"aal2","sub":"10000000-0000-4000-8000-000000000004"}';
 
+do $challenge_safety$
+begin
+  begin
+    insert into public.studyspace_game_questions(game_key,challenge)
+    values ('mental_math_sprint','{"prompt":"Safe prompt","nested":{"correct_answer":"must never reach learners"}}'::jsonb);
+    raise exception 'Challenge accepted embedded correct-answer material';
+  exception when check_violation then
+    null;
+  end;
+end;
+$challenge_safety$;
+
 -- Disposable QA content enters through the educator approval path only.
 insert into public.studyspace_game_questions (
   id, game_key, challenge, max_points, min_age, max_age, needs_educator_review,

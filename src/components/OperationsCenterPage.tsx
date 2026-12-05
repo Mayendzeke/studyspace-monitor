@@ -652,7 +652,9 @@ function BusinessIntelligencePanel() {
 
 type FinanceEntry = { id:string; entry_date:string; entry_type:string; category:string; description:string; amount:number; currency:string; status:string; reference:string|null }
 function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
+  type SubscriptionSummary={active_paid:number;expired_paid:number;missing_expiry:number;no_paid_plan:number;by_tier:{tier:string;active:number;expired:number;missing_expiry:number}[]}
   const [entries,setEntries]=useState<FinanceEntry[]>([])
+  const [subscriptionSummary,setSubscriptionSummary]=useState<SubscriptionSummary|null>(null)
   const [loading,setLoading]=useState(true)
   const [saving,setSaving]=useState(false)
   const [statusBusyId,setStatusBusyId]=useState('')
@@ -668,9 +670,14 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   const refresh=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
-    const {data,error:queryError}=await supabase.from('monitor_finance_entries').select('id,entry_date,entry_type,category,description,amount,currency,status,reference').order('entry_date',{ascending:false}).limit(100)
-    if(queryError)setError(queryError.message)
-    else setEntries((data??[]) as FinanceEntry[])
+    const [ledger,subscriptions]=await Promise.all([
+      supabase.from('monitor_finance_entries').select('id,entry_date,entry_type,category,description,amount,currency,status,reference').order('entry_date',{ascending:false}).limit(100),
+      supabase.rpc('monitor_finance_subscription_summary'),
+    ])
+    if(ledger.error)setError(ledger.error.message)
+    else setEntries((ledger.data??[]) as FinanceEntry[])
+    if(subscriptions.error)setError(subscriptions.error.message)
+    else setSubscriptionSummary(subscriptions.data as SubscriptionSummary)
     setLoading(false)
   },[])
   useEffect(()=>{void refresh()},[refresh])
@@ -710,6 +717,8 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   return <section className="operations-special-panel">
     <div className="operations-records-heading"><div><h3>Finance ledger</h3><p>Department-restricted entries with an auditable change history</p></div>{canManage&&<button className="primary-button" type="button" onClick={()=>setShowForm(value=>!value)}><Plus size={14}/>{showForm?'Close':'New ledger entry'}</button>}</div>
     {error&&<p className="inline-message error-message">{error}</p>}
+    {subscriptionSummary&&<div className="operations-mini-kpis"><article><span>Active paid subscriptions</span><strong>{subscriptionSummary.active_paid}</strong></article><article><span>Expired paid subscriptions</span><strong>{subscriptionSummary.expired_paid}</strong></article><article><span>No paid plan</span><strong>{subscriptionSummary.no_paid_plan}</strong></article>{subscriptionSummary.missing_expiry>0&&<article><span>Paid plans missing expiry</span><strong>{subscriptionSummary.missing_expiry}</strong></article>}</div>}
+    {subscriptionSummary?.by_tier?.length>0&&<div className="operations-run-list">{subscriptionSummary.by_tier.map(item=><article key={item.tier}><span className="operations-run-state">{item.tier}</span><div><strong>{item.active} active</strong><small>{item.expired} expired · {item.missing_expiry} missing expiry</small></div></article>)}</div>}
     {totals.length>0&&<div className="operations-mini-kpis">{totals.map(item=><Fragment key={item.currency}><article><span>Posted income · {item.currency}</span><strong>{item.income.toFixed(2)}</strong></article><article><span>Posted outflows · {item.currency}</span><strong>{item.outflows.toFixed(2)}</strong></article><article><span>Net posted · {item.currency}</span><strong>{item.net.toFixed(2)}</strong></article></Fragment>)}</div>}
     {totals.length===0&&<p className="operations-source-note">No posted finance entries yet. Verified subscription receipts will appear automatically after the Founder confirms an MTN MoMo payment.</p>}
     {showForm&&canManage&&<form className="operations-record-form" onSubmit={save}>

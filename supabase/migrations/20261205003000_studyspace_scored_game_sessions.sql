@@ -402,6 +402,15 @@ begin
     raise exception 'This game session has expired. Start a new round';
   end if;
 
+  if v_session.game_key = 'the_rescue' and exists (
+    select 1
+    from regexp_split_to_table(lower(v_answer_key #>> '{}'), '') as letters(letter)
+    where letters.letter <> ''
+      and not (letters.letter = any(v_session.letter_guesses))
+  ) then
+    raise exception 'Finish the letter challenge before submitting';
+  end if;
+
   v_correct := case
     when jsonb_typeof(v_answer_key) = 'array' then v_answer_key @> jsonb_build_array(p_answer)
     when jsonb_typeof(v_answer_key) = 'string' and jsonb_typeof(p_answer) = 'string'
@@ -411,7 +420,7 @@ begin
 
   update public.studyspace_game_sessions
   set status = 'completed',
-      score = case when v_correct then v_session.max_score else 0 end,
+      score = case when v_correct then greatest(0, v_session.max_score - (v_session.incorrect_guesses * 10)) else 0 end,
       duration_seconds = p_duration_seconds,
       submitted_at = clock_timestamp(),
       updated_at = clock_timestamp()
@@ -439,7 +448,7 @@ begin
         jsonb_build_object(
           'game_key', v_session.game_key,
           'session_id', v_session.id,
-          'score', v_session.max_score,
+          'score', greatest(0, v_session.max_score - (v_session.incorrect_guesses * 10)),
           'activity_date', v_local_date
         )
       )
@@ -463,7 +472,7 @@ begin
   v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
 
   return query select v_session.id,
-    case when v_correct then v_session.max_score else 0 end,
+    case when v_correct then greatest(0, v_session.max_score - (v_session.incorrect_guesses * 10)) else 0 end,
     v_session.max_score, v_award, v_total_xp, v_level;
 end;
 $function$;

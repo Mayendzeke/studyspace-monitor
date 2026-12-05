@@ -121,6 +121,7 @@ async function supabaseCheck(ctx: Context) {
   await recordCheck(ctx.admin,ctx.userId,"supabase_management","logs",logsStatus,null,logsResponse.status,{sources:logs});
   const backupRows = Array.isArray(backups?.backups) ? backups.backups : [];
   const completedBackups = backupRows.filter((row:any)=>row.status==="COMPLETED");
+  const sortedBackups = [...backupRows].sort((a:any,b:any)=>Date.parse(b.inserted_at)-Date.parse(a.inserted_at));
   const latestBackup = completedBackups.sort((a:any,b:any)=>Date.parse(b.inserted_at)-Date.parse(a.inserted_at))[0] ?? null;
   const backupSummary = {
     region: typeof backups?.region==="string"?backups.region:null,
@@ -129,7 +130,7 @@ async function supabaseCheck(ctx: Context) {
     backup_count: backupRows.length,
     completed_count: completedBackups.length,
     latest_completed_at: latestBackup?.inserted_at ?? null,
-    latest_status: backupRows[0]?.status ?? null,
+    latest_status: sortedBackups[0]?.status ?? null,
     physical_backup_data: backups?.physical_backup_data ?? null,
   };
   await recordCheck(ctx.admin,ctx.userId,"supabase_backups","backup_inventory",backupStatus,null,backupsResponse.status,backupSummary);
@@ -235,8 +236,11 @@ Deno.serve(async request=>{
       if(value.length<20||value.length>4096)return json(400,{error:"Enter a valid provider token."});
       const name=action==="save_supabase_token"?"studyspace_monitor_supabase_management_token":"studyspace_monitor_github_actions_token";
       if(action==="save_github_token"){
-        const verify=await fetch("https://api.github.com/user",{headers:{Authorization:"Bearer "+value,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"},signal:AbortSignal.timeout(15000)});
-        if(!verify.ok)return json(422,{error:"GitHub rejected this token. Check that it is active and scoped to the Study Space Monitor repository."});
+        const githubHeaders={Authorization:"Bearer "+value,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+        const verify=await fetch("https://api.github.com/user",{headers:githubHeaders,signal:AbortSignal.timeout(15000)});
+        if(!verify.ok)return json(422,{error:"GitHub rejected this token. Check that it is active."});
+        const repositoryAccess=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/actions/runs?per_page=1",{headers:githubHeaders,signal:AbortSignal.timeout(15000)});
+        if(!repositoryAccess.ok)return json(422,{error:"This GitHub token cannot read Study Space Monitor workflow history. Grant repository access and Actions: read."});
       }else{
         const verify=await fetch("https://api.supabase.com/v1/projects/"+PROJECT_REF+"/analytics/endpoints/metrics",{headers:{Authorization:"Bearer "+value,Accept:"text/plain"},signal:AbortSignal.timeout(15000)});
         if(!verify.ok)return json(422,{error:verify.status===403?"The Supabase token needs analytics_logs_read permission for this project.":"Supabase rejected this Management API token."});

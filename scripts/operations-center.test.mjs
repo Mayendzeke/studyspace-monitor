@@ -19,6 +19,9 @@ const infrastructureMigration = readFileSync(new URL("../supabase/migrations/202
 const integrationMigration = readFileSync(new URL("../supabase/migrations/20261205001200_monitor_real_integrations_ai_telemetry.sql", import.meta.url), "utf8");
 const telemetryReadScope = readFileSync(new URL("../supabase/migrations/20261205001300_monitor_platform_telemetry_read_scope.sql", import.meta.url), "utf8");
 const allAiTelemetry = readFileSync(new URL("../supabase/migrations/20261205001400_monitor_all_ai_provider_telemetry.sql", import.meta.url), "utf8");
+const momoFinanceBridge = readFileSync(new URL("../supabase/migrations/20261205001500_monitor_momo_finance_ledger_bridge.sql", import.meta.url), "utf8");
+const financeProtection = readFileSync(new URL("../supabase/migrations/20261205001600_monitor_finance_verified_receipt_protection.sql", import.meta.url), "utf8");
+const learnerAccountFunction = readFileSync(new URL("../supabase/functions/manage-learner-account/index.ts", import.meta.url), "utf8");
 const sharedAiTelemetry = readFileSync(new URL("../supabase/functions/_shared/ai-telemetry.ts", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
 const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
@@ -201,4 +204,17 @@ test("AI health telemetry covers every active provider execution path without le
   assert.match(sharedAiTelemetry, /duration_ms/);
   assert.match(sharedAiTelemetry, /fallback_used/);
   assert.doesNotMatch(sharedAiTelemetry, /actor_id|prompt|response_text/i);
+});
+
+test("Verified MTN MoMo subscription audits create immutable real finance income entries", () => {
+  assert.match(learnerAccountFunction, /learner_subscription_activated/);
+  assert.match(learnerAccountFunction, /payment_transaction_reference/);
+  assert.match(momoFinanceBridge, /monitor_sync_verified_subscription_payment/);
+  assert.match(momoFinanceBridge, /payment_amount_emalangeni/);
+  assert.match(momoFinanceBridge, /payment_reference/);
+  assert.match(momoFinanceBridge, /'Subscription income'/);
+  assert.match(momoFinanceBridge, /on conflict do nothing/);
+  assert.match(financeProtection, /reference,'\) not like 'momo:%'/);
+  assert.match(page, /Verified MTN MoMo receipts are immutable/);
+  assert.match(page, /Verified MTN MoMo subscription receipts will appear automatically/);
 });

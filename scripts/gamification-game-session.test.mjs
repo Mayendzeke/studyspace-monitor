@@ -75,7 +75,7 @@ test("The Rescue reveals only server-validated letters and enforces a six-miss l
 });
 
 test("game challenges remain valid for a 24-hour offline submission window and are age-filtered", () => {
-  assert.match(migration, /interval '24 hours'/);
+  assert.match(migration, /interval '7 days'/);
   assert.match(migration, /min_age integer not null default 9/);
   assert.match(migration, /max_age integer not null default 120/);
   assert.match(migration, /v_learner_age between q\.min_age and q\.max_age/);

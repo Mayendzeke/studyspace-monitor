@@ -69,15 +69,15 @@ pg_restore --no-owner --no-privileges --dbname "$RECOVERY_DATABASE_URL" studyspa
 
 4. Extract the Storage archive and run the guarded restore script against the isolated recovery project:
 
-\`\`\`sh
+```sh
 mkdir -p storage-backup
 tar -xzf studyspace-storage.tar.gz -C storage-backup
-SUPABASE_URL="https://RECOVERY_PROJECT_REF.supabase.co" \\
-SUPABASE_SERVICE_ROLE_KEY="$RECOVERY_SERVICE_ROLE_KEY" \\
-STORAGE_RESTORE_DIR="storage-backup/storage-backup" \\
-CONFIRM_RECOVERY_RESTORE=YES \\
+SUPABASE_URL="https://RECOVERY_PROJECT_REF.supabase.co" \
+SUPABASE_SERVICE_ROLE_KEY="$RECOVERY_SERVICE_ROLE_KEY" \
+STORAGE_RESTORE_DIR="storage-backup/storage-backup" \
+CONFIRM_RECOVERY_RESTORE=YES \
 node scripts/restore-storage.mjs
-\`\`\`
+```
 
 The script creates missing buckets, checks existing bucket privacy and upload limits, verifies each object size, and uploads the backed-up objects. It refuses to target the production project unless `ALLOW_PRODUCTION_RESTORE=YES` is explicitly set.
 5. Verify authentication, RLS policies, Edge Functions, Storage access, student sign-in, learner records, subscriptions and MIΛ before considering the recovery successful.

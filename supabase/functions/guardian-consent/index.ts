@@ -152,7 +152,7 @@ Deno.serve(async request => {
     if (!consent) return json(400, { error: "The parent or legal guardian must personally give consent before submitting this form." });
     if (termsVersion !== "2026-11-24-v9") return json(400, { error: "The current StudySpace Terms and Conditions must be reviewed." });
 
-    const { data: submitted, error: submitError } = await admin.rpc("submit_studyspace_guardian_link_consent_with_leaderboard_consent", {
+    const { data: submitted, error: submitError } = await admin.rpc("submit_studyspace_guardian_link_consent_v2", {
       p_token_hash: tokenHash,
       p_guardian_full_name: guardianFullName,
       p_relationship: relationship,

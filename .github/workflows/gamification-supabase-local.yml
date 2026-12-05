@@ -48,7 +48,7 @@ jobs:
           mkdir -p /tmp/studyspace-gamification-supabase
           cd /tmp/studyspace-gamification-supabase
           supabase init
-          supabase start -x studio,mail,realtime,storage,functions,analytics,pooler
+          supabase start -x studio,mail,realtime,storage,functions,analytics,pooler --ignore-health-check
           set -a
           source <(supabase status -o env)
           set +a

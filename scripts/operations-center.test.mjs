@@ -23,6 +23,8 @@ const momoFinanceBridge = readFileSync(new URL("../supabase/migrations/202612050
 const financeProtection = readFileSync(new URL("../supabase/migrations/20261205001600_monitor_finance_verified_receipt_protection.sql", import.meta.url), "utf8");
 const subscriptionIncomeGuard = readFileSync(new URL("../supabase/migrations/20261205001700_monitor_subscription_income_server_guard.sql", import.meta.url), "utf8");
 const subscriptionCategoryGuard = readFileSync(new URL("../supabase/migrations/20261205001800_monitor_finance_subscription_category_guard.sql", import.meta.url), "utf8");
+const financeEntitlements = readFileSync(new URL("../supabase/migrations/20261205001900_monitor_finance_subscription_entitlements.sql", import.meta.url), "utf8");
+const financeReconciliation = readFileSync(new URL("../supabase/migrations/20261205002000_monitor_finance_payment_audit_reconciliation.sql", import.meta.url), "utf8");
 const learnerAccountFunction = readFileSync(new URL("../supabase/functions/manage-learner-account/index.ts", import.meta.url), "utf8");
 const sharedAiTelemetry = readFileSync(new URL("../supabase/functions/_shared/ai-telemetry.ts", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
@@ -235,6 +237,10 @@ test("Verified MTN MoMo subscription audits create immutable real finance income
   assert.match(momoFinanceBridge, /on conflict do nothing/);
   assert.match(financeProtection, /not like 'momo:%'/);
   assert.match(subscriptionCategoryGuard, /lower\(btrim\(category\)\) not like '%subscription%'/);
+  assert.match(financeEntitlements, /monitor_finance_subscription_summary/);
+  assert.match(financeReconciliation, /unverified_active_assignments/);
+  assert.match(page, /Active plans without payment audit/);
+  assert.match(page, /Verified MTN MoMo payment events/);
   assert.match(page, /Verified MTN MoMo receipts are immutable/);
   assert.match(page, /Verified subscription receipts will appear automatically/);
 });

@@ -1,6 +1,6 @@
 # Study Space Gamification Content Sources
 
-This file records the sources and review boundary for the English starter questions in migration `20261205003000_studyspace_scored_game_sessions.sql`.
+This file records the sources and review boundary for the English starter questions in migration `20261205120004_studyspace_scored_game_sessions.sql`.
 
 | Game | Content type | Source / verification |
 |---|---|---|

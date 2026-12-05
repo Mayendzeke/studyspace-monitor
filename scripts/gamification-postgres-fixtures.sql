@@ -25,6 +25,22 @@ end;
 $auth_uid$;
 
 
+do $auth_jwt$
+begin
+  if to_regprocedure('auth.jwt()') is null then
+    execute $create$
+      create function auth.jwt()
+      returns jsonb language sql stable
+      as $function$
+        select coalesce(
+          nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+          jsonb_build_object('aal', current_setting('request.jwt.claim.aal', true))
+        )
+      $function$
+    $create$;
+  end if;
+end;
+$auth_jwt$;
 
 create table if not exists public.profiles (
   id uuid primary key,

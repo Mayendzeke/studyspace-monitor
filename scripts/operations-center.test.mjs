@@ -142,6 +142,9 @@ test("Provider credentials are Vault-backed and integrations report only verifie
   assert.match(integrationFunction, /workflow="deploy\.yml"/);
   assert.match(integrationFunction, /workflow="backup\.yml"/);
   assert.match(integrationFunction, /main_is_founder/);
+  assert.match(integrationFunction, /crypto_box_seal/);
+  assert.match(integrationFunction, /configure_backup/);
+  assert.match(integrationFunction, /backupSecretsConfigured/);
   assert.match(integrationFunction, /currentLevel !== "aal2"/);
   assert.doesNotMatch(integrationFunction, /console\.log\([^\n]*token/i);
 });

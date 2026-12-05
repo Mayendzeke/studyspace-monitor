@@ -142,7 +142,7 @@ create or replace function public.get_studyspace_game_catalog()
 returns table (game_key text, title text, description text, game_mode text, content_language text)
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if not public.is_active_studyspace_learner() then
@@ -172,7 +172,7 @@ create or replace function public.start_studyspace_game(
 returns table (session_id uuid, game_key text, challenge jsonb, expires_at timestamptz)
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_user uuid := (select auth.uid());
@@ -256,7 +256,7 @@ create or replace function public.guess_studyspace_game_letter(
 returns table (masked_word text, incorrect_guesses integer, remaining_attempts integer, is_solved boolean, is_failed boolean)
 language plpgsql
 security definer
-set search_path = public, private, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_user uuid := (select auth.uid());
@@ -348,7 +348,7 @@ create or replace function public.submit_studyspace_game(
 returns table (session_id uuid, score integer, max_score integer, xp_awarded integer, total_xp bigint, level integer)
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_user uuid := (select auth.uid());
@@ -499,7 +499,7 @@ create or replace function public.submit_studyspace_guardian_link_consent_v2(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_learner_id uuid;
@@ -566,7 +566,7 @@ create or replace function public.activate_studyspace_minor_learner_v2(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_activated boolean;
@@ -620,7 +620,7 @@ create or replace function public.revoke_studyspace_guardian_leaderboard_consent
 returns boolean
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if p_learner_id is null or p_actor_id is null then

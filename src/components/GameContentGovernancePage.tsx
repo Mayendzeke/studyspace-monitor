@@ -31,6 +31,7 @@ type Reviewer = {
   verification_notes: string
   status: 'pending' | 'verified' | 'suspended'
 }
+type AuditEvent = { id:number; action:string; details:Record<string,unknown>; actor_id:string|null; created_at:string; question_id:string|null }
 type Review = {
   id: string
   question_id: string
@@ -58,6 +59,7 @@ export default function GameContentGovernancePage() {
   const [questions, setQuestions] = useState<Question[]>([])
   const [reviewers, setReviewers] = useState<Reviewer[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -75,16 +77,18 @@ export default function GameContentGovernancePage() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
     try {
-      const [q, r, v] = await Promise.all([
+      const [q, r, v, a] = await Promise.all([
         supabase.from('studyspace_game_questions').select('id,game_key,challenge,subject,skill,difficulty,min_age,max_age,source_reference,approval_status,is_active,created_at').order('created_at',{ascending:false}),
         supabase.from('studyspace_educator_reviewers').select('id,full_name,email,affiliation,professional_title,subjects,age_ranges,minimum_age,maximum_age,verification_notes,status').order('created_at',{ascending:false}),
         supabase.from('studyspace_game_content_reviews').select('id,question_id,reviewer_id,reviewer_name_snapshot,subject,minimum_age,maximum_age,recommendation,corrections,reviewed_at').order('reviewed_at',{ascending:false}),
+        supabase.from('studyspace_game_content_audit').select('id,action,details,actor_id,created_at,question_id').order('created_at',{ascending:false}).limit(50),
       ])
-      const failed = q.error || r.error || v.error
+      const failed = q.error || r.error || v.error || a.error
       if (failed) throw new Error(failed.message)
       setQuestions((q.data || []) as Question[])
       setReviewers((r.data || []) as Reviewer[])
       setReviews((v.data || []) as Review[])
+      setAuditEvents((a.data || []) as AuditEvent[])
       setSelectedQuestion(current => current || q.data?.[0]?.id || '')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The game governance workspace could not be loaded.')
@@ -308,6 +312,12 @@ export default function GameContentGovernancePage() {
           <label className="game-governance-field"><span>Educator recommendation</span><select style={fieldStyle} value={recommendation} onChange={e=>setRecommendation(e.target.value as typeof recommendation)}><option value="approve">Approve</option><option value="revise">Request revisions</option><option value="reject">Reject</option></select></label>
           <div className="game-governance-actions"><button style={buttonStyle} disabled={busy||!chosenQuestion||!chosenReviewer} onClick={()=>void submitReview()}><ClipboardCheck size={15}/> Record review decision</button>{chosenQuestion && <button className="game-governance-danger" disabled={busy} onClick={()=>void retireQuestion()}>Retire question</button>}</div>
         </div>
+      </section>
+
+      <section className="game-governance-card">
+        <h2>Governance audit trail</h2>
+        <p>Recent question, reviewer, approval and private-key events. The audit records never contain answer values.</p>
+        {auditEvents.length===0 ? <p className="game-governance-empty">No governance events have been recorded yet.</p> : <div className="game-governance-list">{auditEvents.map(event=><div className="game-governance-list-row" key={event.id}><div><strong>{event.action.replaceAll('_',' ')}</strong><span>{new Date(event.created_at).toLocaleString()} · {event.actor_id ? 'Actor '+event.actor_id.slice(0,8) : 'System event'}</span><span>{event.question_id ? questions.find(q=>q.id===event.question_id)?.skill || 'Question record' : JSON.stringify(event.details)}</span></div><span className="game-governance-status">{event.action.includes('approved')?'published':event.action.includes('answer_key')?'private key':''}</span></div>)}</div>}
       </section>
 
       <section className="game-governance-card">

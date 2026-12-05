@@ -138,6 +138,45 @@ Deno.serve(async request => {
     return json(200, { success: true, guardianUrl: shareUrl.toString(), expiresInDays: 14 });
   }
 
+  if (action === "list_leaderboard_consents") {
+    const { data: guardianRows, error: guardianRowsError } = await admin.from("guardian_verifications")
+      .select("learner_id,guardian_full_name,relationship,leaderboard_consent_recorded_at")
+      .eq("consent_given", true)
+      .eq("approval_status", "approved")
+      .eq("leaderboard_consent_given", true)
+      .order("leaderboard_consent_recorded_at", { ascending: false })
+      .limit(200);
+    if (guardianRowsError) return json(503, { error: "Active guardian leaderboard permissions could not be loaded." });
+    const learnerIds = (guardianRows ?? []).map(row => row.learner_id);
+    const { data: profiles, error: profilesError } = learnerIds.length
+      ? await admin.from("profiles")
+          .select("id,student_id,full_name,preferred_name,institution")
+          .eq("role", "learner")
+          .in("id", learnerIds)
+      : { data: [], error: null };
+    if (profilesError) return json(503, { error: "Learner details for guardian permissions could not be loaded." });
+    const profileById = new Map((profiles ?? []).map(row => [row.id, row]));
+    const consents = (guardianRows ?? []).flatMap(row => {
+      const profile = profileById.get(row.learner_id);
+      return profile ? [{ ...profile, guardian_full_name: row.guardian_full_name,
+        relationship: row.relationship, leaderboard_consent_recorded_at: row.leaderboard_consent_recorded_at }] : [];
+    });
+    return json(200, { success: true, consents });
+  }
+
+  if (action === "revoke_leaderboard_consent") {
+    const learnerId = String(body.learnerId ?? "");
+    if (!UUID_PATTERN.test(learnerId)) return json(400, { error: "Select a valid learner account." });
+    const { data: revoked, error: revokeError } = await admin.rpc("revoke_studyspace_guardian_leaderboard_consent_v2", {
+      p_learner_id: learnerId,
+      p_actor_id: authData.user.id,
+    });
+    if (revokeError || revoked !== true) {
+      return json(409, { error: revokeError?.message || "Guardian leaderboard permission could not be withdrawn." });
+    }
+    return json(200, { success: true, message: "Guardian leaderboard permission withdrawn. The learner's leaderboard visibility has been disabled." });
+  }
+
   if (action === "get_testimonial_marketing_consents") {
     const learnerIds = Array.isArray(body.learnerIds)
       ? [...new Set(body.learnerIds.filter(value => typeof value === "string" && UUID_PATTERN.test(value)))]

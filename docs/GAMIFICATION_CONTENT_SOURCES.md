@@ -19,9 +19,10 @@ This file records the sources and review boundary for the English starter questi
 
 ## Language and review rules
 
+- The 60 seeded questions are general English skill-building rounds, not official ECESWA curriculum or examination content. The Student screen states this explicitly.
 - Starter questions are English-only.
 - No SiSwati vocabulary, translations or generated content are included in this seed.
 - Questions requiring educator or curriculum review must be marked `needs_educator_review = true` and are excluded from game sessions by the server.
 - Each question carries a minimum and maximum age band. The server derives the learner's age from the stored date of birth using the Africa/Mbabane date and selects only matching questions. The advanced archaeologist and friction prompts are restricted to learners aged 12 and above.
-- The initial seed contains five English starter rounds per scored game. This is still a small starter bank, not a complete curriculum-aligned question bank. Monitor approval and ongoing content expansion remain necessary.
+- The initial seed contains five English general-practice rounds per scored game. It is not a complete or curriculum-aligned question bank. Educator approval is required before any ECESWA syllabus-alignment claim or official SiSwati/curriculum-specific content is introduced.
 - The two pass-and-play games, Digital Charades and Taboo Trivia, are catalogued as `local_only`; they do not receive server XP through this RPC.

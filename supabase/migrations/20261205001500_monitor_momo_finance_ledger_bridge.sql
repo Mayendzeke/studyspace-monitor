@@ -110,7 +110,7 @@ insert into public.monitor_finance_entries(
 select
   coalesce(e.created_at,now())::date,
   'income','Subscription income',
-  'Verified MTN MoMo subscription · '||e.details->>'tier'||' · Student ID '||e.details->>'payment_reference',
+  'Verified MTN MoMo subscription · '||(e.details->>'tier')||' · Student ID '||(e.details->>'payment_reference'),
   (e.details->>'payment_amount_emalangeni')::numeric,
   'SZL','posted','momo:'||(e.details->>'payment_transaction_reference'),
   e.actor_id,e.actor_id
@@ -128,3 +128,34 @@ where e.event_type='learner_subscription_activated'
   and (e.details->>'payment_amount_emalangeni')::numeric = case e.details->>'tier'
     when 'Weekly' then 100 when '2 Weeks' then 180 when 'Monthly' then 350 else null end
 on conflict do nothing;
+
+-- Preserve the verified actor when Finance entries are created by a trusted
+-- server-side trigger where auth.uid() is intentionally absent.
+create or replace function public.monitor_finance_audit_write()
+returns trigger
+language plpgsql
+security definer
+set search_path=public,auth
+as $$
+declare
+  actor uuid;
+begin
+  if tg_op='DELETE' then
+    actor := coalesce(auth.uid(),old.updated_by,old.created_by);
+    insert into public.monitor_finance_audit(entry_id,action,actor_id,summary)
+    values(old.id,tg_op,actor,jsonb_build_object('entry_type',old.entry_type,'amount',old.amount,'currency',old.currency,'status',old.status));
+    return old;
+  elsif tg_op='UPDATE' then
+    new.updated_at=now();
+    actor := coalesce(auth.uid(),new.updated_by,new.created_by);
+    insert into public.monitor_finance_audit(entry_id,action,actor_id,summary)
+    values(new.id,tg_op,actor,jsonb_build_object('entry_type',new.entry_type,'amount',new.amount,'currency',new.currency,'status',new.status));
+    return new;
+  else
+    actor := coalesce(auth.uid(),new.created_by,new.updated_by);
+    insert into public.monitor_finance_audit(entry_id,action,actor_id,summary)
+    values(new.id,tg_op,actor,jsonb_build_object('entry_type',new.entry_type,'amount',new.amount,'currency',new.currency,'status',new.status));
+    return new;
+  end if;
+end;
+$$;

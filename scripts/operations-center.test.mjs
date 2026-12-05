@@ -138,7 +138,7 @@ test("Provider credentials are Vault-backed and integrations report only verifie
   assert.match(integrationFunction, /analytics\/endpoints\/metrics/);
   assert.match(integrationFunction, /analytics\/endpoints\/logs/);
   assert.match(integrationFunction, /database\/backups/);
-  assert.match(integrationFunction, /actions\/workflows\/\+workflow\+\/dispatches/);
+  assert.ok(integrationFunction.includes('"/actions/workflows/"+workflow+"/dispatches'));
   assert.match(integrationFunction, /workflow="deploy\.yml"/);
   assert.match(integrationFunction, /workflow="backup\.yml"/);
   assert.match(integrationFunction, /main_is_founder/);

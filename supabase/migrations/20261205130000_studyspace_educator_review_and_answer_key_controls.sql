@@ -320,7 +320,8 @@ begin
     into v_session_id, v_existing_game_key, v_question_id, v_challenge, v_expires_at
   from public.studyspace_game_sessions s
   join public.studyspace_game_questions q on q.id = s.question_id
-  where s.learner_id = v_user and s.client_request_id = p_client_request_id;
+  where s.learner_id = v_user and s.client_request_id = p_client_request_id
+    and q.is_active and q.approval_status = 'approved';
 
   if found then
     if v_existing_game_key <> p_game_key then

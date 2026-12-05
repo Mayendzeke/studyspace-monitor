@@ -690,7 +690,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   const save=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault()
     if(!supabase||!canManage||!category.trim()||!amount||Number(amount)<=0)return
-    if(category.trim().toLowerCase()==='subscription income'){setError('Subscription income is created automatically from the verified MTN MoMo payment audit. Do not enter it manually.');return}
+    if(entryType==='income'&&/subscription/i.test(category.trim())){setError('Subscription income is created automatically from the verified MTN MoMo payment audit. Do not enter it manually.');return}
     if(['income','refund'].includes(entryType)&&!reference.trim()){setError('Enter the receipt or original transaction reference for income and refunds.');return}
     setSaving(true);setError('')
     const {data:userData,error:userError}=await supabase.auth.getUser()

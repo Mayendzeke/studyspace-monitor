@@ -144,6 +144,29 @@ async function supabaseCheck(ctx: Context) {
     checkedAt:new Date().toISOString(),
   };
 }
+async function platformLogsCheck(ctx: Context) {
+  const token=await readSecret(ctx.admin,"studyspace_monitor_supabase_management_token");
+  if(!token){
+    await recordCheck(ctx.admin,ctx.userId,"supabase_management","logs","not_configured",null,null,{reason:"Supabase Management API token is not configured."});
+    return {status:"not_configured",sources:[],message:"Connect a scoped Supabase Management API token in Integrations to read real platform logs."};
+  }
+  const end=new Date();
+  const start=new Date(end.getTime()-60*60*1000);
+  const sql="SELECT source, count() AS event_count, max(timestamp) AS latest_event, countIf(toInt32OrZero(log_attributes['response.status_code']) >= 400 OR upper(log_attributes['parsed.error_severity']) IN ('ERROR','FATAL','PANIC') OR lower(log_attributes['level']) IN ('error','fatal')) AS error_count FROM logs WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY source ORDER BY event_count DESC LIMIT 20";
+  const started=Date.now();
+  const response=await fetch("https://api.supabase.com/v1/projects/"+PROJECT_REF+"/analytics/endpoints/logs?"+new URLSearchParams({
+    sql,iso_timestamp_start:start.toISOString(),iso_timestamp_end:end.toISOString(),
+  }),{headers:{Authorization:"Bearer "+token,Accept:"application/json"},signal:AbortSignal.timeout(20000)});
+  if(!response.ok){
+    const status=response.status===403?"permission_missing":"error";
+    await recordCheck(ctx.admin,ctx.userId,"supabase_management","logs",status,Date.now()-started,response.status,{});
+    return {status,sources:[],httpStatus:response.status,message:status==="permission_missing"?"The token needs analytics_logs_read permission.":"The Supabase logs API did not return a successful response."};
+  }
+  const payload=await response.json();
+  const sources=Array.isArray(payload?.result)?payload.result:Array.isArray(payload)?payload:[];
+  await recordCheck(ctx.admin,ctx.userId,"supabase_management","logs","connected",Date.now()-started,response.status,{sources});
+  return {status:"connected",sources,httpStatus:response.status,checkedAt:new Date().toISOString()};
+}
 async function githubCheck(ctx: Context) {
   const token = await readSecret(ctx.admin, "studyspace_monitor_github_actions_token");
   const requestHeaders: Record<string,string> = { Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2026-03-10" };
@@ -301,7 +324,7 @@ Deno.serve(async request=>{
     const body=await request.json().catch(()=>null);
     if(!body||typeof body!=="object")return json(400,{error:"Invalid request body."});
     const action=String(body.action??"status");
-    const ctx=await authenticate(request,["save_supabase_token","save_github_token","configure_backup","deploy_main","rollback","run_backup"].includes(action),action==="check_github"?"deployments.view":action==="check_recovery"?"recovery.view":"integrations.view");
+    const ctx=await authenticate(request,["save_supabase_token","save_github_token","configure_backup","deploy_main","rollback","run_backup"].includes(action),action==="check_github"?"deployments.view":action==="check_recovery"?"recovery.view":action==="check_platform_logs"?"telemetry.view":"integrations.view");
     if(action==="status"){
       const [supabaseToken,githubToken,checks]=await Promise.all([
         readSecret(ctx.admin,"studyspace_monitor_supabase_management_token"),
@@ -333,6 +356,7 @@ Deno.serve(async request=>{
       return json(200,{success:true,message:"Credential encrypted and stored in Supabase Vault. The secret value is never returned to the browser."});
     }
     if(action==="check_supabase")return json(200,{supabase:await supabaseCheck(ctx)});
+    if(action==="check_platform_logs")return json(200,{platformLogs:await platformLogsCheck(ctx)});
     if(action==="check_github")return json(200,{github:await githubCheck(ctx)});
     if(action==="check_recovery")return json(200,{recovery:await recoveryCheck(ctx)});
     if(action==="configure_backup"){

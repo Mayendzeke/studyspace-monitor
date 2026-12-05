@@ -95,6 +95,17 @@ export default function GameContentGovernancePage() {
   const chosenReviewer = useMemo(() => reviewers.find(r => r.id === selectedReviewer), [reviewers, selectedReviewer])
   const approvedCount = questions.filter(q => q.approval_status === 'approved' && q.is_active).length
 
+  useEffect(() => {
+    if (!chosenQuestion || !['draft','changes_requested'].includes(chosenQuestion.approval_status)) return
+    setQuestionForm(current => ({
+      ...current, game_key:chosenQuestion.game_key, subject:chosenQuestion.subject,
+      skill:chosenQuestion.skill, difficulty:chosenQuestion.difficulty,
+      min_age:String(chosenQuestion.min_age), max_age:String(chosenQuestion.max_age),
+      source_reference:chosenQuestion.source_reference,
+      challenge:JSON.stringify(chosenQuestion.challenge,null,2), answer_key:'',
+    }))
+  }, [selectedQuestion])
+
   const createQuestion = async () => {
     if (!supabase) return
     setBusy(true); setError(''); setNotice('')
@@ -118,6 +129,35 @@ export default function GameContentGovernancePage() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The question could not be saved.')
     } finally { setBusy(false) }
+  }
+
+  const updateQuestion = async () => {
+    if (!supabase || !chosenQuestion) return
+    if (!['draft','changes_requested'].includes(chosenQuestion.approval_status)) {
+      setError('Only draft or changes-requested questions can be edited.')
+      return
+    }
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const challenge = JSON.parse(questionForm.challenge) as Record<string, unknown>
+      const answerKey = JSON.parse(questionForm.answer_key) as unknown
+      const { data:auth } = await supabase.auth.getUser()
+      if (!auth.user) throw new Error('Your Monitor session could not be verified.')
+      const { error: updateError } = await supabase.from('studyspace_game_questions').update({
+        game_key:questionForm.game_key, challenge, subject:questionForm.subject,
+        skill:questionForm.skill.trim(), difficulty:questionForm.difficulty,
+        min_age:Number(questionForm.min_age), max_age:Number(questionForm.max_age),
+        source_reference:questionForm.source_reference.trim(), needs_educator_review:true,
+        is_active:false, updated_by:auth.user.id,
+      }).eq('id',chosenQuestion.id)
+      if (updateError) throw updateError
+      const { error:keyError } = await supabase.rpc('save_studyspace_game_answer_key',{p_question_id:chosenQuestion.id,p_answer_key:answerKey})
+      setQuestionForm(current=>({...current,answer_key:''}))
+      if (keyError) throw new Error('Question edits were saved, but the private answer key was not updated: '+keyError.message)
+      setNotice('Question revision and private answer key saved. It remains unavailable to students until a new educator review is recorded.')
+      await load()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'The question revision could not be saved.') }
+    finally { setBusy(false) }
   }
 
   const createReviewer = async () => {
@@ -237,6 +277,7 @@ export default function GameContentGovernancePage() {
           {textarea('Expected answer JSON — sent once, never displayed again',questionForm.answer_key,v=>setQuestionForm(x=>({...x,answer_key:v})),'Example: "42" or {"A":"1"}')}
           {input('Source / reference',questionForm.source_reference,v=>setQuestionForm(x=>({...x,source_reference:v})),'Original work or cited source')}
           <button style={buttonStyle} disabled={busy} onClick={()=>void createQuestion()}>Save draft & private key</button>
+          {chosenQuestion && ['draft','changes_requested'].includes(chosenQuestion.approval_status) && <button className="game-governance-secondary" disabled={busy} onClick={()=>void updateQuestion()}>Update selected draft</button>}
         </section>
 
         <section className="game-governance-card">

@@ -133,7 +133,7 @@ values ('10000000-0000-4000-8000-000000000002','cap-seed:'||timezone('Africa/Mba
 
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
-do $
+do $$
 declare
   v_denied boolean := false;
 begin
@@ -160,9 +160,9 @@ begin
   end;
   if not v_denied then raise exception 'Minor without guardian consent viewed the leaderboard'; end if;
 end;
-$;
+$$;
 
-do $
+do $$
 declare
   v_started record;
   v_answer jsonb;

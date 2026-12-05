@@ -141,7 +141,7 @@ values
    '["(1+3)*(2+4)","(1+3)×(2+4)"]'::jsonb, 100, 'Original arithmetic puzzle; (1 + 3) × (2 + 4) = 24'),
   ('target_24',
    '{"answer_type":"accepted_expression","target":24,"numbers":[2,3,4,6],"instruction":"Use each number exactly once and the operations +, −, × or ÷ to make 24."}'::jsonb,
-   '["(6-2)*(4+3)"]'::jsonb, 100, 'Original arithmetic puzzle; answer independently verified'),
+   `["6/(3-2)*4"]`::jsonb, 100, 'Original arithmetic puzzle; answer independently verified'),
   ('mental_math_sprint',
    '{"answer_type":"number","prompt":"Calculate: 23 × 4 − 12","instruction":"Enter one number."}'::jsonb,
    '80'::jsonb, 100, 'Original arithmetic exercise; direct calculation'),
@@ -158,13 +158,13 @@ values
    '{"answer_type":"mapping","left":["3 × 4","5 × 6","7 × 8"],"right":["56","12","30"],"instruction":"Match each calculation to its result."}'::jsonb,
    '{"3 × 4":"12","5 × 6":"30","7 × 8":"56"}'::jsonb, 100, 'Original multiplication exercise; direct calculation'),
   ('grid_match',
-   '{"answer_type":"mapping","left":["9 × 3","8 × 7","6 × 6"],"right":["48","27","56"],"instruction":"Match each calculation to its result."}'::jsonb,
+   '{"answer_type":"mapping","left":["9 × 3","8 × 7","6 × 6"],"right":["36","27","56"],"instruction":"Match each calculation to its result."}'::jsonb,
    '{"9 × 3":"27","8 × 7":"56","6 × 6":"36"}'::jsonb, 100, 'Original multiplication exercise; direct calculation'),
   ('the_rescue',
-   '{"answer_type":"text","hint":"A person who designs buildings.","word_length":10,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
+   '{"answer_type":"text","hint":"A person who designs buildings.","word_length":9,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
    '"architect"'::jsonb, 100, 'Oxford Learner''s Dictionaries, architect: https://www.oxfordlearnersdictionaries.com/definition/english/architect'),
   ('the_rescue',
-   '{"answer_type":"text","hint":"A person who studies the past through objects and sites.","word_length":11,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
+   '{"answer_type":"text","hint":"A person who studies the past through objects and sites.","word_length":13,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
    '"archaeologist"'::jsonb, 100, 'Oxford Learner''s Dictionaries, archaeologist: https://www.oxfordlearnersdictionaries.com/definition/english/archaeologist'),
   ('word_snap',
    '{"answer_type":"choice","word":"enormous","options":["tiny","huge","ordinary","narrow"],"instruction":"Choose the closest meaning of the word."}'::jsonb,
@@ -370,6 +370,8 @@ begin
 
   v_correct := case
     when jsonb_typeof(v_answer_key) = 'array' then v_answer_key @> jsonb_build_array(p_answer)
+    when jsonb_typeof(v_answer_key) = 'string' and jsonb_typeof(p_answer) = 'string'
+      then lower(btrim(v_answer_key #>> '{}')) = lower(btrim(p_answer #>> '{}'))
     else v_answer_key = p_answer
   end;
 

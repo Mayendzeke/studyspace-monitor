@@ -20,7 +20,13 @@ create table public.profiles (
   preferred_name text,
   full_name text,
   institution text,
-  date_of_birth date
+  date_of_birth date,
+  terms_accepted_at timestamptz,
+  terms_version text,
+  subscription_tier text,
+  subscription_expires_at timestamptz,
+  trial_started_at timestamptz,
+  trial_expires_at timestamptz
 );
 
 create table public.student_xp_events (
@@ -144,7 +150,19 @@ returns boolean language sql stable security definer set search_path = public, a
 as $$
   select exists (
     select 1 from public.profiles p
-    where p.id = auth.uid() and p.role = 'learner' and p.account_status = 'active'
+    where p.id = auth.uid()
+      and p.role = 'learner'
+      and p.account_status = 'active'
+      and p.date_of_birth is not null
+      and extract(year from age((now() at time zone 'Africa/Mbabane')::date, p.date_of_birth)) >= 9
+      and p.terms_accepted_at is not null
+      and p.terms_version in ('2026-11-09-v8', '2026-11-24-v9')
+      and (
+        (p.subscription_tier is not null and p.subscription_expires_at is not null and p.subscription_expires_at > now())
+        or
+        (p.subscription_tier is null and p.trial_started_at is not null and p.trial_started_at <= now()
+          and p.trial_expires_at is not null and p.trial_expires_at > now())
+      )
   )
 $$;
 

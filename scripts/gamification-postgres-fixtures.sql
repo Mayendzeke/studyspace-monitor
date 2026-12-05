@@ -59,8 +59,16 @@ create table public.student_referrals (
   status text not null default 'pending'
 );
 
-create table public.test_guardian_consents (
-  learner_id uuid primary key references public.profiles(id) on delete cascade
+create table public.guardian_verifications (
+  id uuid primary key default gen_random_uuid(),
+  learner_id uuid not null unique references public.profiles(id) on delete cascade,
+  consent_given boolean not null default false,
+  approval_status text not null default 'pending',
+  verification_source text not null default 'guardian_link',
+  verified_by uuid,
+  verified_at timestamptz,
+  leaderboard_consent_given boolean not null default false,
+  leaderboard_consent_recorded_at timestamptz
 );
 
 create table public.audit_events (

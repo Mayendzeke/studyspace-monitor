@@ -655,6 +655,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   type SubscriptionSummary={active_plan_assignments:number;expired_plan_assignments:number;missing_expiry:number;no_paid_plan:number;unverified_active_assignments:number;verified_payment_events:number;by_tier:{tier:string;active:number;expired:number;missing_expiry:number}[]}
   const [entries,setEntries]=useState<FinanceEntry[]>([])
   const [subscriptionSummary,setSubscriptionSummary]=useState<SubscriptionSummary|null>(null)
+  const [isFounder,setIsFounder]=useState(false)
   const [loading,setLoading]=useState(true)
   const [saving,setSaving]=useState(false)
   const [statusBusyId,setStatusBusyId]=useState('')
@@ -670,14 +671,16 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   const refresh=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
-    const [ledger,subscriptions]=await Promise.all([
+    const [ledger,subscriptions,founder]=await Promise.all([
       supabase.from('monitor_finance_entries').select('id,entry_date,entry_type,category,description,amount,currency,status,reference').order('entry_date',{ascending:false}).limit(100),
       supabase.rpc('monitor_finance_subscription_summary'),
+      supabase.rpc('main_is_founder'),
     ])
     if(ledger.error)setError(ledger.error.message)
     else setEntries((ledger.data??[]) as FinanceEntry[])
     if(subscriptions.error)setError(subscriptions.error.message)
     else setSubscriptionSummary(subscriptions.data as SubscriptionSummary)
+    setIsFounder(founder.data===true)
     setLoading(false)
   },[])
   useEffect(()=>{void refresh()},[refresh])
@@ -704,6 +707,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
     if(!supabase||!canManage||!category.trim()||!amount||Number(amount)<=0)return
     if(entryType==='income'&&/subscription/i.test(category.trim())){setError('Subscription income is created automatically from the verified MTN MoMo payment audit. Do not enter it manually.');return}
     if(['income','refund'].includes(entryType)&&!reference.trim()){setError('Enter the receipt or original transaction reference for income and refunds.');return}
+    if(entryType==='refund'&&description.trim().length<12){setError('Refunds require Founder approval and a documented major provider-error reason.');return}
     if(entryType==='income'&&reference.trim().startsWith('momo:')){setError('The momo: reference prefix is reserved for automatically verified subscription receipts.');return}
     const ledgerReference=entryType==='refund'?(reference.trim().startsWith('refund:')?reference.trim():'refund:'+reference.trim().replace(/^momo:/,'')):reference.trim()
     setSaving(true);setError('')
@@ -722,7 +726,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
     {totals.length>0&&<div className="operations-mini-kpis">{totals.map(item=><Fragment key={item.currency}><article><span>Posted income · {item.currency}</span><strong>{item.income.toFixed(2)}</strong></article><article><span>Posted outflows · {item.currency}</span><strong>{item.outflows.toFixed(2)}</strong></article><article><span>Net posted · {item.currency}</span><strong>{item.net.toFixed(2)}</strong></article></Fragment>)}</div>}
     {totals.length===0&&<p className="operations-source-note">No posted finance entries yet. Verified subscription receipts will appear automatically after the Founder confirms an MTN MoMo payment.</p>}
     {showForm&&canManage&&<form className="operations-record-form" onSubmit={save}>
-      <div className="operations-form-row"><label>Entry type<select value={entryType} onChange={event=>setEntryType(event.target.value)}><option value="income">Income</option><option value="expense">Expense</option><option value="refund">Refund</option><option value="payroll">Payroll</option><option value="other">Other</option></select></label><label>Status<select value={entryStatus} onChange={event=>setEntryStatus(event.target.value)}><option value="draft">Draft</option><option value="posted">Posted</option><option value="void">Void</option></select></label></div>
+      <div className="operations-form-row"><label>Entry type<select value={entryType} onChange={event=>setEntryType(event.target.value)}><option value="income">Income</option><option value="expense">Expense</option>{isFounder&&<option value="refund">Refund</option>}<option value="payroll">Payroll</option><option value="other">Other</option></select></label><label>Status<select value={entryStatus} onChange={event=>setEntryStatus(event.target.value)}><option value="draft">Draft</option><option value="posted">Posted</option><option value="void">Void</option></select></label></div>
       <div className="operations-form-row"><label>Category<input required maxLength={100} value={category} onChange={event=>setCategory(event.target.value)} placeholder="Subscription, expense, payroll…"/></label><label>Amount<input required type="number" min="0.01" step="0.01" value={amount} onChange={event=>setAmount(event.target.value)} placeholder="0.00"/></label></div>
       <div className="operations-form-row"><label>Currency<select value={currency} onChange={event=>setCurrency(event.target.value)}><option value="SZL">SZL · Emalangeni</option><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label><label>Reference{['income','refund'].includes(entryType)?' · required':''}<input maxLength={120} value={reference} onChange={event=>setReference(event.target.value)} placeholder="Receipt / invoice / original payment reference"/></label></div>
       <label>Description<input maxLength={1200} value={description} onChange={event=>setDescription(event.target.value)} placeholder="Optional note"/></label>

@@ -45,7 +45,15 @@ Deno.serve(async request=>{
    let imageUrl:string|undefined;
    if(row.image_path){const {data:signed,error:imageError}=await admin.storage.from("studyspace-homework-help").createSignedUrl(row.image_path,120);if(imageError)throw new Error("The uploaded homework image could not be opened for AI review.");imageUrl=signed.signedUrl;}
    const prompt=["A learner has requested help with a school or university homework question.","Explain the relevant concept and a sensible method, with a worked step or example where helpful.","Do not claim certainty if the image is unreadable. Ask the learner to upload a clearer photo or type missing details.","For higher education, be appropriately technical. Do not fabricate references, authors, DOIs or URLs.","Learner's written question:",String(row.question_text||"(The learner supplied an image rather than typed text.)").slice(0,5000),"Give an understandable explanation, not an answer-only response."].join("\n");
-   const answer=await generate(prompt,imageUrl);
+   const generationStartedAt=Date.now();
+   let answer:string;
+   try{
+    answer=await generate(prompt,imageUrl);
+    await recordAiProviderEvent(admin,"process-homework-fallbacks","homework_help_fallback",generationStartedAt,{provider:"Cloudflare Workers AI",model:MODEL,fallbackUsed:false});
+   }catch(error){
+    await recordAiProviderEvent(admin,"process-homework-fallbacks","homework_help_fallback",generationStartedAt,{provider:"Cloudflare Workers AI",model:MODEL,fallbackUsed:false},error);
+    throw error;
+   }
    const {data:saved,error:saveError}=await admin.from("homework_help_requests").update({status:"mia_replied",mia_response:answer,mia_replied_at:new Date().toISOString(),last_fallback_error:null,updated_at:new Date().toISOString()}).eq("id",row.id).eq("status","mia_generating").select("id").maybeSingle();
    if(saveError)throw new Error("MIΛ's explanation could not be delivered to the learner.");if(saved?.id)answeredCount++;else skippedCount++;
   }catch(error){

@@ -272,6 +272,12 @@ async function dispatchWorkflow(ctx: Context, request: Request, action: string, 
     if(!eligible)throw new Response(JSON.stringify({error:"Rollback is restricted to a commit from a successful main-branch workflow run."}),{status:422,headers});
     inputs={target_sha:sha};
   } else if(action==="run_backup"){
+    const secretList=await fetch(api+"/actions/secrets?per_page=100",{headers:apiHeaders,signal:AbortSignal.timeout(15000)});
+    if(!secretList.ok)throw new Response(JSON.stringify({error:"GitHub backup secrets could not be verified. Grant Secrets: read permission and configure all three backup secrets."}),{status:403,headers});
+    const secretPayload=await secretList.json();
+    const names=(secretPayload.secrets??[]).map((item:any)=>String(item.name));
+    const missing=["SUPABASE_DB_URL","SUPABASE_SERVICE_ROLE_KEY","BACKUP_AGE_RECIPIENT"].filter(name=>!names.includes(name));
+    if(missing.length)throw new Response(JSON.stringify({error:"Backup workflow is blocked until these GitHub repository secrets are configured: "+missing.join(", ")+". Use the secure backup setup in Integrations."}),{status:409,headers});
     workflow="backup.yml";
   } else throw new Response(JSON.stringify({error:"Unsupported deployment action."}),{status:400,headers});
   const response=await fetch(api+"/actions/workflows/"+workflow+"/dispatches",{

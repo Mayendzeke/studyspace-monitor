@@ -35,7 +35,7 @@ create table if not exists public.studyspace_game_questions (
 -- is not migrated or reused.
 create table if not exists private.studyspace_game_answer_keys (
   question_id uuid primary key references public.studyspace_game_questions(id) on delete cascade,
-  answer_key jsonb not null check (octet_length(answer_key::text) <= 2048),
+  answer_key jsonb not null check (jsonb_typeof(answer_key) <> 'null' and octet_length(answer_key::text) <= 2048),
   created_at timestamptz not null default now(),
   created_by uuid references auth.users(id)
 );

@@ -80,10 +80,7 @@ test("migration files use applied Supabase versions and retain every applied mig
     "20261128142458",
     "20261128223111",
     "20261128223121",
-    "20261204212002",
-    "20261204212215",
-    "20261204212521",
-  ], "Document the eight hosted migrations whose SQL source is not checked into this repository.");
+  ], "Document the five hosted migrations whose SQL source is not checked into this repository.");
   const latestRemoteVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
   assert.equal(latestRemoteVersion, "20261205083300", "Migration source must align with the latest recorded hosted migration.");
   assert.ok(pendingVersions.every((version) => version > latestRemoteVersion), "New pending migrations must follow the hosted migration history.");

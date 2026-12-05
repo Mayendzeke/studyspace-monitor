@@ -94,6 +94,21 @@ try {
   const catalogue = await rpc("get_studyspace_game_catalog", learnerToken);
   assert.equal(catalogue.length, 4, "Authenticated learner should receive two reviewed scored games and two local-only games.");
 
+  const availabilityCatalogue = await rpc("get_studyspace_game_catalog_with_availability", learnerToken);
+  assert.equal(availabilityCatalogue.length, 14, "Student catalogue should include all twelve scored and two local-only game cards.");
+  const scoredCatalogue = availabilityCatalogue.filter(game => game.game_mode === "scored");
+  const localCatalogue = availabilityCatalogue.filter(game => game.game_mode === "local_only");
+  assert.equal(scoredCatalogue.length, 12, "All twelve scored games must remain visible.");
+  assert.equal(localCatalogue.length, 2, "Both local-only games must remain visible.");
+  assert.equal(scoredCatalogue.filter(game => game.has_approved_content === true).length, 2,
+    "Only the two educator-approved QA games should be marked available.");
+  assert.equal(scoredCatalogue.filter(game => game.has_approved_content === false).length, 10,
+    "Unreviewed scored games must remain visible but unavailable.");
+  assert.ok(localCatalogue.every(game => game.has_approved_content === true),
+    "Local-only games must remain playable without scored question content.");
+  assert.ok(availabilityCatalogue.every(game => !("challenge" in game) && !("answer_key" in game)),
+    "Catalogue availability must not expose question prompts or answer keys.");
+
   const questionRead = await api("/rest/v1/studyspace_game_questions?select=id", { token: learnerToken });
   assert.ok(questionRead.response.ok && Array.isArray(questionRead.data) && questionRead.data.length === 0,
     "Learner RLS must hide all educator-only question rows.");

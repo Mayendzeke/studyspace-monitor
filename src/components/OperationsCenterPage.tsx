@@ -23,18 +23,6 @@ type OperationRecord = {
   occurred_at: string
   created_at: string
 }
-type GitHubRun = {
-  id: number
-  name: string
-  display_title: string
-  status: string
-  conclusion: string | null
-  html_url: string
-  run_started_at: string
-  head_branch: string
-  head_sha: string
-}
-
 const modules: {
   key: ModuleKey
   title: string
@@ -69,7 +57,7 @@ export default function OperationsCenterPage() {
   const [permissions, setPermissions] = useState<Record<string, ModuleAccess>>({})
   const [records, setRecords] = useState<OperationRecord[]>([])
   const [auditEvents, setAuditEvents] = useState<{ id: number; event_type: string; created_at: string }[]>([])
-  const [githubRuns, setGithubRuns] = useState<GitHubRun[]>([])
+  const [isFounder, setIsFounder] = useState(false)
   const [selectedModule, setSelectedModule] = useState<ModuleKey>('security')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -111,6 +99,7 @@ export default function OperationsCenterPage() {
         setRecords([])
       }
       const { data: founderData } = await supabase.rpc('main_is_founder')
+      setIsFounder(founderData === true)
       if (founderData === true) {
         const { data: events } = await supabase.from('audit_events').select('id,event_type,created_at').order('created_at', { ascending: false }).limit(20)
         setAuditEvents((events ?? []) as { id: number; event_type: string; created_at: string }[])
@@ -131,21 +120,6 @@ export default function OperationsCenterPage() {
   useEffect(() => {
     if (visibleModules.length && !visibleModules.some(item => item.key === selectedModule)) setSelectedModule(visibleModules[0].key)
   }, [visibleModules, selectedModule])
-
-  useEffect(() => {
-    if (selectedModule !== 'deployments') return
-    let active = true
-    fetch('https://api.github.com/repos/Mayendzeke/studyspace-monitor/actions/runs?per_page=8', { headers: { Accept: 'application/vnd.github+json' } })
-      .then(response => {
-        if (!response.ok) throw new Error('GitHub Actions status is temporarily unavailable.')
-        return response.json()
-      })
-      .then(payload => {
-        if (active) setGithubRuns((payload.workflow_runs ?? []) as GitHubRun[])
-      })
-      .catch(() => { if (active) setGithubRuns([]) })
-    return () => { active = false }
-  }, [selectedModule])
 
   const selected = visibleModules.find(item => item.key === selectedModule)
   const selectedRecords = records.filter(item => item.module === selectedModule)
@@ -249,10 +223,7 @@ export default function OperationsCenterPage() {
           <div className="operations-form-footer"><span>Changes are permission-checked and recorded in the audit trail.</span><button className="primary-button" type="submit" disabled={saving || !title.trim()}>{saving ? 'Saving…' : 'Save record'}</button></div>
         </form>}
 
-        {selectedModule === 'deployments' && <section className="operations-live-source">
-          <div className="operations-live-source-heading"><GitBranch size={17}/><div><strong>GitHub Actions · Study Space Monitor</strong><small>Live public workflow status from the repository API</small></div><a href="https://github.com/Mayendzeke/studyspace-monitor/actions" target="_blank" rel="noreferrer">Open Actions</a></div>
-          {githubRuns.length ? <div className="operations-run-list">{githubRuns.map(run => <article key={run.id}><span className={'operations-run-state ' + (run.conclusion || run.status)}>{run.conclusion || run.status}</span><div><strong>{run.display_title || run.name}</strong><small>{run.head_branch} · {run.head_sha.slice(0,7)} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div> : <p className="operations-source-note">No workflow runs were returned. The GitHub source may be rate-limited or temporarily unavailable.</p>}
-        </section>}
+        {selectedModule === 'deployments' && <DeploymentPanel isFounder={isFounder} />}
 
         {selectedModule === 'security' && auditEvents.length > 0 && <section className="operations-live-source">
           <div className="operations-live-source-heading"><LockKeyhole size={17}/><div><strong>Study Space platform audit feed</strong><small>Latest events from the existing shared audit table</small></div></div>
@@ -274,6 +245,7 @@ export default function OperationsCenterPage() {
         {selectedModule === 'analytics' && <BusinessIntelligencePanel />}
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
         {selectedModule === 'hr' && <HrStaffPanel canManage={canManage} />}
+        {selectedModule === 'integrations' && <IntegrationsPanel isFounder={isFounder} />}
         <div className="operations-records-heading"><div><h3>{selectedModule === 'security' ? 'Incident & security records' : 'Operational records'}</h3><p>{selectedRecords.length} record(s) visible under your permissions</p></div>{loading && <span>Refreshing…</span>}</div>
         {selectedRecords.length ? <div className="operations-record-list">{selectedRecords.map(record => <article key={record.id}>
           <span className={'operations-record-severity ' + record.severity}>{record.severity}</span>
@@ -287,6 +259,175 @@ export default function OperationsCenterPage() {
   </div>
 }
 
+
+
+type IntegrationCheck = { provider_key:string; check_type:string; status:string; checked_at:string; latency_ms:number|null; http_status:number|null; details:Record<string,any> }
+type SupabaseProviderCheck = {
+  configured:boolean; status:string; checkedAt?:string;
+  metrics?:{status:string;httpStatus:number;count:number;values:{name:string;labels:string;value:number}[]};
+  logs?:{status:string;httpStatus:number;sources:{source:string;event_count:number;latest_event:string;error_count:number}[]};
+  backups?:{status:string;httpStatus:number;region:string|null;walg_enabled:boolean;pitr_enabled:boolean;backup_count:number;completed_count:number;latest_completed_at:string|null;latest_status:string|null};
+}
+function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
+  const [checks,setChecks]=useState<IntegrationCheck[]>([])
+  const [credentials,setCredentials]=useState({supabaseManagement:false,githubActions:false})
+  const [aiProviders,setAiProviders]=useState({geminiConfigured:false,cloudflareConfigured:false})
+  const [supabaseCheck,setSupabaseCheck]=useState<SupabaseProviderCheck|null>(null)
+  const [githubStatus,setGithubStatus]=useState('')
+  const [supabaseToken,setSupabaseToken]=useState('')
+  const [githubToken,setGithubToken]=useState('')
+  const [saving,setSaving]=useState('')
+  const [checking,setChecking]=useState('')
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const [message,setMessage]=useState('')
+  const invoke=useCallback(async(action:string,extra:Record<string,unknown>={})=>{
+    if(!supabase)throw new Error('The shared Study Space backend is not configured.')
+    const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{body:{action,...extra}})
+    if(invokeError)throw new Error(invokeError.message||'The integration service could not be reached.')
+    if(data?.error)throw new Error(data.error)
+    return data
+  },[])
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    try{
+      const data=await invoke('status')
+      setCredentials(data.credentials??{supabaseManagement:false,githubActions:false})
+      setAiProviders(data.aiProviders??{geminiConfigured:false,cloudflareConfigured:false})
+      setChecks((data.checks??[]) as IntegrationCheck[])
+      const metric=data.checks?.find((x:IntegrationCheck)=>x.provider_key==='supabase_management'&&x.check_type==='metrics')
+      const logs=data.checks?.find((x:IntegrationCheck)=>x.provider_key==='supabase_management'&&x.check_type==='logs')
+      const backups=data.checks?.find((x:IntegrationCheck)=>x.provider_key==='supabase_backups'&&x.check_type==='backup_inventory')
+      if(metric||logs||backups){
+        setSupabaseCheck({
+          configured:!!data.credentials?.supabaseManagement,
+          status:metric?.status??'not_configured',
+          metrics:metric?{status:metric.status,httpStatus:metric.http_status??0,count:metric.details?.metric_count??0,values:metric.details?.metrics??[]}:undefined,
+          logs:logs?{status:logs.status,httpStatus:logs.http_status??0,sources:logs.details?.sources??[]}:undefined,
+          backups:backups?{status:backups.status,httpStatus:backups.http_status??0,...backups.details}:undefined,
+        })
+      }
+    }catch(reason){setError(reason instanceof Error?reason.message:'Integration status could not be loaded.')}
+    setLoading(false)
+  },[invoke])
+  useEffect(()=>{void refresh()},[refresh])
+  const saveCredential=async(kind:'supabase'|'github')=>{
+    const token=kind==='supabase'?supabaseToken.trim():githubToken.trim()
+    if(!token)return
+    setSaving(kind);setError('');setMessage('')
+    try{
+      const data=await invoke(kind==='supabase'?'save_supabase_token':'save_github_token',{token})
+      setMessage(data.message||'Credential stored securely.')
+      if(kind==='supabase')setSupabaseToken('');else setGithubToken('')
+      await refresh()
+    }catch(reason){setError(reason instanceof Error?reason.message:'Credential could not be stored.')}
+    setSaving('')
+  }
+  const checkSupabase=async()=>{
+    setChecking('supabase');setError('');setMessage('')
+    try{const data=await invoke('check_supabase');setSupabaseCheck(data.supabase);setMessage('Supabase provider checks completed from live API responses.');await refresh()}
+    catch(reason){setError(reason instanceof Error?reason.message:'Supabase provider check failed.')}
+    setChecking('')
+  }
+  const checkGithub=async()=>{
+    setChecking('github');setError('')
+    try{const data=await invoke('check_github');setGithubStatus(data.github?.status??'error');setMessage(data.github?.message??'GitHub check completed.');await refresh()}
+    catch(reason){setError(reason instanceof Error?reason.message:'GitHub provider check failed.')}
+    setChecking('')
+  }
+  const latest=(provider:string,type:string)=>checks.find(item=>item.provider_key===provider&&item.check_type===type)
+  const statusLabel=(value:string|undefined)=>!value?'Not checked':value==='connected'?'Connected':value==='degraded'?'Read only / partial':value==='permission_missing'?'Permission missing':value==='not_configured'?'Not connected':'Error';
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Verified integration registry</h3><p>Provider states come from stored credentials and live authenticated checks. No status is seeded or manually marked healthy.</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh status'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    {message&&<p className="inline-message success-message">{message}</p>}
+    <div className="operations-integration-grid">
+      <article><div><strong>Supabase Management API</strong><span className="operations-integration-status">{statusLabel(latest('supabase_management','metrics')?.status)}</span></div><p>Project metrics, unified service logs and backup inventory.</p><small>{credentials.supabaseManagement?'Credential encrypted in Supabase Vault':'No Management API token stored'}</small></article>
+      <article><div><strong>GitHub Actions</strong><span className="operations-integration-status">{statusLabel(githubStatus||latest('github_actions','connectivity')?.status)}</span></div><p>Workflow history is public. Authenticated dispatch and rollback require a repository-scoped write token.</p><small>{credentials.githubActions?'Credential encrypted in Supabase Vault':'Currently public read-only'}</small></article>
+      <article><div><strong>Google Gemini</strong><span className="operations-integration-status">{aiProviders.geminiConfigured?'Configured':'Not configured'}</span></div><p>Administrator MIΛ primary provider; tested through the AI Health Center.</p><small>Server-side Edge Function secret</small></article>
+      <article><div><strong>Cloudflare Workers AI</strong><span className="operations-integration-status">{aiProviders.cloudflareConfigured?'Configured':'Not configured'}</span></div><p>Learner MIΛ provider and administrator fallback provider.</p><small>Server-side Edge Function secrets</small></article>
+      <article><div><strong>Mobile money / banking</strong><span className="operations-integration-status">Not connected</span><p>No merchant API feed is configured. Payments remain manually verified; no transactions are fabricated.</p><small>Requires approved merchant API credentials</small></article>
+    </div>
+    {isFounder&&<div className="operations-integration-setup">
+      <div className="operations-records-heading"><div><h3>Secure provider setup</h3><p>Credentials are submitted to the authenticated Edge Function and encrypted in Supabase Vault. They are never written to browser storage or returned.</p></div></div>
+      <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveCredential('supabase')}}>
+        <strong>Supabase Management API token</strong>
+        <p>Required scopes: analytics_logs_read and backups_read for this project.</p>
+        <label>Management API token<input type="password" autoComplete="off" value={supabaseToken} onChange={event=>setSupabaseToken(event.target.value)} placeholder="Paste scoped Supabase access token"/></label>
+        <button className="primary-button" type="submit" disabled={saving==='supabase'||!supabaseToken.trim()}>{saving==='supabase'?'Validating and storing…':credentials.supabaseManagement?'Replace Supabase token':'Connect Supabase'}</button>
+      </form>
+      <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveCredential('github')}}>
+        <strong>GitHub Actions token</strong>
+        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: write, Actions: read and Contents: read.</p>
+        <label>GitHub token<input type="password" autoComplete="off" value={githubToken} onChange={event=>setGithubToken(event.target.value)} placeholder="Paste repository-scoped GitHub token"/></label>
+        <button className="primary-button" type="submit" disabled={saving==='github'||!githubToken.trim()}>{saving==='github'?'Validating and storing…':credentials.githubActions?'Replace GitHub token':'Connect GitHub'}</button>
+      </form>
+    </div>}
+    <div className="operations-integration-checks">
+      <div className="operations-records-heading"><div><h3>Supabase platform telemetry</h3><p>Real provider metrics, service logs and backup inventory</p></div><button className="primary-button" type="button" onClick={()=>void checkSupabase()} disabled={checking==='supabase'||!credentials.supabaseManagement}>{checking==='supabase'?'Checking provider…':'Run live Supabase checks'}</button></div>
+      {supabaseCheck?.metrics&&<div className="operations-mini-kpis"><article><span>Metrics endpoint</span><strong>{statusLabel(supabaseCheck.metrics.status)}</strong></article><article><span>Prometheus metrics</span><strong>{supabaseCheck.metrics.count}</strong></article><article><span>Unified logs</span><strong>{statusLabel(supabaseCheck.logs?.status)}</strong></article><article><span>Backup inventory</span><strong>{statusLabel(supabaseCheck.backups?.status)}</strong></article><article><span>Completed backups</span><strong>{supabaseCheck.backups?.completed_count??'—'}</strong></article><article><span>PITR enabled</span><strong>{supabaseCheck.backups?.pitr_enabled?'Yes':'No'}</strong></article></div>}
+      {supabaseCheck?.metrics?.values?.length?<div className="operations-record-list">{supabaseCheck.metrics.values.slice(0,16).map((metric,index)=><article key={metric.name+metric.labels+index}><span className="operations-record-severity">Metric</span><div className="operations-record-content"><strong>{metric.name}</strong><p>{metric.value}{metric.labels?' · '+metric.labels:''}</p></div></article>)}</div>:<p className="operations-source-note">{credentials.supabaseManagement?'No provider metrics have been returned yet. Run a live check to retrieve them.':'Connect the scoped Supabase Management API token to retrieve actual CPU, memory, disk, WAL and connection metrics.'}</p>}
+      {supabaseCheck?.logs?.sources?.length?<div className="operations-record-list">{supabaseCheck.logs.sources.map(row=><article key={row.source}><span className="operations-record-severity">{row.source}</span><div className="operations-record-content"><strong>{Number(row.event_count).toLocaleString()} events in the last hour</strong><p>{Number(row.error_count).toLocaleString()} HTTP errors · latest {row.latest_event?new Date(row.latest_event).toLocaleString():'not reported'}</p></div></article>)}</div>:null}
+      {supabaseCheck?.backups&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Backup inventory:</strong> {supabaseCheck.backups.completed_count} completed backup(s); latest {supabaseCheck.backups.latest_completed_at?new Date(supabaseCheck.backups.latest_completed_at).toLocaleString():'no completed backup reported'}. WAL-G {supabaseCheck.backups.walg_enabled?'enabled':'not enabled'}; PITR {supabaseCheck.backups.pitr_enabled?'enabled':'not enabled'}. A missing backup is not represented as healthy.</p></div>}
+    </div>
+    <div className="operations-records-heading"><div><h3>Latest verified integration checks</h3><p>Persisted results from actual provider responses</p></div><button className="subtle-button" type="button" onClick={()=>void checkGithub()} disabled={checking==='github'}>{checking==='github'?'Checking…':'Check GitHub API'}</button></div>
+    {checks.length?<div className="operations-record-list">{checks.slice(0,12).map((item,index)=><article key={item.provider_key+item.check_type+item.checked_at+index}><span className="operations-record-severity">{item.status.replaceAll('_',' ')}</span><div className="operations-record-content"><strong>{item.provider_key.replaceAll('_',' ')} · {item.check_type.replaceAll('_',' ')}</strong><p>{item.http_status?'HTTP '+item.http_status:'No HTTP status'}{item.latency_ms===null?'':' · '+item.latency_ms+' ms'}</p><small>{new Date(item.checked_at).toLocaleString()}</small></div></article>)}</div>:<div className="operations-no-records"><Workflow size={20}/><strong>No provider checks recorded</strong><p>Run a provider check after configuring its credential. Nothing is marked connected until a real response is received.</p></div>}
+  </section>
+}
+type DeploymentRun = {id:number;name:string;display_title:string;status:string;conclusion:string|null;html_url:string;run_started_at:string;head_branch:string;head_sha:string}
+function DeploymentPanel({isFounder}:{isFounder:boolean}) {
+  const [runs,setRuns]=useState<DeploymentRun[]>([])
+  const [configured,setConfigured]=useState(false)
+  const [loading,setLoading]=useState(true)
+  const [busy,setBusy]=useState(false)
+  const [selectedSha,setSelectedSha]=useState('')
+  const [error,setError]=useState('')
+  const [message,setMessage]=useState('')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{body:{action:'check_github'}})
+    if(invokeError||data?.error)setError(invokeError?.message||data?.error||'GitHub workflow status could not be read.')
+    else{
+      const result=data.github
+      const nextRuns=(result?.runs??[]) as DeploymentRun[]
+      setRuns(nextRuns);setConfigured(result?.configured===true)
+      setSelectedSha(current=>current||nextRuns.find(run=>run.conclusion==='success'&&run.head_branch==='main')?.head_sha||'')
+      if(!result?.readAccess)setError(result?.message||'GitHub repository status is unavailable.')
+    }
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  const successfulRuns=runs.filter(run=>run.conclusion==='success'&&run.head_branch==='main')
+  const dispatch=async(action:'deploy_main'|'rollback')=>{
+    if(!supabase||!isFounder||busy)return
+    const confirmation=action==='rollback'
+      ? 'Deploy the selected earlier successful commit to the live Study Space Monitor site? This replaces the current production version.'
+      : 'Build and deploy the current main branch to the live Study Space Monitor site?'
+    if(!window.confirm(confirmation))return
+    setBusy(true);setError('');setMessage('')
+    const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{
+      body:action==='rollback'?{action,targetSha:selectedSha}:{action},
+    })
+    if(invokeError||data?.error)setError(invokeError?.message||data?.error||'GitHub did not accept the deployment request.')
+    else{setMessage(data.message||'Deployment queued.');await refresh()}
+    setBusy(false)
+  }
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Live GitHub Actions deployment control</h3><p>Workflow runs from the Study Space Monitor repository; deploys are gated by the production build and regression suite.</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh workflows'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    {message&&<p className="inline-message success-message">{message}</p>}
+    <div className="operations-mini-kpis"><article><span>Workflow history</span><strong>{loading?'…':runs.length}</strong></article><article><span>Successful main builds</span><strong>{loading?'…':successfulRuns.length}</strong></article><article><span>Authenticated deployment token</span><strong>{loading?'…':configured?'Configured':'Not connected'}</strong></article></div>
+    {isFounder&&<div className="operations-deployment-actions">
+      <button className="primary-button" type="button" disabled={busy||!configured} onClick={()=>void dispatch('deploy_main')}>{busy?'Queueing…':'Deploy current main'}</button>
+      <label>Rollback target · successful main deployment<select value={selectedSha} onChange={event=>setSelectedSha(event.target.value)}><option value="">Select successful commit</option>{successfulRuns.map(run=><option key={run.id} value={run.head_sha}>{run.head_sha.slice(0,12)} · {new Date(run.run_started_at).toLocaleString()}</option>)}</select></label>
+      <button className="subtle-button" type="button" disabled={busy||!configured||!selectedSha} onClick={()=>void dispatch('rollback')}>Rollback to selected commit</button>
+      {!configured&&<p>Connect a repository-scoped GitHub Actions token in Integrations before enabling deployment and rollback controls.</p>}
+    </div>}
+    {runs.length?<div className="operations-run-list">{runs.map(run=><article key={run.id}><span className={'operations-run-state '+(run.conclusion||run.status)}>{run.conclusion||run.status}</span><div><strong>{run.display_title||run.name}</strong><small>{run.head_branch} · {run.head_sha.slice(0,7)} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div>:<div className="operations-no-records"><GitBranch size={20}/><strong>{loading?'Loading GitHub workflow history…':'No GitHub workflow runs returned'}</strong><p>Workflow history is retrieved directly from GitHub. An empty result is not treated as a successful deployment.</p></div>}
+  </section>
+}
 
 type TelemetryRow = { id:number; event_type:string; route:string; duration_ms:number|null; detail:string|null; created_at:string }
 function TelemetryPanel() {
@@ -310,27 +451,62 @@ function TelemetryPanel() {
 }
 
 type AiHealthRow = { provider:string; purpose:string; request_count:number; input_characters:number; output_characters:number; last_used_at:string }
+type AiProviderEventSummary = { provider:string; model:string; purpose:string; request_count:number; successful_count:number; failed_count:number; fallback_count:number; average_duration_ms:number|null; p95_duration_ms:number|null; last_event_at:string }
 function AiHealthPanel() {
   const [rows,setRows]=useState<AiHealthRow[]>([])
+  const [events,setEvents]=useState<AiProviderEventSummary[]>([])
   const [loading,setLoading]=useState(true)
+  const [testing,setTesting]=useState(false)
   const [error,setError]=useState('')
+  const [testResult,setTestResult]=useState('')
   const refresh=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
-    const {data,error:queryError}=await supabase.rpc('monitor_ai_health_summary',{p_days:7})
-    if(queryError)setError(queryError.message)
-    else setRows((data??[]) as AiHealthRow[])
+    const [usageResult,eventResult]=await Promise.all([
+      supabase.rpc('monitor_ai_health_summary',{p_days:7}),
+      supabase.rpc('monitor_ai_provider_summary',{p_days:30}),
+    ])
+    if(usageResult.error||eventResult.error)setError(usageResult.error?.message||eventResult.error?.message||'AI health data could not be loaded.')
+    else {
+      setRows((usageResult.data??[]) as AiHealthRow[])
+      setEvents((eventResult.data??[]) as AiProviderEventSummary[])
+    }
     setLoading(false)
   },[])
   useEffect(()=>{void refresh()},[refresh])
   const requests=rows.reduce((sum,row)=>sum+Number(row.request_count||0),0)
   const input=rows.reduce((sum,row)=>sum+Number(row.input_characters||0),0)
   const output=rows.reduce((sum,row)=>sum+Number(row.output_characters||0),0)
+  const providerRequests=events.reduce((sum,row)=>sum+Number(row.request_count||0),0)
+  const providerFailures=events.reduce((sum,row)=>sum+Number(row.failed_count||0),0)
+  const fallbackCount=events.reduce((sum,row)=>sum+Number(row.fallback_count||0),0)
+  const testProviders=async()=>{
+    if(!supabase||testing)return
+    setTesting(true);setError('');setTestResult('')
+    const {data,error:invokeError}=await supabase.functions.invoke('mia-monitor-assistant',{body:{action:'healthcheck'}})
+    if(invokeError)setError(invokeError.message||'The live AI provider test failed.')
+    else if(data?.success){
+      setTestResult('Live generation succeeded through '+data.provider+' · '+data.model+(data.fallbackUsed?' · automatic fallback used':' · primary path')+'.')
+      await refresh()
+    }else setError(data?.error||'The AI provider test did not return a verified response.')
+    setTesting(false)
+  }
   return <section className="operations-special-panel">
-    <div className="operations-records-heading"><div><h3>AI usage health · last 7 days</h3><p>Aggregated from the existing server-side AI generation ledger</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh AI data'}</button></div>
+    <div className="operations-records-heading"><div><h3>AI Health Center</h3><p>Real generation usage and server-recorded provider outcomes; no synthetic uptime or latency values</p></div><div className="operations-workspace-actions"><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh data'}</button><button className="primary-button" type="button" onClick={()=>void testProviders()} disabled={testing}>{testing?'Testing providers…':'Run live provider test'}</button></div></div>
     {error&&<p className="inline-message error-message">{error}</p>}
-    <div className="operations-mini-kpis"><article><span>Requests</span><strong>{loading?'…':requests.toLocaleString()}</strong></article><article><span>Input characters</span><strong>{loading?'…':input.toLocaleString()}</strong></article><article><span>Output characters</span><strong>{loading?'…':output.toLocaleString()}</strong></article></div>
-    {rows.length?<div className="operations-record-list">{rows.map((row,index)=><article key={row.provider+row.purpose+index}><span className="operations-record-severity">{row.provider}</span><div className="operations-record-content"><strong>{row.purpose.replaceAll('_',' ')}</strong><p>{Number(row.request_count).toLocaleString()} requests · {Number(row.input_characters).toLocaleString()} input · {Number(row.output_characters).toLocaleString()} output characters</p><small>Last used {new Date(row.last_used_at).toLocaleString()}</small></div></article>)}</div>:!loading&&!error&&<div className="operations-no-records"><Brain size={20}/><strong>No AI usage in this window</strong><p>The usage ledger currently contains no events in the last seven days.</p></div>}
+    {testResult&&<p className="inline-message success-message">{testResult}</p>}
+    <div className="operations-mini-kpis">
+      <article><span>Usage ledger requests · 7d</span><strong>{loading?'…':requests.toLocaleString()}</strong></article>
+      <article><span>Input characters · 7d</span><strong>{loading?'…':input.toLocaleString()}</strong></article>
+      <article><span>Output characters · 7d</span><strong>{loading?'…':output.toLocaleString()}</strong></article>
+      <article><span>Instrumented provider requests · 30d</span><strong>{loading?'…':providerRequests.toLocaleString()}</strong></article>
+      <article><span>Provider failures · 30d</span><strong>{loading?'…':providerFailures.toLocaleString()}</strong></article>
+      <article><span>Fallback completions · 30d</span><strong>{loading?'…':fallbackCount.toLocaleString()}</strong></article>
+    </div>
+    <div className="operations-records-heading"><div><h3>Provider request telemetry</h3><p>Measured from actual server-side AI calls</p></div></div>
+    {events.length?<div className="operations-record-list">{events.map((row,index)=><article key={row.provider+row.model+row.purpose+index}><span className="operations-record-severity">{row.provider}</span><div className="operations-record-content"><strong>{row.model} · {row.purpose.replaceAll('_',' ')}</strong><p>{row.request_count} requests · {row.successful_count} successful · {row.failed_count} failed · {row.fallback_count} fallback</p><small>Average {row.average_duration_ms===null?'—':row.average_duration_ms+' ms'} · p95 {row.p95_duration_ms===null?'—':row.p95_duration_ms+' ms'} · Last event {new Date(row.last_event_at).toLocaleString()}</small></div></article>)}</div>:<div className="operations-no-records"><Brain size={20}/><strong>{loading?'Loading provider telemetry…':'No instrumented provider calls yet'}</strong><p>New learner and administrator AI requests are now recorded with provider, model, outcome, fallback and duration. Older usage remains in the existing ledger.</p></div>}
+    <div className="operations-records-heading"><div><h3>AI usage ledger</h3><p>Historical usage by provider and feature · last 7 days</p></div></div>
+    {rows.length?<div className="operations-record-list">{rows.map((row,index)=><article key={row.provider+row.purpose+index}><span className="operations-record-severity">{row.provider}</span><div className="operations-record-content"><strong>{row.purpose.replaceAll('_',' ')}</strong><p>{Number(row.request_count).toLocaleString()} requests · {Number(row.input_characters).toLocaleString()} input · {Number(row.output_characters).toLocaleString()} output characters</p><small>Last used {new Date(row.last_used_at).toLocaleString()}</small></div></article>)}</div>:<div className="operations-no-records"><Brain size={20}/><strong>{loading?'Loading usage ledger…':'No AI usage in this window'}</strong><p>The usage ledger currently contains no events in the last seven days.</p></div>}
   </section>
 }
 

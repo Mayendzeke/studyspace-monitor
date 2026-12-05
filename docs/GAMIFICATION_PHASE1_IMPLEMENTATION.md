@@ -6,13 +6,15 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 
 ## Implemented on this branch
 
-- Private, RLS-protected, learner/action-scoped fixed-window RPC rate-limit counters.
-- Transaction-level advisory locking to serialize concurrent counter updates.
-- Rate limits on learner progress summary, badge reads, leaderboard reads and leaderboard preference changes.
+- Private RLS-protected learner/action-scoped fixed-window RPC rate limits for game starts, letter guesses, game submissions, progress reads, badge reads and leaderboard reads.
+- Transaction-level advisory locks serialize rate-limit counters and the daily game-XP cap.
 - Server-owned badge definitions and idempotent badge awards based on the existing XP ledger and Africa/Mbabane activity dates.
-- Opt-in learner leaderboard; participation is hidden by default and requires the existing adult/guardian eligibility helper.
-- Leaderboard RPC returns rank, display name, institution, total XP and level only. It does not return learner UUIDs or Student IDs.
-- Added migration contract tests.
+- Opt-in learner leaderboard, hidden by default, gated by the existing adult/guardian eligibility helper; the RPC returns rank, display name, institution, XP and level only.
+- Server-owned catalogue and scored sessions for all 12 games; answer keys remain in private-access tables and are never returned to the browser.
+- Five English starter rounds per scored game (60 total), with minimum/maximum age bands, source references and exclusion of educator-review content.
+- The Rescue letter-guess RPC returns only a masked word, tracks incorrect guesses and ends the round after six misses.
+- Seven-day offline submission window, idempotent session requests, learner-owned sessions, server-side answer validation, daily XP cap, audit event and integration with existing XP/activity/badge ledgers.
+- Digital Charades and Taboo Trivia are catalogued as local-only and do not award server XP.
 
 ## Migrations added (not applied)
 
@@ -22,16 +24,14 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 - `20261205002900_studyspace_gamification_rpc_rate_limits.sql`
 - `20261205003000_studyspace_scored_game_sessions.sql`
 
-These files are branch-only proposals. They have not been added to the applied-versions ledger and have not been executed against Supabase.
+All five remain under `pending` in the branch migration ledger. They are not in the applied versions list and have not been executed against Supabase.
 
-## Not yet implemented
+## Remaining release gates
 
-- Complete reviewed question banks (the current seed has one English starter challenge per scored game).
-- Full game-specific browser play experiences, including the two local-only pass-and-play games.
-- Student-side offline queue, retry and sync-state UX.
-- Full database integration tests against a disposable Supabase/Postgres instance.
-- SQL review for deployment and rollback by a database operator.
+- Execute migrations against a disposable Postgres/Supabase database and verify SQL compilation, RLS, grants, RPC signatures, concurrency, idempotency and rollback.
+- Educator review and continued expansion of the starter question bank against Eswatini curriculum sources.
+- Complete paired Student viewport review in both themes.
 
 ## Verification boundary
 
-The latest Monitor CI run passed the complete Node regression suite, typecheck, Edge Function checks, production build and Google integration checks. No SQL execution, Supabase connection, production migration, merge or deployment has been performed. No SQL execution, Supabase connection, production migration, merge or deployment has been performed in this session.
+Latest completed Monitor CI checks include the Node regression suite, typecheck, Edge Function checks, production build and Google integration checks. The deploy job is skipped on this feature branch. No Supabase connection, SQL execution, production migration, merge or deployment has occurred.

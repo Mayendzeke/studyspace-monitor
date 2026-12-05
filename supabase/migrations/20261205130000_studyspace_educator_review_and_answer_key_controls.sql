@@ -59,7 +59,7 @@ alter table public.studyspace_game_questions
     or challenge @? '$.**.is_correct'
     or challenge @? '$.**.isCorrect'
     or challenge @? '$.**.solution'
-  ));
+  )) not valid;
 
 alter table public.studyspace_game_questions
   drop constraint if exists studyspace_game_questions_approval_status_check;
@@ -234,7 +234,8 @@ begin
     where retirement_key = 'public-starter-bank-retired-v1'
   ) then
     update public.studyspace_game_questions
-    set approval_status='retired', is_active=false, needs_educator_review=true;
+    set approval_status='retired', is_active=false, needs_educator_review=true,
+        challenge=jsonb_build_object('retired_content_scrubbed',true);
     get diagnostics v_retired = row_count;
     delete from private.studyspace_game_answer_keys;
     get diagnostics v_deleted = row_count;
@@ -244,6 +245,8 @@ begin
   end if;
 end;
 $retire_compromised_bank$;
+
+alter table public.studyspace_game_questions validate constraint studyspace_game_questions_no_answer_material_check;
 
 alter table public.studyspace_game_questions
   alter column approval_status set default 'draft',

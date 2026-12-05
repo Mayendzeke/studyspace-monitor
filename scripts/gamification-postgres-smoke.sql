@@ -159,6 +159,29 @@ end;
 $privileges$;
 
 grant usage on schema auth to authenticated;
+
+do $game_availability$
+declare
+  v_count integer;
+  v_math boolean;
+  v_rescue boolean;
+  v_target boolean;
+  v_local boolean;
+begin
+  select count(*) into v_count from public.get_studyspace_game_catalog_with_availability();
+  if v_count <> 14 then
+    raise exception 'Expected all 14 active game entries, received %', v_count;
+  end if;
+  select has_approved_content into v_math from public.get_studyspace_game_catalog_with_availability() where game_key='mental_math_sprint';
+  select has_approved_content into v_rescue from public.get_studyspace_game_catalog_with_availability() where game_key='the_rescue';
+  select has_approved_content into v_target from public.get_studyspace_game_catalog_with_availability() where game_key='target_24';
+  select has_approved_content into v_local from public.get_studyspace_game_catalog_with_availability() where game_key='digital_charades';
+  if v_math is distinct from true then raise exception 'Approved age-eligible content must be available'; end if;
+  if v_rescue is distinct from false then raise exception 'Age-ineligible Rescue content must remain unavailable'; end if;
+  if v_target is distinct from false then raise exception 'Revision-requested content must remain unavailable'; end if;
+  if v_local is distinct from true then raise exception 'Local-only activities must remain available'; end if;
+end;
+$game_availability$;
 grant execute on function auth.uid() to authenticated;
 
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';

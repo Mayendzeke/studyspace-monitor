@@ -20,7 +20,7 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 
 ## Migrations applied to live Supabase
 
-The following six migrations were applied successfully to project `tibcoottzstnqkfpwabk`:
+The following seven migrations were applied successfully to project `tibcoottzstnqkfpwabk`:
 
 - `20261205220918` — gamification rate limits
 - `20261205220924` — badges and leaderboard
@@ -28,8 +28,9 @@ The following six migrations were applied successfully to project `tibcoottzstnq
 - `20261205220935` — gamification RPC rate limits
 - `20261205220941` — scored game sessions
 - `20261205220948` — private answer-key and educator approval controls
+- `20261205222811` — learner-safe full catalogue with age-aware educator-approval availability
 
-The repository migration filenames now use those exact applied version prefixes, and `applied-versions.json` records them as applied. The source ledger was updated so a future Supabase CLI run does not try to replay the same migrations under their former draft version numbers.
+The repository migration filenames now use those exact applied version prefixes, and `applied-versions.json` records them as applied. The additional availability RPC returns all 14 active game entries with a boolean status; unapproved, rejected, revision-requested or age-ineligible scored content is not marked playable, while local-only games remain available. No answer-key material is returned. The source ledger was updated so a future Supabase CLI run does not try to replay the same migrations under their former draft version numbers.
 
 ## Live database verification
 
@@ -38,7 +39,7 @@ The repository migration filenames now use those exact applied version prefixes,
 - Public question and session tables have RLS enabled.
 - Anonymous users cannot execute game-scoring or educator-governance RPCs.
 - Scoring RPCs execute server-side and read the private answer store.
-- The catalogue has 14 rows. Question rows, private answer-key rows, educator reviewers and review records are all currently zero.
+- The catalogue has 14 rows. Question rows, private answer-key rows, educator reviewers and review records are all currently zero. The new learner catalogue RPC therefore reports the two local-only activities as available and all scored games as awaiting fresh review.
 - Scored games must remain unavailable until fresh questions are authored, privately keyed, independently reviewed by a verified educator and approved by the Founder. No ECESWA alignment or official SiSwati content is claimed.
 
 ## CI and release boundary

@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261205003000_studyspace_scored_game_sessions.sql", import.meta.url),
+  "utf8",
+);
+
+test("game question answer keys and session records are never directly accessible to browser roles", () => {
+  for (const table of ["studyspace_game_catalog", "studyspace_game_questions", "studyspace_game_sessions"]) {
+    assert.match(migration, new RegExp("alter table public\\." + table + " enable row level security"));
+    assert.match(migration, new RegExp("revoke all on public\\." + table + " from public, anon, authenticated"));
+  }
+});
+
+test("scored games use server-issued challenges and keep answer keys out of start responses", () => {
+  assert.match(migration, /returns table \(session_id uuid, game_key text, challenge jsonb, expires_at timestamptz\)/);
+  assert.match(migration, /q\.challenge/);
+  assert.match(migration, /q\.answer_key/);
+  assert.match(migration, /not q\.needs_educator_review/);
+  assert.doesNotMatch(migration.slice(migration.indexOf("create or replace function public.start_studyspace_game"), migration.indexOf("revoke all on function public.start_studyspace_game")), /answer_key/);
+});
+
+test("game submission validates an owned live session, caps input, and is idempotent", () => {
+  assert.match(migration, /s\.learner_id = v_user/);
+  assert.match(migration, /for update of s/);
+  assert.match(migration, /v_session\.status = 'completed'/);
+  assert.match(migration, /p_duration_seconds not between 1 and 3600/);
+  assert.match(migration, /octet_length\(p_answer::text\) > 4096/);
+});
+
+test("XP is awarded only by the server, uses the existing ledger and enforces a daily cap", () => {
+  assert.match(migration, /'game_completed'/);
+  assert.match(migration, /student_xp_events/);
+  assert.match(migration, /v_xp_today < 100/);
+  assert.match(migration, /'game-session:' \|\| v_session\.id::text/);
+  assert.match(migration, /record_studyspace_daily_activity/);
+  assert.match(migration, /evaluate_studyspace_badges/);
+});
+
+test("catalog includes the 12 scored games and two local-only games", () => {
+  for (const game of ["target_24","mental_math_sprint","number_sequence_runner","grid_match","the_rescue","word_snap","context_clues","spelling_bee","time_anchor","who_am_i","memory_match","science_sorter","digital_charades","taboo_trivia"]) {
+    assert.ok(migration.includes("('" + game + "'"), "Missing game: " + game);
+  }
+  assert.match(migration, /'local_only'/);
+});

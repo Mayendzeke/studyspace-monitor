@@ -75,6 +75,7 @@ create table if not exists public.studyspace_game_content_reviews (
   source_quality text not null default '' check (char_length(btrim(source_quality)) between 3 and 3000),
   accessibility text not null default '' check (char_length(btrim(accessibility)) between 3 and 3000),
   corrections text not null default '' check (char_length(btrim(corrections)) between 3 and 5000),
+  review_evidence_reference text not null default '' check (char_length(btrim(review_evidence_reference)) between 3 and 2000),
   recommendation text not null check (recommendation in ('approve','revise','reject')),
   review_status text not null default 'submitted' check (review_status in ('submitted','accepted','superseded')),
   reviewed_at timestamptz not null default now(),
@@ -345,6 +346,7 @@ begin
   where cr.id = p_review_id and cr.question_id = p_question_id
     and cr.recommendation = 'approve' and cr.review_status = 'submitted'
     and cr.reviewer_name_snapshot = r.full_name
+    and char_length(btrim(cr.review_evidence_reference)) >= 3
     and exists (
       select 1 from public.studyspace_game_questions q
       where q.id = cr.question_id
@@ -398,7 +400,7 @@ begin
     where p.id=auth.uid() and p.role='admin' and p.account_status='active'
       and (auth.jwt() ->> 'aal')='aal2'
   ) then raise exception 'Active MFA-verified administrator access is required'; end if;
-  if p_verification_notes is null or char_length(btrim(p_verification_notes)) < 8
+  if p_verification_notes is null or char_length(btrim(p_verification_notes)) < 10
      or char_length(p_verification_notes) > 2000 then
     raise exception 'Record the credential and affiliation checks before verification';
   end if;
@@ -441,6 +443,7 @@ begin
       and ((p_outcome='changes_requested' and cr.recommendation='revise')
         or (p_outcome='rejected' and cr.recommendation='reject'))
       and cr.review_status='submitted'
+      and char_length(btrim(cr.review_evidence_reference)) >= 3
       and r.status='verified' and cr.reviewer_name_snapshot=r.full_name
       and cr.subject=q.subject and cr.minimum_age=q.min_age and cr.maximum_age=q.max_age
       and r.subjects @> array[q.subject]

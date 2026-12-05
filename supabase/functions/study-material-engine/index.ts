@@ -222,8 +222,10 @@ Deno.serve(async request=>{
     input_characters:promptLength,output_characters:0,
   }).select("id").single();
   if(usageError||!usage)return json(503,{error:"StudySpace could not record this study-pack request. Please try again."});
+  const generationStartedAt=Date.now();let providerSucceeded=false;
   try {
     const generated=await generateWithFallback(messages,{maxTokens:3000,jsonMode:true,requiredJsonKeys:["title","summary","learning_objectives","key_terms","concept_sections","flashcards","practice_questions"]});
+    await recordAiProviderEvent(admin,"study-material-engine","study_material_pack",generationStartedAt,generated);providerSucceeded=true;
     const pack=parsePack(generated.text,subjectName,topic);
     const {error:saveError}=await admin.from("learner_study_packs").update({
       status:"ready",content:pack,error_message:null,updated_at:new Date().toISOString(),
@@ -234,6 +236,7 @@ Deno.serve(async request=>{
     await resumePracticeRequests();
     return json(200,{success:true,status:"ready",packId,sourceHash,content:pack});
   } catch(error) {
+    if(!providerSucceeded)await recordAiProviderEvent(admin,"study-material-engine","study_material_pack",generationStartedAt,undefined,error);
     const message=error instanceof Error?error.message:"Study material generation failed.";
     await admin.from("learner_study_packs").update({
       status:"failed",error_message:message.slice(0,500),updated_at:new Date().toISOString(),

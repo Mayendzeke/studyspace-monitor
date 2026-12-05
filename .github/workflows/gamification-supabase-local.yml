@@ -6,7 +6,7 @@ on:
     paths:
       - "supabase/migrations/202612052209*.sql"
       - "supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
-      - "supabase/migrations/20261206000100_studyspace_game_catalog_availability.sql"
+      - "supabase/migrations/20261205222919_studyspace_game_catalog_availability.sql"
       - "scripts/gamification-postgres-*.sql"
       - "scripts/gamification-supabase-api-smoke.mjs"
       - ".github/workflows/gamification-supabase-local.yml"
@@ -14,7 +14,7 @@ on:
     paths:
       - "supabase/migrations/202612052209*.sql"
       - "supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
-      - "supabase/migrations/20261206000100_studyspace_game_catalog_availability.sql"
+      - "supabase/migrations/20261205222919_studyspace_game_catalog_availability.sql"
       - "scripts/gamification-postgres-*.sql"
       - "scripts/gamification-supabase-api-smoke.mjs"
       - ".github/workflows/gamification-supabase-local.yml"
@@ -92,7 +92,7 @@ jobs:
             supabase/migrations/20261205220935_20261205120003_studyspace_gamification_rpc_rate_limits.sql \
             supabase/migrations/20261205220941_20261205120004_studyspace_scored_game_sessions.sql \
             supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql \
-            supabase/migrations/20261206000100_studyspace_game_catalog_availability.sql
+            supabase/migrations/20261205222919_studyspace_game_catalog_availability.sql
           do
             echo "Applying $migration to local Supabase"
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"

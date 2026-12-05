@@ -10,7 +10,7 @@ Study Space Monitor is the Founder-led control plane for Study Space. Founder re
 - Department users use a distinct `staff` profile identity. Staff are not assigned the legacy `admin` profile role, so they do not inherit the legacy administrator data policies.
 - Learner identities remain `learner` and cannot receive department roles.
 - Monitor sign-in first checks an active profile and active `monitor.access` role assignment through a boolean-only pre-MFA function. This allows valid users to reach the authenticator gate; all protected permissions and data still require AAL2.
-- Founder identity and full workspace visibility are resolved only after AAL2 succeeds. The Founder display label is `Mr Zwane`.
+- Founder identity is resolved from the active Founder role and active admin profile; it does not depend on the JWT AAL claim being refreshed. This identity check grants no protected access. All protected permissions, data and operations still require AAL2 through `main_has_permission` and RLS. The Founder display label is `Mr Zwane`.
 - `main_has_permission` checks the profile's active state and the role-permission mapping on every protected database request. Deactivation therefore blocks subsequent RLS-authorized requests even if an older JWT has not expired.
 - The Founder can invite, activate, deactivate, assign and revoke staff department roles in Access Control. Invitations are sent through Supabase Auth. The invited staff member must accept the invitation and set a password before signing in.
 - Founder access cannot be created or revoked through the department access workflow. The existing trusted Founder bootstrap remains separate.

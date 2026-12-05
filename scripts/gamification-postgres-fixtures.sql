@@ -13,11 +13,13 @@ create schema if not exists private;
 do $auth_uid$
 begin
   if to_regprocedure('auth.uid()') is null then
-    create function auth.uid()
-    returns uuid language sql stable
-    as $fn$
-      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-    $fn$;
+    execute $create$
+      create function auth.uid()
+      returns uuid language sql stable
+      as $function$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+      $function$
+    $create$;
   end if;
 end;
 $auth_uid$;

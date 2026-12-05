@@ -185,7 +185,13 @@
     "20261205065155",
     "20261205065530",
     "20261205070846",
-    "20261205083300"
+    "20261205083300",
+    "20261205220918",
+    "20261205220924",
+    "20261205220930",
+    "20261205220935",
+    "20261205220941",
+    "20261205220948"
   ],
   "remoteApplied": [
     "20261128141533",
@@ -194,12 +200,5 @@
     "20261128223111",
     "20261128223121"
   ],
-  "pending": [
-    "20261205120000_studyspace_gamification_rate_limits.sql",
-    "20261205120001_studyspace_badges_and_leaderboard.sql",
-    "20261205120002_studyspace_leaderboard_visibility_read.sql",
-    "20261205120003_studyspace_gamification_rpc_rate_limits.sql",
-    "20261205120004_studyspace_scored_game_sessions.sql",
-    "20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
-  ]
+  "pending": []
 }

@@ -273,8 +273,14 @@ async function recoveryCheck(ctx: Context) {
       backupSecretsConfigured=["SUPABASE_DB_URL","SUPABASE_SERVICE_ROLE_KEY","BACKUP_AGE_RECIPIENT"].every(name=>backupSecretNames.includes(name));
     }
   }
-  const githubStatus=githubResponse.ok?(runs.length?"connected":"degraded"):githubResponse.status===403?"permission_missing":"error";
-  await recordCheck(ctx.admin,ctx.userId,"github_actions","backup_inventory",githubStatus,null,githubResponse.status,{run_count:runs.length,latest_conclusion:runs[0]?.conclusion??null,backup_secrets_configured:backupSecretsConfigured});
+  const latestRun=runs[0]??null;
+  const latestRelease=backupReleases[0]??null;
+  const runTime=latestRun?.run_started_at?Date.parse(latestRun.run_started_at):NaN;
+  const releaseTime=latestRelease?.created_at?Date.parse(latestRelease.created_at):NaN;
+  const releaseMatchesLatestRun=Number.isFinite(runTime)&&Number.isFinite(releaseTime)&&releaseTime>=runTime-10*60*1000&&releaseTime<=runTime+2*60*60*1000;
+  const backupPublished=latestRun?.status==="completed"&&latestRun.conclusion==="success"&&releaseMatchesLatestRun;
+  const githubStatus=githubResponse.ok?(backupPublished?"connected":"degraded"):githubResponse.status===403?"permission_missing":"error";
+  await recordCheck(ctx.admin,ctx.userId,"github_actions","backup_inventory",githubStatus,null,githubResponse.status,{run_count:runs.length,latest_conclusion:latestRun?.conclusion??null,backup_secrets_configured:backupSecretsConfigured,release_count:backupReleases.length,latest_release_at:latestRelease?.created_at??null,latest_run_has_release:releaseMatchesLatestRun});
 
   const supabaseToken=await readSecret(ctx.admin,"studyspace_monitor_supabase_management_token");
   let backups:any=null;

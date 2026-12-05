@@ -274,20 +274,18 @@ function App() {
         setIsFounder(false)
         void supabase?.auth.signOut()
       } else {
-        const [{ data: access, error: accessError }, { data: founder, error: founderError }] = await Promise.all([
-          supabase!.rpc('main_has_permission', { required_permission: 'monitor.access' }),
-          supabase!.rpc('main_is_founder'),
-        ])
-        if (accessError || access !== true) {
-          setAuthError('This account has no active Study Space Monitor department role.')
+        const { data: hasMonitorRole, error: roleError } = await supabase!.rpc('main_has_active_monitor_role')
+        if (roleError || hasMonitorRole !== true) {
+          setAuthError(roleError ? 'Monitor access could not be verified. Please retry. If this continues, contact the Founder.' : 'This account has no active Study Space Monitor role.')
           setAdminAllowed(false)
           setIsFounder(false)
           void supabase?.auth.signOut()
         } else {
-          setAdminName(!founderError && founder === true ? 'Mr Zwane' : (data.preferred_name || data.full_name || 'Staff member'))
+          // A role check is deliberately separate from AAL2 permission checks.
+          // This lets the Founder reach the authenticator gate before protected RPCs run.
+          setAdminName(data.preferred_name || data.full_name || 'Staff member')
           setAdminAllowed(true)
-          setIsFounder(!founderError && founder === true)
-          if (founderError || founder !== true) setPage('Operations Center')
+          setIsFounder(false)
           setAuthError('')
         }
       }
@@ -296,6 +294,25 @@ function App() {
     })
     return () => { alive = false }
   }, [session])
+
+  useEffect(() => {
+    if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    let alive = true
+    void supabase.rpc('main_is_founder').then(({ data, error }) => {
+      if (!alive) return
+      const founder = !error && data === true
+      setIsFounder(founder)
+      if (founder) {
+        setAdminName('Mr Zwane')
+      } else {
+        void supabase.from('profiles').select('preferred_name,full_name').eq('id', session.user.id).single().then(({ data: profile }) => {
+          if (alive) setAdminName(profile?.preferred_name || profile?.full_name || 'Staff member')
+        })
+        setPage('Operations Center')
+      }
+    })
+    return () => { alive = false }
+  }, [session, adminAllowed, mfaVerified])
 
   useEffect(() => {
     if (!supabase || !session || !mfaVerified) {

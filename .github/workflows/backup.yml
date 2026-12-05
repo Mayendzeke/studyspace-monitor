@@ -1,6 +1,6 @@
 name: Study Space Database Backup
 
-on:
+'on':
   push:
     branches-ignore:
       - '**'

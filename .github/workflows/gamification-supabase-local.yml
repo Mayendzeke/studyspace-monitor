@@ -5,6 +5,7 @@ on:
     branches: [feature/phase1-gamification]
     paths:
       - "supabase/migrations/2026120512000*.sql"
+      - "supabase/migrations/20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
       - "scripts/gamification-postgres-*.sql"
       - "scripts/gamification-supabase-api-smoke.mjs"
       - ".github/workflows/gamification-supabase-local.yml"
@@ -77,7 +78,7 @@ jobs:
       - name: Create isolated Study Space schema fixtures
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/gamification-postgres-fixtures.sql
 
-      - name: Apply the five gamification migrations
+      - name: Apply the gamification and educator-governance migrations
         shell: bash
         run: |
           set -euo pipefail
@@ -86,7 +87,8 @@ jobs:
             supabase/migrations/20261205120001_studyspace_badges_and_leaderboard.sql \
             supabase/migrations/20261205120002_studyspace_leaderboard_visibility_read.sql \
             supabase/migrations/20261205120003_studyspace_gamification_rpc_rate_limits.sql \
-            supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql
+            supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql \
+            supabase/migrations/20261205130000_studyspace_educator_review_and_answer_key_controls.sql
           do
             echo "Applying $migration to local Supabase"
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"

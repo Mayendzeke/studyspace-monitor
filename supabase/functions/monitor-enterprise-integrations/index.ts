@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import sodium from "npm:libsodium-wrappers@0.7.15";
+import sodium from "https://esm.sh/libsodium-wrappers@0.7.15";
 
 const PROJECT_REF = "tibcoottzstnqkfpwabk";
 const GITHUB_OWNER = "Mayendzeke";

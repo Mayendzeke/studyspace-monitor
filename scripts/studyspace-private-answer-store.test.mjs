@@ -76,6 +76,8 @@ test("Monitor has a secure Founder workflow and cannot directly change publicati
   assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_educator_reviewers/);
   assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_content_reviews/);
   assert.match(monitor, /Governance audit trail/);
+  assert.doesNotMatch(monitor, /select\(['\"][^'\"]*answer_key/i);
+  assert.doesNotMatch(monitor, /from\(['\"]studyspace_game_answer_keys['\"]\)/);
   assert.match(monitor, /review_evidence_reference:reviewEvidence\.trim\(\)/);
   assert.match(monitor, /submit_studyspace_game_question_for_review/);
   assert.doesNotMatch(monitor, /approval_status:nextStatus/);

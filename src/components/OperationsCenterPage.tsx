@@ -41,7 +41,7 @@ const modules: {
   { key: 'hr', title: 'Human resources', short: 'HR', description: 'Workforce administration records and HR workflow follow-ups.', viewPermission: 'hr.view', managePermission: 'hr.manage', icon: Users },
   { key: 'deployments', title: 'Deployment management', short: 'Releases', description: 'Live public GitHub Actions status plus release notes and deployment records.', viewPermission: 'deployments.view', managePermission: 'deployments.manage', icon: GitBranch },
   { key: 'recovery', title: 'Backup & disaster recovery', short: 'Recovery', description: 'Backup evidence, recovery plans, restore exercises and follow-up actions.', viewPermission: 'recovery.view', managePermission: 'backups.manage', icon: Cloud },
-  { key: 'integrations', title: 'Integration registry', short: 'Integrations', description: 'Approved integration inventory and operator-reported connection status.', viewPermission: 'integrations.view', managePermission: 'integrations.manage', icon: Workflow },
+  { key: 'integrations', title: 'Integration registry', short: 'Integrations', description: 'Provider connections verified by authenticated API checks; credentials are encrypted in Supabase Vault.', viewPermission: 'integrations.view', managePermission: 'integrations.manage', icon: Workflow },
   { key: 'operations', title: 'Enterprise operations', short: 'Operations', description: 'Cross-functional operating procedures, work items and executive follow-ups.', viewPermission: 'operations.view', managePermission: 'operations.manage', icon: Building2 },
   { key: 'support', title: 'Customer support', short: 'Support', description: 'Support cases, learner issues and service follow-ups.', viewPermission: 'support.view', managePermission: 'support.manage', icon: Headset },
   { key: 'schools', title: 'School success', short: 'Schools', description: 'School onboarding, implementation and learner success work.', viewPermission: 'schools.view', managePermission: 'schools.manage', icon: School },
@@ -50,7 +50,7 @@ const modules: {
   { key: 'commercial', title: 'Sales & commercial', short: 'Commercial', description: 'Sales pipeline, customer follow-ups and commercial workflow records.', viewPermission: 'commercial.view', managePermission: 'commercial.manage', icon: Briefcase },
 ]
 
-const statusOptions = ['open', 'investigating', 'in_progress', 'resolved', 'closed', 'healthy', 'degraded', 'failed', 'planned', 'completed']
+const statusOptions = ['open', 'investigating', 'in_progress', 'resolved', 'closed', 'planned', 'completed']
 const severityOptions = ['info', 'low', 'medium', 'high', 'critical']
 
 export default function OperationsCenterPage() {
@@ -162,7 +162,7 @@ export default function OperationsCenterPage() {
 
   const updateRecordStatus = async (record: OperationRecord) => {
     if (!supabase || !canManage) return
-    const nextStatus = ['resolved','closed','completed','healthy'].includes(record.status) ? 'open' : 'resolved'
+    const nextStatus = ['resolved','closed','completed'].includes(record.status) ? 'open' : 'resolved'
     setUpdatingRecordId(record.id);setError('')
     const {data:userData,error:userError}=await supabase.auth.getUser()
     if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setUpdatingRecordId('');return}
@@ -210,12 +210,12 @@ export default function OperationsCenterPage() {
         <div className="operations-workspace-head">
           <div><span className="eyebrow">{selected.short.toUpperCase()} WORKSPACE</span><h2>{selected.title}</h2><p>{selected.description}</p></div>
           <div className="operations-workspace-actions">
-            {canManage && <button className="primary-button" type="button" onClick={() => setShowForm(value => !value)}><Plus size={15}/>{showForm ? 'Close form' : 'Add record'}</button>}
+            {canManage && selectedModule !== 'integrations' && <button className="primary-button" type="button" onClick={() => setShowForm(value => !value)}><Plus size={15}/>{showForm ? 'Close form' : 'Add record'}</button>}
             <span className={canManage ? 'operations-access-pill manage' : 'operations-access-pill'}>{canManage ? 'View + manage' : 'Read only'}</span>
           </div>
         </div>
 
-        {showForm && canManage && <form className="operations-record-form" onSubmit={saveRecord}>
+        {showForm && canManage && selectedModule !== 'integrations' && <form className="operations-record-form" onSubmit={saveRecord}>
           <div className="operations-form-title"><strong>Create {selected.short.toLowerCase()} record</strong><button type="button" className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}><X size={16}/></button></div>
           <label>Title<input required maxLength={180} value={title} onChange={event => setTitle(event.target.value)} placeholder="Short operational record title"/></label>
           <label>Description<textarea maxLength={5000} rows={3} value={description} onChange={event => setDescription(event.target.value)} placeholder="Context, impact, action taken or next step"/></label>
@@ -237,7 +237,6 @@ export default function OperationsCenterPage() {
         {selectedModule === 'finance' && <div className="operations-source-boundary"><Wallet size={18}/><p><strong>Finance controls:</strong> the department has a permission-scoped ledger with posted/draft entries and an audit trail. Mobile-money, bank and accounting feeds are not represented as connected.</p></div>}
         {selectedModule === 'hr' && <div className="operations-source-boundary"><Users size={18}/><p><strong>HR controls:</strong> HR can view the staff directory and maintain restricted employment records. Payroll amounts and highly sensitive personnel documents are not stored in this workflow.</p></div>}
         {selectedModule === 'recovery' && <div className="operations-source-boundary"><Cloud size={18}/><p><strong>Recovery evidence:</strong> plans, restore exercises and backup checks can be recorded here. A successful backup or restore is never inferred from a schedule alone.</p></div>}
-        {selectedModule === 'integrations' && <div className="operations-source-boundary"><Workflow size={18}/><p><strong>Connection registry:</strong> records document approved systems and operator-reported status. A connector is not considered verified until it has authenticated ingestion and a successful health check.</p></div>}
 
         {selectedModule === 'infrastructure' && <InfrastructurePanel />}
         {selectedModule === 'telemetry' && <TelemetryPanel />}
@@ -246,6 +245,7 @@ export default function OperationsCenterPage() {
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
         {selectedModule === 'hr' && <HrStaffPanel canManage={canManage} />}
         {selectedModule === 'integrations' && <IntegrationsPanel isFounder={isFounder} />}
+        {selectedModule !== 'integrations' && <>
         <div className="operations-records-heading"><div><h3>{selectedModule === 'security' ? 'Incident & security records' : 'Operational records'}</h3><p>{selectedRecords.length} record(s) visible under your permissions</p></div>{loading && <span>Refreshing…</span>}</div>
         {selectedRecords.length ? <div className="operations-record-list">{selectedRecords.map(record => <article key={record.id}>
           <span className={'operations-record-severity ' + record.severity}>{record.severity}</span>
@@ -253,6 +253,7 @@ export default function OperationsCenterPage() {
           {record.external_ref && <a href={record.external_ref.startsWith('https://') ? record.external_ref : undefined} target="_blank" rel="noreferrer">Reference</a>}
           {canManage && <button type="button" className="subtle-button operations-record-action" disabled={updatingRecordId===record.id} onClick={()=>void updateRecordStatus(record)}>{updatingRecordId===record.id?'Saving…':['resolved','closed','completed','healthy'].includes(record.status)?'Reopen':'Resolve'}</button>}
         </article>)}</div> : <div className="operations-no-records"><CheckCircle2 size={21}/><strong>No records yet</strong><p>There are no records in this module. Add the first one when a verified event, issue or operational action occurs.</p></div>}
+        </>}
       </section>}
     </section>
     <div className="operations-security-footnote"><ShieldCheck size={15}/> Module access is checked by database RPCs and RLS. Record changes create a restricted audit entry; the browser UI is not the security boundary.</div>

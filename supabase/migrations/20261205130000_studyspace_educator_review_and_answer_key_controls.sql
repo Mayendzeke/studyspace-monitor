@@ -169,6 +169,9 @@ alter table public.studyspace_game_content_audit enable row level security;
 
 -- Draft content defaults closed. Clients may edit prompt metadata, but may not
 -- publish, activate, delete or alter workflow status directly.
+update public.studyspace_game_questions
+set approval_status='retired', is_active=false, needs_educator_review=true;
+
 alter table public.studyspace_game_questions
   alter column approval_status set default 'draft',
   alter column is_active set default false,

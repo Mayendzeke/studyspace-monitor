@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261205003000_studyspace_scored_game_sessions.sql", import.meta.url),
+  new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url),
   "utf8",
 );
 
@@ -57,7 +57,7 @@ test("question bank seeding and game request identifiers are idempotent and boun
 });
 
 test("game starts and submissions have distinct rate-limit buckets and serialize daily XP caps", async () => {
-  const limiter = readFileSync(new URL("../supabase/migrations/20261205002600_studyspace_gamification_rate_limits.sql", import.meta.url), "utf8");
+  const limiter = readFileSync(new URL("../supabase/migrations/20261205120000_studyspace_gamification_rate_limits.sql", import.meta.url), "utf8");
   assert.match(limiter, /'game_start', 'game_submit'/);
   assert.match(limiter, /p_action_key not in \([\s\S]*'game_start', 'game_submit'/);
   assert.match(migration, /enforce_studyspace_gamification_rate_limit\('game_start', 20, 60\)/);

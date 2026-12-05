@@ -199,6 +199,7 @@
     "20261205120001_studyspace_badges_and_leaderboard.sql",
     "20261205120002_studyspace_leaderboard_visibility_read.sql",
     "20261205120003_studyspace_gamification_rpc_rate_limits.sql",
-    "20261205120004_studyspace_scored_game_sessions.sql"
+    "20261205120004_studyspace_scored_game_sessions.sql",
+    "20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
   ]
 }

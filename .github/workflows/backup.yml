@@ -1,6 +1,9 @@
 name: Study Space Database Backup
 
 on:
+  push:
+    branches-ignore:
+      - '**'
   schedule:
     - cron: '30 2 * * *'
   workflow_dispatch:
@@ -35,7 +38,7 @@ jobs:
             exit 1
           fi
           if [[ -z "$BACKUP_AGE_RECIPIENT" ]]; then
-            echo "::error::Missing repository variable BACKUP_AGE_RECIPIENT. Add the public age recipient generated for the offline backup identity."
+            echo "::error::Missing repository secret BACKUP_AGE_RECIPIENT. Add the public age recipient generated for the offline backup identity."
             exit 1
           fi
           if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://* ]]; then

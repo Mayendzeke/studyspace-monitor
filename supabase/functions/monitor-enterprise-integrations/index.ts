@@ -254,6 +254,15 @@ async function recoveryCheck(ctx: Context) {
     conclusion:run.conclusion,html_url:run.html_url,run_started_at:run.run_started_at,
     head_branch:run.head_branch,head_sha:run.head_sha,event:run.event,run_number:run.run_number,
   }));
+  const releaseResponse=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/releases?per_page=100",{headers:githubHeaders,signal:AbortSignal.timeout(15000)});
+  let backupReleases:any[]=[];
+  if(releaseResponse.ok){
+    const releasePayload=await releaseResponse.json();
+    backupReleases=(Array.isArray(releasePayload)?releasePayload:[]).filter((release:any)=>String(release.tag_name??"").startsWith("studyspace-backup-")).map((release:any)=>({
+      tag_name:release.tag_name,name:release.name,created_at:release.created_at,html_url:release.html_url,
+      assets:(release.assets??[]).map((asset:any)=>({name:asset.name,size:asset.size,browser_download_url:asset.browser_download_url})),
+    }));
+  }
   let backupSecretNames:string[]=[];
   let backupSecretsConfigured:boolean|null=null;
   if(githubToken){
@@ -288,7 +297,7 @@ async function recoveryCheck(ctx: Context) {
   }
   await recordCheck(ctx.admin,ctx.userId,"supabase_backups","backup_inventory",backupStatus,null,backupHttpStatus,backups??{reason:"Supabase Management API credential has not been configured."});
   return {
-    github:{status:githubStatus,httpStatus:githubResponse.status,authenticated:!!githubToken,backupSecretsConfigured,backupSecretNames,runs},
+    github:{status:githubStatus,httpStatus:githubResponse.status,authenticated:!!githubToken,backupSecretsConfigured,backupSecretNames,runs,backupReleases},
     supabase:{status:backupStatus,httpStatus:backupHttpStatus,configured:!!supabaseToken,...(backups??{})},
     checkedAt:new Date().toISOString(),
   };

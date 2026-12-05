@@ -39,7 +39,7 @@ begin
   verified_events as (
     select e.id,e.target_id
     from public.audit_events e
-    join public.profiles p on p.id=case when e.target_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+    join public.profiles p on p.id = (case when e.target_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then e.target_id::uuid else null end)
     where e.event_type='learner_subscription_activated'
       and e.target_type='profile'
       and e.details->>'payment_method'='MTN MoMo'

@@ -83,6 +83,16 @@ create table if not exists public.studyspace_game_content_reviews (
   created_at timestamptz not null default now()
 );
 
+alter table public.studyspace_game_content_reviews
+  add column if not exists review_evidence_reference text not null default '';
+alter table public.studyspace_game_content_reviews
+  alter column review_evidence_reference drop default;
+alter table public.studyspace_game_content_reviews
+  drop constraint if exists studyspace_game_content_reviews_review_evidence_reference_check;
+alter table public.studyspace_game_content_reviews
+  add constraint studyspace_game_content_reviews_review_evidence_reference_check
+  check (char_length(btrim(review_evidence_reference)) between 8 and 2000);
+
 create index if not exists studyspace_game_content_reviews_question_idx
   on public.studyspace_game_content_reviews(question_id, reviewed_at desc);
 create index if not exists studyspace_educator_reviewers_status_idx

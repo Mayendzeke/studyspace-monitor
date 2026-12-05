@@ -59,6 +59,11 @@ alter table public.studyspace_game_questions
 alter table public.studyspace_game_questions
   add constraint studyspace_game_questions_skill_check
   check (char_length(btrim(skill)) between 2 and 120);
+alter table public.studyspace_game_questions
+  drop constraint if exists studyspace_game_questions_source_reference_check;
+alter table public.studyspace_game_questions
+  add constraint studyspace_game_questions_source_reference_check
+  check (char_length(btrim(source_reference)) between 3 and 500);
 
 create table if not exists public.studyspace_educator_reviewers (
   id uuid primary key default gen_random_uuid(),

@@ -81,6 +81,13 @@ create table public.guardian_verification_invites (
   revoked_at timestamptz
 );
 
+alter table public.guardian_verifications enable row level security;
+revoke all on public.guardian_verifications from public, anon, authenticated;
+grant all on public.guardian_verifications to service_role;
+alter table public.guardian_verification_invites enable row level security;
+revoke all on public.guardian_verification_invites from public, anon, authenticated;
+grant all on public.guardian_verification_invites to service_role;
+
 create table public.audit_events (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references public.profiles(id) on delete set null,
@@ -97,7 +104,7 @@ create or replace function public.submit_studyspace_guardian_link_consent(
   p_terms_version text, p_testimonial_marketing_consent boolean
 )
 returns boolean language plpgsql security definer set search_path = public, pg_temp
-as $
+as $fixture$
 declare v_learner uuid;
 begin
   select learner_id into v_learner from public.guardian_verification_invites
@@ -109,7 +116,7 @@ begin
   update public.guardian_verification_invites set redeemed_at=now() where token_hash=p_token_hash;
   return true;
 end;
-$;
+$fixture$;
 
 create or replace function public.activate_studyspace_minor_learner(
   p_learner_id uuid, p_guardian_full_name text, p_relationship text,
@@ -117,7 +124,7 @@ create or replace function public.activate_studyspace_minor_learner(
   p_terms_version text, p_verified_by uuid, p_testimonial_marketing_consent boolean
 )
 returns boolean language plpgsql security definer set search_path = public, pg_temp
-as $
+as $fixture$
 begin
   insert into public.guardian_verifications(
     learner_id,consent_given,approval_status,verification_source,verified_by,verified_at
@@ -127,7 +134,7 @@ begin
     verification_source='in_person',verified_by=excluded.verified_by,verified_at=excluded.verified_at;
   return true;
 end;
-$;
+$fixture$;
 
 create or replace function public.is_studyspace_admin()
 returns boolean language sql stable as $$ select false $$;
@@ -141,20 +148,6 @@ as $$
   )
 $$;
 
-create or replace function public.studyspace_peer_chat_eligible(p_learner_id uuid)
-returns boolean language sql stable security definer set search_path = public, pg_temp
-as $$
-  select exists (
-    select 1 from public.profiles p
-    where p.id = p_learner_id
-      and p.role = 'learner'
-      and p.account_status = 'active'
-      and (
-        p.date_of_birth <= timezone('Africa/Mbabane', now())::date - interval '18 years'
-        or exists (select 1 from public.test_guardian_consents g where g.learner_id = p.id)
-      )
-  )
-$$;
 
 create or replace function private.record_studyspace_daily_activity(
   p_learner_id uuid,

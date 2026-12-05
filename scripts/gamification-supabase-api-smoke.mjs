@@ -150,8 +150,13 @@ try {
   assert.equal(defaultVisibility, false, "Leaderboard must be hidden by default.");
   const optedIn = await rpc("set_studyspace_leaderboard_visibility", learnerToken, { p_is_visible: true });
   assert.equal(optedIn, true, "Verified adult learner must be able to opt in.");
+  const visibilityAfterOptIn = await rpc("get_studyspace_leaderboard_visibility", learnerToken);
+  assert.equal(visibilityAfterOptIn, true, "The adult learner's opt-in preference must persist.");
   const leaderboard = await rpc("get_studyspace_leaderboard", learnerToken);
-  assert.ok(Array.isArray(leaderboard) && leaderboard.length === 1, "Opted-in learner should appear on the local leaderboard.");
+  assert.ok(
+    Array.isArray(leaderboard) && leaderboard.length === 1,
+    "Opted-in adult learner should appear on the local leaderboard; received " + JSON.stringify(leaderboard),
+  );
   const row = leaderboard[0];
   assert.deepEqual(
     Object.keys(row).sort(),

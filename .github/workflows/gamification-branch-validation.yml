@@ -2,11 +2,12 @@ name: Gamification branch build and regression validation
 
 on:
   push:
-    branches: [feature/gamification-private-answer-store]
+    branches: [feature/gamification-private-answer-store, feature/phase1-game-catalog-availability]
     paths:
       - "src/**"
       - "scripts/**"
       - "supabase/migrations/202612052209*.sql"
+      - "supabase/migrations/20261206190000_studyspace_game_catalog_availability.sql"
       - "supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
       - "docs/GAMIFICATION_EDUCATOR_REVIEW.md"
       - "docs/GAMIFICATION_SECURE_CONTENT_RELEASE_CONTRACT.md"
@@ -16,6 +17,7 @@ on:
       - "src/**"
       - "scripts/**"
       - "supabase/migrations/202612052209*.sql"
+      - "supabase/migrations/20261206190000_studyspace_game_catalog_availability.sql"
       - "supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
       - "docs/GAMIFICATION_EDUCATOR_REVIEW.md"
       - "docs/GAMIFICATION_SECURE_CONTENT_RELEASE_CONTRACT.md"

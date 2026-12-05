@@ -75,7 +75,7 @@ Deno.serve(async request => {
     const learnerIds = (data ?? []).map(row => row.id);
     const { data: guardianRows, error: guardianRowsError } = learnerIds.length
       ? await admin.from("guardian_verifications")
-          .select("learner_id,guardian_full_name,relationship,relationship_details,guardian_phone,consent_given,terms_version,terms_accepted_at,verification_source,approval_status,verified_at,testimonial_marketing_consent")
+          .select("learner_id,guardian_full_name,relationship,relationship_details,guardian_phone,consent_given,terms_version,terms_accepted_at,verification_source,approval_status,verified_at,testimonial_marketing_consent,leaderboard_consent_given")
           .in("learner_id", learnerIds)
       : { data: [], error: null };
     if (guardianRowsError) return json(503, { error: "Guardian consent submissions could not be loaded." });
@@ -182,7 +182,7 @@ Deno.serve(async request => {
     const learnerId = String(body.learnerId ?? "");
     if (!UUID_PATTERN.test(learnerId)) return json(400, { error: "A valid learner account ID is required." });
     const { data, error } = await admin.from("guardian_verifications")
-      .select("guardian_full_name,relationship,relationship_details,guardian_phone,consent_given,terms_version,terms_accepted_at,verification_source,approval_status,verified_at,testimonial_marketing_consent")
+      .select("guardian_full_name,relationship,relationship_details,guardian_phone,consent_given,terms_version,terms_accepted_at,verification_source,approval_status,verified_at,testimonial_marketing_consent,leaderboard_consent_given")
       .eq("learner_id", learnerId)
       .maybeSingle();
     if (error) return json(503, { error: "The guardian verification record could not be loaded." });
@@ -212,6 +212,7 @@ Deno.serve(async request => {
   const guardianConsent = body.guardianConsent === true;
   const termsVersion = String(body.termsVersion ?? "");
   const testimonialMarketingConsent = body.testimonialMarketingConsent === true;
+  const leaderboardConsent = body.leaderboardConsent === true;
 
   if (!UUID_PATTERN.test(learnerId)) return json(400, { error: "Select a valid learner account." });
   if (guardianFullName.length < 2 || guardianFullName.length > 120) return json(400, { error: "Enter the guardian’s full name." });
@@ -221,7 +222,7 @@ Deno.serve(async request => {
   if (!guardianConsent) return json(400, { error: "The guardian must personally agree to the Terms and Conditions and give consent before activation." });
   if (termsVersion !== "2026-11-24-v9") return json(400, { error: "The current Terms and Conditions must be reviewed before activation." });
 
-  const { data: activated, error: activationError } = await admin.rpc("activate_studyspace_minor_learner", {
+  const { data: activated, error: activationError } = await admin.rpc("activate_studyspace_minor_learner_with_leaderboard_consent", {
     p_learner_id: learnerId,
     p_guardian_full_name: guardianFullName,
     p_relationship: relationship,
@@ -231,6 +232,7 @@ Deno.serve(async request => {
     p_terms_version: termsVersion,
     p_verified_by: authData.user.id,
     p_testimonial_marketing_consent: testimonialMarketingConsent,
+    p_leaderboard_consent: leaderboardConsent,
   });
   if (activationError || activated !== true) {
     return json(activationError ? 409 : 500, {

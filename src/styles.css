@@ -3108,3 +3108,22 @@ a:focus-visible {
 
 .operations-record-action{flex:0 0 auto;min-height:29px;padding:0 9px;border:1px solid var(--border);border-radius:8px;color:var(--purple);background:var(--surface);font-size:8px;font-weight:850}
 .operations-record-action:disabled{opacity:.55}
+
+
+.operations-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.operations-integration-grid article{display:grid;gap:8px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:var(--raised-small)}
+.operations-integration-grid article>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.operations-integration-grid strong{color:var(--ink);font-size:11px}
+.operations-integration-grid p,.operations-integration-grid small{margin:0;color:var(--muted);font-size:9px;line-height:1.55}
+.operations-integration-status{flex:0 0 auto;padding:4px 7px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:8px;font-weight:800;text-transform:capitalize}
+.operations-integration-setup{display:grid;gap:12px}
+.operations-integration-setup .operations-record-form{margin:0}
+.operations-integration-setup .operations-record-form>strong{color:var(--ink);font-size:11px}
+.operations-integration-setup .operations-record-form>p{margin:0;color:var(--muted);font-size:9px;line-height:1.5}
+.operations-integration-checks{display:grid;gap:12px}
+.operations-deployment-actions{display:grid;grid-template-columns:auto minmax(220px,1fr) auto;align-items:end;gap:10px;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.operations-deployment-actions label{display:grid;gap:6px;color:var(--muted);font-size:9px;font-weight:750}
+.operations-deployment-actions select{width:100%;min-width:0;padding:10px;border:1px solid var(--border);border-radius:9px;color:var(--ink);background:var(--surface);font:inherit;font-size:10px}
+.operations-deployment-actions p{grid-column:1/-1;margin:0;color:var(--muted);font-size:9px}
+@media(max-width:760px){.operations-integration-grid{grid-template-columns:1fr}.operations-deployment-actions{grid-template-columns:1fr}.operations-deployment-actions>*{width:100%}}
+:root[data-theme='dark'] .operations-integration-grid article{box-shadow:none}

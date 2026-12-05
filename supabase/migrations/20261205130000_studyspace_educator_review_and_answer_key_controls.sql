@@ -267,9 +267,12 @@ create policy "studyspace content reviews verified reviewer scope"
       select 1 from public.studyspace_educator_reviewers r
       join public.studyspace_game_questions q on q.id = question_id
       where r.id = reviewer_id and r.status = 'verified'
-        and r.subjects @> array[subject]
-        and q.subject = subject and q.min_age >= minimum_age and q.max_age <= maximum_age
-        and minimum_age >= r.minimum_age and maximum_age <= r.maximum_age
+        and r.subjects @> array[studyspace_game_content_reviews.subject]
+        and q.subject = studyspace_game_content_reviews.subject
+        and q.min_age >= studyspace_game_content_reviews.minimum_age
+        and q.max_age <= studyspace_game_content_reviews.maximum_age
+        and studyspace_game_content_reviews.minimum_age >= r.minimum_age
+        and studyspace_game_content_reviews.maximum_age <= r.maximum_age
     )
   );
 create policy "studyspace content audit admin mfa read"

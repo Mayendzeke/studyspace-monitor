@@ -279,7 +279,8 @@ function App() {
           setAuthError(roleError ? 'Monitor access could not be verified. Please retry. If this continues, contact the Founder.' : 'This account has no active Study Space Monitor role.')
           setAdminAllowed(false)
           setIsFounder(false)
-          void supabase?.auth.signOut()
+          // A role-verification failure must not destroy a valid saved login.
+          // Keep the Supabase session so the user can retry the access check.
         } else {
           // Resolve the Founder identity during the initial account check so
           // the UI never briefly classifies the active admin profile as staff.

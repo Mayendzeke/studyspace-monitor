@@ -90,6 +90,7 @@ test("rescue game stores guesses privately and only returns a masked word", () =
   assert.match(guess, /returns table \(masked_word text/);
   assert.match(guess, /string_agg\(/);
   assert.match(guess, /v_wrong >= 6 and not v_solved/);
+  assert.match(guess, /learner_game_failed/);
   assert.doesNotMatch(guess, /returns table \([^)]*answer_key/);
 });
 

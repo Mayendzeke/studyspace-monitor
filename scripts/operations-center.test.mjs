@@ -189,6 +189,8 @@ test("Disaster recovery creates encrypted database and Storage backups from live
   assert.match(backupWorkflow, /gh release create/);
   assert.match(backupWorkflow, /split -b 1800M/);
   assert.match(integrationFunction, /backupReleases/);
+  assert.match(integrationFunction, /releaseMatchesLatestRun/);
+  assert.match(integrationFunction, /backupPublished/);
   assert.match(page, /Encrypted recovery releases/);
   assert.match(storageBackupScript, /storage\/v1\/bucket/);
   assert.match(storageBackupScript, /storage\/v1\/object\/list/);

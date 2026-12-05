@@ -44,6 +44,8 @@ create table if not exists public.studyspace_game_sessions (
   question_id uuid not null references public.studyspace_game_questions(id) on delete restrict,
   client_request_id uuid not null,
   status text not null default 'started' check (status in ('started', 'completed', 'expired')),
+  letter_guesses text[] not null default '{}' check (cardinality(letter_guesses) <= 26),
+  incorrect_guesses integer not null default 0 check (incorrect_guesses between 0 and 6),
   score integer not null default 0 check (score between 0 and 100),
   max_score integer not null default 100 check (max_score between 1 and 100),
   duration_seconds integer check (duration_seconds between 1 and 3600),
@@ -108,7 +110,7 @@ values
    '{"answer_type":"mapping","left":["2 × 3","4 × 5","6 × 7"],"right":["42","6","20"],"instruction":"Match each calculation to its result using the result labels."}'::jsonb,
    '{"2 × 3":"6","4 × 5":"20","6 × 7":"42"}'::jsonb, 100, 'Original multiplication exercise; direct calculation'),
   ('the_rescue',
-   '{"answer_type":"text","hint":"A large natural object that travels around a star; Earth is one.","word_length":6,"instruction":"Enter the hidden word."}'::jsonb,
+   '{"answer_type":"letter_guess","hint":"A large natural object that travels around a star; Earth is one.","word_length":6,"instruction":"Enter the hidden word."}'::jsonb,
    '"planet"'::jsonb, 100, 'Oxford Learner''s Dictionaries, planet: https://www.oxfordlearnersdictionaries.com/definition/english/planet'),
   ('word_snap',
    '{"answer_type":"choice","word":"rapid","options":["fragile","fast","silent","distant"],"instruction":"Choose the closest meaning of the word."}'::jsonb,
@@ -163,10 +165,10 @@ values
    '{"answer_type":"mapping","left":["9 × 3","8 × 7","6 × 6"],"right":["36","27","56"],"instruction":"Match each calculation to its result."}'::jsonb,
    '{"9 × 3":"27","8 × 7":"56","6 × 6":"36"}'::jsonb, 100, 'Original multiplication exercise; direct calculation'),
   ('the_rescue',
-   '{"answer_type":"text","hint":"A person who designs buildings.","word_length":9,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
+   '{"answer_type":"letter_guess","hint":"A person who designs buildings.","word_length":9,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
    '"architect"'::jsonb, 100, 'Oxford Learner''s Dictionaries, architect: https://www.oxfordlearnersdictionaries.com/definition/english/architect'),
   ('the_rescue',
-   '{"answer_type":"text","hint":"A person who studies the past through objects and sites.","word_length":13,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
+   '{"answer_type":"letter_guess","hint":"A person who studies the past through objects and sites.","word_length":13,"instruction":"Use the clue and select the letters to reveal the word."}'::jsonb,
    '"archaeologist"'::jsonb, 100, 'Oxford Learner''s Dictionaries, archaeologist: https://www.oxfordlearnersdictionaries.com/definition/english/archaeologist'),
   ('word_snap',
    '{"answer_type":"choice","word":"enormous","options":["tiny","huge","ordinary","narrow"],"instruction":"Choose the closest meaning of the word."}'::jsonb,
@@ -321,6 +323,354 @@ $function$;
 
 revoke all on function public.start_studyspace_game(text, uuid) from public, anon;
 grant execute on function public.start_studyspace_game(text, uuid) to authenticated;
+
+create or replace function public.guess_studyspace_game_letter(
+  p_session_id uuid,
+  p_letter text
+)
+returns table (masked_word text, incorrect_guesses integer, remaining_attempts integer, is_solved boolean, is_failed boolean)
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog, pg_temp
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session public.studyspace_game_sessions%rowtype;
+  v_answer_key jsonb;
+  v_word text;
+  v_guesses text[];
+  v_wrong integer;
+  v_pattern text;
+  v_solved boolean;
+  v_failed boolean;
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_session_id is null or p_letter is null or p_letter !~ '^[a-zA-Z]
+  p_session_id uuid,
+  p_answer jsonb,
+  p_duration_seconds integer
+)
+returns table (session_id uuid, score integer, max_score integer, xp_awarded integer, total_xp bigint, level integer)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session public.studyspace_game_sessions%rowtype;
+  v_answer_key jsonb;
+  v_correct boolean := false;
+  v_xp_today integer := 0;
+  v_award integer := 0;
+  v_total_xp bigint := 0;
+  v_level integer := 1;
+  v_local_date date := timezone('Africa/Mbabane', now())::date;
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_session_id is null or p_answer is null
+     or octet_length(p_answer::text) > 4096
+     or p_duration_seconds is null or p_duration_seconds not between 1 and 3600 then
+    raise exception 'The game answer or duration is invalid';
+  end if;
+  perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
+
+  select s, q.answer_key
+    into v_session, v_answer_key
+  from public.studyspace_game_sessions s
+  join public.studyspace_game_questions q on q.id = s.question_id
+  where s.id = p_session_id and s.learner_id = v_user
+  for update of s;
+
+  if not found then
+    raise exception 'This game session is not available';
+  end if;
+
+  if v_session.status = 'completed' then
+    select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
+    from public.student_xp_events e where e.learner_id = v_user;
+    v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
+    return query select v_session.id, v_session.score, v_session.max_score,
+      v_session.xp_awarded, v_total_xp, v_level;
+    return;
+  end if;
+
+  if v_session.status <> 'started' or v_session.expires_at <= clock_timestamp() then
+    raise exception 'This game session has expired. Start a new round';
+  end if;
+
+  v_correct := case
+    when jsonb_typeof(v_answer_key) = 'array' then v_answer_key @> jsonb_build_array(p_answer)
+    when jsonb_typeof(v_answer_key) = 'string' and jsonb_typeof(p_answer) = 'string'
+      then lower(btrim(v_answer_key #>> '{}')) = lower(btrim(p_answer #>> '{}'))
+    else v_answer_key = p_answer
+  end;
+
+  update public.studyspace_game_sessions
+  set status = 'completed',
+      score = case when v_correct then v_session.max_score else 0 end,
+      duration_seconds = p_duration_seconds,
+      submitted_at = clock_timestamp(),
+      updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  if v_correct then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(v_user::text || ':game-xp:' || v_local_date::text, 0)
+    );
+    select coalesce(sum(e.points), 0)::integer into v_xp_today
+    from public.student_xp_events e
+    where e.learner_id = v_user
+      and e.event_type = 'game_completed'
+      and e.metadata ->> 'activity_date' = v_local_date::text;
+
+    if v_xp_today < 100 then
+      v_award := least(10, 100 - v_xp_today);
+      insert into public.student_xp_events (
+        learner_id, event_key, event_type, points, metadata
+      ) values (
+        v_user,
+        'game-session:' || v_session.id::text,
+        'game_completed',
+        v_award,
+        jsonb_build_object(
+          'game_key', v_session.game_key,
+          'session_id', v_session.id,
+          'score', v_session.max_score,
+          'activity_date', v_local_date
+        )
+      )
+      on conflict (learner_id, event_key) do nothing;
+    end if;
+  end if;
+
+  perform private.record_studyspace_daily_activity(v_user, v_local_date, 0, 0, 0, 0);
+  perform private.evaluate_studyspace_badges(v_user);
+
+  update public.studyspace_game_sessions
+  set xp_awarded = v_award, updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  insert into public.audit_events (actor_id, event_type, target_type, target_id, details)
+  values (v_user, 'learner_game_completed', 'studyspace_game_session', v_session.id::text,
+    jsonb_build_object('game_key', v_session.game_key, 'score', case when v_correct then v_session.max_score else 0 end, 'xp_awarded', v_award));
+
+  select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
+  from public.student_xp_events e where e.learner_id = v_user;
+  v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
+
+  return query select v_session.id,
+    case when v_correct then v_session.max_score else 0 end,
+    v_session.max_score, v_award, v_total_xp, v_level;
+end;
+$function$;
+
+revoke all on function public.submit_studyspace_game(uuid, jsonb, integer) from public, anon;
+grant execute on function public.submit_studyspace_game(uuid, jsonb, integer) to authenticated;
+
+commit;
+
+-- Rollback:
+-- drop function if exists public.submit_studyspace_game(uuid, jsonb, integer);
+-- drop function if exists public.start_studyspace_game(text, uuid);
+-- drop function if exists public.get_studyspace_game_catalog();
+-- drop table if exists public.studyspace_game_sessions;
+-- drop table if exists public.studyspace_game_questions;
+-- drop table if exists public.studyspace_game_catalog;
+-- restore student_xp_events_event_type_check from the prior migration definition.
+ then
+    raise exception 'Choose one letter from A to Z';
+  end if;
+  perform private.enforce_studyspace_gamification_rate_limit('game_guess', 60, 60);
+
+  select s, q.answer_key
+    into v_session, v_answer_key
+  from public.studyspace_game_sessions s
+  join public.studyspace_game_questions q on q.id = s.question_id
+  where s.id = p_session_id and s.learner_id = v_user and s.game_key = 'the_rescue'
+  for update of s;
+
+  if not found or v_session.status <> 'started' or v_session.expires_at <= clock_timestamp() then
+    raise exception 'This word challenge is no longer active';
+  end if;
+
+  v_word := lower(v_answer_key #>> '{}');
+  if v_word is null or v_word !~ '^[a-z]+
+  p_session_id uuid,
+  p_answer jsonb,
+  p_duration_seconds integer
+)
+returns table (session_id uuid, score integer, max_score integer, xp_awarded integer, total_xp bigint, level integer)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session public.studyspace_game_sessions%rowtype;
+  v_answer_key jsonb;
+  v_correct boolean := false;
+  v_xp_today integer := 0;
+  v_award integer := 0;
+  v_total_xp bigint := 0;
+  v_level integer := 1;
+  v_local_date date := timezone('Africa/Mbabane', now())::date;
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_session_id is null or p_answer is null
+     or octet_length(p_answer::text) > 4096
+     or p_duration_seconds is null or p_duration_seconds not between 1 and 3600 then
+    raise exception 'The game answer or duration is invalid';
+  end if;
+  perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
+
+  select s, q.answer_key
+    into v_session, v_answer_key
+  from public.studyspace_game_sessions s
+  join public.studyspace_game_questions q on q.id = s.question_id
+  where s.id = p_session_id and s.learner_id = v_user
+  for update of s;
+
+  if not found then
+    raise exception 'This game session is not available';
+  end if;
+
+  if v_session.status = 'completed' then
+    select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
+    from public.student_xp_events e where e.learner_id = v_user;
+    v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
+    return query select v_session.id, v_session.score, v_session.max_score,
+      v_session.xp_awarded, v_total_xp, v_level;
+    return;
+  end if;
+
+  if v_session.status <> 'started' or v_session.expires_at <= clock_timestamp() then
+    raise exception 'This game session has expired. Start a new round';
+  end if;
+
+  v_correct := case
+    when jsonb_typeof(v_answer_key) = 'array' then v_answer_key @> jsonb_build_array(p_answer)
+    when jsonb_typeof(v_answer_key) = 'string' and jsonb_typeof(p_answer) = 'string'
+      then lower(btrim(v_answer_key #>> '{}')) = lower(btrim(p_answer #>> '{}'))
+    else v_answer_key = p_answer
+  end;
+
+  update public.studyspace_game_sessions
+  set status = 'completed',
+      score = case when v_correct then v_session.max_score else 0 end,
+      duration_seconds = p_duration_seconds,
+      submitted_at = clock_timestamp(),
+      updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  if v_correct then
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended(v_user::text || ':game-xp:' || v_local_date::text, 0)
+    );
+    select coalesce(sum(e.points), 0)::integer into v_xp_today
+    from public.student_xp_events e
+    where e.learner_id = v_user
+      and e.event_type = 'game_completed'
+      and e.metadata ->> 'activity_date' = v_local_date::text;
+
+    if v_xp_today < 100 then
+      v_award := least(10, 100 - v_xp_today);
+      insert into public.student_xp_events (
+        learner_id, event_key, event_type, points, metadata
+      ) values (
+        v_user,
+        'game-session:' || v_session.id::text,
+        'game_completed',
+        v_award,
+        jsonb_build_object(
+          'game_key', v_session.game_key,
+          'session_id', v_session.id,
+          'score', v_session.max_score,
+          'activity_date', v_local_date
+        )
+      )
+      on conflict (learner_id, event_key) do nothing;
+    end if;
+  end if;
+
+  perform private.record_studyspace_daily_activity(v_user, v_local_date, 0, 0, 0, 0);
+  perform private.evaluate_studyspace_badges(v_user);
+
+  update public.studyspace_game_sessions
+  set xp_awarded = v_award, updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  insert into public.audit_events (actor_id, event_type, target_type, target_id, details)
+  values (v_user, 'learner_game_completed', 'studyspace_game_session', v_session.id::text,
+    jsonb_build_object('game_key', v_session.game_key, 'score', case when v_correct then v_session.max_score else 0 end, 'xp_awarded', v_award));
+
+  select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
+  from public.student_xp_events e where e.learner_id = v_user;
+  v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
+
+  return query select v_session.id,
+    case when v_correct then v_session.max_score else 0 end,
+    v_session.max_score, v_award, v_total_xp, v_level;
+end;
+$function$;
+
+revoke all on function public.submit_studyspace_game(uuid, jsonb, integer) from public, anon;
+grant execute on function public.submit_studyspace_game(uuid, jsonb, integer) to authenticated;
+
+commit;
+
+-- Rollback:
+-- drop function if exists public.submit_studyspace_game(uuid, jsonb, integer);
+-- drop function if exists public.start_studyspace_game(text, uuid);
+-- drop function if exists public.get_studyspace_game_catalog();
+-- drop table if exists public.studyspace_game_sessions;
+-- drop table if exists public.studyspace_game_questions;
+-- drop table if exists public.studyspace_game_catalog;
+-- restore student_xp_events_event_type_check from the prior migration definition.
+ then
+    raise exception 'This word challenge is not configured correctly';
+  end if;
+
+  v_guesses := v_session.letter_guesses;
+  v_wrong := v_session.incorrect_guesses;
+  if not (lower(p_letter) = any(v_guesses)) then
+    v_guesses := array_append(v_guesses, lower(p_letter));
+    if position(lower(p_letter) in v_word) = 0 then
+      v_wrong := v_wrong + 1;
+    end if;
+  end if;
+
+  select string_agg(
+    case when substring(v_word from n for 1) = any(v_guesses)
+      then substring(v_word from n for 1) else '_' end,
+    ' ' order by n
+  )
+  into v_pattern
+  from generate_series(1, char_length(v_word)) as n;
+
+  v_solved := position('_' in v_pattern) = 0;
+  v_failed := v_wrong >= 6 and not v_solved;
+
+  update public.studyspace_game_sessions
+  set letter_guesses = v_guesses,
+      incorrect_guesses = v_wrong,
+      status = case when v_failed then 'completed' else status end,
+      score = case when v_failed then 0 else score end,
+      submitted_at = case when v_failed then clock_timestamp() else submitted_at end,
+      updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  return query select v_pattern, v_wrong, greatest(0, 6 - v_wrong), v_solved, v_failed;
+end;
+$function$;
+
+revoke all on function public.guess_studyspace_game_letter(uuid, text) from public, anon;
+grant execute on function public.guess_studyspace_game_letter(uuid, text) to authenticated;
 
 create or replace function public.submit_studyspace_game(
   p_session_id uuid,

@@ -144,6 +144,7 @@ Deno.serve(async request => {
       .eq("consent_given", true)
       .eq("approval_status", "approved")
       .eq("leaderboard_consent_given", true)
+      .not("leaderboard_consent_recorded_at", "is", null)
       .order("leaderboard_consent_recorded_at", { ascending: false })
       .limit(200);
     if (guardianRowsError) return json(503, { error: "Active guardian leaderboard permissions could not be loaded." });

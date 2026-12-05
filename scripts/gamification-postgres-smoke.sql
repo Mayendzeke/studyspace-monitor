@@ -107,6 +107,18 @@ select public.submit_studyspace_game_question_for_review('30000000-0000-4000-800
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000003');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000004');
+select r.status, cr.review_status, cr.recommendation,
+       cr.reviewer_name_snapshot = r.full_name as name_matches,
+       cr.subject = q.subject as subject_matches,
+       cr.minimum_age = q.min_age as minimum_age_matches,
+       cr.maximum_age = q.max_age as maximum_age_matches,
+       r.subjects @> array[q.subject] as subject_scope_matches,
+       q.min_age >= r.minimum_age and q.max_age <= r.maximum_age as age_scope_matches,
+       char_length(btrim(cr.review_evidence_reference)) as evidence_length
+from public.studyspace_game_content_reviews cr
+join public.studyspace_educator_reviewers r on r.id=cr.reviewer_id
+join public.studyspace_game_questions q on q.id=cr.question_id
+where cr.id='50000000-0000-4000-8000-000000000001';
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000003','changes_requested');

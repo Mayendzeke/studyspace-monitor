@@ -190,7 +190,7 @@ async function platformLogsCheck(ctx: Context) {
 }
 async function githubCheck(ctx: Context) {
   const token = await readSecret(ctx.admin, "studyspace_monitor_github_actions_token");
-  const requestHeaders: Record<string,string> = { Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2026-03-10" };
+  const requestHeaders: Record<string,string> = { Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" };
   if(token) requestHeaders.Authorization="Bearer "+token;
   const started=Date.now();
   const response=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/actions/runs?per_page=8",{
@@ -225,7 +225,7 @@ async function verifyFounderMfa(ctx: Context, request: Request) {
 async function saveGitHubRepositorySecret(token:string,name:string,value:string) {
   await sodium.ready;
   const api="https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO;
-  const authHeaders={Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+  const authHeaders={Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
   const keyResponse=await fetch(api+"/actions/secrets/public-key",{headers:authHeaders,signal:AbortSignal.timeout(15000)});
   if(!keyResponse.ok)throw new Error("GitHub Secrets API is unavailable. Grant repository Secrets: write permission.");
   const keyPayload=await keyResponse.json();
@@ -242,7 +242,7 @@ async function saveGitHubRepositorySecret(token:string,name:string,value:string)
 }
 async function recoveryCheck(ctx: Context) {
   const githubToken=await readSecret(ctx.admin,"studyspace_monitor_github_actions_token");
-  const githubHeaders:Record<string,string>={Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+  const githubHeaders:Record<string,string>={Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
   if(githubToken)githubHeaders.Authorization="Bearer "+githubToken;
   const githubResponse=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/actions/workflows/backup.yml/runs?per_page=10",{
     headers:githubHeaders,signal:AbortSignal.timeout(20000),
@@ -298,7 +298,7 @@ async function dispatchWorkflow(ctx: Context, request: Request, action: string, 
   const token=await readSecret(ctx.admin,"studyspace_monitor_github_actions_token");
   if(!token)throw new Response(JSON.stringify({error:"A GitHub Actions write token has not been configured."}),{status:409,headers});
   const api="https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO;
-  const apiHeaders={Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+  const apiHeaders={Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
   let sha=targetSha?.trim()??"";
   let workflow="deploy.yml";
   let inputs:Record<string,string>={};
@@ -364,7 +364,7 @@ Deno.serve(async request=>{
       if(value.length<20||value.length>4096)return json(400,{error:"Enter a valid provider token."});
       const name=action==="save_supabase_token"?"studyspace_monitor_supabase_management_token":"studyspace_monitor_github_actions_token";
       if(action==="save_github_token"){
-        const githubHeaders={Authorization:"Bearer "+value,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+        const githubHeaders={Authorization:"Bearer "+value,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
         const verify=await fetch("https://api.github.com/user",{headers:githubHeaders,signal:AbortSignal.timeout(15000)});
         if(!verify.ok)return json(422,{error:"GitHub rejected this token. Check that it is active."});
         const repositoryAccess=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/actions/runs?per_page=1",{headers:githubHeaders,signal:AbortSignal.timeout(15000)});

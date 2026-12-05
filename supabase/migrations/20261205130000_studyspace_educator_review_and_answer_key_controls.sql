@@ -138,7 +138,7 @@ create or replace function private.audit_studyspace_game_content_change()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, private, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if TG_TABLE_NAME = 'studyspace_game_questions' then
@@ -323,7 +323,7 @@ create or replace function public.save_studyspace_game_answer_key(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, private, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if auth.uid() is null or not exists (
@@ -362,7 +362,7 @@ create or replace function public.submit_studyspace_game_question_for_review(p_q
 returns boolean
 language plpgsql
 security definer
-set search_path = public, private, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if auth.uid() is null or not exists (
@@ -397,7 +397,7 @@ create or replace function public.approve_studyspace_game_question(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, private, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_reviewer_status text;
@@ -461,7 +461,7 @@ create or replace function public.verify_studyspace_educator_reviewer(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if auth.uid() is null or not exists (
@@ -493,7 +493,7 @@ create or replace function public.set_studyspace_game_question_review_outcome(
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 declare v_action text; v_review_id uuid;
 begin
@@ -537,7 +537,7 @@ create or replace function public.retire_studyspace_game_question(p_question_id 
 returns boolean
 language plpgsql
 security definer
-set search_path = public, pg_catalog, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if auth.uid() is null or not exists (
@@ -562,7 +562,7 @@ create or replace function public.get_studyspace_game_catalog()
 returns table (game_key text, title text, description text, game_mode text, content_language text)
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 begin
   if not public.is_active_studyspace_learner() then
@@ -595,7 +595,7 @@ create or replace function public.start_studyspace_game(
 returns table (session_id uuid, game_key text, challenge jsonb, expires_at timestamptz)
 language plpgsql
 security definer
-set search_path = public, private, pg_temp
+set search_path = pg_catalog
 as $function$
 declare
   v_user uuid := (select auth.uid());

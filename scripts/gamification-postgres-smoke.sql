@@ -73,6 +73,19 @@ insert into public.studyspace_educator_reviewers (
   '10000000-0000-4000-8000-000000000004'
 );
 
+select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000003','24'::jsonb);
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000004','"Liquid"'::jsonb);
+-- Move the disposable fixtures back to draft to exercise the real submission RPC.
+update public.studyspace_game_questions set approval_status='draft'
+where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000001');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000003');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000004');
+
 insert into public.studyspace_game_content_reviews (
   id, question_id, reviewer_id, reviewer_name_snapshot, subject, minimum_age, maximum_age,
   factual_accuracy, clarity_and_ambiguity, language_and_grammar, age_appropriateness,
@@ -94,19 +107,6 @@ insert into public.studyspace_game_content_reviews (
    '40000000-0000-4000-8000-000000000001','QA Educator','General Science',9,120,
    'Correct','Clear','Clear','Suitable','Foundation','Original QA','Readable','None','QA evidence record 2026-12-05','reject',
    '10000000-0000-4000-8000-000000000004');
-
-select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
-select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
-select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
-select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000003','24'::jsonb);
-select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000004','"Liquid"'::jsonb);
--- Move the disposable fixtures back to draft to exercise the real submission RPC.
-update public.studyspace_game_questions set approval_status='draft'
-where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002');
-select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000001');
-select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
-select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000003');
-select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000004');
 select r.status, cr.review_status, cr.recommendation,
        cr.reviewer_name_snapshot = r.full_name as name_matches,
        cr.subject = q.subject as subject_matches,

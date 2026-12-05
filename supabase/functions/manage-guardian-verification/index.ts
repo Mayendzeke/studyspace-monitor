@@ -222,7 +222,7 @@ Deno.serve(async request => {
   if (!guardianConsent) return json(400, { error: "The guardian must personally agree to the Terms and Conditions and give consent before activation." });
   if (termsVersion !== "2026-11-24-v9") return json(400, { error: "The current Terms and Conditions must be reviewed before activation." });
 
-  const { data: activated, error: activationError } = await admin.rpc("activate_studyspace_minor_learner_with_leaderboard_consent", {
+  const { data: activated, error: activationError } = await admin.rpc("activate_studyspace_minor_learner_v2", {
     p_learner_id: learnerId,
     p_guardian_full_name: guardianFullName,
     p_relationship: relationship,

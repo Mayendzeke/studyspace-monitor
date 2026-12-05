@@ -59,6 +59,10 @@ create table public.student_referrals (
   status text not null default 'pending'
 );
 
+create table public.test_guardian_consents (
+  learner_id uuid primary key references public.profiles(id) on delete cascade
+);
+
 create table public.audit_events (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references public.profiles(id) on delete set null,
@@ -83,9 +87,18 @@ $$;
 
 create or replace function public.studyspace_peer_chat_eligible(p_learner_id uuid)
 returns boolean language sql stable security definer set search_path = public, pg_temp
-as $$
-  select exists (select 1 from public.profiles p where p.id = p_learner_id and p.role = 'learner' and p.account_status = 'active')
-$$;
+as $
+  select exists (
+    select 1 from public.profiles p
+    where p.id = p_learner_id
+      and p.role = 'learner'
+      and p.account_status = 'active'
+      and (
+        p.date_of_birth <= timezone('Africa/Mbabane', now())::date - interval '18 years'
+        or exists (select 1 from public.test_guardian_consents g where g.learner_id = p.id)
+      )
+  )
+$;
 
 create or replace function private.record_studyspace_daily_activity(
   p_learner_id uuid,

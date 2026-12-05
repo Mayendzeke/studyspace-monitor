@@ -52,3 +52,12 @@ test("question bank seeding and game request identifiers are idempotent and boun
   assert.match(migration, /v_existing_game_key <> p_game_key/);
   assert.match(migration, /q\.max_points into v_question_id, v_challenge, v_max_points/);
 });
+
+test("game starts and submissions have distinct rate-limit buckets and serialize daily XP caps", async () => {
+  const limiter = readFileSync(new URL("../supabase/migrations/20261205002600_studyspace_gamification_rate_limits.sql", import.meta.url), "utf8");
+  assert.match(limiter, /'game_start', 'game_submit'/);
+  assert.match(limiter, /p_action_key not in \([\s\S]*'game_start', 'game_submit'/);
+  assert.match(migration, /enforce_studyspace_gamification_rate_limit\('game_start', 20, 60\)/);
+  assert.match(migration, /enforce_studyspace_gamification_rate_limit\('game_submit', 20, 60\)/);
+  assert.match(migration, /hashtextextended\(v_user::text \|\| ':game-xp:' \|\| v_local_date::text, 0\)/);
+});

@@ -21,6 +21,8 @@ insert into auth.users(id) values
   ('10000000-0000-4000-8000-000000000004')
 on conflict do nothing;
 
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
+set request.jwt.claims = '{"aal":"aal2","sub":"10000000-0000-4000-8000-000000000004"}';
 
 -- Disposable QA content enters through the educator approval path only.
 insert into public.studyspace_game_questions (
@@ -40,7 +42,7 @@ insert into public.studyspace_educator_reviewers (
 ) values (
   '40000000-0000-4000-8000-000000000001','QA Educator','qa-educator@example.invalid',
   'Study Space disposable test','Educator',array['Mathematics','English'],array['9-120'],9,120,
-  'verified','Synthetic test reviewer', '10000000-0000-4000-8000-000000000004',now(),
+  'pending','Synthetic test reviewer', null,null,
   '10000000-0000-4000-8000-000000000004'
 );
 
@@ -58,12 +60,22 @@ insert into public.studyspace_game_content_reviews (
    'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','approve',
    '10000000-0000-4000-8000-000000000004');
 
-set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
-set request.jwt.claims = '{"aal":"aal2","sub":"10000000-0000-4000-8000-000000000004"}';
+update public.studyspace_educator_reviewers
+set status='verified', verified_by=auth.uid(), verified_at=now()
+where id='40000000-0000-4000-8000-000000000001';
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
+do $audit_check$
+declare v_events integer;
+begin
+  select count(*) into v_events from public.studyspace_game_content_audit
+  where action in ('reviewer_created','reviewer_verified','review_recorded','answer_key_saved','question_approved');
+  if v_events < 8 then raise exception 'Expected complete educator workflow audit trail, found % events', v_events; end if;
+end;
+$audit_check$;
+
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 set request.jwt.claims = '{"aal":"aal1","sub":"10000000-0000-4000-8000-000000000001"}';
 

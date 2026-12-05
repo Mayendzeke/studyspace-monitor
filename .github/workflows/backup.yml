@@ -1,0 +1,82 @@
+name: Study Space Database Backup
+
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studyspace-database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Validate backup credentials
+        shell: bash
+        run: |
+          if [[ -z "$SUPABASE_DB_URL" ]]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL. Add the PostgreSQL connection string for the Study Space production project."
+            exit 1
+          fi
+          if [[ -z "$BACKUP_AGE_RECIPIENT" ]]; then
+            echo "::error::Missing repository variable BACKUP_AGE_RECIPIENT. Add the public age recipient generated for the offline backup identity."
+            exit 1
+          fi
+          if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://* ]]; then
+            echo "::error::SUPABASE_DB_URL must be a PostgreSQL connection URI."
+            exit 1
+          fi
+          if [[ "$BACKUP_AGE_RECIPIENT" != age1* ]]; then
+            echo "::error::BACKUP_AGE_RECIPIENT must be a valid age public recipient beginning with age1."
+            exit 1
+          fi
+
+      - name: Install backup tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client age
+
+      - name: Create encrypted database backup
+        shell: bash
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          plain="$RUNNER_TEMP/studyspace-$stamp.dump"
+          encrypted="$RUNNER_TEMP/studyspace-$stamp.dump.age"
+          manifest="$RUNNER_TEMP/studyspace-$stamp.manifest.txt"
+
+          pg_dump --format=custom --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" --file "$plain"
+          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$plain"
+          sha256sum "$encrypted" > "$manifest"
+          {
+            echo "project_ref=tibcoottzstnqkfpwabk"
+            echo "created_at_utc=$stamp"
+            echo "source_commit=$GITHUB_SHA"
+            echo "format=pg_dump_custom_encrypted_age"
+            echo "encryption=age"
+            echo "plaintext_removed=true"
+          } >> "$manifest"
+          rm -f "$plain"
+          test -s "$encrypted"
+          test -s "$manifest"
+          echo "BACKUP_FILE=$encrypted" >> "$GITHUB_ENV"
+          echo "BACKUP_MANIFEST=$manifest" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: studyspace-db-backup-${{ github.run_id }}
+          path: |
+            ${{ env.BACKUP_FILE }}
+            ${{ env.BACKUP_MANIFEST }}
+          if-no-files-found: error
+          retention-days: 7

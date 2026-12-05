@@ -27,7 +27,7 @@ function publishableKey() { return namedKey("SUPABASE_PUBLISHABLE_KEYS") || Deno
 function serviceKey() { return namedKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""; }
 
 type Context = { userId: string; admin: ReturnType<typeof createClient>; isFounder: boolean };
-async function authenticate(request: Request, requireFounder = false): Promise<Context> {
+async function authenticate(request: Request, requireFounder = false, requiredPermission = 'integrations.view'): Promise<Context> {
   const authorization = request.headers.get("Authorization") ?? "";
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
   const url = Deno.env.get("SUPABASE_URL") ?? "";
@@ -42,7 +42,7 @@ async function authenticate(request: Request, requireFounder = false): Promise<C
   if (assuranceError || assurance.currentLevel !== "aal2") throw new Response(JSON.stringify({ error: "Complete authenticator verification before using enterprise integrations." }), { status: 403, headers });
   const [{ data: founder, error: founderError }, { data: canView, error: viewError }, { data: canManage, error: manageError }] = await Promise.all([
     caller.rpc("main_is_founder"),
-    caller.rpc("main_has_permission", { required_permission: "integrations.view" }),
+    caller.rpc("main_has_permission", { required_permission: requiredPermission }),
     caller.rpc("main_has_permission", { required_permission: "integrations.manage" }),
   ]);
   if (viewError || canView !== true) throw new Response(JSON.stringify({ error: "Integration workspace permission is required." }), { status: 403, headers });
@@ -216,7 +216,7 @@ Deno.serve(async request=>{
     const body=await request.json().catch(()=>null);
     if(!body||typeof body!=="object")return json(400,{error:"Invalid request body."});
     const action=String(body.action??"status");
-    const ctx=await authenticate(request,["save_supabase_token","save_github_token","deploy_main","rollback"].includes(action));
+    const ctx=await authenticate(request,["save_supabase_token","save_github_token","deploy_main","rollback"].includes(action),action==="check_github"?"deployments.view":"integrations.view");
     if(action==="status"){
       const [supabaseToken,githubToken,checks]=await Promise.all([
         readSecret(ctx.admin,"studyspace_monitor_supabase_management_token"),

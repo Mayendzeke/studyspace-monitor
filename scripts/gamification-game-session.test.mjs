@@ -73,3 +73,28 @@ test("The Rescue reveals only server-validated letters and enforces a six-miss l
   assert.match(migration, /Finish the letter challenge before submitting/);
   assert.match(migration, /'game_guess', 60, 60/);
 });
+
+test("game challenges remain valid for a 24-hour offline submission window and are age-filtered", () => {
+  assert.match(migration, /interval '24 hours'/);
+  assert.match(migration, /min_age integer not null default 9/);
+  assert.match(migration, /max_age integer not null default 120/);
+  assert.match(migration, /v_learner_age between q\.min_age and q\.max_age/);
+  assert.ok(migration.includes("age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)"));
+  assert.match(migration, /set min_age = 12/);
+});
+
+test("rescue game stores guesses privately and only returns a masked word", () => {
+  const start = migration.slice(migration.indexOf("create or replace function public.start_studyspace_game"), migration.indexOf("revoke all on function public.start_studyspace_game"));
+  const guess = migration.slice(migration.indexOf("create or replace function public.guess_studyspace_game_letter"), migration.indexOf("revoke all on function public.guess_studyspace_game_letter"));
+  assert.doesNotMatch(start, /answer_key/);
+  assert.match(guess, /returns table \(masked_word text/);
+  assert.match(guess, /string_agg\(/);
+  assert.match(guess, /v_wrong >= 6 and not v_solved/);
+  assert.doesNotMatch(guess, /returns table \([^)]*answer_key/);
+});
+
+test("daily game XP cap is concurrency-safe and game activity does not inflate assessment totals", () => {
+  assert.match(migration, /hashtextextended\(v_user::text \|\| ':game-xp:' \|\| v_local_date::text, 0\)/);
+  assert.match(migration, /record_studyspace_daily_activity\(v_user, v_local_date, 0, 0, 0, 0\)/);
+  assert.match(migration, /v_xp_today < 100/);
+});

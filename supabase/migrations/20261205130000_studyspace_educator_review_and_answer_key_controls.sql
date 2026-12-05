@@ -394,7 +394,7 @@ begin
   end if;
   if not exists (
     select 1 from public.studyspace_game_questions q
-    where q.id = p_question_id and q.approval_status in ('draft','in_review','changes_requested')
+    where q.id = p_question_id and q.approval_status in ('draft','changes_requested')
   ) then
     raise exception 'Answer keys can only be set for draft or in-review questions';
   end if;

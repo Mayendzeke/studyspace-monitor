@@ -1,0 +1,357 @@
+-- Study Space Phase 1: server-issued scored game sessions.
+-- Client input never determines score or XP. The answer key remains in a
+-- server-only table; only an authenticated learner-owned session can submit.
+begin;
+
+create table if not exists public.studyspace_game_catalog (
+  game_key text primary key check (game_key ~ '^[a-z0-9_]{2,60}$'),
+  title text not null check (char_length(btrim(title)) between 2 and 80),
+  description text not null check (char_length(btrim(description)) between 2 and 240),
+  game_mode text not null check (game_mode in ('scored', 'local_only')),
+  content_language text not null default 'English',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.studyspace_game_questions (
+  id uuid primary key default gen_random_uuid(),
+  game_key text not null references public.studyspace_game_catalog(game_key) on delete cascade,
+  challenge jsonb not null check (octet_length(challenge::text) <= 8192),
+  answer_key jsonb not null check (octet_length(answer_key::text) <= 2048),
+  max_points integer not null default 100 check (max_points between 1 and 100),
+  content_language text not null default 'English',
+  needs_educator_review boolean not null default false,
+  source_reference text not null default 'Original arithmetic or language exercise',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists studyspace_game_questions_active_idx
+  on public.studyspace_game_questions(game_key, is_active)
+  where needs_educator_review = false;
+
+create table if not exists public.studyspace_game_sessions (
+  id uuid primary key default gen_random_uuid(),
+  learner_id uuid not null references public.profiles(id) on delete cascade,
+  game_key text not null references public.studyspace_game_catalog(game_key) on delete restrict,
+  question_id uuid not null references public.studyspace_game_questions(id) on delete restrict,
+  client_request_id uuid not null,
+  status text not null default 'started' check (status in ('started', 'completed', 'expired')),
+  score integer not null default 0 check (score between 0 and 100),
+  max_score integer not null default 100 check (max_score between 1 and 100),
+  duration_seconds integer check (duration_seconds between 1 and 3600),
+  xp_awarded integer not null default 0 check (xp_awarded between 0 and 10),
+  started_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  submitted_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint studyspace_game_sessions_request_unique unique (learner_id, client_request_id)
+);
+
+create index if not exists studyspace_game_sessions_learner_created_idx
+  on public.studyspace_game_sessions(learner_id, created_at desc);
+
+alter table public.studyspace_game_catalog enable row level security;
+alter table public.studyspace_game_questions enable row level security;
+alter table public.studyspace_game_sessions enable row level security;
+revoke all on public.studyspace_game_catalog from public, anon, authenticated;
+revoke all on public.studyspace_game_questions from public, anon, authenticated;
+revoke all on public.studyspace_game_sessions from public, anon, authenticated;
+
+insert into public.studyspace_game_catalog (game_key, title, description, game_mode, content_language)
+values
+  ('target_24', 'Target 24', 'Use the four numbers and arithmetic operations to reach the target.', 'scored', 'English'),
+  ('mental_math_sprint', 'Mental Math Sprint', 'Solve a short calculation accurately.', 'scored', 'English'),
+  ('number_sequence_runner', 'Number Sequence Runner', 'Find the missing number in a pattern.', 'scored', 'English'),
+  ('grid_match', 'Grid Match', 'Match each calculation to its correct result.', 'scored', 'English'),
+  ('the_rescue', 'The Rescue', 'Reveal a hidden word by choosing letters carefully.', 'scored', 'English'),
+  ('word_snap', 'Word Snap', 'Match a word with its closest meaning.', 'scored', 'English'),
+  ('context_clues', 'Context Clues', 'Use a sentence to infer the meaning of a word.', 'scored', 'English'),
+  ('spelling_bee', 'Spelling Bee', 'Spell the word that matches the clue.', 'scored', 'English'),
+  ('time_anchor', 'Time Anchor', 'Read a clock and enter the correct time.', 'scored', 'English'),
+  ('who_am_i', 'Who Am I?', 'Identify a concept from its clues.', 'scored', 'English'),
+  ('memory_match', 'Memory Match', 'Remember the positions and match each pair.', 'scored', 'English'),
+  ('science_sorter', 'Science Sorter', 'Sort examples into the correct science categories.', 'scored', 'English'),
+  ('digital_charades', 'Digital Charades', 'Take turns acting out prompts on one shared device.', 'local_only', 'English'),
+  ('taboo_trivia', 'Taboo Trivia', 'Describe a word without using its restricted clues.', 'local_only', 'English')
+on conflict (game_key) do update
+set title = excluded.title,
+    description = excluded.description,
+    game_mode = excluded.game_mode,
+    content_language = excluded.content_language,
+    updated_at = now();
+
+-- Starter questions are English-only. Mathematics items are generated from
+-- deterministic arithmetic; language/science references are documented in
+-- docs/GAMIFICATION_CONTENT_SOURCES.md. SiSwati content is not seeded here.
+insert into public.studyspace_game_questions
+  (game_key, challenge, answer_key, max_points, source_reference)
+values
+  ('target_24',
+   '{"answer_type":"accepted_expression","target":24,"numbers":[3,3,8,8],"instruction":"Use each number exactly once and the operations +, −, × or ÷ to make 24."}'::jsonb,
+   '["8/(3-(8/3))","8/(3-8/3)"]'::jsonb, 100, 'Original arithmetic puzzle; answer independently checked using the four supplied numbers'),
+  ('mental_math_sprint',
+   '{"answer_type":"number","prompt":"Calculate: 17 × 6 + 8","instruction":"Enter one number."}'::jsonb,
+   '110'::jsonb, 100, 'Original arithmetic exercise; direct calculation'),
+  ('number_sequence_runner',
+   '{"answer_type":"number","sequence":[2,6,12,20,30,null],"prompt":"Find the missing number. The differences increase by 2 each time."}'::jsonb,
+   '42'::jsonb, 100, 'Original arithmetic sequence; differences are 4, 6, 8, 10, 12'),
+  ('grid_match',
+   '{"answer_type":"mapping","left":["2 × 3","4 × 5","6 × 7"],"right":["42","6","20"],"instruction":"Match each calculation to its result using the result labels."}'::jsonb,
+   '{"2 × 3":"6","4 × 5":"20","6 × 7":"42"}'::jsonb, 100, 'Original multiplication exercise; direct calculation'),
+  ('the_rescue',
+   '{"answer_type":"text","hint":"A large natural object that travels around a star; Earth is one.","word_length":6,"instruction":"Enter the hidden word."}'::jsonb,
+   '"planet"'::jsonb, 100, 'Oxford Learner''s Dictionaries, planet: https://www.oxfordlearnersdictionaries.com/definition/english/planet'),
+  ('word_snap',
+   '{"answer_type":"choice","word":"rapid","options":["fragile","fast","silent","distant"],"instruction":"Choose the closest meaning of the word."}'::jsonb,
+   '"fast"'::jsonb, 100, 'Oxford Learner''s Dictionaries, rapid: https://www.oxfordlearnersdictionaries.com/definition/english/rapid'),
+  ('context_clues',
+   '{"answer_type":"choice","sentence":"After the long walk, she was famished and ate two sandwiches.","word":"famished","options":["very hungry","very tired","very excited","very cold"],"instruction":"Use the sentence to infer the meaning of the highlighted word."}'::jsonb,
+   '"very hungry"'::jsonb, 100, 'Oxford Learner''s Dictionaries, famished: https://www.oxfordlearnersdictionaries.com/definition/english/famished'),
+  ('spelling_bee',
+   '{"answer_type":"text","clue":"The correct spelling of the word meaning required or essential.","instruction":"Type the word correctly."}'::jsonb,
+   '"necessary"'::jsonb, 100, 'Oxford Learner''s Dictionaries, necessary: https://www.oxfordlearnersdictionaries.com/definition/english/necessary'),
+  ('time_anchor',
+   '{"answer_type":"time","hour_hand":3,"minute_hand":9,"prompt":"The minute hand points to 9 and the hour hand is between 3 and 4. Enter the digital time."}'::jsonb,
+   '"03:45"'::jsonb, 100, 'Original time-reading exercise; minute hand at 9 represents 45 minutes'),
+  ('who_am_i',
+   '{"answer_type":"text","clues":["I am a process in green plants.","I use light energy.","I help plants make glucose from carbon dioxide and water."],"instruction":"Name the process."}'::jsonb,
+   '"photosynthesis"'::jsonb, 100, 'OpenStax Biology 2e, Photosynthesis: https://openstax.org/books/biology-2e/pages/8-introduction'),
+  ('memory_match',
+   '{"answer_type":"mapping","cards":["A","B","C"],"pairs":[{"label":"A","value":"6"},{"label":"B","value":"20"},{"label":"C","value":"42"}],"instruction":"Match each card label to the number it represents after viewing the pairs."}'::jsonb,
+   '{"A":"6","B":"20","C":"42"}'::jsonb, 100, 'Original memory and multiplication exercise; direct calculation'),
+  ('science_sorter',
+   '{"answer_type":"mapping","items":["ice","water","steam"],"categories":["solid","liquid","gas"],"instruction":"Sort each example into its state of matter."}'::jsonb,
+   '{"ice":"solid","water":"liquid","steam":"gas"}'::jsonb, 100, 'OpenStax Chemistry 2e, States of Matter: https://openstax.org/books/chemistry-2e/pages/1-2-phases-and-classification-of-matter')
+on conflict do nothing;
+
+alter table public.student_xp_events drop constraint if exists student_xp_events_event_type_check;
+alter table public.student_xp_events add constraint student_xp_events_event_type_check
+  check (event_type = any (array[
+    'profile_completed','assessment_completed','assessment_passed','study_session_completed',
+    'flashcard_review','task_completed','referral_qualified','streak_milestone',
+    'admin_adjustment','daily_login','game_completed'
+  ]::text[]));
+
+create or replace function public.get_studyspace_game_catalog()
+returns table (game_key text, title text, description text, game_mode text, content_language text)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+begin
+  if not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  return query
+  select c.game_key, c.title, c.description, c.game_mode, c.content_language
+  from public.studyspace_game_catalog c
+  where c.is_active
+  order by case when c.game_mode = 'scored' then 0 else 1 end, c.title;
+end;
+$function$;
+
+revoke all on function public.get_studyspace_game_catalog() from public, anon;
+grant execute on function public.get_studyspace_game_catalog() to authenticated;
+
+create or replace function public.start_studyspace_game(
+  p_game_key text,
+  p_client_request_id uuid
+)
+returns table (session_id uuid, game_key text, challenge jsonb, expires_at timestamptz)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session_id uuid;
+  v_question_id uuid;
+  v_challenge jsonb;
+  v_expires_at timestamptz;
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_game_key is null or p_client_request_id is null then
+    raise exception 'A valid game and request identifier are required';
+  end if;
+  perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
+
+  select s.id, q.id, q.challenge, s.expires_at
+    into v_session_id, v_question_id, v_challenge, v_expires_at
+  from public.studyspace_game_sessions s
+  join public.studyspace_game_questions q on q.id = s.question_id
+  where s.learner_id = v_user and s.client_request_id = p_client_request_id;
+
+  if found then
+    return query select v_session_id, p_game_key, v_challenge, v_expires_at;
+    return;
+  end if;
+
+  if not exists (
+    select 1 from public.studyspace_game_catalog c
+    where c.game_key = p_game_key and c.is_active and c.game_mode = 'scored'
+  ) then
+    raise exception 'This scored game is not available';
+  end if;
+
+  select q.id, q.challenge into v_question_id, v_challenge
+  from public.studyspace_game_questions q
+  where q.game_key = p_game_key
+    and q.is_active
+    and q.content_language = 'English'
+    and not q.needs_educator_review
+  order by random()
+  limit 1;
+
+  if not found then
+    raise exception 'No approved question is available for this game yet';
+  end if;
+
+  v_expires_at := clock_timestamp() + interval '15 minutes';
+  insert into public.studyspace_game_sessions (
+    learner_id, game_key, question_id, client_request_id, max_score, expires_at
+  ) values (
+    v_user, p_game_key, v_question_id, p_client_request_id, 100, v_expires_at
+  ) returning id into v_session_id;
+
+  return query select v_session_id, p_game_key, v_challenge, v_expires_at;
+end;
+$function$;
+
+revoke all on function public.start_studyspace_game(text, uuid) from public, anon;
+grant execute on function public.start_studyspace_game(text, uuid) to authenticated;
+
+create or replace function public.submit_studyspace_game(
+  p_session_id uuid,
+  p_answer jsonb,
+  p_duration_seconds integer
+)
+returns table (session_id uuid, score integer, max_score integer, xp_awarded integer, total_xp bigint, level integer)
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_session public.studyspace_game_sessions%rowtype;
+  v_answer_key jsonb;
+  v_correct boolean := false;
+  v_xp_today integer := 0;
+  v_award integer := 0;
+  v_total_xp bigint := 0;
+  v_level integer := 1;
+  v_local_date date := timezone('Africa/Mbabane', now())::date;
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_session_id is null or p_answer is null
+     or octet_length(p_answer::text) > 4096
+     or p_duration_seconds is null or p_duration_seconds not between 1 and 3600 then
+    raise exception 'The game answer or duration is invalid';
+  end if;
+  perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
+
+  select s.*, q.answer_key
+    into v_session, v_answer_key
+  from public.studyspace_game_sessions s
+  join public.studyspace_game_questions q on q.id = s.question_id
+  where s.id = p_session_id and s.learner_id = v_user
+  for update of s;
+
+  if not found then
+    raise exception 'This game session is not available';
+  end if;
+
+  if v_session.status = 'completed' then
+    select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
+    from public.student_xp_events e where e.learner_id = v_user;
+    v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
+    return query select v_session.id, v_session.score, v_session.max_score,
+      v_session.xp_awarded, v_total_xp, v_level;
+    return;
+  end if;
+
+  if v_session.status <> 'started' or v_session.expires_at <= clock_timestamp() then
+    raise exception 'This game session has expired. Start a new round';
+  end if;
+
+  v_correct := case
+    when jsonb_typeof(v_answer_key) = 'array' then v_answer_key @> jsonb_build_array(p_answer)
+    else v_answer_key = p_answer
+  end;
+
+  update public.studyspace_game_sessions
+  set status = 'completed',
+      score = case when v_correct then v_session.max_score else 0 end,
+      duration_seconds = p_duration_seconds,
+      submitted_at = clock_timestamp(),
+      updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  if v_correct then
+    select coalesce(sum(e.points), 0)::integer into v_xp_today
+    from public.student_xp_events e
+    where e.learner_id = v_user
+      and e.event_type = 'game_completed'
+      and e.metadata ->> 'activity_date' = v_local_date::text;
+
+    if v_xp_today < 100 then
+      v_award := least(10, 100 - v_xp_today);
+      insert into public.student_xp_events (
+        learner_id, event_key, event_type, points, metadata
+      ) values (
+        v_user,
+        'game-session:' || v_session.id::text,
+        'game_completed',
+        v_award,
+        jsonb_build_object(
+          'game_key', v_session.game_key,
+          'session_id', v_session.id,
+          'score', v_session.max_score,
+          'activity_date', v_local_date
+        )
+      )
+      on conflict (learner_id, event_key) do nothing;
+    end if;
+  end if;
+
+  perform private.record_studyspace_daily_activity(v_user, v_local_date, 0, 1, 0, 0);
+  perform private.evaluate_studyspace_badges(v_user);
+
+  update public.studyspace_game_sessions
+  set xp_awarded = v_award, updated_at = clock_timestamp()
+  where id = v_session.id;
+
+  insert into public.audit_events (actor_id, event_type, target_type, target_id, details)
+  values (v_user, 'learner_game_completed', 'studyspace_game_session', v_session.id::text,
+    jsonb_build_object('game_key', v_session.game_key, 'score', case when v_correct then v_session.max_score else 0 end, 'xp_awarded', v_award));
+
+  select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
+  from public.student_xp_events e where e.learner_id = v_user;
+  v_level := floor(sqrt(v_total_xp::numeric / 100))::integer + 1;
+
+  return query select v_session.id,
+    case when v_correct then v_session.max_score else 0 end,
+    v_session.max_score, v_award, v_total_xp, v_level;
+end;
+$function$;
+
+revoke all on function public.submit_studyspace_game(uuid, jsonb, integer) from public, anon;
+grant execute on function public.submit_studyspace_game(uuid, jsonb, integer) to authenticated;
+
+commit;
+
+-- Rollback:
+-- drop function if exists public.submit_studyspace_game(uuid, jsonb, integer);
+-- drop function if exists public.start_studyspace_game(text, uuid);
+-- drop function if exists public.get_studyspace_game_catalog();
+-- drop table if exists public.studyspace_game_sessions;
+-- drop table if exists public.studyspace_game_questions;
+-- drop table if exists public.studyspace_game_catalog;
+-- restore student_xp_events_event_type_check from the prior migration definition.

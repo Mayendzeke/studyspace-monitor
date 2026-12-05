@@ -108,65 +108,6 @@ create table if not exists public.studyspace_game_content_audit (
   created_at timestamptz not null default now()
 );
 
--- Audit reviewer verification, question state transitions and review decisions.
-create or replace function private.audit_studyspace_game_content_change()
-returns trigger
-language plpgsql
-security definer
-set search_path = public, private, pg_catalog, pg_temp
-as $function$
-declare
-  v_action text;
-  v_question_id uuid;
-  v_review_id uuid;
-  v_details jsonb := '{}'::jsonb;
-begin
-  if tg_table_name = 'studyspace_educator_reviewers' then
-    if tg_op = 'INSERT' then
-      v_action := 'reviewer_created';
-      v_details := jsonb_build_object('reviewer_id', new.id, 'status', new.status);
-    end if;
-  elsif tg_table_name = 'studyspace_game_questions' then
-    v_question_id := new.id;
-    if tg_op = 'INSERT' then
-      v_action := 'question_created';
-    elsif old.approval_status is distinct from new.approval_status
-      and new.approval_status = 'in_review' then
-      v_action := 'question_submitted';
-    end if;
-    v_details := jsonb_build_object('game_key', new.game_key, 'subject', new.subject,
-      'approval_status', new.approval_status, 'active', new.is_active);
-  elsif tg_table_name = 'studyspace_game_content_reviews' and tg_op = 'INSERT' then
-    v_action := 'review_recorded';
-    v_question_id := new.question_id;
-    v_review_id := new.id;
-    v_details := jsonb_build_object('reviewer_id', new.reviewer_id, 'recommendation', new.recommendation,
-      'subject', new.subject, 'minimum_age', new.minimum_age, 'maximum_age', new.maximum_age);
-  end if;
-
-  if v_action is not null then
-    insert into public.studyspace_game_content_audit(question_id, review_id, actor_id, action, details)
-    values (v_question_id, v_review_id, auth.uid(), v_action, v_details);
-  end if;
-  return new;
-end;
-$function$;
-revoke all on function private.audit_studyspace_game_content_change() from public, anon, authenticated;
-
-create trigger studyspace_game_question_audit
-  after insert or update on public.studyspace_game_questions
-  for each row execute function private.audit_studyspace_game_content_change();
-create trigger studyspace_educator_reviewer_audit
-  after insert on public.studyspace_educator_reviewers
-  for each row execute function private.audit_studyspace_game_content_change();
-create trigger studyspace_game_review_audit
-  after insert on public.studyspace_game_content_reviews
-  for each row execute function private.audit_studyspace_game_content_change();
-
-alter table public.studyspace_educator_reviewers enable row level security;
-alter table public.studyspace_game_content_reviews enable row level security;
-alter table public.studyspace_game_content_audit enable row level security;
-
 -- Append-only audit entries for draft creation, prompt changes and educator reviews.
 create or replace function private.audit_studyspace_game_content_change()
 returns trigger
@@ -214,6 +155,11 @@ drop trigger if exists studyspace_educator_reviewers_audit on public.studyspace_
 create trigger studyspace_educator_reviewers_audit
 after insert on public.studyspace_educator_reviewers
 for each row execute function private.audit_studyspace_game_content_change();
+
+alter table public.studyspace_educator_reviewers enable row level security;
+alter table public.studyspace_game_content_reviews enable row level security;
+alter table public.studyspace_game_content_audit enable row level security;
+revoke all on function private.audit_studyspace_game_content_change() from public, anon, authenticated;
 
 -- Draft content defaults closed. Clients may edit prompt metadata, but may not
 -- publish, activate, delete or alter workflow status directly.
@@ -378,6 +324,35 @@ end;
 $function$;
 revoke all on function public.save_studyspace_game_answer_key(uuid,jsonb) from public, anon;
 grant execute on function public.save_studyspace_game_answer_key(uuid,jsonb) to authenticated;
+
+create or replace function public.submit_studyspace_game_question_for_review(p_question_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog, pg_temp
+as $function$
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id=auth.uid() and p.role='admin' and p.account_status='active'
+      and (auth.jwt() ->> 'aal')='aal2'
+  ) then raise exception 'Active MFA-verified administrator access is required'; end if;
+  if not exists (
+    select 1 from private.studyspace_game_answer_keys k
+    where k.question_id=p_question_id
+  ) then raise exception 'A private answer key is required before educator review'; end if;
+  update public.studyspace_game_questions
+  set approval_status='in_review', is_active=false, needs_educator_review=true,
+      updated_at=now(), updated_by=auth.uid()
+  where id=p_question_id and approval_status in ('draft','changes_requested','approved');
+  if not found then raise exception 'Question is not eligible for educator review'; end if;
+  insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
+  values(p_question_id,auth.uid(),'question_submitted',jsonb_build_object('review_evidence_pending',true));
+  return true;
+end;
+$function$;
+revoke all on function public.submit_studyspace_game_question_for_review(uuid) from public, anon;
+grant execute on function public.submit_studyspace_game_question_for_review(uuid) to authenticated;
 
 create or replace function public.approve_studyspace_game_question(
   p_question_id uuid,

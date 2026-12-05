@@ -49,6 +49,19 @@ test("guardian consent for peer chat is not reused as consent for leaderboard di
   assert.match(sessions, /grant execute on function public\.submit_studyspace_guardian_link_consent_v2[\s\S]*to service_role/);
 });
 
+test("guardian leaderboard consent can be withdrawn by an MFA-protected administrator", () => {
+  const sessions = readFileSync(new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
+  const edge = readFileSync(new URL("../supabase/functions/manage-guardian-verification/index.ts", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../src/components/GuardianVerificationPage.tsx", import.meta.url), "utf8");
+  assert.match(sessions, /revoke_studyspace_guardian_leaderboard_consent_v2/);
+  assert.match(sessions, /grant execute on function public\.revoke_studyspace_guardian_leaderboard_consent_v2\(uuid,uuid\)[\s\S]*to service_role/);
+  assert.match(edge, /list_leaderboard_consents/);
+  assert.match(edge, /revoke_leaderboard_consent/);
+  assert.match(edge, /revoke_studyspace_guardian_leaderboard_consent_v2/);
+  assert.match(page, /Active guardian leaderboard permissions/);
+  assert.match(page, /Confirm withdrawal/);
+});
+
 test("new public tables have timestamps and no client write grants", () => {
   for (const table of ["student_badge_definitions", "student_badges", "student_leaderboard_preferences"]) {
     assert.match(migration, new RegExp("create table if not exists public\\." + table));

@@ -83,7 +83,7 @@ test("migration files use applied Supabase versions and retain every applied mig
     "20261205222919",
   ], "Document hosted migrations whose SQL source is not checked into this repository.");
   const latestRemoteVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
-  assert.equal(latestRemoteVersion, "20261205222811", "Migration source must align with the latest recorded hosted and applied gamification migration.");
+  assert.equal(latestRemoteVersion, "20261205222919", "Migration source must align with the latest recorded hosted and applied gamification migration.");
   assert.ok(pendingVersions.every((version) => version > latestRemoteVersion), "New pending migrations must follow the hosted migration history.");
 });
 

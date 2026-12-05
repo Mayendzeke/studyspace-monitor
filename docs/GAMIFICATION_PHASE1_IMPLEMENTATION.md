@@ -18,11 +18,11 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 
 ## Migrations added (not applied)
 
-- `20261205120000_studyspace_gamification_rate_limits.sql`
-- `20261205120001_studyspace_badges_and_leaderboard.sql`
-- `20261205120002_studyspace_leaderboard_visibility_read.sql`
-- `20261205120003_studyspace_gamification_rpc_rate_limits.sql`
-- `20261205120004_studyspace_scored_game_sessions.sql`
+- `20261205220918_20261205120000_studyspace_gamification_rate_limits.sql`
+- `20261205220924_20261205120001_studyspace_badges_and_leaderboard.sql`
+- `20261205220930_20261205120002_studyspace_leaderboard_visibility_read.sql`
+- `20261205220935_20261205120003_studyspace_gamification_rpc_rate_limits.sql`
+- `20261205220941_20261205120004_studyspace_scored_game_sessions.sql`
 
 All five remain under `pending` in the branch migration ledger. They are not in the applied versions list and have not been executed against Supabase.
 

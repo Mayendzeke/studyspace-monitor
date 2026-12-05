@@ -205,11 +205,9 @@ export default function GameContentGovernancePage() {
       if (!reviewNotes.trim()) throw new Error('Add the educator’s corrections or a clear note explaining the recommendation.')
       if (!reviewEvidence.trim()) throw new Error('Record the review evidence reference, such as the signed review date or correspondence reference.')
       if (Object.values(reviewFields).some(value => !value.trim())) throw new Error('Complete every review criterion before recording a decision.')
-      const { error:submitError } = await supabase.rpc('submit_studyspace_game_question_for_review',{
+      const { error: submissionError } = await supabase.rpc('submit_studyspace_game_question_for_review',{
         p_question_id:chosenQuestion.id,
       })
-      if (submitError) throw submitError
-      const { error: submissionError } = await supabase.rpc('submit_studyspace_game_question_for_review',{p_question_id:chosenQuestion.id})
       if (submissionError) throw new Error('The question could not enter the educator review queue: '+submissionError.message)
       setQuestions(current=>current.map(q=>q.id===chosenQuestion.id?{...q,approval_status:'in_review',is_active:false}:q))
       const { data, error: reviewError } = await supabase.from('studyspace_game_content_reviews').insert({

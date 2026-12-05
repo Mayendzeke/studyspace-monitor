@@ -43,7 +43,7 @@ async function downloadObject(bucket, objectPath, metadata) {
   await writeFile(destination, bytes);
   manifest.object_count++;
   manifest.buckets.find(item => item.name === bucket)?.objects.push({
-    path: objectPath, bytes: bytes.byteLength, content_type: metadata?.mimetype ?? metadata?.contentType ?? null,
+    path: objectPath, bytes: bytes.byteLength, content_type: metadata?.mimetype ?? metadata?.contentType ?? null, metadata: metadata ?? null,
   });
 }
 async function walk(bucket, prefix = "") {
@@ -78,7 +78,7 @@ async function walk(bucket, prefix = "") {
 for (const bucket of buckets) {
   const name = String(bucket.name ?? "");
   if (!name) continue;
-  manifest.buckets.push({ name, public: bucket.public === true, objects: [] });
+  manifest.buckets.push({ name, public: bucket.public === true, file_size_limit: bucket.file_size_limit ?? null, allowed_mime_types: bucket.allowed_mime_types ?? null, objects: [] });
   await walk(name);
 }
 if (queue.length) await Promise.all(queue.map(task => task()));

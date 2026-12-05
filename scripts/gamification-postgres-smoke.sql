@@ -387,8 +387,8 @@ begin
   if v_result.xp_awarded <> 10 then raise exception 'Expected remaining daily game XP cap to award 10'; end if;
 
   select * into v_started from public.start_studyspace_game('mental_math_sprint','20000000-0000-4000-8000-000000000004');
-  select q.answer_key into v_answer from public.studyspace_game_sessions s
-    join public.studyspace_game_questions q on q.id=s.question_id where s.id=v_started.session_id;
+  select k.answer_key into v_answer from public.studyspace_game_sessions s
+    join private.studyspace_game_answer_keys k on k.question_id=s.question_id where s.id=v_started.session_id;
   select * into v_result from public.submit_studyspace_game(v_started.session_id,v_answer,10);
   if v_result.xp_awarded <> 0 then raise exception 'Daily game XP cap was exceeded'; end if;
 end;

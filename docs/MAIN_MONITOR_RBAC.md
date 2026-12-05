@@ -79,7 +79,7 @@ Department users only see modules for which their assigned role grants view perm
 
 - Supabase Management API credentials are stored in Supabase Vault and never returned to the browser. The integration service reads actual project Prometheus metrics, unified service logs and backup inventory.
 - GitHub Actions read status remains public/read-only until a fine-grained repository token is configured. Founder-only dispatch uses the GitHub workflow dispatch API and validates rollback targets against successful main-branch runs.
-- AI request telemetry stores provider, model, purpose, duration, success, fallback and a bounded error category. It deliberately excludes learner IDs, prompts and response text.
+- AI request telemetry stores provider, model, purpose, duration, success, fallback and a bounded error category across learner MIΛ, administrator MIΛ, homework, lesson recap, Lab learning, uploaded study packs and scheduled homework fallback. It deliberately excludes learner IDs, prompts and response text.
 - Integration check records are created only from real provider responses. No connected status is seeded or manually selectable. Telemetry and infrastructure roles can read only their own log/metrics check streams through RLS.
 - The deployment workflow accepts an optional target commit SHA for Founder-controlled deployment/rollback. The workflow still runs the full regression, Edge Function type-check and production build gates before publishing.
 
@@ -107,6 +107,6 @@ These are shown as explicit integration boundaries, not fabricated healthy statu
 
 ## Deployment and migration ledger
 
-The enterprise operations migrations through `20261205001300` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
+The enterprise operations migrations through `20261205001400` have been applied to the shared Study Space Supabase project and are recorded in `supabase/migrations/applied-versions.json`. The `manage-monitor-staff` Edge Function is deployed with JWT verification enabled.
 
 The GitHub Actions workflow type-checks the new staff function and runs the Monitor regression suite before publishing the frontend.

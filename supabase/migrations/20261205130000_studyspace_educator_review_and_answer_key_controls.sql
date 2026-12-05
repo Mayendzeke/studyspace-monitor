@@ -196,7 +196,7 @@ alter table public.studyspace_game_questions
   alter column is_active set default false,
   alter column needs_educator_review set default true;
 
-revoke all on public.studyspace_game_questions from public, anon, authenticated;
+revoke all on public.studyspace_game_questions from public, anon, authenticated, service_role;
 grant select on public.studyspace_game_questions to authenticated;
 grant insert (game_key, challenge, max_points, content_language, min_age, max_age, source_reference, subject, skill, difficulty)
   on public.studyspace_game_questions to authenticated;
@@ -243,9 +243,9 @@ create policy "studyspace game questions admin mfa edit drafts"
     )
   );
 
-revoke all on public.studyspace_educator_reviewers from public, anon, authenticated;
-revoke all on public.studyspace_game_content_reviews from public, anon, authenticated;
-revoke all on public.studyspace_game_content_audit from public, anon, authenticated;
+revoke all on public.studyspace_educator_reviewers from public, anon, authenticated, service_role;
+revoke all on public.studyspace_game_content_reviews from public, anon, authenticated, service_role;
+revoke all on public.studyspace_game_content_audit from public, anon, authenticated, service_role;
 grant select on public.studyspace_educator_reviewers to authenticated;
 grant insert (full_name,email,affiliation,professional_title,subjects,age_ranges,minimum_age,maximum_age,verification_notes)
   on public.studyspace_educator_reviewers to authenticated;

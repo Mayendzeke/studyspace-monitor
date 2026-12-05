@@ -9,7 +9,7 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 - Private RLS-protected learner/action-scoped fixed-window RPC rate limits for game starts, letter guesses, game submissions, progress reads, badge reads and leaderboard reads.
 - Transaction-level advisory locks serialize rate-limit counters and the daily game-XP cap.
 - Server-owned badge definitions and idempotent badge awards based on the existing XP ledger and Africa/Mbabane activity dates.
-- Opt-in learner leaderboard, hidden by default, gated by the existing adult/guardian eligibility helper; the RPC returns rank, display name, institution, XP and level only.
+- Opt-in learner leaderboard, hidden by default, gated by verified adult status or a separate, recorded guardian consent specifically for leaderboard disclosure; the RPC returns rank, display name, institution, XP and level only.
 - Server-owned catalogue and scored sessions for all 12 games; answer keys remain in private-access tables and are never returned to the browser.
 - Five English starter rounds per scored game (60 total), with minimum/maximum age bands, source references and exclusion of educator-review content.
 - The Rescue letter-guess RPC returns only a masked word, tracks incorrect guesses and ends the round after six misses.
@@ -18,11 +18,11 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 
 ## Migrations added (not applied)
 
-- `20261205002600_studyspace_gamification_rate_limits.sql`
-- `20261205002700_studyspace_badges_and_leaderboard.sql`
-- `20261205002800_studyspace_leaderboard_visibility_read.sql`
-- `20261205002900_studyspace_gamification_rpc_rate_limits.sql`
-- `20261205003000_studyspace_scored_game_sessions.sql`
+- `20261205120000_studyspace_gamification_rate_limits.sql`
+- `20261205120001_studyspace_badges_and_leaderboard.sql`
+- `20261205120002_studyspace_leaderboard_visibility_read.sql`
+- `20261205120003_studyspace_gamification_rpc_rate_limits.sql`
+- `20261205120004_studyspace_scored_game_sessions.sql`
 
 All five remain under `pending` in the branch migration ledger. They are not in the applied versions list and have not been executed against Supabase.
 
@@ -30,7 +30,7 @@ All five remain under `pending` in the branch migration ledger. They are not in 
 
 - Execute migrations against a disposable Postgres/Supabase database and verify SQL compilation, RLS, grants, RPC signatures, concurrency, idempotency and rollback.
 - Educator review and continued expansion of the starter question bank against Eswatini curriculum sources.
-- Complete paired Student viewport review in both themes.
+- Complete visual inspection of the captured Student viewport screenshots in both themes.
 
 ## Verification boundary
 

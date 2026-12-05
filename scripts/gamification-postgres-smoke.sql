@@ -88,6 +88,9 @@ set request.jwt.claims = '{"aal":"aal1","sub":"10000000-0000-4000-8000-000000000
 
 do $privileges$
 begin
+  if has_schema_privilege('authenticated','private','USAGE') or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select') then
+    raise exception 'Authenticated role has access to private answer storage';
+  end if;
   if has_column_privilege('authenticated','public.studyspace_game_questions','approval_status','UPDATE')
      or has_column_privilege('authenticated','public.studyspace_game_questions','is_active','UPDATE')
      or has_column_privilege('authenticated','public.studyspace_game_questions','needs_educator_review','UPDATE') then
@@ -262,10 +265,6 @@ begin
   end if;
   select count(*) into v_count from public.studyspace_game_questions;
   if v_count <> 0 then raise exception 'Learner RLS exposed educator-only question content'; end if;
-  if has_schema_privilege(current_user, 'private', 'USAGE')
-     or has_table_privilege(current_user, 'private.studyspace_game_answer_keys', 'select') then
-    raise exception 'Authenticated role can reach the private answer store schema or table';
-  end if;
 end;
 $authrole$;
 reset role;

@@ -93,7 +93,7 @@ test("Live SOC ingestion, telemetry, AI health, BI, Finance and HR are backed by
   assert.match(telemetryMigration, /monitor_finance_entries/);
   assert.match(telemetryMigration, /monitor_hr_staff_records/);
   assert.match(page, /<TelemetryPanel \/>/);
-  assert.match(page, /<AiHealthPanel \/>/);
+  assert.match(page, /<AiHealthPanel canManage=\{canManage\} \/>/);
   assert.match(page, /<BusinessIntelligencePanel \/>/);
   assert.match(page, /<FinanceLedgerPanel canManage=\{canManage\} \/>/);
   assert.match(page, /<HrStaffPanel canManage=\{canManage\} \/>/);
@@ -138,7 +138,9 @@ test("Provider credentials are Vault-backed and integrations report only verifie
   assert.match(integrationFunction, /analytics\/endpoints\/metrics/);
   assert.match(integrationFunction, /analytics\/endpoints\/logs/);
   assert.match(integrationFunction, /database\/backups/);
-  assert.match(integrationFunction, /actions\/workflows\/deploy\.yml\/dispatches/);
+  assert.match(integrationFunction, /actions\/workflows\/\+workflow\+\/dispatches/);
+  assert.match(integrationFunction, /workflow="deploy\.yml"/);
+  assert.match(integrationFunction, /workflow="backup\.yml"/);
   assert.match(integrationFunction, /main_is_founder/);
   assert.match(integrationFunction, /currentLevel !== "aal2"/);
   assert.doesNotMatch(integrationFunction, /console\.log\([^\n]*token/i);

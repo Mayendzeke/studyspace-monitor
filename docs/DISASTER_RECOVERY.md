@@ -67,10 +67,22 @@ age -d -i studyspace-backup-identity.txt -o studyspace-storage.tar.gz studyspace
 pg_restore --no-owner --no-privileges --dbname "$RECOVERY_DATABASE_URL" studyspace.dump
 ```
 
-4. Extract the Storage archive and restore its bucket objects using the Supabase Storage API or CLI, preserving bucket privacy settings from `storage-manifest.json`.
+4. Extract the Storage archive and run the guarded restore script against the isolated recovery project:
+
+\`\`\`sh
+mkdir -p storage-backup
+tar -xzf studyspace-storage.tar.gz -C storage-backup
+SUPABASE_URL="https://RECOVERY_PROJECT_REF.supabase.co" \\
+SUPABASE_SERVICE_ROLE_KEY="$RECOVERY_SERVICE_ROLE_KEY" \\
+STORAGE_RESTORE_DIR="storage-backup/storage-backup" \\
+CONFIRM_RECOVERY_RESTORE=YES \\
+node scripts/restore-storage.mjs
+\`\`\`
+
+The script creates missing buckets, checks existing bucket privacy and upload limits, verifies each object size, and uploads the backed-up objects. It refuses to target the production project unless `ALLOW_PRODUCTION_RESTORE=YES` is explicitly set.
 5. Verify authentication, RLS policies, Edge Functions, Storage access, student sign-in, learner records, subscriptions and MIΛ before considering the recovery successful.
 
-The database dump contains Storage metadata, not object bytes; the separate Storage archive is required. Edge Functions, project secrets, Auth provider settings, API keys, custom domains and other project-level settings are not restored by a database dump. Maintain a separate secure configuration inventory for those items.
+The database dump contains Storage metadata, not object bytes; the separate Storage archive is required. The Storage restore script restores bucket configuration and object bytes/content types; custom object metadata is preserved in the encrypted manifest for manual review. Edge Functions, project secrets, Auth provider settings, API keys, custom domains and other project-level settings are not restored by a database dump. Maintain a separate secure configuration inventory for those items.
 
 ## Current activation boundary
 

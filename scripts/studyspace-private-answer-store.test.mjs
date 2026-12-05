@@ -18,7 +18,7 @@ const reviewPack = readFileSync(
 test("scored-game migration stores no answer key in the public question table or seed data", () => {
   assert.match(scored, /create table if not exists private\.studyspace_game_answer_keys/);
   assert.match(scored, /alter table private\.studyspace_game_answer_keys enable row level security/);
-  assert.match(scored, /revoke all on table private\.studyspace_game_answer_keys from public, anon, authenticated/);
+  assert.match(scored, /revoke all on table private\.studyspace_game_answer_keys from public, anon, authenticated, service_role/);
   assert.doesNotMatch(scored, /answer_key jsonb not null.*studyspace_game_questions/i);
   assert.doesNotMatch(scored, /insert into public\.studyspace_game_questions/i);
 });

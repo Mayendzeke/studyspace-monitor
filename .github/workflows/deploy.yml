@@ -384,7 +384,10 @@ jobs:
             if (!provider.includes('gemini: { configured: Boolean(geminiKey()), model: GEMINI_MODEL }') || provider.includes('GEMINI_API_PAID_SERVICE_CONFIRMED')) throw new Error(path + ' must attempt the Gemini Free Tier whenever its server-side API key is configured.')
             if (source.includes('daily MIΛ limit of 80 requests') || source.includes('>= 80')) throw new Error(path + ' must not impose an application-level daily AI request cap.')
             if (!provider.includes('ProviderSafetyError') || !provider.includes('assertNoPersonalIdentifiers')) throw new Error(path + ' must preserve safety refusals and reject common learner identifiers.')
-            if (!source.includes('aal2') || !source.includes('profile?.role !== "admin"')) throw new Error(path + ' must enforce adult administrator role and MFA.')
+            if (!source.includes('aal2')) throw new Error(path + ' must enforce authenticator assurance level 2.')
+            if (path.endsWith('/mia-monitor-assistant/index.ts')) {
+              if (!source.includes('profile?.role === "admin"') || !source.includes('profile?.role === "staff"') || !source.includes('required_permission: "ai.manage"')) throw new Error(path + ' must restrict Monitor AI access to Founder or AI-authorised staff.')
+            } else if (!source.includes('profile?.role !== "admin"')) throw new Error(path + ' must retain administrator-only access.')
             if (!source.includes('mia_admin_request')) throw new Error(path + ' must enforce and audit administrator AI usage.')
           }
           console.log('All Monitor administrator AI tools use Gemini primary with automatic Cloudflare Gemma 4 backup; Student MIΛ remains on its separate Gemma-first and Qwen backup provider.')

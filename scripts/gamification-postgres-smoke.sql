@@ -117,7 +117,7 @@ begin
   end if;
   -- Existing guardian consent is purpose-limited to account activation/peer safety.
   -- It must not authorise leaderboard disclosure without a separate decision.
-  perform public.activate_studyspace_minor_learner_with_leaderboard_consent(
+  perform public.activate_studyspace_minor_learner_v2(
     auth.uid(), 'Guardian One', 'mother', '', '+26870000001', true,
     '2026-11-24-v9', '10000000-0000-4000-8000-000000000003', false, true
   );
@@ -143,7 +143,7 @@ $$;
 -- Verify RPC grants and table isolation as the real authenticated database role.
 set role authenticated;
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
-do $
+do $authrole$
 declare
   v_started record;
   v_result record;
@@ -168,14 +168,14 @@ begin
   end;
   if not v_denied then raise exception 'Authenticated role directly read the private question table'; end if;
 end;
-$;
+$authrole$;
 reset role;
 
 
 -- Online guardian link submission stores its separate leaderboard choice atomically.
 insert into public.guardian_verification_invites(learner_id,token_hash,expires_at)
 values ('10000000-0000-4000-8000-000000000002', repeat('a',64), now()+interval '1 day');
-select public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(
+select public.submit_studyspace_guardian_link_consent_v2(
   repeat('a',64), 'Guardian Two', 'father', '', '+26870000002', true,
   '2026-11-24-v9', false, false
 );

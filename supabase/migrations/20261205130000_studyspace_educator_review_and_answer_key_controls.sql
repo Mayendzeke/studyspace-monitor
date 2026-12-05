@@ -746,8 +746,7 @@ begin
   if v_user is null or not public.is_active_studyspace_learner() then
     raise exception 'An active learner account is required';
   end if;
-  if p_session_id is null or p_letter is null or p_letter !~ '^[a-zA-Z]
- then
+  if p_session_id is null or p_letter is null or p_letter !~ '^[a-zA-Z]$' then
     raise exception 'Choose one letter from A to Z';
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('game_guess', 60, 60);
@@ -769,8 +768,7 @@ begin
     and q.is_active and q.approval_status = 'approved';
 
   v_word := lower(v_answer_key #>> '{}');
-  if v_word is null or v_word !~ '^[a-z]+
- then
+  if v_word is null or v_word !~ '^[a-z]+$' then
     raise exception 'This word challenge is not configured correctly';
   end if;
 

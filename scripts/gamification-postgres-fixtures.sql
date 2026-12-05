@@ -2,6 +2,7 @@
 create extension if not exists pgcrypto;
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create schema auth;
 create schema private;
 
@@ -71,6 +72,15 @@ create table public.guardian_verifications (
   leaderboard_consent_recorded_at timestamptz
 );
 
+create table public.guardian_verification_invites (
+  id uuid primary key default gen_random_uuid(),
+  learner_id uuid not null unique references public.profiles(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  redeemed_at timestamptz,
+  revoked_at timestamptz
+);
+
 create table public.audit_events (
   id uuid primary key default gen_random_uuid(),
   actor_id uuid references public.profiles(id) on delete set null,
@@ -80,6 +90,44 @@ create table public.audit_events (
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+create or replace function public.submit_studyspace_guardian_link_consent(
+  p_token_hash text, p_guardian_full_name text, p_relationship text,
+  p_relationship_details text, p_guardian_phone text, p_guardian_consent boolean,
+  p_terms_version text, p_testimonial_marketing_consent boolean
+)
+returns boolean language plpgsql security definer set search_path = public, pg_temp
+as $
+declare v_learner uuid;
+begin
+  select learner_id into v_learner from public.guardian_verification_invites
+  where token_hash=p_token_hash and redeemed_at is null and revoked_at is null and expires_at>now()
+  for update;
+  if v_learner is null then raise exception 'Invalid test guardian invite'; end if;
+  insert into public.guardian_verifications(learner_id,consent_given,approval_status,verification_source)
+  values(v_learner,coalesce(p_guardian_consent,false),'pending','guardian_link');
+  update public.guardian_verification_invites set redeemed_at=now() where token_hash=p_token_hash;
+  return true;
+end;
+$;
+
+create or replace function public.activate_studyspace_minor_learner(
+  p_learner_id uuid, p_guardian_full_name text, p_relationship text,
+  p_relationship_details text, p_guardian_phone text, p_guardian_consent boolean,
+  p_terms_version text, p_verified_by uuid, p_testimonial_marketing_consent boolean
+)
+returns boolean language plpgsql security definer set search_path = public, pg_temp
+as $
+begin
+  insert into public.guardian_verifications(
+    learner_id,consent_given,approval_status,verification_source,verified_by,verified_at
+  ) values(p_learner_id,coalesce(p_guardian_consent,false),'approved','in_person',p_verified_by,now())
+  on conflict(learner_id) do update set
+    consent_given=excluded.consent_given,approval_status='approved',
+    verification_source='in_person',verified_by=excluded.verified_by,verified_at=excluded.verified_at;
+  return true;
+end;
+$;
 
 create or replace function public.is_studyspace_admin()
 returns boolean language sql stable as $$ select false $$;

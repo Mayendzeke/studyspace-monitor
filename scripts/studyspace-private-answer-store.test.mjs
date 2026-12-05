@@ -34,6 +34,100 @@ test("student catalogue and session start require approved content and a private
   assert.match(governance, /q\.approval_status = 'approved'/);
   assert.match(governance, /join private\.studyspace_game_answer_keys k on k\.question_id = q\.id/);
   assert.match(governance, /studyspace_game_questions_no_answer_material_check/);
+  assert.ok(governance.includes("p_letter !~ '^[a-zA-Z]
+  assert.match(governance, /c\.game_mode = 'local_only'/);
+});
+
+test("educator review and publication require verified reviewer evidence and MFA admin", () => {
+  assert.match(governance, /create table if not exists public\.studyspace_educator_reviewers/);
+  assert.match(governance, /create table if not exists public\.studyspace_game_content_reviews/);
+  assert.match(governance, /create table if not exists public\.studyspace_game_content_audit/);
+  assert.match(governance, /recommendation = 'approve'/);
+  assert.match(governance, /v_reviewer_status is distinct from 'verified'/);
+  assert.match(governance, /auth\.jwt\(\) ->> 'aal'/);
+  assert.match(governance, /private\.studyspace_game_answer_keys/);
+});
+
+test("compromised starter content is explicitly retired from educator-facing documents", () => {
+  assert.match(reviewPack, /NO GAME QUESTION BANK IS APPROVED FOR RELEASE/);
+  assert.match(reviewPack, /compromised/);
+  assert.doesNotMatch(reviewPack, /Expected answer \\(reviewer-only\\):/i);
+});
+
+
+test("Monitor cannot directly change publication or educator verification state", () => {
+  assert.match(governance, /grant insert \(game_key, challenge/);
+  assert.match(governance, /grant update \(game_key, challenge/);
+  assert.match(governance, /verify_studyspace_educator_reviewer/);
+  assert.match(governance, /set_studyspace_game_question_review_outcome/);
+  assert.match(governance, /retire_studyspace_game_question/);
+  assert.match(governance, /review_evidence_reference text not null/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_questions/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_educator_reviewers/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_content_reviews/);
+});
+
+test("Monitor uses audited server RPCs for educator verification and review outcomes", () => {
+  const monitor = readFileSync(
+    new URL("../src/components/GameContentGovernancePage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(monitor, /verify_studyspace_educator_reviewer/);
+  assert.match(monitor, /submit_studyspace_game_question_for_review/);
+  assert.match(monitor, /set_studyspace_game_question_review_outcome/);
+  assert.match(monitor, /retire_studyspace_game_question/);
+  assert.match(monitor, /review_evidence_reference:reviewEvidence\.trim\(\)/);
+  assert.doesNotMatch(monitor, /from\('studyspace_educator_reviewers'\)\.update/);
+  assert.doesNotMatch(monitor, /approval_status:nextStatus/);
+});
+"));
+  assert.ok(governance.includes("v_word !~ '^[a-z]+
+  assert.match(governance, /c\.game_mode = 'local_only'/);
+});
+
+test("educator review and publication require verified reviewer evidence and MFA admin", () => {
+  assert.match(governance, /create table if not exists public\.studyspace_educator_reviewers/);
+  assert.match(governance, /create table if not exists public\.studyspace_game_content_reviews/);
+  assert.match(governance, /create table if not exists public\.studyspace_game_content_audit/);
+  assert.match(governance, /recommendation = 'approve'/);
+  assert.match(governance, /v_reviewer_status is distinct from 'verified'/);
+  assert.match(governance, /auth\.jwt\(\) ->> 'aal'/);
+  assert.match(governance, /private\.studyspace_game_answer_keys/);
+});
+
+test("compromised starter content is explicitly retired from educator-facing documents", () => {
+  assert.match(reviewPack, /NO GAME QUESTION BANK IS APPROVED FOR RELEASE/);
+  assert.match(reviewPack, /compromised/);
+  assert.doesNotMatch(reviewPack, /Expected answer \\(reviewer-only\\):/i);
+});
+
+
+test("Monitor cannot directly change publication or educator verification state", () => {
+  assert.match(governance, /grant insert \(game_key, challenge/);
+  assert.match(governance, /grant update \(game_key, challenge/);
+  assert.match(governance, /verify_studyspace_educator_reviewer/);
+  assert.match(governance, /set_studyspace_game_question_review_outcome/);
+  assert.match(governance, /retire_studyspace_game_question/);
+  assert.match(governance, /review_evidence_reference text not null/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_questions/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_educator_reviewers/);
+  assert.doesNotMatch(governance, /grant select, insert, update, delete on public\.studyspace_game_content_reviews/);
+});
+
+test("Monitor uses audited server RPCs for educator verification and review outcomes", () => {
+  const monitor = readFileSync(
+    new URL("../src/components/GameContentGovernancePage.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(monitor, /verify_studyspace_educator_reviewer/);
+  assert.match(monitor, /submit_studyspace_game_question_for_review/);
+  assert.match(monitor, /set_studyspace_game_question_review_outcome/);
+  assert.match(monitor, /retire_studyspace_game_question/);
+  assert.match(monitor, /review_evidence_reference:reviewEvidence\.trim\(\)/);
+  assert.doesNotMatch(monitor, /from\('studyspace_educator_reviewers'\)\.update/);
+  assert.doesNotMatch(monitor, /approval_status:nextStatus/);
+});
+"));
   assert.match(governance, /c\.game_mode = 'local_only'/);
 });
 

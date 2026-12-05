@@ -339,9 +339,28 @@ Deno.serve(async request => {
   const messages: ProviderMessage[] = action === "chat"
     ? [{ role: "system", content: system }, ...history.map(item => ({ role: item.role === "assistant" ? "assistant" as const : "user" as const, content: item.content })), { role: "user", content: userContent.length === 1 ? userContent[0].text : userContent }]
     : [{ role: "system", content: system }, { role: "user", content: userContent }];
+  const aiPurpose = action === "chat" ? (body.attachment?.data ? "mia_chat_with_image" : "mia_chat") : "mia_timetable_image";
+  const recordProviderEvent = async (startedAt: number, generated?: { provider: string; model: string; fallbackUsed: boolean }, failure?: unknown) => {
+    const message = failure instanceof Error ? failure.message : String(failure ?? "");
+    const errorCode = !failure ? null
+      : /429|quota|rate limit/i.test(message) ? "rate_limited"
+      : /timeout|timed out/i.test(message) ? "timeout"
+      : /credential|not configured|permission/i.test(message) ? "configuration_missing"
+      : /invalid|malformed|empty|structured output/i.test(message) ? "invalid_output"
+      : /HTTP 4\d\d/i.test(message) ? "provider_rejected"
+      : "provider_unavailable";
+    const { error } = await admin.from("monitor_ai_provider_events").insert({
+      function_name: "mia-assistant", purpose: aiPurpose,
+      provider: generated?.provider ?? "provider-chain",
+      model: generated?.model ?? "provider-chain",
+      duration_ms: Math.max(0, Math.min(300000, Date.now() - startedAt)),
+      succeeded: !failure, fallback_used: generated?.fallbackUsed ?? false, error_code: errorCode,
+    });
+    if (error) console.error("[MIΛ] Provider telemetry could not be stored.");
+  };
   const usage = await admin.from("ai_generation_usage").insert({
     actor_id: learnerId, provider: "multi-provider",
-    purpose: action === "chat" ? (body.attachment?.data ? "mia_chat_with_image" : "mia_chat") : "mia_timetable_image",
+    purpose: aiPurpose,
     input_characters: JSON.stringify(messages).length, output_characters: 0,
   }).select("id").single();
   if (usage.error || !usage.data) return json(503, { error: "MIΛ could not record this request. Try again later." });
@@ -350,19 +369,23 @@ Deno.serve(async request => {
   const cloudflareApiToken = Deno.env.get("CLOUDFLARE_API_TOKEN")?.trim();
   if (!cloudflareAccountId || !cloudflareApiToken) {
     await admin.from("ai_generation_usage").delete().eq("id", usage.data.id).eq("actor_id", learnerId);
+    await recordProviderEvent(Date.now(), undefined, new Error("Cloudflare AI credentials are not configured."));
     return json(503, { error: "MIΛ's protected Cloudflare AI connection is not configured. Ask the StudySpace administrator to check its server-side credentials." });
   }
 
   let generated: Awaited<ReturnType<typeof generateWithFallback>>;
   let result: any;
   let reply = "";
+  const generationStartedAt = Date.now();
   try {
     generated = await generateWithFallback(messages, { maxTokens: action === "chat" ? 1800 : 2400, jsonMode: true, requiredJsonKeys: ["reply"] });
     result = parseModelResponse(generated.text);
     if (!result.reply?.trim()) throw new Error("The AI providers returned no readable educational answer.");
     result.reply = String(result.reply).slice(0, 1200);
     reply = result.reply;
+    await recordProviderEvent(generationStartedAt, generated);
   } catch (error) {
+    await recordProviderEvent(generationStartedAt, undefined, error);
     await admin.from("ai_generation_usage").delete().eq("id", usage.data.id).eq("actor_id", learnerId);
     const detail = error instanceof Error ? error.message : "Unknown AI provider failure.";
     console.error("[MIΛ learner request failed]", detail.slice(0, 700));

@@ -16,6 +16,7 @@ test("learner progress RPC is volatile so its database rate limit can be enforce
 
 test("leaderboard visibility changes are rate limited and require separate guardian consent", () => {
   assert.match(migration, /enforce_studyspace_gamification_rate_limit\('leaderboard_read', 10, 60\)/);
-  assert.match(migration, /private\.studyspace_leaderboard_eligible\(v_user\)/);\n  assert.doesNotMatch(migration, /studyspace_peer_chat_eligible/);
+  assert.match(migration, /private\.studyspace_leaderboard_eligible\(v_user\)/);
+  assert.doesNotMatch(migration, /studyspace_peer_chat_eligible/);
   assert.match(migration, /grant execute on function public\.set_studyspace_leaderboard_visibility\(boolean\) to authenticated/);
 });

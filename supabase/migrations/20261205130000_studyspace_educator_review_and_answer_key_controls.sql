@@ -93,7 +93,7 @@ create table if not exists public.studyspace_game_content_audit (
   question_id uuid references public.studyspace_game_questions(id) on delete set null,
   review_id uuid references public.studyspace_game_content_reviews(id) on delete set null,
   actor_id uuid references auth.users(id),
-  action text not null check (action in ('reviewer_created','reviewer_verified','reviewer_suspended','question_created','question_submitted','review_recorded','question_approved','question_rejected','question_changes_requested','question_retired','answer_key_saved')),
+  action text not null check (action in ('reviewer_created','reviewer_verified','reviewer_suspended','question_created','question_updated','question_submitted','review_recorded','question_approved','question_rejected','question_changes_requested','question_retired','answer_key_saved')),
   details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 8192),
   created_at timestamptz not null default now()
 );
@@ -156,6 +156,54 @@ create trigger studyspace_game_review_audit
 alter table public.studyspace_educator_reviewers enable row level security;
 alter table public.studyspace_game_content_reviews enable row level security;
 alter table public.studyspace_game_content_audit enable row level security;
+
+-- Append-only audit entries for draft creation, prompt changes and educator reviews.
+create or replace function private.audit_studyspace_game_content_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog, pg_temp
+as $function$
+begin
+  if TG_TABLE_NAME = 'studyspace_game_questions' then
+    if TG_OP = 'INSERT' then
+      insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
+      values(new.id,auth.uid(),'question_created',
+        jsonb_build_object('game_key',new.game_key,'subject',new.subject,'skill',new.skill));
+    elsif row(old.game_key,old.challenge,old.subject,old.skill,old.difficulty,old.min_age,old.max_age,old.source_reference)
+       is distinct from row(new.game_key,new.challenge,new.subject,new.skill,new.difficulty,new.min_age,new.max_age,new.source_reference) then
+      insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
+      values(new.id,auth.uid(),'question_updated',
+        jsonb_build_object('game_key',new.game_key,'subject',new.subject,'skill',new.skill));
+    end if;
+  elsif TG_TABLE_NAME = 'studyspace_game_content_reviews' then
+    insert into public.studyspace_game_content_audit(question_id,review_id,actor_id,action,details)
+    values(new.question_id,new.id,auth.uid(),'review_recorded',
+      jsonb_build_object('reviewer_id',new.reviewer_id,'recommendation',new.recommendation,
+        'evidence_reference_present',true));
+  elsif TG_TABLE_NAME = 'studyspace_educator_reviewers' and TG_OP = 'INSERT' then
+    insert into public.studyspace_game_content_audit(actor_id,action,details)
+    values(auth.uid(),'reviewer_created',
+      jsonb_build_object('reviewer_id',new.id,'subjects',new.subjects));
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists studyspace_game_questions_audit on public.studyspace_game_questions;
+create trigger studyspace_game_questions_audit
+after insert or update on public.studyspace_game_questions
+for each row execute function private.audit_studyspace_game_content_change();
+
+drop trigger if exists studyspace_game_reviews_audit on public.studyspace_game_content_reviews;
+create trigger studyspace_game_reviews_audit
+after insert on public.studyspace_game_content_reviews
+for each row execute function private.audit_studyspace_game_content_change();
+
+drop trigger if exists studyspace_educator_reviewers_audit on public.studyspace_educator_reviewers;
+create trigger studyspace_educator_reviewers_audit
+after insert on public.studyspace_educator_reviewers
+for each row execute function private.audit_studyspace_game_content_change();
 
 -- Draft content defaults closed. Clients may edit prompt metadata, but may not
 -- publish, activate, delete or alter workflow status directly.

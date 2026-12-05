@@ -31,6 +31,8 @@ test("scoring and letter-guess RPCs read answer keys only from the private store
   assert.match(scored, /select k\.answer_key into v_answer_key\s+from private\.studyspace_game_answer_keys k/i);
   assert.doesNotMatch(scored, /select q\.answer_key\s+from public\.studyspace_game_questions/i);
   assert.match(governance, /drop column if exists answer_key/);
+  assert.match(governance, /challenge=jsonb_build_object\('retired_content_scrubbed',true\)/);
+  assert.match(governance, /validate constraint studyspace_game_questions_no_answer_material_check/);
   assert.match(governance, /revoke all on table private\.studyspace_game_answer_keys from public, anon, authenticated, service_role/);
   assert.ok(governance.includes('revoke all on function public.submit_studyspace_game(uuid,jsonb,integer) from public, anon'));
   assert.ok(governance.includes('grant execute on function public.submit_studyspace_game(uuid,jsonb,integer) to authenticated'));

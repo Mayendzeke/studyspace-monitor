@@ -1,5 +1,12 @@
-create or replace function public.get_studyspace_game_availability()
-returns table (game_key text, has_approved_content boolean)
+create or replace function public.get_studyspace_game_catalog_with_availability()
+returns table (
+  game_key text,
+  title text,
+  description text,
+  game_mode text,
+  content_language text,
+  has_approved_content boolean
+)
 language plpgsql
 security definer
 set search_path = pg_catalog
@@ -20,6 +27,10 @@ begin
   return query
   select
     c.game_key,
+    c.title,
+    c.description,
+    c.game_mode,
+    c.content_language,
     case
       when c.game_mode = 'local_only' then true
       else exists (
@@ -36,9 +47,9 @@ begin
     end as has_approved_content
   from public.studyspace_game_catalog c
   where c.is_active
-  order by c.title;
+  order by case when c.game_mode = 'scored' then 0 else 1 end, c.title;
 end;
 $function$;
 
-revoke all on function public.get_studyspace_game_availability() from public, anon;
-grant execute on function public.get_studyspace_game_availability() to authenticated;
+revoke all on function public.get_studyspace_game_catalog_with_availability() from public, anon;
+grant execute on function public.get_studyspace_game_catalog_with_availability() to authenticated;

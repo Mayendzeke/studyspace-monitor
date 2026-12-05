@@ -36,6 +36,7 @@ const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", i
 const storageBackupScript = readFileSync(new URL("../scripts/backup-storage.mjs", import.meta.url), "utf8");
 const storageRestoreScript = readFileSync(new URL("../scripts/restore-storage.mjs", import.meta.url), "utf8");
 const preMfaRoleCheck = readFileSync(new URL("../supabase/migrations/20261205002400_monitor_founder_pre_mfa_access_check.sql", import.meta.url), "utf8");
+const founderIdentityMigration = readFileSync(new URL("../supabase/migrations/20261205002500_monitor_founder_identity_independent_of_mfa.sql", import.meta.url), "utf8");
 
 test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(app, /main_has_active_monitor_role/);
@@ -44,6 +45,9 @@ test("department accounts enter Monitor through database-backed RBAC", () => {
   assert.match(preMfaRoleCheck, /p\.account_status='active'/);
   assert.match(preMfaRoleCheck, /permission\.permission_key='monitor\.access'/);
   assert.doesNotMatch(preMfaRoleCheck, /aal2/);
+  assert.match(founderIdentityMigration, /r\.role_key='founder_ceo'/);
+  assert.match(founderIdentityMigration, /profile\.role='admin'/);
+  assert.doesNotMatch(founderIdentityMigration, /jwt\(\)->>'aal'/);
   assert.match(app, /setAdminName\('Mr Zwane'\)/);
   assert.match(app, /main_is_founder/);
   assert.match(app, /isFounder \|\| item\.label === 'Operations Center'/);

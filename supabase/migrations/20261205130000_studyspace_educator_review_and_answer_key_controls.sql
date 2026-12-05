@@ -167,55 +167,111 @@ alter table public.studyspace_educator_reviewers enable row level security;
 alter table public.studyspace_game_content_reviews enable row level security;
 alter table public.studyspace_game_content_audit enable row level security;
 
--- Monitor admins can manage prompt/metadata only. Answer keys are in a separate
--- private table with no client grants.
-grant select, insert, update, delete on public.studyspace_game_questions to authenticated;
-create policy "studyspace game questions admin mfa manage"
-  on public.studyspace_game_questions for all to authenticated
+-- Draft content defaults closed. Clients may edit prompt metadata, but may not
+-- publish, activate, delete or alter workflow status directly.
+alter table public.studyspace_game_questions
+  alter column approval_status set default 'draft',
+  alter column is_active set default false,
+  alter column needs_educator_review set default true;
+
+revoke all on public.studyspace_game_questions from public, anon, authenticated;
+grant select on public.studyspace_game_questions to authenticated;
+grant insert (game_key, challenge, max_points, content_language, min_age, max_age, source_reference, subject, skill, difficulty)
+  on public.studyspace_game_questions to authenticated;
+grant update (game_key, challenge, max_points, content_language, min_age, max_age, source_reference, subject, skill, difficulty)
+  on public.studyspace_game_questions to authenticated;
+
+create policy "studyspace game questions admin mfa read"
+  on public.studyspace_game_questions for select to authenticated
   using (exists (
     select 1 from public.profiles p
     where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
       and (auth.jwt() ->> 'aal') = 'aal2'
-  ))
-  with check (exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
-      and (auth.jwt() ->> 'aal') = 'aal2'
   ));
+create policy "studyspace game questions admin mfa insert drafts"
+  on public.studyspace_game_questions for insert to authenticated
+  with check (
+    approval_status = 'draft' and is_active = false and needs_educator_review = true
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+        and (auth.jwt() ->> 'aal') = 'aal2'
+    )
+  );
+create policy "studyspace game questions admin mfa edit drafts"
+  on public.studyspace_game_questions for update to authenticated
+  using (
+    approval_status in ('draft','in_review','changes_requested')
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+        and (auth.jwt() ->> 'aal') = 'aal2'
+    )
+  )
+  with check (
+    approval_status in ('draft','in_review','changes_requested') and is_active = false
+    and needs_educator_review = true
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+        and (auth.jwt() ->> 'aal') = 'aal2'
+    )
+  );
 
-revoke all on public.studyspace_educator_reviewers from public, anon;
-revoke all on public.studyspace_game_content_reviews from public, anon;
-revoke all on public.studyspace_game_content_audit from public, anon;
-grant select, insert, update, delete on public.studyspace_educator_reviewers to authenticated;
-grant select, insert, update, delete on public.studyspace_game_content_reviews to authenticated;
+revoke all on public.studyspace_educator_reviewers from public, anon, authenticated;
+revoke all on public.studyspace_game_content_reviews from public, anon, authenticated;
+revoke all on public.studyspace_game_content_audit from public, anon, authenticated;
+grant select on public.studyspace_educator_reviewers to authenticated;
+grant insert (full_name,email,affiliation,professional_title,subjects,age_ranges,minimum_age,maximum_age,verification_notes)
+  on public.studyspace_educator_reviewers to authenticated;
+grant select on public.studyspace_game_content_reviews to authenticated;
+grant insert (question_id,reviewer_id,reviewer_name_snapshot,subject,minimum_age,maximum_age,
+  factual_accuracy,clarity_and_ambiguity,language_and_grammar,age_appropriateness,
+  difficulty_fit,source_quality,accessibility,corrections,review_evidence_reference,recommendation)
+  on public.studyspace_game_content_reviews to authenticated;
 grant select on public.studyspace_game_content_audit to authenticated;
 
-create policy "studyspace educators admin mfa access"
-  on public.studyspace_educator_reviewers for all to authenticated
+create policy "studyspace educators admin mfa read"
+  on public.studyspace_educator_reviewers for select to authenticated
   using (exists (
     select 1 from public.profiles p
     where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
       and (auth.jwt() ->> 'aal') = 'aal2'
-  ))
-  with check (exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
-      and (auth.jwt() ->> 'aal') = 'aal2'
   ));
-
-create policy "studyspace content reviews admin mfa access"
-  on public.studyspace_game_content_reviews for all to authenticated
+create policy "studyspace educators admin mfa create pending"
+  on public.studyspace_educator_reviewers for insert to authenticated
+  with check (status = 'pending' and verified_by is null and verified_at is null
+    and created_by = (select auth.uid())
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+        and (auth.jwt() ->> 'aal') = 'aal2'
+    ));
+create policy "studyspace content reviews admin mfa read"
+  on public.studyspace_game_content_reviews for select to authenticated
   using (exists (
     select 1 from public.profiles p
     where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
       and (auth.jwt() ->> 'aal') = 'aal2'
-  ))
-  with check (exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
-      and (auth.jwt() ->> 'aal') = 'aal2'
   ));
-
+create policy "studyspace content reviews verified reviewer scope"
+  on public.studyspace_game_content_reviews for insert to authenticated
+  with check (
+    recorded_by = (select auth.uid())
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+        and (auth.jwt() ->> 'aal') = 'aal2'
+    )
+    and exists (
+      select 1 from public.studyspace_educator_reviewers r
+      join public.studyspace_game_questions q on q.id = question_id
+      where r.id = reviewer_id and r.status = 'verified'
+        and r.subjects @> array[subject]
+        and q.subject = subject and q.min_age >= minimum_age and q.max_age <= maximum_age
+        and minimum_age >= r.minimum_age and maximum_age <= r.maximum_age
+    )
+  );
 create policy "studyspace content audit admin mfa read"
   on public.studyspace_game_content_audit for select to authenticated
   using (exists (
@@ -328,6 +384,99 @@ end;
 $function$;
 revoke all on function public.approve_studyspace_game_question(uuid,uuid) from public, anon;
 grant execute on function public.approve_studyspace_game_question(uuid,uuid) to authenticated;
+
+create or replace function public.verify_studyspace_educator_reviewer(
+  p_reviewer_id uuid,
+  p_verification_notes text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_catalog, pg_temp
+as $function$
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id=auth.uid() and p.role='admin' and p.account_status='active'
+      and (auth.jwt() ->> 'aal')='aal2'
+  ) then raise exception 'Active MFA-verified administrator access is required'; end if;
+  if p_verification_notes is null or char_length(btrim(p_verification_notes)) < 8
+     or char_length(p_verification_notes) > 2000 then
+    raise exception 'Record the credential and affiliation checks before verification';
+  end if;
+  update public.studyspace_educator_reviewers
+  set status='verified', verification_notes=btrim(p_verification_notes),
+      verified_by=auth.uid(), verified_at=now(), updated_at=now()
+  where id=p_reviewer_id and status='pending';
+  if not found then raise exception 'Only a pending educator can be verified'; end if;
+  insert into public.studyspace_game_content_audit(actor_id,action,details)
+  values(auth.uid(),'reviewer_verified',jsonb_build_object('reviewer_id',p_reviewer_id,'evidence_recorded',true));
+  return true;
+end;
+$function$;
+revoke all on function public.verify_studyspace_educator_reviewer(uuid,text) from public,anon;
+grant execute on function public.verify_studyspace_educator_reviewer(uuid,text) to authenticated;
+
+create or replace function public.set_studyspace_game_question_review_outcome(
+  p_question_id uuid,
+  p_outcome text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_catalog, pg_temp
+as $function$
+declare v_action text;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id=auth.uid() and p.role='admin' and p.account_status='active'
+      and (auth.jwt() ->> 'aal')='aal2'
+  ) then raise exception 'Active MFA-verified administrator access is required'; end if;
+  if p_outcome not in ('changes_requested','rejected') then raise exception 'Invalid review outcome'; end if;
+  if not exists (
+    select 1 from public.studyspace_game_content_reviews cr
+    where cr.question_id=p_question_id
+      and ((p_outcome='changes_requested' and cr.recommendation='revise')
+        or (p_outcome='rejected' and cr.recommendation='reject'))
+      and cr.review_status='submitted'
+  ) then raise exception 'A matching verified educator decision is required'; end if;
+  update public.studyspace_game_questions
+  set approval_status=p_outcome, is_active=false, needs_educator_review=true, updated_at=now(), updated_by=auth.uid()
+  where id=p_question_id and approval_status in ('draft','in_review','changes_requested');
+  if not found then raise exception 'Question is not eligible for this review outcome'; end if;
+  v_action := case when p_outcome='rejected' then 'question_rejected' else 'review_recorded' end;
+  insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
+  values(p_question_id,auth.uid(),v_action,jsonb_build_object('outcome',p_outcome));
+  return true;
+end;
+$function$;
+revoke all on function public.set_studyspace_game_question_review_outcome(uuid,text) from public,anon;
+grant execute on function public.set_studyspace_game_question_review_outcome(uuid,text) to authenticated;
+
+create or replace function public.retire_studyspace_game_question(p_question_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_catalog, pg_temp
+as $function$
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles p
+    where p.id=auth.uid() and p.role='admin' and p.account_status='active'
+      and (auth.jwt() ->> 'aal')='aal2'
+  ) then raise exception 'Active MFA-verified administrator access is required'; end if;
+  update public.studyspace_game_questions
+  set approval_status='retired', is_active=false, needs_educator_review=true, updated_at=now(), updated_by=auth.uid()
+  where id=p_question_id and approval_status <> 'retired';
+  if not found then raise exception 'Question is already retired or unavailable'; end if;
+  insert into public.studyspace_game_content_audit(question_id,actor_id,action,details)
+  values(p_question_id,auth.uid(),'question_retired','{}'::jsonb);
+  return true;
+end;
+$function$;
+revoke all on function public.retire_studyspace_game_question(uuid) from public,anon;
+grant execute on function public.retire_studyspace_game_question(uuid) to authenticated;
 
 create or replace function public.get_studyspace_game_catalog()
 returns table (game_key text, title text, description text, game_mode text, content_language text)

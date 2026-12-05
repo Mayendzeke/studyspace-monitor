@@ -37,9 +37,9 @@ test("guardian consent for peer chat is not reused as consent for leaderboard di
   assert.match(migration, /add column if not exists leaderboard_consent_given boolean not null default false/);
   assert.match(migration, /learner_leaderboard_display/);
   const sessions = readFileSync(new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
-  assert.match(sessions, /submit_studyspace_guardian_link_consent_with_leaderboard_consent/);
-  assert.match(sessions, /activate_studyspace_minor_learner_with_leaderboard_consent/);
-  assert.match(sessions, /grant execute on function public\.submit_studyspace_guardian_link_consent_with_leaderboard_consent[\s\S]*to service_role/);
+  assert.match(sessions, /submit_studyspace_guardian_link_consent_v2/);
+  assert.match(sessions, /activate_studyspace_minor_learner_v2/);
+  assert.match(sessions, /grant execute on function public\.submit_studyspace_guardian_link_consent_v2[\s\S]*to service_role/);
 });
 
 test("new public tables have timestamps and no client write grants", () => {

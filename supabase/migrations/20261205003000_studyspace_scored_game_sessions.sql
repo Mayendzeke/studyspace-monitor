@@ -141,7 +141,7 @@ values
    '["(1+3)*(2+4)","(1+3)×(2+4)"]'::jsonb, 100, 'Original arithmetic puzzle; (1 + 3) × (2 + 4) = 24'),
   ('target_24',
    '{"answer_type":"accepted_expression","target":24,"numbers":[2,3,4,6],"instruction":"Use each number exactly once and the operations +, −, × or ÷ to make 24."}'::jsonb,
-   `["6/(3-2)*4"]`::jsonb, 100, 'Original arithmetic puzzle; answer independently verified'),
+   '["6/(3-2)*4"]'::jsonb, 100, 'Original arithmetic puzzle; answer independently verified'),
   ('mental_math_sprint',
    '{"answer_type":"number","prompt":"Calculate: 23 × 4 − 12","instruction":"Enter one number."}'::jsonb,
    '80'::jsonb, 100, 'Original arithmetic exercise; direct calculation'),

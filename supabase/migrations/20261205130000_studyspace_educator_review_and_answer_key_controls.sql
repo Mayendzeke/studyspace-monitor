@@ -49,6 +49,10 @@ create table if not exists public.studyspace_educator_reviewers (
   verification_notes text not null default '' check (char_length(verification_notes) <= 2000),
   verified_by uuid references auth.users(id),
   verified_at timestamptz,
+  constraint studyspace_educator_reviewer_verification_check check (
+    status <> 'verified' or (verified_by is not null and verified_at is not null
+      and char_length(btrim(verification_notes)) >= 10 and cardinality(subjects) > 0)
+  ),
   created_by uuid not null default auth.uid() references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -63,14 +67,14 @@ create table if not exists public.studyspace_game_content_reviews (
   subject text not null,
   minimum_age integer not null check (minimum_age between 9 and 120),
   maximum_age integer not null check (maximum_age between minimum_age and 120),
-  factual_accuracy text not null default '' check (char_length(factual_accuracy) <= 3000),
-  clarity_and_ambiguity text not null default '' check (char_length(clarity_and_ambiguity) <= 3000),
-  language_and_grammar text not null default '' check (char_length(language_and_grammar) <= 3000),
-  age_appropriateness text not null default '' check (char_length(age_appropriateness) <= 3000),
-  difficulty_fit text not null default '' check (char_length(difficulty_fit) <= 3000),
-  source_quality text not null default '' check (char_length(source_quality) <= 3000),
-  accessibility text not null default '' check (char_length(accessibility) <= 3000),
-  corrections text not null default '' check (char_length(corrections) <= 5000),
+  factual_accuracy text not null default '' check (char_length(btrim(factual_accuracy)) between 3 and 3000),
+  clarity_and_ambiguity text not null default '' check (char_length(btrim(clarity_and_ambiguity)) between 3 and 3000),
+  language_and_grammar text not null default '' check (char_length(btrim(language_and_grammar)) between 3 and 3000),
+  age_appropriateness text not null default '' check (char_length(btrim(age_appropriateness)) between 3 and 3000),
+  difficulty_fit text not null default '' check (char_length(btrim(difficulty_fit)) between 3 and 3000),
+  source_quality text not null default '' check (char_length(btrim(source_quality)) between 3 and 3000),
+  accessibility text not null default '' check (char_length(btrim(accessibility)) between 3 and 3000),
+  corrections text not null default '' check (char_length(btrim(corrections)) between 3 and 5000),
   recommendation text not null check (recommendation in ('approve','revise','reject')),
   review_status text not null default 'submitted' check (review_status in ('submitted','accepted','superseded')),
   reviewed_at timestamptz not null default now(),
@@ -88,10 +92,76 @@ create table if not exists public.studyspace_game_content_audit (
   question_id uuid references public.studyspace_game_questions(id) on delete set null,
   review_id uuid references public.studyspace_game_content_reviews(id) on delete set null,
   actor_id uuid references auth.users(id),
-  action text not null check (action in ('reviewer_created','reviewer_verified','reviewer_suspended','question_created','question_submitted','review_recorded','question_approved','question_rejected','question_retired','answer_key_saved')),
+  action text not null check (action in ('reviewer_created','reviewer_verified','reviewer_suspended','question_created','question_submitted','review_recorded','question_approved','question_rejected','question_changes_requested','question_retired','answer_key_saved')),
   details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 8192),
   created_at timestamptz not null default now()
 );
+
+-- Audit reviewer verification, question state transitions and review decisions.
+create or replace function private.audit_studyspace_game_content_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_catalog, pg_temp
+as $function$
+declare
+  v_action text;
+  v_question_id uuid;
+  v_review_id uuid;
+  v_details jsonb := '{}'::jsonb;
+begin
+  if tg_table_name = 'studyspace_educator_reviewers' then
+    if tg_op = 'INSERT' then
+      v_action := 'reviewer_created';
+      v_details := jsonb_build_object('reviewer_id', new.id, 'status', new.status);
+    elsif old.status is distinct from new.status then
+      if new.status = 'verified' then v_action := 'reviewer_verified';
+      elsif new.status = 'suspended' then v_action := 'reviewer_suspended';
+      end if;
+      v_details := jsonb_build_object('reviewer_id', new.id, 'status', new.status);
+    end if;
+  elsif tg_table_name = 'studyspace_game_questions' then
+    v_question_id := new.id;
+    if tg_op = 'INSERT' then
+      v_action := 'question_created';
+    elsif old.approval_status is distinct from new.approval_status then
+      v_action := case new.approval_status
+        when 'in_review' then 'question_submitted'
+        when 'approved' then 'question_approved'
+        when 'rejected' then 'question_rejected'
+        when 'changes_requested' then 'question_changes_requested'
+        when 'retired' then 'question_retired'
+        else null
+      end;
+    end if;
+    v_details := jsonb_build_object('game_key', new.game_key, 'subject', new.subject,
+      'approval_status', new.approval_status, 'active', new.is_active);
+  elsif tg_table_name = 'studyspace_game_content_reviews' and tg_op = 'INSERT' then
+    v_action := 'review_recorded';
+    v_question_id := new.question_id;
+    v_review_id := new.id;
+    v_details := jsonb_build_object('reviewer_id', new.reviewer_id, 'recommendation', new.recommendation,
+      'subject', new.subject, 'minimum_age', new.minimum_age, 'maximum_age', new.maximum_age);
+  end if;
+
+  if v_action is not null then
+    insert into public.studyspace_game_content_audit(question_id, review_id, actor_id, action, details)
+    values (v_question_id, v_review_id, auth.uid(), v_action, v_details);
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function private.audit_studyspace_game_content_change() from public, anon, authenticated;
+
+create trigger studyspace_game_question_audit
+  after insert or update on public.studyspace_game_questions
+  for each row execute function private.audit_studyspace_game_content_change();
+create trigger studyspace_educator_reviewer_audit
+  after insert or update on public.studyspace_educator_reviewers
+  for each row execute function private.audit_studyspace_game_content_change();
+create trigger studyspace_game_review_audit
+  after insert on public.studyspace_game_content_reviews
+  for each row execute function private.audit_studyspace_game_content_change();
 
 alter table public.studyspace_educator_reviewers enable row level security;
 alter table public.studyspace_game_content_reviews enable row level security;
@@ -223,9 +293,12 @@ begin
   join public.studyspace_educator_reviewers r on r.id = cr.reviewer_id
   where cr.id = p_review_id and cr.question_id = p_question_id
     and cr.recommendation = 'approve' and cr.review_status = 'submitted'
+    and cr.reviewer_name_snapshot = r.full_name
     and exists (
       select 1 from public.studyspace_game_questions q
       where q.id = cr.question_id
+        and cr.subject = q.subject
+        and cr.minimum_age = q.min_age and cr.maximum_age = q.max_age
         and r.subjects @> array[q.subject]
         and q.min_age >= r.minimum_age and q.max_age <= r.maximum_age
     );
@@ -250,9 +323,6 @@ begin
   update public.studyspace_game_content_reviews
   set review_status = 'accepted'
   where id = p_review_id;
-  insert into public.studyspace_game_content_audit(question_id, review_id, actor_id, action, details)
-  values (p_question_id, p_review_id, auth.uid(), 'question_approved',
-    jsonb_build_object('reviewer_id', (select reviewer_id from public.studyspace_game_content_reviews where id=p_review_id)));
   return true;
 end;
 $function$;

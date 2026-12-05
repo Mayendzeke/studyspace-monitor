@@ -172,6 +172,7 @@ begin
   where s.id=v_started.session_id;
   if v_question_age > 11 then raise exception 'Age-band filter selected a question above learner age'; end if;
 
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
   select * into v_word_session
   from public.start_studyspace_game('the_rescue','20000000-0000-4000-8000-000000000002');
   select lower(k.answer_key #>> '{}') into v_word
@@ -193,6 +194,8 @@ begin
   select * into v_result
   from public.submit_studyspace_game(v_word_session.session_id,to_jsonb(v_word),20);
   if v_result.score <= 0 then raise exception 'Solved Rescue round should have a positive score'; end if;
+
+  perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 
   if not exists (select 1 from public.get_studyspace_my_badges() where badge_key='first_steps') then
     raise exception 'First Steps badge was not awarded from server XP';

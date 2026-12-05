@@ -219,7 +219,26 @@ where id = '10000000-0000-4000-8000-000000000001';
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
 
--- Support can process a verified guardian withdrawal through the admin-only RPC.
+-- Only an active administrator may process a verified guardian withdrawal.
+do $revoke_guard$
+begin
+  if not has_function_privilege('service_role', 'public.revoke_studyspace_guardian_leaderboard_consent_v2(uuid,uuid)', 'EXECUTE') then
+    raise exception 'Service role cannot execute the guardian withdrawal RPC';
+  end if;
+  if has_function_privilege('authenticated', 'public.revoke_studyspace_guardian_leaderboard_consent_v2(uuid,uuid)', 'EXECUTE') then
+    raise exception 'Authenticated learners must not execute the guardian withdrawal RPC directly';
+  end if;
+  begin
+    perform public.revoke_studyspace_guardian_leaderboard_consent_v2(
+      '10000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000003'
+    );
+    raise exception 'A learner profile was allowed to withdraw guardian permission';
+  exception when raise_exception then
+    if sqlerrm not like 'Active StudySpace administrator access is required%' then raise; end if;
+  end;
+end;
+$revoke_guard$;
 select public.revoke_studyspace_guardian_leaderboard_consent_v2(
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000004'

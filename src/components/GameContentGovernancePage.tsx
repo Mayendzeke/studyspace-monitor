@@ -42,6 +42,7 @@ type Review = {
   maximum_age: number
   recommendation: 'approve' | 'revise' | 'reject'
   corrections: string
+  review_evidence_reference: string
   reviewed_at: string
 }
 
@@ -80,7 +81,7 @@ export default function GameContentGovernancePage() {
       const [q, r, v, a] = await Promise.all([
         supabase.from('studyspace_game_questions').select('id,game_key,challenge,subject,skill,difficulty,min_age,max_age,source_reference,approval_status,is_active,created_at').order('created_at',{ascending:false}),
         supabase.from('studyspace_educator_reviewers').select('id,full_name,email,affiliation,professional_title,subjects,age_ranges,minimum_age,maximum_age,verification_notes,status').order('created_at',{ascending:false}),
-        supabase.from('studyspace_game_content_reviews').select('id,question_id,reviewer_id,reviewer_name_snapshot,subject,minimum_age,maximum_age,recommendation,corrections,reviewed_at').order('reviewed_at',{ascending:false}),
+        supabase.from('studyspace_game_content_reviews').select('id,question_id,reviewer_id,reviewer_name_snapshot,subject,minimum_age,maximum_age,recommendation,corrections,review_evidence_reference,reviewed_at').order('reviewed_at',{ascending:false}),
         supabase.from('studyspace_game_content_audit').select('id,action,details,actor_id,created_at,question_id').order('created_at',{ascending:false}).limit(50),
       ])
       const failed = q.error || r.error || v.error || a.error
@@ -322,7 +323,7 @@ export default function GameContentGovernancePage() {
 
       <section className="game-governance-card">
         <h2>Review history</h2>
-        {reviews.length===0 ? <p className="game-governance-empty">No educator reviews have been recorded yet.</p> : <div className="game-governance-list">{reviews.map(review=><div className="game-governance-list-row" key={review.id}><div><strong>{review.reviewer_name_snapshot} · {review.subject}</strong><span>{questions.find(q=>q.id===review.question_id)?.skill||'Question'} · ages {review.minimum_age}–{review.maximum_age}</span></div><span className={'game-governance-status '+review.recommendation}>{review.recommendation}</span></div>)}</div>}
+        {reviews.length===0 ? <p className="game-governance-empty">No educator reviews have been recorded yet.</p> : <div className="game-governance-list">{reviews.map(review=><div className="game-governance-list-row" key={review.id}><div><strong>{review.reviewer_name_snapshot} · {review.subject}</strong><span>{questions.find(q=>q.id===review.question_id)?.skill||'Question'} · ages {review.minimum_age}–{review.maximum_age}</span><span>Evidence: {review.review_evidence_reference}</span></div><span className={'game-governance-status '+review.recommendation}>{review.recommendation}</span></div>)}</div>}
       </section>
     </>}
     <footer className="game-governance-footnote"><ShieldCheck size={16}/> Answer keys are not listed, exported or returned to the browser. Publication requires an active MFA-verified Monitor administrator and a verified educator approval.</footer>

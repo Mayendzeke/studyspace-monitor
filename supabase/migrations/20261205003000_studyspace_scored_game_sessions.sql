@@ -442,16 +442,19 @@ begin
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('game_guess', 60, 60);
 
-  select s, q.answer_key
-    into v_session, v_answer_key
+  select s
+    into v_session
   from public.studyspace_game_sessions s
-  join public.studyspace_game_questions q on q.id = s.question_id
   where s.id = p_session_id and s.learner_id = v_user and s.game_key = 'the_rescue'
-  for update of s;
+  for update;
 
   if not found or v_session.status <> 'started' or v_session.expires_at <= clock_timestamp() then
     raise exception 'This word challenge is no longer active';
   end if;
+
+  select q.answer_key into v_answer_key
+  from public.studyspace_game_questions q
+  where q.id = v_session.question_id;
 
   v_word := lower(v_answer_key #>> '{}');
   if v_word is null or v_word !~ '^[a-z]+$' then
@@ -531,16 +534,19 @@ begin
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
 
-  select s, q.answer_key
-    into v_session, v_answer_key
+  select s
+    into v_session
   from public.studyspace_game_sessions s
-  join public.studyspace_game_questions q on q.id = s.question_id
   where s.id = p_session_id and s.learner_id = v_user
-  for update of s;
+  for update;
 
   if not found then
     raise exception 'This game session is not available';
   end if;
+
+  select q.answer_key into v_answer_key
+  from public.studyspace_game_questions q
+  where q.id = v_session.question_id;
 
   if v_session.status = 'completed' then
     select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   Activity, BarChart3, Brain, CheckCircle2, Clock3, Cloud,
@@ -703,7 +703,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   return <section className="operations-special-panel">
     <div className="operations-records-heading"><div><h3>Finance ledger</h3><p>Department-restricted entries with an auditable change history</p></div>{canManage&&<button className="primary-button" type="button" onClick={()=>setShowForm(value=>!value)}><Plus size={14}/>{showForm?'Close':'New ledger entry'}</button>}</div>
     {error&&<p className="inline-message error-message">{error}</p>}
-    {totals.length>0&&<div className="operations-mini-kpis">{totals.map(item=><React.Fragment key={item.currency}><article><span>Posted income · {item.currency}</span><strong>{item.income.toFixed(2)}</strong></article><article><span>Posted outflows · {item.currency}</span><strong>{item.outflows.toFixed(2)}</strong></article><article><span>Net posted · {item.currency}</span><strong>{item.net.toFixed(2)}</strong></article></React.Fragment>)}</div>}
+    {totals.length>0&&<div className="operations-mini-kpis">{totals.map(item=><Fragment key={item.currency}><article><span>Posted income · {item.currency}</span><strong>{item.income.toFixed(2)}</strong></article><article><span>Posted outflows · {item.currency}</span><strong>{item.outflows.toFixed(2)}</strong></article><article><span>Net posted · {item.currency}</span><strong>{item.net.toFixed(2)}</strong></article></Fragment>)}</div>}
     {totals.length===0&&<p className="operations-source-note">No posted finance entries yet. Verified subscription receipts will appear automatically after the Founder confirms an MTN MoMo payment.</p>}
     {showForm&&canManage&&<form className="operations-record-form" onSubmit={save}>
       <div className="operations-form-row"><label>Entry type<select value={entryType} onChange={event=>setEntryType(event.target.value)}><option value="income">Income</option><option value="expense">Expense</option><option value="refund">Refund</option><option value="payroll">Payroll</option><option value="other">Other</option></select></label><label>Status<select value={entryStatus} onChange={event=>setEntryStatus(event.target.value)}><option value="draft">Draft</option><option value="posted">Posted</option><option value="void">Void</option></select></label></div>

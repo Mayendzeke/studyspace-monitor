@@ -32,6 +32,9 @@ create index if not exists studyspace_game_questions_active_idx
   on public.studyspace_game_questions(game_key, is_active)
   where needs_educator_review = false;
 
+create unique index if not exists studyspace_game_questions_content_unique
+  on public.studyspace_game_questions(game_key, md5(challenge::text));
+
 create table if not exists public.studyspace_game_sessions (
   id uuid primary key default gen_random_uuid(),
   learner_id uuid not null references public.profiles(id) on delete cascade,
@@ -257,7 +260,7 @@ begin
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
 
-  select s.*, q.answer_key
+  select s, q.answer_key
     into v_session, v_answer_key
   from public.studyspace_game_sessions s
   join public.studyspace_game_questions q on q.id = s.question_id

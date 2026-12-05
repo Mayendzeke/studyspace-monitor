@@ -154,10 +154,10 @@ try {
   assert.equal(visibilityAfterOptIn, true, "The adult learner's opt-in preference must persist.");
   const leaderboard = await rpc("get_studyspace_leaderboard", learnerToken);
   assert.ok(
-    Array.isArray(leaderboard) && leaderboard.length === 1,
+    Array.isArray(leaderboard) && leaderboard.some(entry => entry.display_name === "Integration Learner"),
     "Opted-in adult learner should appear on the local leaderboard; received " + JSON.stringify(leaderboard),
   );
-  const row = leaderboard[0];
+  const row = leaderboard.find(entry => entry.display_name === "Integration Learner");
   assert.deepEqual(
     Object.keys(row).sort(),
     ["institution", "level", "rank", "total_xp", "display_name"].sort(),

@@ -764,6 +764,12 @@ commit;
       updated_at = clock_timestamp()
   where id = v_session.id;
 
+  if v_failed then
+    insert into public.audit_events (actor_id, event_type, target_type, target_id, details)
+    values (v_user, 'learner_game_failed', 'studyspace_game_session', v_session.id::text,
+      jsonb_build_object('game_key', 'the_rescue', 'incorrect_guesses', v_wrong));
+  end if;
+
   return query select v_pattern, v_wrong, greatest(0, 6 - v_wrong), v_solved, v_failed;
 end;
 $function$;

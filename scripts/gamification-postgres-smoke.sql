@@ -115,8 +115,27 @@ begin
   if public.get_studyspace_leaderboard_visibility() then
     raise exception 'Leaderboard must be hidden by default';
   end if;
-  insert into public.test_guardian_consents (learner_id)
-  values (auth.uid()) on conflict do nothing;
+  -- Existing guardian consent is purpose-limited to account activation/peer safety.
+  -- It must not authorise leaderboard disclosure without a separate decision.
+  insert into public.guardian_verifications (
+    learner_id, consent_given, approval_status, verification_source,
+    verified_by, verified_at, leaderboard_consent_given, leaderboard_consent_recorded_at
+  ) values (auth.uid(), true, 'approved', 'in_person',
+    '10000000-0000-4000-8000-000000000003', now(), false, null)
+  on conflict (learner_id) do update
+    set consent_given = true, approval_status = 'approved',
+        verification_source = 'in_person', verified_by = excluded.verified_by,
+        verified_at = now(), leaderboard_consent_given = false,
+        leaderboard_consent_recorded_at = null;
+  begin
+    perform public.set_studyspace_leaderboard_visibility(true);
+    raise exception 'Generic guardian consent must not permit leaderboard disclosure';
+  exception when raise_exception then
+    if sqlerrm not like 'Verified adult status or separate guardian leaderboard consent%' then raise; end if;
+  end;
+  update public.guardian_verifications
+  set leaderboard_consent_given = true, leaderboard_consent_recorded_at = now()
+  where learner_id = auth.uid();
   perform public.set_studyspace_leaderboard_visibility(true);
   if not public.get_studyspace_leaderboard_visibility() then
     raise exception 'Leaderboard visibility preference did not persist';
@@ -140,7 +159,7 @@ begin
   begin
     perform public.set_studyspace_leaderboard_visibility(true);
   exception when raise_exception then
-    if sqlerrm like 'Verified adult status or approved guardian consent%' then
+    if sqlerrm like 'Verified adult status or separate guardian leaderboard consent%' then
       v_denied := true;
     else
       raise;
@@ -152,7 +171,7 @@ begin
   begin
     perform * from public.get_studyspace_leaderboard();
   exception when raise_exception then
-    if sqlerrm like 'Verified adult status or approved guardian consent%' then
+    if sqlerrm like 'Verified adult status or separate guardian leaderboard consent%' then
       v_denied := true;
     else
       raise;

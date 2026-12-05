@@ -279,7 +279,9 @@ begin
 
   select k.answer_key into v_answer_key
   from private.studyspace_game_answer_keys k
-  where k.question_id = v_session.question_id;
+  join public.studyspace_game_questions q on q.id = k.question_id
+  where k.question_id = v_session.question_id
+    and q.is_active and q.approval_status = 'approved';
 
   v_word := lower(v_answer_key #>> '{}');
   if v_word is null or v_word !~ '^[a-z]+$' then

@@ -3,6 +3,46 @@
 -- guardian/age eligibility decision. No learner UUID or Student ID is returned.
 begin;
 
+-- Guardian approval for peer chat is a different purpose from public-facing
+-- leaderboard disclosure. Store a separate, explicit guardian decision.
+alter table public.guardian_verifications
+  add column if not exists leaderboard_consent_given boolean not null default false,
+  add column if not exists leaderboard_consent_recorded_at timestamptz;
+
+create or replace function private.studyspace_leaderboard_eligible(p_learner_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, private, pg_temp
+as $function$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = p_learner_id
+      and p.role = 'learner'
+      and p.account_status = 'active'
+      and p.date_of_birth is not null
+      and p.date_of_birth <= timezone('Africa/Mbabane', now())::date - interval '9 years'
+      and (
+        extract(year from age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)) >= 18
+        or exists (
+          select 1
+          from public.guardian_verifications gv
+          where gv.learner_id = p.id
+            and gv.consent_given = true
+            and gv.approval_status = 'approved'
+            and gv.verified_by is not null
+            and gv.verified_at is not null
+            and gv.leaderboard_consent_given = true
+            and gv.leaderboard_consent_recorded_at is not null
+        )
+      )
+  );
+$function$;
+
+revoke all on function private.studyspace_leaderboard_eligible(uuid) from public, anon, authenticated;
+
 create table if not exists public.student_badge_definitions (
   badge_key text primary key check (badge_key ~ '^[a-z0-9_]{2,60}$'),
   display_name text not null check (char_length(btrim(display_name)) between 2 and 80),
@@ -167,8 +207,8 @@ begin
   if p_is_visible is null then
     raise exception 'Choose whether your leaderboard profile is visible';
   end if;
-  if p_is_visible and not public.studyspace_peer_chat_eligible(v_user) then
-    raise exception 'Verified adult status or approved guardian consent is required before joining the leaderboard';
+  if p_is_visible and not private.studyspace_leaderboard_eligible(v_user) then
+    raise exception 'Verified adult status or separate guardian leaderboard consent is required before joining the leaderboard';
   end if;
 
   insert into public.student_leaderboard_preferences (learner_id, is_visible)
@@ -198,8 +238,8 @@ begin
   if v_user is null or not public.is_active_studyspace_learner() then
     raise exception 'An active learner account is required';
   end if;
-  if not public.studyspace_peer_chat_eligible(v_user) then
-    raise exception 'Verified adult status or approved guardian consent is required to view the learner leaderboard';
+  if not private.studyspace_leaderboard_eligible(v_user) then
+    raise exception 'Verified adult status or separate guardian leaderboard consent is required to view the learner leaderboard';
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('leaderboard_read', 10, 60);
 
@@ -215,7 +255,7 @@ begin
     left join public.student_xp_events e on e.learner_id = p.id
     where p.role = 'learner'
       and p.account_status = 'active'
-      and public.studyspace_peer_chat_eligible(p.id)
+      and private.studyspace_leaderboard_eligible(p.id)
     group by p.id, p.preferred_name, p.full_name, p.institution
   ),
   ranked as (

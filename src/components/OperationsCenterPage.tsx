@@ -697,10 +697,12 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
     if(!supabase||!canManage||!category.trim()||!amount||Number(amount)<=0)return
     if(entryType==='income'&&/subscription/i.test(category.trim())){setError('Subscription income is created automatically from the verified MTN MoMo payment audit. Do not enter it manually.');return}
     if(['income','refund'].includes(entryType)&&!reference.trim()){setError('Enter the receipt or original transaction reference for income and refunds.');return}
+    if(entryType==='income'&&reference.trim().startsWith('momo:')){setError('The momo: reference prefix is reserved for automatically verified subscription receipts.');return}
+    const ledgerReference=entryType==='refund'?(reference.trim().startsWith('refund:')?reference.trim():'refund:'+reference.trim().replace(/^momo:/,'')):reference.trim()
     setSaving(true);setError('')
     const {data:userData,error:userError}=await supabase.auth.getUser()
     if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setSaving(false);return}
-    const {error:insertError}=await supabase.from('monitor_finance_entries').insert({entry_type:entryType,category:category.trim(),description:description.trim(),amount:Number(amount),currency,status:entryStatus,reference:reference.trim()||null,created_by:userData.user.id,updated_by:userData.user.id})
+    const {error:insertError}=await supabase.from('monitor_finance_entries').insert({entry_type:entryType,category:category.trim(),description:description.trim(),amount:Number(amount),currency,status:entryStatus,reference:ledgerReference||null,created_by:userData.user.id,updated_by:userData.user.id})
     if(insertError)setError(insertError.message)
     else{setCategory('');setDescription('');setAmount('');setReference('');setShowForm(false);await refresh()}
     setSaving(false)

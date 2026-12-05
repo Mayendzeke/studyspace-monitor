@@ -31,6 +31,9 @@ test("leaderboard is opt-in, guardian-aware, and does not expose learner identif
   assert.match(migration, /terms_version in \('2026-11-09-v8', '2026-11-24-v9'\)/);
   assert.match(migration, /subscription_expires_at > now\(\)/);
   assert.match(migration, /trial_expires_at > now\(\)/);
+  const visibility = readFileSync(new URL("../supabase/migrations/20261205120002_studyspace_leaderboard_visibility_read.sql", import.meta.url), "utf8");
+  assert.match(visibility, /not private\.studyspace_leaderboard_eligible\(v_user\)/);
+  assert.match(visibility, /learner_leaderboard_visibility_cleared_after_consent_change/);
   assert.doesNotMatch(migration, /studyspace_peer_chat_eligible/);
   assert.match(migration, /enforce_studyspace_gamification_rate_limit\('leaderboard_read', 10, 60\)/);
   assert.match(migration, /returns table \(rank integer, display_name text, institution text, total_xp bigint, level integer\)/);

@@ -43,6 +43,8 @@ create table if not exists public.studyspace_educator_reviewers (
   professional_title text not null default '' check (char_length(professional_title) <= 120),
   subjects text[] not null default '{}',
   age_ranges text[] not null default '{}',
+  minimum_age integer not null default 9 check (minimum_age between 9 and 120),
+  maximum_age integer not null default 17 check (maximum_age between minimum_age and 120),
   status text not null default 'pending' check (status in ('pending','verified','suspended')),
   verification_notes text not null default '' check (char_length(verification_notes) <= 2000),
   verified_by uuid references auth.users(id),
@@ -220,7 +222,13 @@ begin
   from public.studyspace_game_content_reviews cr
   join public.studyspace_educator_reviewers r on r.id = cr.reviewer_id
   where cr.id = p_review_id and cr.question_id = p_question_id
-    and cr.recommendation = 'approve' and cr.review_status = 'submitted';
+    and cr.recommendation = 'approve' and cr.review_status = 'submitted'
+    and exists (
+      select 1 from public.studyspace_game_questions q
+      where q.id = cr.question_id
+        and r.subjects @> array[q.subject]
+        and q.min_age >= r.minimum_age and q.max_age <= r.maximum_age
+    );
   if v_reviewer_status is distinct from 'verified' then
     raise exception 'A verified educator approval is required before publication';
   end if;

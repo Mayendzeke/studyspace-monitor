@@ -76,9 +76,9 @@ create index if not exists studyspace_game_sessions_learner_created_idx
 alter table public.studyspace_game_catalog enable row level security;
 alter table public.studyspace_game_questions enable row level security;
 alter table public.studyspace_game_sessions enable row level security;
-revoke all on public.studyspace_game_catalog from public, anon, authenticated;
-revoke all on public.studyspace_game_questions from public, anon, authenticated;
-revoke all on public.studyspace_game_sessions from public, anon, authenticated;
+revoke all on public.studyspace_game_catalog from public, anon, authenticated, service_role;
+revoke all on public.studyspace_game_questions from public, anon, authenticated, service_role;
+revoke all on public.studyspace_game_sessions from public, anon, authenticated, service_role;
 
 insert into public.studyspace_game_catalog (game_key, title, description, game_mode, content_language)
 values

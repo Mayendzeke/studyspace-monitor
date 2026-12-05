@@ -72,6 +72,7 @@ test("Monitor uses audited server RPCs for educator verification and review outc
     "utf8",
   );
   assert.match(monitor, /verify_studyspace_educator_reviewer/);
+  assert.match(monitor, /submit_studyspace_game_question_for_review/);
   assert.match(monitor, /set_studyspace_game_question_review_outcome/);
   assert.match(monitor, /retire_studyspace_game_question/);
   assert.match(monitor, /review_evidence_reference:reviewEvidence\.trim\(\)/);

@@ -658,6 +658,7 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   const [description,setDescription]=useState('')
   const [amount,setAmount]=useState('')
   const [currency,setCurrency]=useState('SZL')
+  const [reference,setReference]=useState('')
   const [entryStatus,setEntryStatus]=useState('draft')
   const refresh=useCallback(async()=>{
     if(!supabase)return
@@ -668,8 +669,15 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
     setLoading(false)
   },[])
   useEffect(()=>{void refresh()},[refresh])
+  const totals=useMemo(()=>Array.from(new Set(entries.filter(entry=>entry.status==='posted').map(entry=>entry.currency))).map(currencyCode=>{
+    const posted=entries.filter(entry=>entry.status==='posted'&&entry.currency===currencyCode)
+    const income=posted.filter(entry=>entry.entry_type==='income').reduce((sum,entry)=>sum+Number(entry.amount),0)
+    const outflows=posted.filter(entry=>['expense','refund','payroll'].includes(entry.entry_type)).reduce((sum,entry)=>sum+Number(entry.amount),0)
+    return {currency:currencyCode,income,outflows,net:income-outflows}
+  }),[entries])
   const updateFinanceStatus=async(entry:FinanceEntry)=>{
     if(!supabase||!canManage)return
+    if(entry.reference?.startsWith('momo:')){setError('Verified MTN MoMo receipts are immutable. Record any approved correction as a separate refund or adjustment.');return}
     const nextStatus=entry.status==='draft'?'posted':entry.status==='posted'?'void':'draft'
     setStatusBusyId(entry.id);setError('')
     const {data:userData,error:userError}=await supabase.auth.getUser()
@@ -682,24 +690,29 @@ function FinanceLedgerPanel({canManage}:{canManage:boolean}) {
   const save=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault()
     if(!supabase||!canManage||!category.trim()||!amount||Number(amount)<=0)return
+    if(category.trim().toLowerCase()==='subscription income'){setError('Subscription income is created automatically from the verified MTN MoMo payment audit. Do not enter it manually.');return}
+    if(['income','refund'].includes(entryType)&&!reference.trim()){setError('Enter the receipt or original transaction reference for income and refunds.');return}
     setSaving(true);setError('')
     const {data:userData,error:userError}=await supabase.auth.getUser()
     if(userError||!userData.user){setError(userError?.message||'Signed-in user could not be verified.');setSaving(false);return}
-    const {error:insertError}=await supabase.from('monitor_finance_entries').insert({entry_type:entryType,category:category.trim(),description:description.trim(),amount:Number(amount),currency,status:entryStatus,created_by:userData.user.id,updated_by:userData.user.id})
+    const {error:insertError}=await supabase.from('monitor_finance_entries').insert({entry_type:entryType,category:category.trim(),description:description.trim(),amount:Number(amount),currency,status:entryStatus,reference:reference.trim()||null,created_by:userData.user.id,updated_by:userData.user.id})
     if(insertError)setError(insertError.message)
-    else{setCategory('');setDescription('');setAmount('');setShowForm(false);await refresh()}
+    else{setCategory('');setDescription('');setAmount('');setReference('');setShowForm(false);await refresh()}
     setSaving(false)
   }
   return <section className="operations-special-panel">
     <div className="operations-records-heading"><div><h3>Finance ledger</h3><p>Department-restricted entries with an auditable change history</p></div>{canManage&&<button className="primary-button" type="button" onClick={()=>setShowForm(value=>!value)}><Plus size={14}/>{showForm?'Close':'New ledger entry'}</button>}</div>
     {error&&<p className="inline-message error-message">{error}</p>}
+    {totals.length>0&&<div className="operations-mini-kpis">{totals.map(item=><React.Fragment key={item.currency}><article><span>Posted income · {item.currency}</span><strong>{item.income.toFixed(2)}</strong></article><article><span>Posted outflows · {item.currency}</span><strong>{item.outflows.toFixed(2)}</strong></article><article><span>Net posted · {item.currency}</span><strong>{item.net.toFixed(2)}</strong></article></React.Fragment>)}</div>}
+    {totals.length===0&&<p className="operations-source-note">No posted finance entries yet. Verified subscription receipts will appear automatically after the Founder confirms an MTN MoMo payment.</p>}
     {showForm&&canManage&&<form className="operations-record-form" onSubmit={save}>
       <div className="operations-form-row"><label>Entry type<select value={entryType} onChange={event=>setEntryType(event.target.value)}><option value="income">Income</option><option value="expense">Expense</option><option value="refund">Refund</option><option value="payroll">Payroll</option><option value="other">Other</option></select></label><label>Status<select value={entryStatus} onChange={event=>setEntryStatus(event.target.value)}><option value="draft">Draft</option><option value="posted">Posted</option><option value="void">Void</option></select></label></div>
       <div className="operations-form-row"><label>Category<input required maxLength={100} value={category} onChange={event=>setCategory(event.target.value)} placeholder="Subscription, expense, payroll…"/></label><label>Amount<input required type="number" min="0.01" step="0.01" value={amount} onChange={event=>setAmount(event.target.value)} placeholder="0.00"/></label></div>
-      <div className="operations-form-row"><label>Currency<select value={currency} onChange={event=>setCurrency(event.target.value)}><option value="SZL">SZL · Emalangeni</option><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label><label>Description<input maxLength={1200} value={description} onChange={event=>setDescription(event.target.value)} placeholder="Optional note"/></label></div>
+      <div className="operations-form-row"><label>Currency<select value={currency} onChange={event=>setCurrency(event.target.value)}><option value="SZL">SZL · Emalangeni</option><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label><label>Reference{['income','refund'].includes(entryType)?' · required':''}<input maxLength={120} value={reference} onChange={event=>setReference(event.target.value)} placeholder="Receipt / invoice / original payment reference"/></label></div>
+      <label>Description<input maxLength={1200} value={description} onChange={event=>setDescription(event.target.value)} placeholder="Optional note"/></label>
       <div className="operations-form-footer"><span>Posted entries contribute to BI totals. Amounts remain grouped by currency.</span><button className="primary-button" type="submit" disabled={saving}>{saving?'Saving…':'Save entry'}</button></div>
     </form>}
-    {entries.length?<div className="operations-record-list">{entries.map(entry=><article key={entry.id}><span className="operations-record-severity">{entry.entry_type}</span><div className="operations-record-content"><strong>{entry.category} · {Number(entry.amount).toFixed(2)} {entry.currency}</strong><p>{entry.description||'No description recorded.'}</p><small>{entry.entry_date} · {entry.status}</small></div>{canManage&&<button type="button" className="subtle-button operations-record-action" disabled={statusBusyId===entry.id} onClick={()=>void updateFinanceStatus(entry)}>{statusBusyId===entry.id?'Saving…':entry.status==='draft'?'Post':entry.status==='posted'?'Void':'Reopen'}</button>}</article>)}</div>:<div className="operations-no-records"><Wallet size={20}/><strong>{loading?'Loading ledger…':'No finance entries yet'}</strong><p>Finance managers can add income, expense, refund and payroll ledger entries.</p></div>}
+    {entries.length?<div className="operations-record-list">{entries.map(entry=><article key={entry.id}><span className="operations-record-severity">{entry.entry_type}</span><div className="operations-record-content"><strong>{entry.category} · {Number(entry.amount).toFixed(2)} {entry.currency}</strong><p>{entry.description||'No description recorded.'}</p><small>{entry.entry_date} · {entry.status}{entry.reference?' · '+entry.reference:''}</small></div>{canManage&&<button type="button" className="subtle-button operations-record-action" disabled={statusBusyId===entry.id} onClick={()=>void updateFinanceStatus(entry)}>{statusBusyId===entry.id?'Saving…':entry.status==='draft'?'Post':entry.status==='posted'?'Void':'Reopen'}</button>}</article>)}</div>:<div className="operations-no-records"><Wallet size={20}/><strong>{loading?'Loading ledger…':'No finance entries yet'}</strong><p>Verified MTN MoMo subscription receipts are ingested automatically. Finance managers can add referenced income, expenses, refunds and payroll entries.</p></div>}
   </section>
 }
 

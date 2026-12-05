@@ -4,14 +4,12 @@ on:
   push:
     branches: [feature/phase1-gamification]
     paths:
-      - "supabase/migrations/20261205002*.sql"
-      - "supabase/migrations/20261205120004*.sql"
+      - "supabase/migrations/2026120512000*.sql"
       - "scripts/gamification-postgres-*.sql"
       - ".github/workflows/gamification-postgres-smoke.yml"
   pull_request:
     paths:
-      - "supabase/migrations/20261205002*.sql"
-      - "supabase/migrations/20261205120004*.sql"
+      - "supabase/migrations/2026120512000*.sql"
       - "scripts/gamification-postgres-*.sql"
       - ".github/workflows/gamification-postgres-smoke.yml"
 

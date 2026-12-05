@@ -1,0 +1,77 @@
+# Study Space Monitor — Disaster Recovery
+
+## Backup design
+
+The repository includes a scheduled GitHub Actions workflow at `.github/workflows/backup.yml`. It runs daily at 02:30 UTC and can also be dispatched manually from the Monitor recovery workspace.
+
+Each run:
+1. Dumps the production PostgreSQL database with `pg_dump` in custom format.
+2. Enumerates every Supabase Storage bucket and downloads every object using the Storage API.
+3. Encrypts the database dump and Storage archive with age before upload.
+4. Removes plaintext temporary files.
+5. Uploads only encrypted artifacts and a non-sensitive checksum manifest.
+6. Retains artifacts for seven days.
+
+This is a no-additional-provider-cost recovery layer using GitHub-hosted runners and encrypted workflow artifacts. It is not a long-term archival service. A separate off-site retention target is still required for longer retention.
+
+## Configure once
+
+Use the Founder-only **Operations Center → Integrations → Encrypted backup credentials** form.
+
+Before submitting:
+- Create a Supabase PostgreSQL connection URI for the production project. Prefer the Session Pooler URI if the database's direct endpoint is not reachable from GitHub-hosted runners. The URI must identify project `tibcoottzstnqkfpwabk`.
+- Copy the production Supabase service-role / secret API key. The integration form verifies it against the Storage API.
+- Generate an age identity on a trusted computer and keep the private identity offline:
+
+```sh
+age-keygen -o studyspace-backup-identity.txt
+```
+
+The command prints a public recipient beginning with `age1`. Enter only that public recipient in Monitor. Never upload or paste the private identity into ChatGPT, Monitor, GitHub, or any online service.
+
+The Founder integration service encrypts the database URI, Storage key and public age recipient to GitHub's repository public key and stores them as GitHub Actions repository secrets. The plaintext credentials are not returned to the browser or written to the Monitor database.
+
+The GitHub fine-grained token must be restricted to `Mayendzeke/studyspace-monitor` and include:
+- Actions: read and write
+- Secrets: read and write
+- Contents: read
+
+The token itself is stored in Supabase Vault. It is never returned after saving.
+
+## Verify backups
+
+After configuring the credentials:
+1. Open **Operations Center → Disaster Recovery**.
+2. Refresh recovery status and confirm all three encrypted backup secrets are verified.
+3. Select **Run encrypted backup now**.
+4. Open the linked GitHub Actions run and wait for a successful conclusion.
+5. Confirm both encrypted database and Storage artifacts exist and the manifest checksum is present.
+
+A queued or running workflow is not a completed backup. Failed or missing runs must be treated as a backup gap.
+
+## Restore procedure
+
+A restore must first be tested in a separate recovery project. Do not restore over the production project as a routine test.
+
+1. Download the encrypted database and Storage artifacts from the successful GitHub Actions run.
+2. On the trusted recovery computer, decrypt using the offline age identity:
+
+```sh
+age -d -i studyspace-backup-identity.txt -o studyspace.dump studyspace.dump.age
+age -d -i studyspace-backup-identity.txt -o studyspace-storage.tar.gz studyspace-storage.tar.gz.age
+```
+
+3. Restore the database dump into an isolated recovery project using its PostgreSQL connection URI:
+
+```sh
+pg_restore --no-owner --no-privileges --dbname "$RECOVERY_DATABASE_URL" studyspace.dump
+```
+
+4. Extract the Storage archive and restore its bucket objects using the Supabase Storage API or CLI, preserving bucket privacy settings from `storage-manifest.json`.
+5. Verify authentication, RLS policies, Edge Functions, Storage access, student sign-in, learner records, subscriptions and MIΛ before considering the recovery successful.
+
+The database dump contains Storage metadata, not object bytes; the separate Storage archive is required. Edge Functions, project secrets, Auth provider settings, API keys, custom domains and other project-level settings are not restored by a database dump. Maintain a separate secure configuration inventory for those items.
+
+## Current activation boundary
+
+The workflow is implemented but cannot produce a backup until the Founder supplies the production database URI, Storage service key, GitHub token and age public recipient through the secure setup. The Monitor must display missing credentials or failed runs as unavailable; it must never imply that a backup exists before a successful workflow run.

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const scored = readFileSync(
-  new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url),
+  new URL("../supabase/migrations/20261205220941_20261205120004_studyspace_scored_game_sessions.sql", import.meta.url),
   "utf8",
 );
 const governance = readFileSync(
-  new URL("../supabase/migrations/20261205130000_studyspace_educator_review_and_answer_key_controls.sql", import.meta.url),
+  new URL("../supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql", import.meta.url),
   "utf8",
 );
 const reviewPack = readFileSync(

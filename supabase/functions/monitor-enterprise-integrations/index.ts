@@ -144,6 +144,27 @@ async function supabaseCheck(ctx: Context) {
     checkedAt:new Date().toISOString(),
   };
 }
+async function platformMetricsCheck(ctx: Context) {
+  const token=await readSecret(ctx.admin,"studyspace_monitor_supabase_management_token");
+  if(!token){
+    await recordCheck(ctx.admin,ctx.userId,"supabase_management","metrics","not_configured",null,null,{reason:"Supabase Management API token is not configured."});
+    return {status:"not_configured",values:[],message:"Connect a Supabase Management API token with analytics_logs_read permission in Integrations to retrieve provider metrics."};
+  }
+  const started=Date.now();
+  const response=await fetch("https://api.supabase.com/v1/projects/"+PROJECT_REF+"/analytics/endpoints/metrics",{
+    headers:{Authorization:"Bearer "+token,Accept:"text/plain"},signal:AbortSignal.timeout(20000),
+  });
+  if(!response.ok){
+    const status=response.status===403?"permission_missing":"error";
+    await recordCheck(ctx.admin,ctx.userId,"supabase_management","metrics",status,Date.now()-started,response.status,{});
+    return {status,values:[],httpStatus:response.status,message:status==="permission_missing"?"The token needs analytics_logs_read permission.":"The Supabase metrics endpoint did not return a successful response."};
+  }
+  const raw=await response.text();
+  const values=parsePrometheus(raw);
+  const status=values.length?"connected":"degraded";
+  await recordCheck(ctx.admin,ctx.userId,"supabase_management","metrics",status,Date.now()-started,response.status,{metric_count:values.length,metrics:values});
+  return {status,values,httpStatus:response.status,checkedAt:new Date().toISOString()};
+}
 async function platformLogsCheck(ctx: Context) {
   const token=await readSecret(ctx.admin,"studyspace_monitor_supabase_management_token");
   if(!token){
@@ -324,7 +345,7 @@ Deno.serve(async request=>{
     const body=await request.json().catch(()=>null);
     if(!body||typeof body!=="object")return json(400,{error:"Invalid request body."});
     const action=String(body.action??"status");
-    const ctx=await authenticate(request,["save_supabase_token","save_github_token","configure_backup","deploy_main","rollback","run_backup"].includes(action),action==="check_github"?"deployments.view":action==="check_recovery"?"recovery.view":action==="check_platform_logs"?"telemetry.view":"integrations.view");
+    const ctx=await authenticate(request,["save_supabase_token","save_github_token","configure_backup","deploy_main","rollback","run_backup"].includes(action),action==="check_github"?"deployments.view":action==="check_recovery"?"recovery.view":action==="check_platform_logs"?"telemetry.view":action==="check_infrastructure"?"infrastructure.view":"integrations.view");
     if(action==="status"){
       const [supabaseToken,githubToken,checks]=await Promise.all([
         readSecret(ctx.admin,"studyspace_monitor_supabase_management_token"),
@@ -357,6 +378,7 @@ Deno.serve(async request=>{
     }
     if(action==="check_supabase")return json(200,{supabase:await supabaseCheck(ctx)});
     if(action==="check_platform_logs")return json(200,{platformLogs:await platformLogsCheck(ctx)});
+    if(action==="check_infrastructure")return json(200,{providerMetrics:await platformMetricsCheck(ctx)});
     if(action==="check_github")return json(200,{github:await githubCheck(ctx)});
     if(action==="check_recovery")return json(200,{recovery:await recoveryCheck(ctx)});
     if(action==="configure_backup"){

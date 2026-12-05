@@ -95,6 +95,22 @@ alter table public.studyspace_educator_reviewers enable row level security;
 alter table public.studyspace_game_content_reviews enable row level security;
 alter table public.studyspace_game_content_audit enable row level security;
 
+-- Monitor admins can manage prompt/metadata only. Answer keys are in a separate
+-- private table with no client grants.
+grant select, insert, update, delete on public.studyspace_game_questions to authenticated;
+create policy "studyspace game questions admin mfa manage"
+  on public.studyspace_game_questions for all to authenticated
+  using (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ))
+  with check (exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin' and p.account_status = 'active'
+      and (auth.jwt() ->> 'aal') = 'aal2'
+  ));
+
 revoke all on public.studyspace_educator_reviewers from public, anon;
 revoke all on public.studyspace_game_content_reviews from public, anon;
 revoke all on public.studyspace_game_content_audit from public, anon;

@@ -8,7 +8,7 @@ create schema if not exists private;
 create table if not exists private.studyspace_gamification_rate_limits (
   learner_id uuid not null references public.profiles(id) on delete cascade,
   action_key text not null check (
-    action_key in ('game_start', 'game_start', 'game_submit', 'game_guess', 'leaderboard_read', 'badge_read', 'progress_read')
+    action_key in ('game_start', 'game_submit', 'game_guess', 'leaderboard_read', 'badge_read', 'progress_read')
   ),
   window_started_at timestamptz not null,
   request_count integer not null check (request_count > 0),
@@ -44,7 +44,7 @@ begin
   end if;
 
   if p_action_key is null or p_action_key not in (
-    'game_submit', 'leaderboard_read', 'badge_read', 'progress_read'
+    'game_start', 'game_submit', 'game_guess', 'leaderboard_read', 'badge_read', 'progress_read'
   ) then
     raise exception 'Invalid gamification rate-limit action';
   end if;

@@ -144,6 +144,7 @@ Deno.serve(async request => {
     const consent = body.guardianConsent === true;
     const termsVersion = String(body.termsVersion ?? "");
     const testimonialMarketingConsent = body.testimonialMarketingConsent === true;
+    const leaderboardConsent = body.leaderboardConsent === true;
     if (guardianFullName.length < 2 || guardianFullName.length > 120) return json(400, { error: "Enter the parent or guardian’s full name." });
     if (!["mother", "father", "legal_guardian", "grandparent", "other"].includes(relationship)) return json(400, { error: "Choose the relationship to the learner." });
     if (relationship === "other" && (relationshipDetails.length < 2 || relationshipDetails.length > 100)) return json(400, { error: "Describe the relationship to the learner." });
@@ -151,7 +152,7 @@ Deno.serve(async request => {
     if (!consent) return json(400, { error: "The parent or legal guardian must personally give consent before submitting this form." });
     if (termsVersion !== "2026-11-24-v9") return json(400, { error: "The current StudySpace Terms and Conditions must be reviewed." });
 
-    const { data: submitted, error: submitError } = await admin.rpc("submit_studyspace_guardian_link_consent", {
+    const { data: submitted, error: submitError } = await admin.rpc("submit_studyspace_guardian_link_consent_with_leaderboard_consent", {
       p_token_hash: tokenHash,
       p_guardian_full_name: guardianFullName,
       p_relationship: relationship,
@@ -160,6 +161,7 @@ Deno.serve(async request => {
       p_guardian_consent: true,
       p_terms_version: termsVersion,
       p_testimonial_marketing_consent: testimonialMarketingConsent,
+      p_leaderboard_consent: leaderboardConsent,
     });
     if (submitError || submitted !== true) {
       return json(409, { error: submitError?.message || "Guardian consent could not be submitted. Refresh the page and try again." });

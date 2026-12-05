@@ -262,13 +262,10 @@ begin
   end if;
   select count(*) into v_count from public.studyspace_game_questions;
   if v_count <> 0 then raise exception 'Learner RLS exposed educator-only question content'; end if;
-  v_denied := false;
-  begin
-    perform * from private.studyspace_game_answer_keys;
-  exception when insufficient_privilege then
-    v_denied := true;
-  end;
-  if not v_denied then raise exception 'Authenticated role directly read the private answer store'; end if;
+  if has_schema_privilege(current_user, 'private', 'USAGE')
+     or has_table_privilege(current_user, 'private.studyspace_game_answer_keys', 'select') then
+    raise exception 'Authenticated role can reach the private answer store schema or table';
+  end if;
 end;
 $authrole$;
 reset role;

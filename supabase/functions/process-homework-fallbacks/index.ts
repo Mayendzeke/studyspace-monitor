@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { recordAiProviderEvent } from "../_shared/ai-telemetry.ts";
 const MODEL="@cf/google/gemma-4-26b-a4b-it";
 const headers={"Content-Type":"application/json","Cache-Control":"no-store"};
 const json=(status:number,body:Record<string,unknown>)=>new Response(JSON.stringify(body),{status,headers});

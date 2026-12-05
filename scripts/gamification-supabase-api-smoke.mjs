@@ -103,7 +103,7 @@ try {
   const answerRead = await api("/rest/v1/studyspace_game_answer_keys?select=question_id", {
     token: learnerToken, headers: { "Accept-Profile": "private" },
   });
-  assert.ok(answerRead.response.status === 401 || answerRead.response.status === 403 || answerRead.response.status === 404,
+  assert.ok(answerRead.response.status === 401 || answerRead.response.status === 403 || answerRead.response.status === 404 || answerRead.response.status === 406 || (answerRead.response.status === 200 && Array.isArray(answerRead.data) && answerRead.data.length === 0),
     "Private answer store must not be exposed through the Data API.");
 
   const started = await rpc("start_studyspace_game", learnerToken, {

@@ -12,14 +12,23 @@ values
   ('10000000-0000-4000-8000-000000000003','learner','active','Nomsa','Nomsa D.','School C','2000-01-01',
    now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days'),
   ('10000000-0000-4000-8000-000000000004','admin','active','Study Space','Support Admin','Study Space','1980-01-01',
-   now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days');
+   now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days')
+on conflict (id) do update set
+  role=excluded.role, account_status=excluded.account_status, preferred_name=excluded.preferred_name,
+  full_name=excluded.full_name, institution=excluded.institution, date_of_birth=excluded.date_of_birth,
+  terms_accepted_at=excluded.terms_accepted_at, terms_version=excluded.terms_version,
+  subscription_tier=excluded.subscription_tier, subscription_expires_at=excluded.subscription_expires_at,
+  trial_started_at=excluded.trial_started_at, trial_expires_at=excluded.trial_expires_at;
 
-insert into auth.users(id) values
-  ('10000000-0000-4000-8000-000000000001'),
-  ('10000000-0000-4000-8000-000000000002'),
-  ('10000000-0000-4000-8000-000000000003'),
-  ('10000000-0000-4000-8000-000000000004')
-on conflict do nothing;
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('10000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-1@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-2@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-3@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-admin@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+on conflict (id) do nothing;
 
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
 set request.jwt.claims = '{"aal":"aal2","sub":"10000000-0000-4000-8000-000000000004"}';

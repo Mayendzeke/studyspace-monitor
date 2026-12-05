@@ -71,13 +71,13 @@ insert into public.studyspace_game_content_reviews (
 
 select public.verify_studyspace_educator_reviewer('40000000-0000-4000-8000-000000000001','Synthetic QA credential and affiliation evidence for disposable test only');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000001','110'::jsonb);
-select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
 -- Move the disposable fixtures back to draft to exercise the real submission RPC.
 update public.studyspace_game_questions set approval_status='draft'
 where id in ('30000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000001');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
+select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
 do $audit_check$
 declare v_events integer;

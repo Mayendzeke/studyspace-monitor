@@ -1,0 +1,256 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const PROJECT_REF = "tibcoottzstnqkfpwabk";
+const GITHUB_OWNER = "Mayendzeke";
+const GITHUB_REPO = "studyspace-monitor";
+const ALLOWED_ORIGIN = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
+const headers = {
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Cache-Control": "no-store",
+  "Content-Type": "application/json",
+  "Vary": "Origin",
+};
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers });
+
+function namedKey(variable: string): string {
+  const raw = Deno.env.get(variable) ?? "";
+  if (!raw) return "";
+  try {
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.default === "string" ? parsed.default : raw;
+  } catch { return raw; }
+}
+function publishableKey() { return namedKey("SUPABASE_PUBLISHABLE_KEYS") || Deno.env.get("SUPABASE_ANON_KEY") || ""; }
+function serviceKey() { return namedKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""; }
+
+type Context = { userId: string; admin: ReturnType<typeof createClient>; isFounder: boolean };
+async function authenticate(request: Request, requireFounder = false): Promise<Context> {
+  const authorization = request.headers.get("Authorization") ?? "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const anon = publishableKey();
+  const service = serviceKey();
+  if (!token) throw new Response(JSON.stringify({ error: "Sign in is required." }), { status: 401, headers });
+  if (!url || !anon || !service) throw new Response(JSON.stringify({ error: "The secure integration service is not configured." }), { status: 503, headers });
+  const caller = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
+  const { data: auth, error: authError } = await caller.auth.getUser(token);
+  if (authError || !auth.user) throw new Response(JSON.stringify({ error: "Your Monitor session is not valid." }), { status: 401, headers });
+  const { data: assurance, error: assuranceError } = await caller.auth.mfa.getAuthenticatorAssuranceLevel(token);
+  if (assuranceError || assurance.currentLevel !== "aal2") throw new Response(JSON.stringify({ error: "Complete authenticator verification before using enterprise integrations." }), { status: 403, headers });
+  const [{ data: founder, error: founderError }, { data: canView, error: viewError }, { data: canManage, error: manageError }] = await Promise.all([
+    caller.rpc("main_is_founder"),
+    caller.rpc("main_has_permission", { required_permission: "integrations.view" }),
+    caller.rpc("main_has_permission", { required_permission: "integrations.manage" }),
+  ]);
+  if (viewError || canView !== true) throw new Response(JSON.stringify({ error: "Integration workspace permission is required." }), { status: 403, headers });
+  if (requireFounder && (founderError || founder !== true || manageError || canManage !== true)) {
+    throw new Response(JSON.stringify({ error: "Only the active Founder can change provider credentials or production deployment state." }), { status: 403, headers });
+  }
+  return { userId: auth.user.id, admin: createClient(url, service, { auth: { persistSession: false } }), isFounder: founder === true };
+}
+
+async function readSecret(admin: Context["admin"], name: string): Promise<string> {
+  const { data, error } = await admin.rpc("monitor_get_integration_secret", { p_name: name });
+  if (error) throw new Error("Encrypted integration credential could not be read.");
+  return typeof data === "string" ? data : "";
+}
+async function saveSecret(admin: Context["admin"], name: string, value: string, description: string) {
+  const { error } = await admin.rpc("monitor_store_integration_secret", {
+    p_name: name, p_secret: value, p_description: description,
+  });
+  if (error) throw new Error("Credential could not be stored in Supabase Vault.");
+}
+async function recordCheck(admin: Context["admin"], userId: string, provider: string, type: string, status: string, latency: number | null, httpStatus: number | null, details: Record<string, unknown>) {
+  const { error } = await admin.from("monitor_integration_checks").insert({
+    provider_key: provider, check_type: type, status, latency_ms: latency,
+    http_status: httpStatus, details, checked_by: userId,
+  });
+  if (error) console.error("[Monitor integrations] Check result could not be persisted.");
+}
+function parsePrometheus(raw: string) {
+  const interesting = /(cpu|memory|disk|storage|connection|wal|query|cache|pool|transaction|replication|io)/i;
+  const output: { name: string; labels: string; value: number }[] = [];
+  for (const line of raw.split("\n")) {
+    if (!line || line.startsWith("#")) continue;
+    const match = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(\{[^}]*\})?\s+([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|NaN|[+-]?Inf)$/);
+    if (!match || !interesting.test(match[1])) continue;
+    const value = Number(match[3]);
+    if (!Number.isFinite(value)) continue;
+    output.push({ name: match[1], labels: (match[2] ?? "").slice(0, 300), value });
+    if (output.length >= 80) break;
+  }
+  return output;
+}
+async function supabaseCheck(ctx: Context) {
+  const token = await readSecret(ctx.admin, "studyspace_monitor_supabase_management_token");
+  if (!token) {
+    for (const [provider, type] of [["supabase_management","metrics"],["supabase_management","logs"],["supabase_backups","backup_inventory"]] as const)
+      await recordCheck(ctx.admin,ctx.userId,provider,type,"not_configured",null,null,{reason:"Management API credential has not been configured."});
+    return { configured:false, status:"not_configured", message:"Add a scoped Supabase Management API token to enable provider logs, platform metrics and backup inventory." };
+  }
+  const authHeaders = { Authorization: "Bearer " + token, Accept: "application/json" };
+  const base = "https://api.supabase.com/v1/projects/" + PROJECT_REF;
+  const end = new Date();
+  const start = new Date(end.getTime() - 60 * 60 * 1000);
+  const metricsStart = Date.now();
+  const [metricsResponse, logsResponse, backupsResponse] = await Promise.all([
+    fetch(base + "/analytics/endpoints/metrics", { headers: authHeaders, signal: AbortSignal.timeout(20000) }),
+    fetch(base + "/analytics/endpoints/logs?" + new URLSearchParams({
+      sql:"SELECT source, count() AS event_count, max(timestamp) AS latest_event, countIf(toInt32OrZero(log_attributes['response.status_code']) >= 400) AS error_count FROM logs WHERE timestamp >= now() - INTERVAL 1 HOUR GROUP BY source ORDER BY event_count DESC LIMIT 20",
+      iso_timestamp_start:start.toISOString(), iso_timestamp_end:end.toISOString(),
+    }), { headers: authHeaders, signal: AbortSignal.timeout(20000) }),
+    fetch(base + "/database/backups", { headers: authHeaders, signal: AbortSignal.timeout(20000) }),
+  ]);
+  const elapsed = Date.now() - metricsStart;
+  const metricsRaw = metricsResponse.ok ? await metricsResponse.text() : "";
+  const metrics = parsePrometheus(metricsRaw);
+  let logs: unknown[] = [];
+  if (logsResponse.ok) {
+    const payload = await logsResponse.json();
+    logs = Array.isArray(payload?.result) ? payload.result : Array.isArray(payload) ? payload : [];
+  }
+  let backups: any = null;
+  if (backupsResponse.ok) backups = await backupsResponse.json();
+  const metricsStatus = metricsResponse.ok && metrics.length ? "connected" : metricsResponse.status === 403 ? "permission_missing" : metricsResponse.ok ? "degraded" : "error";
+  const logsStatus = logsResponse.ok ? "connected" : logsResponse.status === 403 ? "permission_missing" : "error";
+  const backupStatus = backupsResponse.ok ? "connected" : backupsResponse.status === 403 ? "permission_missing" : "error";
+  await recordCheck(ctx.admin,ctx.userId,"supabase_management","metrics",metricsStatus,elapsed,metricsResponse.status,{metric_count:metrics.length,metrics:metrics.slice(0,80)});
+  await recordCheck(ctx.admin,ctx.userId,"supabase_management","logs",logsStatus,null,logsResponse.status,{sources:logs});
+  const backupRows = Array.isArray(backups?.backups) ? backups.backups : [];
+  const completedBackups = backupRows.filter((row:any)=>row.status==="COMPLETED");
+  const latestBackup = completedBackups.sort((a:any,b:any)=>Date.parse(b.inserted_at)-Date.parse(a.inserted_at))[0] ?? null;
+  const backupSummary = {
+    region: typeof backups?.region==="string"?backups.region:null,
+    walg_enabled: backups?.walg_enabled===true,
+    pitr_enabled: backups?.pitr_enabled===true,
+    backup_count: backupRows.length,
+    completed_count: completedBackups.length,
+    latest_completed_at: latestBackup?.inserted_at ?? null,
+    latest_status: backupRows[0]?.status ?? null,
+    physical_backup_data: backups?.physical_backup_data ?? null,
+  };
+  await recordCheck(ctx.admin,ctx.userId,"supabase_backups","backup_inventory",backupStatus,null,backupsResponse.status,backupSummary);
+  const overall = metricsStatus==="connected" && logsStatus==="connected" ? "connected" : "degraded";
+  return {
+    configured:true,status:overall,
+    metrics:{status:metricsStatus,httpStatus:metricsResponse.status,count:metrics.length,values:metrics},
+    logs:{status:logsStatus,httpStatus:logsResponse.status,sources:logs},
+    backups:{status:backupStatus,httpStatus:backupsResponse.status,...backupSummary},
+    checkedAt:new Date().toISOString(),
+  };
+}
+async function githubCheck(ctx: Context) {
+  const token = await readSecret(ctx.admin, "studyspace_monitor_github_actions_token");
+  const requestHeaders: Record<string,string> = { Accept:"application/vnd.github+json", "X-GitHub-Api-Version":"2026-03-10" };
+  if(token) requestHeaders.Authorization="Bearer "+token;
+  const started=Date.now();
+  const response=await fetch("https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO+"/actions/runs?per_page=8",{
+    headers:requestHeaders,signal:AbortSignal.timeout(20000),
+  });
+  let payload:any={};
+  if(response.ok)payload=await response.json();
+  const runs=Array.isArray(payload.workflow_runs)?payload.workflow_runs:[];
+  const status=response.ok?(token?"connected":"degraded"):response.status===403?"permission_missing":"error";
+  await recordCheck(ctx.admin,ctx.userId,"github_actions","connectivity",status,Date.now()-started,response.status,{
+    authenticated:!!token,read_access:response.ok,write_access_verified:false,run_count:runs.length,
+  });
+  return {
+    configured:!!token,status,readAccess:response.ok,writeAccessVerified:false,
+    message:!token?"Public workflow status is readable. Add a fine-grained GitHub token with Actions write permission to enable dispatch and rollback.":response.ok?"GitHub repository access verified. Actions write permission is verified when a deployment is dispatched.":"GitHub repository API access failed.",
+    runs:runs.map((run:any)=>({
+      id:run.id,name:run.name,display_title:run.display_title,status:run.status,
+      conclusion:run.conclusion,html_url:run.html_url,run_started_at:run.run_started_at,
+      head_branch:run.head_branch,head_sha:run.head_sha,
+    })),
+    checkedAt:new Date().toISOString(),
+  };
+}
+async function verifyFounderMfa(ctx: Context, request: Request) {
+  const token=request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim()??"";
+  const caller=createClient(Deno.env.get("SUPABASE_URL")??"",publishableKey(),{
+    global:{headers:{Authorization:request.headers.get("Authorization")??""}},auth:{persistSession:false},
+  });
+  const {data,error}=await caller.auth.mfa.getAuthenticatorAssuranceLevel(token);
+  if(error||data.currentLevel!=="aal2"||!ctx.isFounder)throw new Response(JSON.stringify({error:"Founder authenticator verification is required."}),{status:403,headers});
+}
+async function dispatchWorkflow(ctx: Context, request: Request, action: string, targetSha?: string) {
+  await verifyFounderMfa(ctx,request);
+  const token=await readSecret(ctx.admin,"studyspace_monitor_github_actions_token");
+  if(!token)throw new Response(JSON.stringify({error:"A GitHub Actions write token has not been configured."}),{status:409,headers});
+  const api="https://api.github.com/repos/"+GITHUB_OWNER+"/"+GITHUB_REPO;
+  const apiHeaders={Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"};
+  let sha=targetSha?.trim()??"";
+  if(action==="deploy_main"){
+    const response=await fetch(api+"/commits/main",{headers:apiHeaders,signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Response(JSON.stringify({error:"The current main branch commit could not be verified."}),{status:502,headers});
+    const commit=await response.json();sha=String(commit.sha??"");
+  } else if(action==="rollback"){
+    if(!/^[0-9a-f]{40}$/i.test(sha))throw new Response(JSON.stringify({error:"Select a valid successful deployment commit."}),{status:400,headers});
+    const response=await fetch(api+"/actions/runs?per_page=100&branch=main&status=completed",{headers:apiHeaders,signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Response(JSON.stringify({error:"Successful deployment history could not be verified."}),{status:502,headers});
+    const payload=await response.json();
+    const eligible=(payload.workflow_runs??[]).some((run:any)=>run.head_sha===sha&&run.head_branch==="main"&&run.conclusion==="success");
+    if(!eligible)throw new Response(JSON.stringify({error:"Rollback is restricted to a commit from a successful main-branch workflow run."}),{status:422,headers});
+  } else throw new Response(JSON.stringify({error:"Unsupported deployment action."}),{status:400,headers});
+  const response=await fetch(api+"/actions/workflows/deploy.yml/dispatches",{
+    method:"POST",headers:{...apiHeaders,"Content-Type":"application/json"},
+    body:JSON.stringify({ref:"main",inputs:{target_sha:sha}}),signal:AbortSignal.timeout(20000),
+  });
+  if(!response.ok){
+    const status=response.status===403?403:502;
+    await recordCheck(ctx.admin,ctx.userId,"github_actions","workflow_dispatch","error",null,response.status,{action,target_sha:sha});
+    throw new Response(JSON.stringify({error:response.status===403?"GitHub denied workflow dispatch. Confirm the token has Actions: write permission.":"GitHub could not queue the deployment workflow."}),{status,headers});
+  }
+  await recordCheck(ctx.admin,ctx.userId,"github_actions","workflow_dispatch","connected",null,response.status,{action,target_sha:sha});
+  return {success:true,action,targetSha:sha,message:action==="rollback"?"Rollback deployment queued. Verify the resulting workflow before treating production as rolled back.":"Deployment of the verified main-branch commit queued."};
+}
+
+Deno.serve(async request=>{
+  if(request.method==="OPTIONS")return new Response("ok",{headers});
+  if(request.method!=="POST")return json(405,{error:"Method not allowed."});
+  if(request.headers.get("Origin")!==ALLOWED_ORIGIN)return json(403,{error:"This application origin is not allowed."});
+  try{
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body!=="object")return json(400,{error:"Invalid request body."});
+    const action=String(body.action??"status");
+    const ctx=await authenticate(request,["save_supabase_token","save_github_token","deploy_main","rollback"].includes(action));
+    if(action==="status"){
+      const [supabaseToken,githubToken,checks]=await Promise.all([
+        readSecret(ctx.admin,"studyspace_monitor_supabase_management_token"),
+        readSecret(ctx.admin,"studyspace_monitor_github_actions_token"),
+        ctx.admin.from("monitor_integration_checks").select("provider_key,check_type,status,checked_at,latency_ms,http_status,details").order("checked_at",{ascending:false}).limit(20),
+      ]);
+      if(checks.error)throw new Error("Integration check history could not be read.");
+      return json(200,{
+        credentials:{supabaseManagement:!!supabaseToken,githubActions:!!githubToken},
+        aiProviders:{geminiConfigured:!!Deno.env.get("GEMINI_API_KEY"),cloudflareConfigured:!!(Deno.env.get("CLOUDFLARE_ACCOUNT_ID")&&Deno.env.get("CLOUDFLARE_API_TOKEN"))},
+        checks:checks.data??[],
+      });
+    }
+    if(action==="save_supabase_token"||action==="save_github_token"){
+      const value=String(body.token??"").trim();
+      if(value.length<20||value.length>4096)return json(400,{error:"Enter a valid provider token."});
+      const name=action==="save_supabase_token"?"studyspace_monitor_supabase_management_token":"studyspace_monitor_github_actions_token";
+      if(action==="save_github_token"){
+        const verify=await fetch("https://api.github.com/user",{headers:{Authorization:"Bearer "+value,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2026-03-10"},signal:AbortSignal.timeout(15000)});
+        if(!verify.ok)return json(422,{error:"GitHub rejected this token. Check that it is active and scoped to the Study Space Monitor repository."});
+      }else{
+        const verify=await fetch("https://api.supabase.com/v1/projects/"+PROJECT_REF+"/analytics/endpoints/metrics",{headers:{Authorization:"Bearer "+value,Accept:"text/plain"},signal:AbortSignal.timeout(15000)});
+        if(!verify.ok)return json(422,{error:verify.status===403?"The Supabase token needs analytics_logs_read permission for this project.":"Supabase rejected this Management API token."});
+      }
+      await saveSecret(ctx.admin,name,value,action==="save_supabase_token"?"Study Space Monitor Supabase Management API credential":"Study Space Monitor GitHub Actions credential");
+      return json(200,{success:true,message:"Credential encrypted and stored in Supabase Vault. The secret value is never returned to the browser."});
+    }
+    if(action==="check_supabase")return json(200,{supabase:await supabaseCheck(ctx)});
+    if(action==="check_github")return json(200,{github:await githubCheck(ctx)});
+    if(action==="deploy_main"||action==="rollback")return json(200,await dispatchWorkflow(ctx,request,action,typeof body.targetSha==="string"?body.targetSha:undefined));
+    return json(400,{error:"Unsupported integration action."});
+  }catch(error){
+    if(error instanceof Response)return new Response(await error.text(),{status:error.status,headers});
+    console.error("[Monitor integrations] Request failed:",error instanceof Error?error.message:"unknown");
+    return json(500,{error:"The integration operation could not be completed. Check the provider connection and try again."});
+  }
+});

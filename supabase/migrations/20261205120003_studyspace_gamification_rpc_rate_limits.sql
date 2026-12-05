@@ -108,8 +108,8 @@ begin
     raise exception 'Choose whether your leaderboard profile is visible';
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('leaderboard_read', 10, 60);
-  if p_is_visible and not public.studyspace_peer_chat_eligible(v_user) then
-    raise exception 'Verified adult status or approved guardian consent is required before joining the leaderboard';
+  if p_is_visible and not private.studyspace_leaderboard_eligible(v_user) then
+    raise exception 'Verified adult status or separate guardian leaderboard consent is required before joining the leaderboard';
   end if;
 
   insert into public.student_leaderboard_preferences (learner_id, is_visible)

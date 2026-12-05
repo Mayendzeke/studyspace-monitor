@@ -131,4 +131,4 @@ commit;
 
 -- Rollback: restore the previous function definitions from migration
 -- 20261112203306_studyspace_fix_gamification_rpc_output_ambiguity.sql and
--- 20261205002700_studyspace_badges_and_leaderboard.sql.
+-- 20261205120001_studyspace_badges_and_leaderboard.sql.

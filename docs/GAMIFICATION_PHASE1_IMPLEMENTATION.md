@@ -20,7 +20,7 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 
 ## Migrations applied to live Supabase
 
-The following six migrations were applied successfully to project `tibcoottzstnqkfpwabk`:
+The following seven migrations were applied successfully to project `tibcoottzstnqkfpwabk`:
 
 - `20261205220918` — gamification rate limits
 - `20261205220924` — badges and leaderboard

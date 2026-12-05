@@ -39,7 +39,7 @@ insert into public.studyspace_educator_reviewers (
   status, verification_notes, verified_by, verified_at, created_by
 ) values (
   '40000000-0000-4000-8000-000000000001','QA Educator','qa-educator@example.invalid',
-  'Study Space disposable test','Educator',array['Mathematics','English'],array['9-17'],
+  'Study Space disposable test','Educator',array['Mathematics','English'],array['9-120'],
   'verified','Synthetic test reviewer', '10000000-0000-4000-8000-000000000004',now(),
   '10000000-0000-4000-8000-000000000004'
 );
@@ -50,11 +50,11 @@ insert into public.studyspace_game_content_reviews (
   difficulty_fit, source_quality, accessibility, corrections, recommendation, recorded_by
 ) values
   ('50000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
-   '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,17,
+   '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,120,
    'Correct','Clear','Clear','Suitable','Developing','Original QA','Readable','None','approve',
    '10000000-0000-4000-8000-000000000004'),
   ('50000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002',
-   '40000000-0000-4000-8000-000000000001','QA Educator','English',12,17,
+   '40000000-0000-4000-8000-000000000001','QA Educator','English',12,120,
    'Correct','Clear','Clear','Suitable','Advanced','Original QA','Readable','None','approve',
    '10000000-0000-4000-8000-000000000004');
 

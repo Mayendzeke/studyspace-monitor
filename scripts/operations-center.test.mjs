@@ -17,6 +17,7 @@ const telemetryHardening = readFileSync(new URL("../supabase/migrations/20261205
 const founderInheritance = readFileSync(new URL("../supabase/migrations/20261205001000_monitor_founder_permission_inheritance.sql", import.meta.url), "utf8");
 const infrastructureMigration = readFileSync(new URL("../supabase/migrations/20261205001100_monitor_infrastructure_metrics.sql", import.meta.url), "utf8");
 const integrationMigration = readFileSync(new URL("../supabase/migrations/20261205001200_monitor_real_integrations_ai_telemetry.sql", import.meta.url), "utf8");
+const telemetryReadScope = readFileSync(new URL("../supabase/migrations/20261205001300_monitor_platform_telemetry_read_scope.sql", import.meta.url), "utf8");
 const integrationFunction = readFileSync(new URL("../supabase/functions/monitor-enterprise-integrations/index.ts", import.meta.url), "utf8");
 const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", import.meta.url), "utf8");
 const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
@@ -176,4 +177,13 @@ test("Disaster recovery creates encrypted database and Storage backups from live
   assert.match(page, /Encrypted GitHub Actions artifacts/);
   assert.match(page, /check_recovery/);
   assert.match(page, /run_backup/);
+});
+
+test("Telemetry department can read only the platform log stream it is assigned", () => {
+  assert.match(telemetryReadScope, /main_has_permission\('telemetry\.view'\)/);
+  assert.match(telemetryReadScope, /check_type='logs'/);
+  assert.match(integrationFunction, /check_platform_logs/);
+  assert.match(integrationFunction, /analytics\/endpoints\/logs/);
+  assert.match(page, /Supabase server & platform logs/);
+  assert.match(page, /monitor_client_telemetry/);
 });

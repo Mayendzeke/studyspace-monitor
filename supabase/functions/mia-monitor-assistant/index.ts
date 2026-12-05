@@ -36,8 +36,12 @@ async function authorizeAdmin(request: Request) {
   if (error || !auth.user) throw new Response(JSON.stringify({ error: "Administrator sign-in is required." }), { status: 401, headers });
   const { data: assurance, error: assuranceError } = await caller.auth.mfa.getAuthenticatorAssuranceLevel(token);
   if (assuranceError || assurance.currentLevel !== "aal2") throw new Response(JSON.stringify({ error: "Complete administrator multi-factor authentication before using MIΛ." }), { status: 403, headers });
-  const { data: profile, error: profileError } = await caller.from("profiles").select("role,account_status").eq("id", auth.user.id).single();
-  if (profileError || profile?.role !== "admin" || profile.account_status !== "active") throw new Response(JSON.stringify({ error: "Active administrator access is required." }), { status: 403, headers });
+  const [{ data: profile, error: profileError }, { data: canManageAI, error: permissionError }] = await Promise.all([
+    caller.from("profiles").select("role,account_status").eq("id", auth.user.id).single(),
+    caller.rpc("main_has_permission", { required_permission: "ai.manage" }),
+  ]);
+  const permittedRole = profile?.role === "admin" || (profile?.role === "staff" && canManageAI === true);
+  if (profileError || permissionError || !permittedRole || profile.account_status !== "active") throw new Response(JSON.stringify({ error: "Active Founder or authorised AI manager access is required." }), { status: 403, headers });
   return { userId: auth.user.id, url, service, internal: false };
 }
 

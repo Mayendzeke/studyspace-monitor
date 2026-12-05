@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import sodium from "https://esm.sh/libsodium-wrappers@0.7.15";
+const sodiumModule = await import("https://esm.sh/libsodium-wrappers@0.7.15");
+const sodium = (sodiumModule.default ?? sodiumModule) as any;
 
 const PROJECT_REF = "tibcoottzstnqkfpwabk";
 const GITHUB_OWNER = "Mayendzeke";
@@ -27,7 +28,7 @@ function namedKey(variable: string): string {
 function publishableKey() { return namedKey("SUPABASE_PUBLISHABLE_KEYS") || Deno.env.get("SUPABASE_ANON_KEY") || ""; }
 function serviceKey() { return namedKey("SUPABASE_SECRET_KEYS") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""; }
 
-type Context = { userId: string; admin: ReturnType<typeof createClient>; isFounder: boolean };
+type Context = { userId: string; admin: any; isFounder: boolean };
 async function authenticate(request: Request, requireFounder = false, requiredPermission = 'integrations.view'): Promise<Context> {
   const authorization = request.headers.get("Authorization") ?? "";
   const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
@@ -53,18 +54,18 @@ async function authenticate(request: Request, requireFounder = false, requiredPe
   return { userId: auth.user.id, admin: createClient(url, service, { auth: { persistSession: false } }), isFounder: founder === true };
 }
 
-async function readSecret(admin: Context["admin"], name: string): Promise<string> {
+async function readSecret(admin: any, name: string): Promise<string> {
   const { data, error } = await admin.rpc("monitor_get_integration_secret", { p_name: name });
   if (error) throw new Error("Encrypted integration credential could not be read.");
   return typeof data === "string" ? data : "";
 }
-async function saveSecret(admin: Context["admin"], name: string, value: string, description: string) {
+async function saveSecret(admin: any, name: string, value: string, description: string) {
   const { error } = await admin.rpc("monitor_store_integration_secret", {
     p_name: name, p_secret: value, p_description: description,
   });
   if (error) throw new Error("Credential could not be stored in Supabase Vault.");
 }
-async function recordCheck(admin: Context["admin"], userId: string, provider: string, type: string, status: string, latency: number | null, httpStatus: number | null, details: Record<string, unknown>) {
+async function recordCheck(admin: any, userId: string, provider: string, type: string, status: string, latency: number | null, httpStatus: number | null, details: Record<string, unknown>) {
   const { error } = await admin.from("monitor_integration_checks").insert({
     provider_key: provider, check_type: type, status, latency_ms: latency,
     http_status: httpStatus, details, checked_by: userId,

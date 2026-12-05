@@ -376,13 +376,13 @@ function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
       </form>
       <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveCredential('github')}}>
         <strong>GitHub Actions token</strong>
-        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: read/write, Secrets: write and Contents: read. Secrets: read is recommended for backup setup verification.</p>
+        <p>Fine-grained token restricted to Mayendzeke/studyspace-monitor with Actions: read/write, Secrets: write and Contents: read. Secrets: read and write are required for backup setup and verification.</p>
         <label>GitHub token<input type="password" autoComplete="off" value={githubToken} onChange={event=>setGithubToken(event.target.value)} placeholder="Paste repository-scoped GitHub token"/></label>
         <button className="primary-button" type="submit" disabled={saving==='github'||!githubToken.trim()}>{saving==='github'?'Validating and storing…':credentials.githubActions?'Replace GitHub token':'Connect GitHub'}</button>
       </form>
       <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveBackupSetup()}}>
-        <strong>Encrypted backup credentials</strong>
-        <p>These are encrypted to the repository's GitHub public key and stored as Actions secrets. They are not saved in the browser or returned. Keep the age private identity offline.</p>
+        <strong>Encrypted backup credentials</strong><a href="https://github.com/Mayendzeke/studyspace-monitor/blob/main/docs/DISASTER_RECOVERY.md" target="_blank" rel="noreferrer">Open the backup and restore runbook</a>
+        <p>These are encrypted to the repository's GitHub public key and stored as Actions secrets. They are not saved in the browser or returned. Keep the age private identity offline; generate it with age-keygen on a trusted computer.</p>
         <label>Supabase PostgreSQL connection string<input type="password" autoComplete="off" value={backupDbUrl} onChange={event=>setBackupDbUrl(event.target.value)} placeholder="postgresql://…"/></label>
         <label>Supabase service role / secret API key<input type="password" autoComplete="off" value={backupServiceRoleKey} onChange={event=>setBackupServiceRoleKey(event.target.value)} placeholder="Production Storage service key"/></label>
         <label>Age public recipient<input type="password" autoComplete="off" value={backupAgeRecipient} onChange={event=>setBackupAgeRecipient(event.target.value)} placeholder="age1… public recipient"/></label>

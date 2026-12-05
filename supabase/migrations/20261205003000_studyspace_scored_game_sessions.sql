@@ -214,6 +214,17 @@ values
    '{"carbon dioxide":"gas","honey":"liquid","copper":"solid"}'::jsonb, 100, 'OpenStax Chemistry 2e, States of Matter: https://openstax.org/books/chemistry-2e/pages/1-2-phases-and-classification-of-matter')
 on conflict do nothing;
 
+-- Keep more advanced vocabulary prompts out of the youngest learner band.
+update public.studyspace_game_questions
+set min_age = 12, updated_at = now()
+where game_key = 'the_rescue'
+  and challenge ->> 'hint' = 'A person who studies the past through objects and sites';
+
+update public.studyspace_game_questions
+set min_age = 12, updated_at = now()
+where game_key = 'who_am_i'
+  and challenge -> 'clues' @> '["I am the force that opposes motion between surfaces in contact."]'::jsonb;
+
 alter table public.student_xp_events drop constraint if exists student_xp_events_event_type_check;
 alter table public.student_xp_events add constraint student_xp_events_event_type_check
   check (event_type = any (array[

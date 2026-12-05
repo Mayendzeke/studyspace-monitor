@@ -80,6 +80,11 @@ jobs:
       - name: Run database privacy, guardian, XP, badge and rate-limit assertions
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f scripts/gamification-postgres-smoke.sql
 
+      - name: Reload the local PostgREST schema cache
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "NOTIFY pgrst, 'reload schema';"
+          sleep 2
+
       - name: Exercise real Supabase Auth, PostgREST and game RPCs
         run: node scripts/gamification-supabase-api-smoke.mjs
 

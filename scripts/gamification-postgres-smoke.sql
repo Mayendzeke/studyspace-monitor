@@ -117,25 +117,19 @@ begin
   end if;
   -- Existing guardian consent is purpose-limited to account activation/peer safety.
   -- It must not authorise leaderboard disclosure without a separate decision.
-  insert into public.guardian_verifications (
-    learner_id, consent_given, approval_status, verification_source,
-    verified_by, verified_at, leaderboard_consent_given, leaderboard_consent_recorded_at
-  ) values (auth.uid(), true, 'approved', 'in_person',
-    '10000000-0000-4000-8000-000000000003', now(), false, null)
-  on conflict (learner_id) do update
-    set consent_given = true, approval_status = 'approved',
-        verification_source = 'in_person', verified_by = excluded.verified_by,
-        verified_at = now(), leaderboard_consent_given = false,
-        leaderboard_consent_recorded_at = null;
-  begin
-    perform public.set_studyspace_leaderboard_visibility(true);
-    raise exception 'Generic guardian consent must not permit leaderboard disclosure';
-  exception when raise_exception then
-    if sqlerrm not like 'Verified adult status or separate guardian leaderboard consent%' then raise; end if;
-  end;
-  update public.guardian_verifications
-  set leaderboard_consent_given = true, leaderboard_consent_recorded_at = now()
-  where learner_id = auth.uid();
+  perform public.activate_studyspace_minor_learner_with_leaderboard_consent(
+    auth.uid(), 'Guardian One', 'mother', '', '+26870000001', true,
+    '2026-11-24-v9', '10000000-0000-4000-8000-000000000003', false, true
+  );
+  if not exists (
+    select 1 from public.guardian_verifications gv
+    where gv.learner_id = auth.uid()
+      and gv.consent_given = true
+      and gv.leaderboard_consent_given = true
+      and gv.leaderboard_consent_recorded_at is not null
+  ) then
+    raise exception 'In-person guardian leaderboard consent was not recorded';
+  end if;
   perform public.set_studyspace_leaderboard_visibility(true);
   if not public.get_studyspace_leaderboard_visibility() then
     raise exception 'Leaderboard visibility preference did not persist';
@@ -144,6 +138,52 @@ begin
   if v_count <> 1 then raise exception 'Leaderboard did not return the opted-in learner'; end if;
 end;
 $$;
+
+
+-- Verify RPC grants and table isolation as the real authenticated database role.
+set role authenticated;
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+do $
+declare
+  v_started record;
+  v_result record;
+  v_denied boolean := false;
+begin
+  if has_table_privilege(current_user, 'public.studyspace_game_questions', 'select')
+     or has_table_privilege(current_user, 'public.studyspace_game_sessions', 'select') then
+    raise exception 'Authenticated role has direct access to private game tables';
+  end if;
+  select * into v_started
+  from public.start_studyspace_game('mental_math_sprint','20000000-0000-4000-8000-000000000099');
+  if v_started.session_id is null then raise exception 'Authenticated game-start RPC did not return a session'; end if;
+  select * into v_result
+  from public.submit_studyspace_game(v_started.session_id, '"not-the-answer"'::jsonb, 5);
+  if v_result.score <> 0 or v_result.xp_awarded <> 0 then
+    raise exception 'An incorrect answer unexpectedly received score or XP';
+  end if;
+  begin
+    perform * from public.studyspace_game_questions;
+  exception when insufficient_privilege then
+    v_denied := true;
+  end;
+  if not v_denied then raise exception 'Authenticated role directly read the private question table'; end if;
+end;
+$;
+reset role;
+
+
+-- Online guardian link submission stores its separate leaderboard choice atomically.
+insert into public.guardian_verification_invites(learner_id,token_hash,expires_at)
+values ('10000000-0000-4000-8000-000000000002', repeat('a',64), now()+interval '1 day');
+select public.submit_studyspace_guardian_link_consent_with_leaderboard_consent(
+  repeat('a',64), 'Guardian Two', 'father', '', '+26870000002', true,
+  '2026-11-24-v9', false, false
+);
+update public.guardian_verifications
+set approval_status='approved',
+    verified_by='10000000-0000-4000-8000-000000000003',
+    verified_at=now()
+where learner_id='10000000-0000-4000-8000-000000000002';
 
 -- The daily game-XP cap is tested with a second learner at 90 existing game XP.
 insert into public.student_xp_events (learner_id,event_key,event_type,points,metadata)

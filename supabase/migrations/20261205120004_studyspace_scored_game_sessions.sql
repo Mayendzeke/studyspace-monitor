@@ -770,6 +770,55 @@ revoke all on function public.activate_studyspace_minor_learner_v2(uuid,text,tex
 grant execute on function public.activate_studyspace_minor_learner_v2(uuid,text,text,text,text,boolean,text,uuid,boolean,boolean)
   to service_role;
 
+
+create or replace function public.revoke_studyspace_guardian_leaderboard_consent_v2(
+  p_learner_id uuid,
+  p_actor_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $function$
+begin
+  if p_learner_id is null or p_actor_id is null then
+    raise exception 'A learner and administrator are required to withdraw guardian leaderboard permission.';
+  end if;
+  if not exists (
+    select 1 from public.profiles
+    where id = p_actor_id and role = 'admin' and account_status = 'active'
+  ) then
+    raise exception 'Active StudySpace administrator access is required.';
+  end if;
+
+  update public.guardian_verifications
+  set leaderboard_consent_given = false,
+      leaderboard_consent_recorded_at = null
+  where learner_id = p_learner_id
+    and consent_given = true
+    and approval_status = 'approved'
+    and leaderboard_consent_given = true;
+  if not found then
+    raise exception 'No active guardian leaderboard permission exists for this learner.';
+  end if;
+
+  update public.student_leaderboard_preferences
+  set is_visible = false, updated_at = now()
+  where learner_id = p_learner_id;
+
+  insert into public.audit_events (actor_id, event_type, target_type, target_id, details)
+  values (p_actor_id, 'guardian_leaderboard_consent_withdrawn', 'profile', p_learner_id::text,
+    jsonb_build_object('consent_purpose', 'learner_leaderboard_display'));
+
+  return true;
+end;
+$function$;
+
+revoke all on function public.revoke_studyspace_guardian_leaderboard_consent_v2(uuid,uuid)
+  from public, anon, authenticated;
+grant execute on function public.revoke_studyspace_guardian_leaderboard_consent_v2(uuid,uuid)
+  to service_role;
+
 commit;
 
 -- Rollback:

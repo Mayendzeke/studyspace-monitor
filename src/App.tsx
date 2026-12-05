@@ -273,7 +273,6 @@ function App() {
         setAuthError('This account is not active for Study Space Monitor. Ask the Founder to activate the staff account.')
         setAdminAllowed(false)
         setIsFounder(false)
-        void supabase?.auth.signOut()
       } else {
         const { data: hasMonitorRole, error: roleError } = await supabase!.rpc('main_has_active_monitor_role')
         if (roleError || hasMonitorRole !== true) {
@@ -400,13 +399,21 @@ function App() {
     const verifyActiveAccess = async () => {
       if (checking) return
       checking = true
-      const [{ data: profile }, { data: access, error: accessError }] = await Promise.all([
+      const [{ data: profile, error: profileError }, { data: access, error: accessError }] = await Promise.all([
         supabase!.from('profiles').select('account_status').eq('id', session.user.id).maybeSingle(),
         supabase!.rpc('main_has_permission', { required_permission: 'monitor.access' }),
       ])
       checking = false
-      if (!profile || profile.account_status !== 'active' || accessError || access !== true) {
-        await supabase?.auth.signOut()
+      // A temporary network/RPC failure must never destroy a valid persisted
+      // login. Only block the workspace when the server definitively confirms
+      // that the account is inactive or the Monitor permission was revoked.
+      if (profileError || accessError) {
+        setAuthError('Monitor access could not be rechecked because the service is temporarily unavailable. Your sign-in has been kept; retry when the connection is restored.')
+        return
+      }
+      if (!profile || profile.account_status !== 'active' || access !== true) {
+        setAdminAllowed(false)
+        setAuthError('Monitor access is inactive or has been revoked. Your sign-in is preserved, but protected workspace access is blocked. Contact the Founder.')
       }
     }
     const interval = window.setInterval(() => void verifyActiveAccess(), 30000)
@@ -470,7 +477,8 @@ function App() {
   if (passwordRecovery) return <AuthGate mode="recovery" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (!isSupabaseConfigured || !supabase) return <AuthGate mode="unconfigured" error="" onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (authLoading || adminLoading) return <SplashScreen theme={theme} displayName={adminName} />
-  if (!session || !adminAllowed) return <AuthGate mode="signin" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
+  if (!session) return <AuthGate mode="signin" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
+  if (!adminAllowed) return <AuthGate mode="access" error={authError || 'Your saved sign-in is present, but Monitor access could not be confirmed.'} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (!mfaVerified) return <AdminMfaGate theme={theme} displayName={adminName} onVerified={handleMfaVerified} />
   if (!founderCheckComplete) return <SplashScreen theme={theme} displayName={adminName} />
 

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Activity, LockKeyhole, ShieldCheck, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Props = { mode: 'unconfigured' | 'signin' | 'recovery'; error: string; onError: (message: string) => void; installAvailable: boolean; onInstall: () => void }
+type Props = { mode: 'unconfigured' | 'signin' | 'recovery' | 'access'; error: string; onError: (message: string) => void; installAvailable: boolean; onInstall: () => void }
 
 export default function AuthGate({ mode, error, onError, installAvailable, onInstall }: Props) {
   const [screen, setScreen] = useState<'signin' | 'reset' | 'update'>(() => mode === 'recovery' ? 'update' : 'signin')
@@ -86,6 +86,17 @@ export default function AuthGate({ mode, error, onError, installAvailable, onIns
       setBusy(false)
     }
   }
+
+  if (mode === 'access') return <div className="auth-screen"><section className="auth-card">
+    <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space Monitor"/></div><div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div></div>
+    <div className="auth-lock-icon"><LockKeyhole size={25}/></div>
+    <h1>Monitor access needs verification</h1>
+    <p>{error || 'Your saved sign-in is present, but Monitor could not confirm the account permissions.'}</p>
+    <p>Your saved sign-in has not been deleted. A temporary connection problem will not sign you out. Retry the access check when your connection is available.</p>
+    <button type="button" className="primary-button auth-submit" onClick={() => window.location.reload()}>Retry access check</button>
+    <button type="button" className="auth-link" onClick={() => void supabase?.auth.signOut()}>Sign out</button>
+    <div className="auth-footnote">Protected Monitor data remains unavailable until the server confirms your active account and role.</div>
+  </section></div>
 
   if (mode === 'unconfigured') return <div className="auth-screen"><section className="auth-card">
     <div className="auth-brand"><div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space Monitor"/></div><div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div></div>

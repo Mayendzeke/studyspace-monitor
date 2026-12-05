@@ -518,7 +518,10 @@ function RecoveryPanel({isFounder}:{isFounder:boolean}) {
 type TelemetryRow = { id:number; event_type:string; route:string; duration_ms:number|null; detail:string|null; created_at:string }
 function TelemetryPanel() {
   const [rows,setRows]=useState<TelemetryRow[]>([])
+  const [platformLogs,setPlatformLogs]=useState<{source:string;event_count:number;latest_event:string;error_count:number}[]>([])
+  const [platformStatus,setPlatformStatus]=useState('not_checked')
   const [loading,setLoading]=useState(true)
+  const [checkingLogs,setCheckingLogs]=useState(false)
   const [error,setError]=useState('')
   const refresh=useCallback(async()=>{
     if(!supabase)return
@@ -528,11 +531,28 @@ function TelemetryPanel() {
     else setRows((data??[]) as TelemetryRow[])
     setLoading(false)
   },[])
-  useEffect(()=>{void refresh()},[refresh])
+  const checkPlatformLogs=async()=>{
+    if(!supabase||checkingLogs)return
+    setCheckingLogs(true)
+    const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{body:{action:'check_platform_logs'}})
+    if(invokeError){setPlatformStatus('error');setError(invokeError.message||'Supabase platform logs could not be loaded.')}
+    else{
+      const result=data?.platformLogs
+      setPlatformStatus(result?.status??'error')
+      setPlatformLogs((result?.sources??[]) as {source:string;event_count:number;latest_event:string;error_count:number}[])
+      if(result?.message&&result.status!=='not_configured')setError(result.message)
+    }
+    setCheckingLogs(false)
+  }
+  useEffect(()=>{void refresh();void checkPlatformLogs()},[refresh])
   return <section className="operations-special-panel">
-    <div className="operations-records-heading"><div><h3>Live application telemetry</h3><p>{rows.length} recent authenticated client events</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh telemetry'}</button></div>
+    <div className="operations-records-heading"><div><h3>Application telemetry</h3><p>{rows.length} recent authenticated client events from the live Monitor session</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh client telemetry'}</button></div>
     {error&&<p className="inline-message error-message">{error}</p>}
-    {rows.length?<div className="operations-record-list">{rows.map(row=><article key={row.id}><span className="operations-record-severity">{row.event_type.replaceAll('_',' ')}</span><div className="operations-record-content"><strong>{row.route||'Monitor workspace'}</strong><p>{row.detail||'No additional diagnostic detail.'}</p><small>{new Date(row.created_at).toLocaleString()}{row.duration_ms===null?'':' · '+row.duration_ms+' ms'}</small></div></article>)}</div>:<div className="operations-no-records"><Activity size={20}/><strong>{loading?'Loading telemetry…':'No telemetry events yet'}</strong><p>Authenticated page navigation and runtime errors are collected after a staff member signs in.</p></div>}
+    <div className="operations-records-heading"><div><h3>Supabase server & platform logs</h3><p>Authenticated unified log aggregation · last hour</p></div><button className="subtle-button" type="button" onClick={()=>void checkPlatformLogs()} disabled={checkingLogs}>{checkingLogs?'Checking logs…':'Refresh platform logs'}</button></div>
+    <div className="operations-mini-kpis"><article><span>Platform log source</span><strong>{platformStatus==='connected'?'Connected':platformStatus==='not_configured'?'Not connected':platformStatus==='permission_missing'?'Permission missing':platformStatus==='error'?'Error':'Not checked'}</strong></article><article><span>Service categories</span><strong>{platformLogs.length}</strong></article><article><span>Events · last hour</span><strong>{platformLogs.reduce((sum,row)=>sum+Number(row.event_count||0),0).toLocaleString()}</strong></article><article><span>Errors · last hour</span><strong>{platformLogs.reduce((sum,row)=>sum+Number(row.error_count||0),0).toLocaleString()}</strong></article></div>
+    {platformLogs.length?<div className="operations-record-list">{platformLogs.map(row=><article key={row.source}><span className="operations-record-severity">{row.source}</span><div className="operations-record-content"><strong>{Number(row.event_count).toLocaleString()} events · {Number(row.error_count).toLocaleString()} errors</strong><p>Latest event {row.latest_event?new Date(row.latest_event).toLocaleString():'not reported'}</p></div></article>)}</div>:<div className="operations-no-records"><Server size={20}/><strong>{platformStatus==='not_configured'?'Supabase platform logs are not connected':loading||checkingLogs?'Loading server logs…':'No platform log rows returned'}</strong><p>Connect a Supabase Management API token with analytics_logs_read permission in Integrations. The log view stays unavailable until the provider returns real records.</p></div>}
+    <div className="operations-records-heading"><div><h3>Browser events & page performance</h3><p>Authenticated page loads, navigation and runtime errors; no user-entered diagnostics</p></div></div>
+    {rows.length?<div className="operations-record-list">{rows.map(row=><article key={row.id}><span className="operations-record-severity">{row.event_type.replaceAll('_',' ')}</span><div className="operations-record-content"><strong>{row.route||'Monitor workspace'}</strong><p>{row.detail||'No additional diagnostic detail.'}</p><small>{new Date(row.created_at).toLocaleString()}{row.duration_ms===null?'':' · '+row.duration_ms+' ms'}</small></div></article>)}</div>:<div className="operations-no-records"><Activity size={20}/><strong>{loading?'Loading telemetry…':'No telemetry events yet'}</strong><p>Authenticated page-load, navigation and runtime-error events are recorded after a staff member signs in to the deployed Monitor.</p></div>}
   </section>
 }
 

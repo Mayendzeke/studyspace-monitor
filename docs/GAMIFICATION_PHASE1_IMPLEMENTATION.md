@@ -20,16 +20,18 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 - `20261205002700_studyspace_badges_and_leaderboard.sql`
 - `20261205002800_studyspace_leaderboard_visibility_read.sql`
 - `20261205002900_studyspace_gamification_rpc_rate_limits.sql`
+- `20261205003000_studyspace_scored_game_sessions.sql`
 
 These files are branch-only proposals. They have not been added to the applied-versions ledger and have not been executed against Supabase.
 
 ## Not yet implemented
 
-- Game catalogue/rules and server-issued game challenges.
-- Game session creation/submission RPCs, server-side answer validation, score caps, cooldowns and idempotent XP ledger integration.
+- Complete reviewed question banks (the current seed has one English starter challenge per scored game).
+- Full game-specific browser play experiences, including the two local-only pass-and-play games.
+- Student-side offline queue, retry and sync-state UX.
 - Full database integration tests against a disposable Supabase/Postgres instance.
 - SQL review for deployment and rollback by a database operator.
 
 ## Verification boundary
 
-GitHub Actions is running through the draft PR. No local tests, Deno checks, SQL execution, Supabase connection, production migration, merge or deployment has been performed in this session.
+The prior Monitor CI run passed typecheck, the complete Node regression suite and production build after the migration ledger was corrected. A new run is in progress for the scored game-session migration. No SQL execution, Supabase connection, production migration, merge or deployment has been performed in this session.

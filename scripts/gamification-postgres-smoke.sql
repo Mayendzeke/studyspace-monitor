@@ -1,4 +1,14 @@
 -- End-to-end SQL assertions run only against a disposable PostgreSQL service.
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('10000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-1@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-2@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-3@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+  ('10000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-admin@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
+on conflict (id) do nothing;
+
 insert into public.profiles (
   id, role, account_status, preferred_name, full_name, institution, date_of_birth,
   terms_accepted_at, terms_version, subscription_tier, subscription_expires_at,
@@ -19,16 +29,6 @@ on conflict (id) do update set
   terms_accepted_at=excluded.terms_accepted_at, terms_version=excluded.terms_version,
   subscription_tier=excluded.subscription_tier, subscription_expires_at=excluded.subscription_expires_at,
   trial_started_at=excluded.trial_started_at, trial_expires_at=excluded.trial_expires_at;
-
-insert into auth.users (
-  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
-  raw_app_meta_data, raw_user_meta_data, created_at, updated_at
-) values
-  ('10000000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-1@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
-  ('10000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-2@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
-  ('10000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-learner-3@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
-  ('10000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','qa-admin@example.invalid','',now(),'{}'::jsonb,'{}'::jsonb,now(),now())
-on conflict (id) do nothing;
 
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
 set request.jwt.claims = '{"aal":"aal2","sub":"10000000-0000-4000-8000-000000000004"}';

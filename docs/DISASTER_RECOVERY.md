@@ -9,10 +9,10 @@ Each run:
 2. Enumerates every Supabase Storage bucket and downloads every object using the Storage API.
 3. Encrypts the database dump and Storage archive with age before upload.
 4. Removes plaintext temporary files.
-5. Uploads only encrypted artifacts and a non-sensitive checksum manifest.
-6. Retains artifacts for seven days.
+5. Splits encrypted files into chunks below GitHub's per-asset size limit and publishes them with a checksum manifest as a GitHub Release.
+6. Keeps the seven newest encrypted recovery releases and a seven-day workflow manifest artifact.
 
-This is a no-additional-provider-cost recovery layer using GitHub-hosted runners and encrypted workflow artifacts. It is not a long-term archival service. A separate off-site retention target is still required for longer retention.
+The repository is public, so release assets are publicly downloadable but remain age-encrypted. This uses GitHub-hosted runners and release storage without adding a paid backup provider. It is a rolling seven-release recovery window, not an independent second-cloud archive.
 
 ## Configure once
 
@@ -53,10 +53,12 @@ A queued or running workflow is not a completed backup. Failed or missing runs m
 
 A restore must first be tested in a separate recovery project. Do not restore over the production project as a routine test.
 
-1. Download the encrypted database and Storage artifacts from the successful GitHub Actions run.
-2. On the trusted recovery computer, decrypt using the offline age identity:
+1. Open the encrypted recovery release linked in **Operations Center → Disaster Recovery** and download every database part, every Storage part and the checksum manifest.
+2. Reassemble the encrypted streams in filename order, then decrypt using the offline age identity:
 
 ```sh
+cat studyspace-db-*.part-*.age > studyspace.dump.age
+cat studyspace-storage-*.part-*.age > studyspace-storage.tar.gz.age
 age -d -i studyspace-backup-identity.txt -o studyspace.dump studyspace.dump.age
 age -d -i studyspace-backup-identity.txt -o studyspace-storage.tar.gz studyspace-storage.tar.gz.age
 ```

@@ -39,6 +39,15 @@ begin
   select count(*) into v_count from public.studyspace_game_questions;
   if v_count <> 60 then raise exception 'Expected 60 starter questions, got %', v_count; end if;
 
+  if not exists (
+    select 1 from public.studyspace_game_questions
+    where game_key = 'the_rescue'
+      and answer_key = '"archaeologist"'::jsonb
+      and min_age >= 12
+  ) then
+    raise exception 'The advanced archaeologist Rescue question must be age-gated to learners aged 12 and above';
+  end if;
+
   if has_table_privilege('authenticated','public.studyspace_game_questions','select')
      or has_table_privilege('authenticated','public.studyspace_game_sessions','select')
      or has_table_privilege('authenticated','public.studyspace_game_questions','insert') then

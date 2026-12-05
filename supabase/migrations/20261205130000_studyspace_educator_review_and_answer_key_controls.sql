@@ -469,6 +469,7 @@ begin
   where cr.id = p_review_id and cr.question_id = p_question_id
     and cr.recommendation = 'approve' and cr.review_status = 'submitted'
     and cr.reviewer_name_snapshot = r.full_name
+    and exists (select 1 from public.studyspace_game_questions q where q.id=cr.question_id and q.approval_status='in_review')
     and char_length(btrim(cr.review_evidence_reference)) >= 3
     and exists (
       select 1 from public.studyspace_game_questions q
@@ -492,7 +493,7 @@ begin
       approved_by = auth.uid(),
       updated_by = auth.uid(),
       updated_at = now()
-  where id = p_question_id and approval_status in ('in_review','changes_requested','draft');
+  where id = p_question_id and approval_status = 'in_review';
   if not found then
     raise exception 'Question is not eligible for approval';
   end if;
@@ -565,6 +566,7 @@ begin
       and ((p_outcome='changes_requested' and cr.recommendation='revise')
         or (p_outcome='rejected' and cr.recommendation='reject'))
       and cr.review_status='submitted'
+      and q.approval_status='in_review'
       and char_length(btrim(cr.review_evidence_reference)) >= 3
       and r.status='verified' and cr.reviewer_name_snapshot=r.full_name
       and cr.subject=q.subject and cr.minimum_age=q.min_age and cr.maximum_age=q.max_age
@@ -574,7 +576,7 @@ begin
   if v_review_id is null then raise exception 'A matching verified educator decision is required'; end if;
   update public.studyspace_game_questions
   set approval_status=p_outcome, is_active=false, needs_educator_review=true, updated_at=now(), updated_by=auth.uid()
-  where id=p_question_id and approval_status in ('draft','in_review','changes_requested');
+  where id=p_question_id and approval_status='in_review';
   if not found then raise exception 'Question is not eligible for this review outcome'; end if;
   update public.studyspace_game_content_reviews set review_status='accepted' where id=v_review_id;
   if p_outcome='rejected' then delete from private.studyspace_game_answer_keys where question_id=p_question_id; end if;

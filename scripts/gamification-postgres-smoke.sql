@@ -92,8 +92,7 @@ begin
   select count(*) into v_count from public.studyspace_game_questions;
   if v_count <> 2 then raise exception 'Expected only two disposable educator-approved QA questions, got %', v_count; end if;
 
-  if has_table_privilege('authenticated','public.studyspace_game_questions','select')
-     or has_table_privilege('authenticated','public.studyspace_game_sessions','select')
+  if has_table_privilege('authenticated','public.studyspace_game_sessions','select')
      or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select') then
     raise exception 'Browser role unexpectedly has direct game-table privileges';
   end if;

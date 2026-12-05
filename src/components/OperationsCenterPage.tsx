@@ -245,6 +245,7 @@ export default function OperationsCenterPage() {
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
         {selectedModule === 'hr' && <HrStaffPanel canManage={canManage} />}
         {selectedModule === 'integrations' && <IntegrationsPanel isFounder={isFounder} />}
+        {selectedModule === 'recovery' && <RecoveryPanel isFounder={isFounder} />}
         {selectedModule !== 'integrations' && <>
         <div className="operations-records-heading"><div><h3>{selectedModule === 'security' ? 'Incident & security records' : 'Operational records'}</h3><p>{selectedRecords.length} record(s) visible under your permissions</p></div>{loading && <span>Refreshing…</span>}</div>
         {selectedRecords.length ? <div className="operations-record-list">{selectedRecords.map(record => <article key={record.id}>
@@ -427,6 +428,65 @@ function DeploymentPanel({isFounder}:{isFounder:boolean}) {
       {!configured&&<p>Connect a repository-scoped GitHub Actions token in Integrations before enabling deployment and rollback controls.</p>}
     </div>}
     {runs.length?<div className="operations-run-list">{runs.map(run=><article key={run.id}><span className={'operations-run-state '+(run.conclusion||run.status)}>{run.conclusion||run.status}</span><div><strong>{run.display_title||run.name}</strong><small>{run.head_branch} · {run.head_sha.slice(0,7)} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div>:<div className="operations-no-records"><GitBranch size={20}/><strong>{loading?'Loading GitHub workflow history…':'No GitHub workflow runs returned'}</strong><p>Workflow history is retrieved directly from GitHub. An empty result is not treated as a successful deployment.</p></div>}
+  </section>
+}
+
+
+type RecoveryRun = {id:number;name:string;display_title:string;status:string;conclusion:string|null;html_url:string;run_started_at:string;head_branch:string;head_sha:string;event:string;run_number:number}
+function RecoveryPanel({isFounder}:{isFounder:boolean}) {
+  const [runs,setRuns]=useState<RecoveryRun[]>([])
+  const [githubAuthenticated,setGithubAuthenticated]=useState(false)
+  const [githubStatus,setGithubStatus]=useState('not_checked')
+  const [backupInfo,setBackupInfo]=useState<{status:string;configured:boolean;region?:string|null;walg_enabled?:boolean;pitr_enabled?:boolean;backup_count?:number;completed_count?:number;latest_status?:string|null;latest_completed_at?:string|null}|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [running,setRunning]=useState(false)
+  const [error,setError]=useState('')
+  const [message,setMessage]=useState('')
+  const refresh=useCallback(async()=>{
+    if(!supabase)return
+    setLoading(true);setError('')
+    const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{body:{action:'check_recovery'}})
+    if(invokeError||data?.error)setError(invokeError?.message||data?.error||'Recovery inventory could not be read.')
+    else{
+      const recovery=data.recovery
+      setRuns((recovery?.github?.runs??[]) as RecoveryRun[])
+      setGithubAuthenticated(recovery?.github?.authenticated===true)
+      setGithubStatus(recovery?.github?.status??'error')
+      setBackupInfo(recovery?.supabase??null)
+    }
+    setLoading(false)
+  },[])
+  useEffect(()=>{void refresh()},[refresh])
+  const runBackup=async()=>{
+    if(!supabase||!isFounder||!githubAuthenticated||running)return
+    if(!window.confirm('Start the encrypted production database and Storage backup workflow now? The backup is not complete until GitHub reports a successful run.'))return
+    setRunning(true);setError('');setMessage('')
+    const {data,error:invokeError}=await supabase.functions.invoke('monitor-enterprise-integrations',{body:{action:'run_backup'}})
+    if(invokeError||data?.error)setError(invokeError?.message||data?.error||'Backup workflow could not be queued.')
+    else{setMessage(data.message||'Backup workflow queued.');await refresh()}
+    setRunning(false)
+  }
+  const latest=runs[0]
+  const latestSuccess=runs.find(run=>run.conclusion==='success')
+  return <section className="operations-special-panel">
+    <div className="operations-records-heading"><div><h3>Disaster recovery & backup control</h3><p>Live Supabase backup inventory and GitHub backup workflow history</p></div><button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}>{loading?'Refreshing…':'Refresh recovery status'}</button></div>
+    {error&&<p className="inline-message error-message">{error}</p>}
+    {message&&<p className="inline-message success-message">{message}</p>}
+    <div className="operations-mini-kpis">
+      <article><span>Backup workflow</span><strong>{loading?'…':latest?.conclusion??latest?.status??'No runs'}</strong></article>
+      <article><span>Last successful backup job</span><strong>{loading?'…':latestSuccess?new Date(latestSuccess.run_started_at).toLocaleDateString():'None recorded'}</strong></article>
+      <article><span>Supabase physical backups</span><strong>{loading?'…':backupInfo?.configured?backupInfo.completed_count??0:'Not connected'}</strong></article>
+      <article><span>Point-in-time recovery</span><strong>{loading?'…':backupInfo?.configured?(backupInfo.pitr_enabled?'Enabled':'Not enabled'):'Not verified'}</strong></article>
+    </div>
+    <div className="operations-deployment-actions">
+      {isFounder&&<button className="primary-button" type="button" disabled={running||!githubAuthenticated} onClick={()=>void runBackup()}>{running?'Queueing backup…':'Run encrypted backup now'}</button>}
+      <div><strong>GitHub backup runner</strong><p>{githubStatus==='connected'?'Workflow history is available from GitHub.':githubStatus==='degraded'?'Public workflow history is read-only; authenticated dispatch is not configured.':'Workflow history is currently unavailable.'}</p></div>
+      <div><strong>Backup destination</strong><p>Encrypted GitHub Actions artifacts · seven-day retention · database and Storage objects</p></div>
+    </div>
+    {!backupInfo?.configured&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Supabase backup inventory is not connected.</strong> Connect a Management API token with backups_read permission in Integrations to inspect provider-managed backups. No backup availability is assumed.</p></div>}
+    {backupInfo?.configured&&<div className="operations-source-boundary"><Database size={18}/><p><strong>Supabase backup inventory:</strong> {backupInfo.completed_count??0} completed backup(s), latest {backupInfo.latest_completed_at?new Date(backupInfo.latest_completed_at).toLocaleString():'none reported'}; WAL-G {backupInfo.walg_enabled?'enabled':'not enabled'}, PITR {backupInfo.pitr_enabled?'enabled':'not enabled'}.</p></div>}
+    {runs.length?<div className="operations-run-list">{runs.map(run=><article key={run.id}><span className={'operations-run-state '+(run.conclusion||run.status)}>{run.conclusion||run.status}</span><div><strong>{run.display_title||run.name}</strong><small>Run #{run.run_number} · {run.event} · {new Date(run.run_started_at).toLocaleString()}</small></div><a href={run.html_url} target="_blank" rel="noreferrer">Details</a></article>)}</div>:<div className="operations-no-records"><ShieldAlert size={20}/><strong>{loading?'Loading backup workflow history…':'No backup workflow runs recorded'}</strong><p>The scheduled backup workflow will fail visibly until its database URL, Storage service key and encryption recipient are configured in GitHub Actions. A missing run is not a successful backup.</p></div>}
+    <div className="operations-source-boundary"><ShieldCheck size={18}/><p><strong>Recovery boundary:</strong> backups are encrypted before upload. The age private identity must remain offline. Database restores should first be tested against a separate recovery project; restoring production is a destructive, downtime-causing action.</p></div>
   </section>
 }
 

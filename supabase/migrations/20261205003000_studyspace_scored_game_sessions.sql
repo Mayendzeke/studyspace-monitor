@@ -646,12 +646,12 @@ commit;
   end if;
 
   select string_agg(
-    case when substring(v_word from n for 1) = any(v_guesses)
+    case when substring(v_word from letters.position for 1) = any(v_guesses)
       then substring(v_word from n for 1) else '_' end,
-    ' ' order by n
+    ' ' order by letters.position
   )
   into v_pattern
-  from generate_series(1, char_length(v_word)) as n;
+  from generate_series(1, char_length(v_word)) as letters(position);
 
   v_solved := position('_' in v_pattern) = 0;
   v_failed := v_wrong >= 6 and not v_solved;

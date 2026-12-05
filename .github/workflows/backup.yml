@@ -45,6 +45,20 @@ jobs:
             echo "::error::SUPABASE_DB_URL must be a PostgreSQL connection URI."
             exit 1
           fi
+          if [[ "$SUPABASE_URL" != "https://tibcoottzstnqkfpwabk.supabase.co" ]]; then
+            echo "::error::VITE_SUPABASE_URL must point to the Study Space production Supabase project."
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          const project = "tibcoottzstnqkfpwabk";
+          const uri = new URL(process.env.SUPABASE_DB_URL);
+          const username = decodeURIComponent(uri.username);
+          const direct = uri.hostname === `db.${project}.supabase.co`;
+          const pooler = uri.hostname.endsWith(".pooler.supabase.com") && username.endsWith("." + project);
+          if (!["postgres:", "postgresql:"].includes(uri.protocol) || !uri.password || ![5432, 6543].includes(Number(uri.port || 5432)) || (!direct && !pooler)) {
+            throw new Error("SUPABASE_DB_URL must target the Study Space Supabase direct host or pooler.");
+          }
+          NODE
           if [[ "$BACKUP_AGE_RECIPIENT" != age1* ]]; then
             echo "::error::BACKUP_AGE_RECIPIENT must be a valid age public recipient beginning with age1."
             exit 1

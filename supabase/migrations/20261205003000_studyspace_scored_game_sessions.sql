@@ -442,7 +442,7 @@ begin
   end if;
   perform private.enforce_studyspace_gamification_rate_limit('game_guess', 60, 60);
 
-  select s
+  select s.*
     into v_session
   from public.studyspace_game_sessions s
   where s.id = p_session_id and s.learner_id = v_user and s.game_key = 'the_rescue'

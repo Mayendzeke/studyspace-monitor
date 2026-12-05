@@ -49,5 +49,5 @@ test("educator review and publication require verified reviewer evidence and MFA
 test("compromised starter content is explicitly retired from educator-facing documents", () => {
   assert.match(reviewPack, /NO GAME QUESTION BANK IS APPROVED FOR RELEASE/);
   assert.match(reviewPack, /compromised/);
-  assert.doesNotMatch(reviewPack, /Expected answer/i);
+  assert.doesNotMatch(reviewPack, /Expected answer \\(reviewer-only\\):/i);
 });

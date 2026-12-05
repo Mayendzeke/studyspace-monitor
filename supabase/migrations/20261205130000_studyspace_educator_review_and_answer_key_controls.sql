@@ -38,7 +38,7 @@ alter table public.studyspace_game_questions
 create table if not exists public.studyspace_educator_reviewers (
   id uuid primary key default gen_random_uuid(),
   full_name text not null check (char_length(btrim(full_name)) between 2 and 120),
-  email text not null check (email = lower(btrim(email)) and email ~* '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'),
+  email text not null check (email = lower(btrim(email)) and position('@' in email) > 1 and position('.' in split_part(email,'@',2)) > 1 and email not like '% %'),
   affiliation text not null default '' check (char_length(affiliation) <= 160),
   professional_title text not null default '' check (char_length(professional_title) <= 120),
   subjects text[] not null default '{}',

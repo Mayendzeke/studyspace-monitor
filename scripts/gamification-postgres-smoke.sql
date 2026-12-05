@@ -10,6 +10,8 @@ values
   ('10000000-0000-4000-8000-000000000002','learner','active','Sibusiso','Sibusiso N.','School B','2010-08-10',
    now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days'),
   ('10000000-0000-4000-8000-000000000003','learner','active','Nomsa','Nomsa D.','School C','2000-01-01',
+   now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days'),
+  ('10000000-0000-4000-8000-000000000004','admin','active','Study Space','Support Admin','Study Space','1980-01-01',
    now(),'2026-11-24-v9',null,null,now()-interval '1 day',now()+interval '7 days');
 
 grant usage on schema auth to authenticated;
@@ -217,31 +219,55 @@ where id = '10000000-0000-4000-8000-000000000001';
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
 
--- A guardian withdrawal invalidates the learner's prior opt-in and clears it on read.
-update public.guardian_verifications
-set leaderboard_consent_given = false,
-    leaderboard_consent_recorded_at = null
-where learner_id = '10000000-0000-4000-8000-000000000001';
-set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+-- Support can process a verified guardian withdrawal through the admin-only RPC.
+select public.revoke_studyspace_guardian_leaderboard_consent_v2(
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000004'
+);
 do $withdrawal$
-declare
-  v_visible boolean;
-  v_saved boolean;
 begin
-  v_visible := public.get_studyspace_leaderboard_visibility();
-  if v_visible then raise exception 'Withdrawn guardian consent left leaderboard visibility enabled'; end if;
-  select is_visible into v_saved from public.student_leaderboard_preferences
-  where learner_id = auth.uid();
-  if coalesce(v_saved, true) then raise exception 'Guardian consent withdrawal did not clear stored learner opt-in'; end if;
+  if exists (
+    select 1 from public.guardian_verifications
+    where learner_id='10000000-0000-4000-8000-000000000001'
+      and leaderboard_consent_given = true
+  ) then raise exception 'Guardian leaderboard permission was not revoked'; end if;
+  if exists (
+    select 1 from public.student_leaderboard_preferences
+    where learner_id='10000000-0000-4000-8000-000000000001'
+      and is_visible = true
+  ) then raise exception 'Guardian withdrawal did not disable leaderboard visibility'; end if;
   if not exists (
     select 1 from public.audit_events
-    where actor_id = auth.uid()
-      and event_type = 'learner_leaderboard_visibility_cleared_after_consent_change'
-  ) then
-    raise exception 'Guardian consent withdrawal was not audited';
-  end if;
+    where actor_id='10000000-0000-4000-8000-000000000004'
+      and event_type='guardian_leaderboard_consent_withdrawn'
+  ) then raise exception 'Guardian withdrawal was not audited'; end if;
 end;
 $withdrawal$;
+
+-- Defensive read-time clearing also handles an authorised direct consent correction.
+update public.guardian_verifications
+set leaderboard_consent_given = true, leaderboard_consent_recorded_at = now()
+where learner_id='10000000-0000-4000-8000-000000000001';
+update public.student_leaderboard_preferences
+set is_visible=true, updated_at=now()
+where learner_id='10000000-0000-4000-8000-000000000001';
+update public.guardian_verifications
+set leaderboard_consent_given = false, leaderboard_consent_recorded_at = null
+where learner_id='10000000-0000-4000-8000-000000000001';
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+do $withdrawal_fallback$
+declare v_visible boolean; v_saved boolean;
+begin
+  v_visible := public.get_studyspace_leaderboard_visibility();
+  if v_visible then raise exception 'Read-time consent revocation did not hide learner'; end if;
+  select is_visible into v_saved from public.student_leaderboard_preferences where learner_id=auth.uid();
+  if coalesce(v_saved,true) then raise exception 'Read-time consent revocation did not clear stored opt-in'; end if;
+  if not exists (select 1 from public.audit_events where actor_id=auth.uid()
+    and event_type='learner_leaderboard_visibility_cleared_after_consent_change') then
+    raise exception 'Read-time consent revocation was not audited';
+  end if;
+end;
+$withdrawal_fallback$;
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
 -- The daily game-XP cap is tested with a second learner at 90 existing game XP.

@@ -17,6 +17,17 @@ type GuardianSubmission = {
   leaderboard_consent_given: boolean;
 };
 
+type ActiveLeaderboardConsent = {
+  id: string;
+  student_id: string;
+  full_name: string;
+  preferred_name: string;
+  institution: string | null;
+  guardian_full_name: string;
+  relationship: string;
+  leaderboard_consent_recorded_at: string;
+};
+
 type PendingLearner = {
   id: string;
   student_id: string;
@@ -39,6 +50,8 @@ const RELATIONSHIPS = [
 
 export default function GuardianVerificationPage() {
   const [learners, setLearners] = useState<PendingLearner[]>([]);
+  const [leaderboardConsents, setLeaderboardConsents] = useState<ActiveLeaderboardConsent[]>([]);
+  const [confirmWithdrawalId, setConfirmWithdrawalId] = useState<string | null>(null);
   const [selected, setSelected] = useState<PendingLearner | null>(null);
   const [guardianFullName, setGuardianFullName] = useState("");
   const [relationship, setRelationship] = useState("mother");
@@ -62,20 +75,27 @@ export default function GuardianVerificationPage() {
     }
     setLoading(true);
     setError("");
-    const { data, error: invokeError } = await supabase.functions.invoke("manage-guardian-verification", {
-      body: { action: "list_pending" },
-    });
-    if (invokeError || !data?.success) {
-      setError(data?.error || invokeError?.message || "The verification queue could not be loaded.");
+    const [queueResult, consentResult] = await Promise.all([
+      supabase.functions.invoke("manage-guardian-verification", { body: { action: "list_pending" } }),
+      supabase.functions.invoke("manage-guardian-verification", { body: { action: "list_leaderboard_consents" } }),
+    ]);
+    if (queueResult.error || !queueResult.data?.success) {
+      setError(queueResult.data?.error || queueResult.error?.message || "The verification queue could not be loaded.");
       setLoading(false);
       return;
     }
-    const next = (data.learners ?? []) as PendingLearner[];
+    const next = (queueResult.data.learners ?? []) as PendingLearner[];
     setLearners(next);
     if (selected) {
       const refreshed = next.find(item => item.id === selected.id);
       if (!refreshed) setSelected(null);
       else setSelected(refreshed);
+    }
+    if (consentResult.error || !consentResult.data?.success) {
+      setLeaderboardConsents([]);
+      setError(consentResult.data?.error || consentResult.error?.message || "Active guardian leaderboard permissions could not be loaded.");
+    } else {
+      setLeaderboardConsents((consentResult.data.consents ?? []) as ActiveLeaderboardConsent[]);
     }
     setLoading(false);
   }
@@ -123,6 +143,24 @@ export default function GuardianVerificationPage() {
     } catch {
       setNotice("Copy is unavailable in this browser. Select the link text and copy it manually.");
     }
+  }
+
+  async function withdrawLeaderboardConsent(learnerId: string) {
+    if (!supabase || saving) return;
+    setSaving(true);
+    setError("");
+    const { data, error: invokeError } = await supabase.functions.invoke("manage-guardian-verification", {
+      body: { action: "revoke_leaderboard_consent", learnerId },
+    });
+    if (invokeError || !data?.success) {
+      setError(data?.error || invokeError?.message || "Guardian leaderboard permission could not be withdrawn.");
+      setSaving(false);
+      return;
+    }
+    setNotice(data.message || "Guardian leaderboard permission withdrawn.");
+    setConfirmWithdrawalId(null);
+    await refresh();
+    setSaving(false);
   }
 
   async function approve(event: React.FormEvent<HTMLFormElement>) {
@@ -203,6 +241,42 @@ export default function GuardianVerificationPage() {
           </div>
         )}
       </div>
+
+      <section className="panel guardian-verification-panel">
+        <div className="guardian-queue-heading">
+          <div><strong>Active guardian leaderboard permissions</strong><small>{leaderboardConsents.length} learner permission{leaderboardConsents.length === 1 ? "" : "s"} recorded separately from account and peer-chat consent</small></div>
+          <button type="button" className="subtle-button" onClick={() => void refresh()} disabled={loading || saving}><RefreshCw size={14}/>{loading ? "Refreshing…" : "Refresh permissions"}</button>
+        </div>
+        {loading ? <div className="classroom-empty">Loading guardian permissions…</div> : leaderboardConsents.length === 0 ? (
+          <div className="classroom-empty"><ShieldCheck size={22}/><strong>No active guardian leaderboard permissions</strong><span>Only guardians who separately opted in will appear here.</span></div>
+        ) : (
+          <div className="guardian-queue-list">
+            {leaderboardConsents.map(consent => (
+              <div className="guardian-permission-row" key={consent.id}>
+                <div className="guardian-permission-item">
+                  <span className="guardian-queue-avatar"><ShieldCheck size={18}/></span>
+                  <span className="guardian-queue-copy">
+                    <strong>{consent.preferred_name || consent.full_name}</strong>
+                    <small>{consent.student_id} · {consent.institution || "Institution not recorded"}</small>
+                    <small>Guardian: {consent.guardian_full_name} · {consent.relationship.replaceAll("_", " ")}</small>
+                    <small>Permission recorded {new Date(consent.leaderboard_consent_recorded_at).toLocaleString()}</small>
+                  </span>
+                </div>
+                {confirmWithdrawalId === consent.id ? (
+                  <div className="guardian-permission-actions">
+                    <span className="guardian-withdraw-confirm-label">Confirm guardian withdrawal?</span>
+                    <button type="button" className="subtle-button" disabled={saving} onClick={() => setConfirmWithdrawalId(null)}>Cancel</button>
+                    <button type="button" className="guardian-revoke-confirm" disabled={saving} onClick={() => void withdrawLeaderboardConsent(consent.id)}>{saving ? "Withdrawing…" : "Confirm withdrawal"}</button>
+                  </div>
+                ) : (
+                  <button type="button" className="guardian-revoke-button" disabled={saving} onClick={() => setConfirmWithdrawalId(consent.id)}>Withdraw permission</button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="guardian-privacy-note">Use this control only after confirming the guardian’s identity and withdrawal request. Withdrawal immediately disables the learner’s leaderboard visibility and records an audit event.</p>
+      </section>
 
       {generatedLink && (
         <section className="panel guardian-link-panel">

@@ -420,6 +420,7 @@ $withdrawal_fallback$;
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
 -- The daily game-XP cap is tested with a second learner at 90 existing game XP.
+delete from public.student_xp_events where learner_id='10000000-0000-4000-8000-000000000002' and event_type='game_completed';
 insert into public.student_xp_events (learner_id,event_key,event_type,points,metadata)
 values ('10000000-0000-4000-8000-000000000002','cap-seed:'||timezone('Africa/Mbabane',now())::date::text,
   'game_completed',90,jsonb_build_object('activity_date',timezone('Africa/Mbabane',now())::date));

@@ -78,3 +78,6 @@ verify_jwt = true
 
 [functions.manage-monitor-staff]
 verify_jwt = true
+
+[functions.monitor-enterprise-integrations]
+verify_jwt = true

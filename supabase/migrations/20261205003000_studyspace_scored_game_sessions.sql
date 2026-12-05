@@ -124,7 +124,7 @@ values
    '{"answer_type":"text","clues":["I am a process in green plants.","I use light energy.","I help plants make glucose from carbon dioxide and water."],"instruction":"Name the process."}'::jsonb,
    '"photosynthesis"'::jsonb, 100, 'OpenStax Biology 2e, Photosynthesis: https://openstax.org/books/biology-2e/pages/8-introduction'),
   ('memory_match',
-   '{"answer_type":"mapping","cards":["A","B","C"],"pairs":[{"label":"A","value":"6"},{"label":"B","value":"20"},{"label":"C","value":"42"}],"instruction":"Match each card label to the number it represents after viewing the pairs."}'::jsonb,
+   '{"answer_type":"mapping","cards":["A","B","C"],"categories":["6","20","42"],"instruction":"Memorise the three number cards, then match each letter to its number."}'::jsonb,
    '{"A":"6","B":"20","C":"42"}'::jsonb, 100, 'Original memory and multiplication exercise; direct calculation'),
   ('science_sorter',
    '{"answer_type":"mapping","items":["ice","water","steam"],"categories":["solid","liquid","gas"],"instruction":"Sort each example into its state of matter."}'::jsonb,
@@ -184,7 +184,7 @@ begin
   if p_game_key is null or p_client_request_id is null then
     raise exception 'A valid game and request identifier are required';
   end if;
-  perform private.enforce_studyspace_gamification_rate_limit('game_submit', 20, 60);
+  perform private.enforce_studyspace_gamification_rate_limit('game_start', 20, 60);
 
   select s.id, s.game_key, q.id, q.challenge, s.expires_at
     into v_session_id, v_existing_game_key, v_question_id, v_challenge, v_expires_at
@@ -220,7 +220,7 @@ begin
     raise exception 'No approved question is available for this game yet';
   end if;
 
-  v_expires_at := clock_timestamp() + interval '15 minutes';
+  v_expires_at := clock_timestamp() + interval '24 hours';
   insert into public.studyspace_game_sessions (
     learner_id, game_key, question_id, client_request_id, max_score, expires_at
   ) values (

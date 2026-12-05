@@ -20,11 +20,22 @@ alter table public.studyspace_game_questions
   add constraint studyspace_game_questions_no_answer_material_check
   check (not (
     challenge @? '$.**.answer_key'
+    or challenge @? '$.**.answerKey'
+    or challenge @? '$.**.answer'
     or challenge @? '$.**.correct_answer'
+    or challenge @? '$.**.correctAnswer'
     or challenge @? '$.**.expected_answer'
+    or challenge @? '$.**.expectedAnswer'
     or challenge @? '$.**.accepted_answers'
+    or challenge @? '$.**.acceptedAnswers'
     or challenge @? '$.**.correct_choice'
+    or challenge @? '$.**.correctChoice'
     or challenge @? '$.**.correct_option'
+    or challenge @? '$.**.correctOption'
+    or challenge @? '$.**.correct_index'
+    or challenge @? '$.**.correctIndex'
+    or challenge @? '$.**.is_correct'
+    or challenge @? '$.**.isCorrect'
     or challenge @? '$.**.solution'
   ));
 

@@ -297,15 +297,16 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) return
+    const client = supabase
     let alive = true
-    void supabase.rpc('main_is_founder').then(({ data, error }) => {
+    void client.rpc('main_is_founder').then(({ data, error }) => {
       if (!alive) return
       const founder = !error && data === true
       setIsFounder(founder)
       if (founder) {
         setAdminName('Mr Zwane')
       } else {
-        void supabase.from('profiles').select('preferred_name,full_name').eq('id', session.user.id).single().then(({ data: profile }) => {
+        void client.from('profiles').select('preferred_name,full_name').eq('id', session.user.id).single().then(({ data: profile }) => {
           if (alive) setAdminName(profile?.preferred_name || profile?.full_name || 'Staff member')
         })
         setPage('Operations Center')

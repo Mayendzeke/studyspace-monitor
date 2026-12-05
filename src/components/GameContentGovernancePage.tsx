@@ -200,11 +200,9 @@ export default function GameContentGovernancePage() {
       if (!reviewNotes.trim()) throw new Error('Add the educator’s corrections or a clear note explaining the recommendation.')
       if (!reviewEvidence.trim()) throw new Error('Record the review evidence reference, such as the signed review date or correspondence reference.')
       if (Object.values(reviewFields).some(value => !value.trim())) throw new Error('Complete every review criterion before recording a decision.')
-      const { data:auth } = await supabase.auth.getUser()
-      if (!auth.user) throw new Error('Your Monitor session could not be verified.')
-      const { error:submitError } = await supabase.from('studyspace_game_questions').update({
-        approval_status:'in_review', needs_educator_review:true, is_active:false, updated_by:auth.user.id,
-      }).eq('id',chosenQuestion.id)
+      const { error:submitError } = await supabase.rpc('submit_studyspace_game_question_for_review',{
+        p_question_id:chosenQuestion.id,
+      })
       if (submitError) throw submitError
       const { data, error: reviewError } = await supabase.from('studyspace_game_content_reviews').insert({
         question_id:chosenQuestion.id, reviewer_id:chosenReviewer.id, reviewer_name_snapshot:chosenReviewer.full_name,

@@ -115,6 +115,18 @@ select public.approve_studyspace_game_question('30000000-0000-4000-8000-00000000
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000003','changes_requested');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000004','rejected');
 select public.retire_studyspace_game_question('30000000-0000-4000-8000-000000000004');
+do $answer_key_lifecycle$
+begin
+  if not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000001')
+     or not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000002')
+     or not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000003') then
+    raise exception 'Approved and revision-requested content must retain its private key';
+  end if;
+  if exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000004') then
+    raise exception 'Rejected or retired content must not retain its private answer key';
+  end if;
+end;
+$answer_key_lifecycle$;
 do $audit_check$
 declare v_events integer;
 begin

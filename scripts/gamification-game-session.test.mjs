@@ -67,7 +67,7 @@ test("catalog retains all twelve scored and two local-only game definitions", ()
 test("question publication requires educator approval and a private answer key", () => {
   assert.match(governance, /submit_studyspace_game_question_for_review/);
   assert.match(governance, /review_evidence_reference text not null/);
-  assert.match(governance, /grant insert \\(game_key, challenge, max_points/);
+  assert.ok(governance.includes("grant insert (game_key, challenge, max_points"));
   assert.match(governance, /approval_status = 'draft' and is_active = false and needs_educator_review = true/);
   assert.match(governance, /q\.approval_status = 'approved'/);
   assert.match(governance, /join private\.studyspace_game_answer_keys k on k\.question_id = q\.id/);

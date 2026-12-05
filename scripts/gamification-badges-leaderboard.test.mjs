@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261205120001_studyspace_badges_and_leaderboard.sql", import.meta.url),
+  new URL("../supabase/migrations/20261205220924_20261205120001_studyspace_badges_and_leaderboard.sql", import.meta.url),
   "utf8",
 );
 
@@ -31,7 +31,7 @@ test("leaderboard is opt-in, guardian-aware, and does not expose learner identif
   assert.match(migration, /terms_version in \('2026-11-09-v8', '2026-11-24-v9'\)/);
   assert.match(migration, /subscription_expires_at > now\(\)/);
   assert.match(migration, /trial_expires_at > now\(\)/);
-  const visibility = readFileSync(new URL("../supabase/migrations/20261205120002_studyspace_leaderboard_visibility_read.sql", import.meta.url), "utf8");
+  const visibility = readFileSync(new URL("../supabase/migrations/20261205220930_20261205120002_studyspace_leaderboard_visibility_read.sql", import.meta.url), "utf8");
   assert.match(visibility, /not private\.studyspace_leaderboard_eligible\(v_user\)/);
   assert.match(visibility, /learner_leaderboard_visibility_cleared_after_consent_change/);
   assert.doesNotMatch(migration, /studyspace_peer_chat_eligible/);
@@ -42,7 +42,7 @@ test("leaderboard is opt-in, guardian-aware, and does not expose learner identif
 
 test("guardian consent for peer chat is not reused as consent for leaderboard disclosure", () => {
   assert.match(migration, /add column if not exists leaderboard_consent_given boolean not null default false/);
-  const sessions = readFileSync(new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
+  const sessions = readFileSync(new URL("../supabase/migrations/20261205220941_20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
   assert.match(sessions, /learner_leaderboard_display/);
   assert.match(sessions, /submit_studyspace_guardian_link_consent_v2/);
   assert.match(sessions, /activate_studyspace_minor_learner_v2/);
@@ -50,7 +50,7 @@ test("guardian consent for peer chat is not reused as consent for leaderboard di
 });
 
 test("guardian leaderboard consent can be withdrawn by an MFA-protected administrator", () => {
-  const sessions = readFileSync(new URL("../supabase/migrations/20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
+  const sessions = readFileSync(new URL("../supabase/migrations/20261205220941_20261205120004_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
   const edge = readFileSync(new URL("../supabase/functions/manage-guardian-verification/index.ts", import.meta.url), "utf8");
   const page = readFileSync(new URL("../src/components/GuardianVerificationPage.tsx", import.meta.url), "utf8");
   assert.match(sessions, /revoke_studyspace_guardian_leaderboard_consent_v2/);

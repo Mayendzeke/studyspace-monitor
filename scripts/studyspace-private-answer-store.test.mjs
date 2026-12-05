@@ -32,9 +32,9 @@ test("scoring and letter-guess RPCs read answer keys only from the private store
   assert.doesNotMatch(scored, /select q\.answer_key\s+from public\.studyspace_game_questions/i);
   assert.match(governance, /drop column if exists answer_key/);
   assert.match(governance, /revoke all on table private\.studyspace_game_answer_keys from public, anon, authenticated, service_role/);
-  assert.match(governance, /revoke all on function public\.submit_studyspace_game\(uuid, jsonb, integer\) from public, anon/);
-  assert.match(governance, /grant execute on function public\.submit_studyspace_game\(uuid, jsonb, integer\) to authenticated/);
-  assert.match(governance, /revoke all on function public\.guess_studyspace_game_letter\(uuid, text\) from public, anon/);
+  assert.match(governance, /revoke all on function public\.submit_studyspace_game\\(uuid,jsonb,integer\\) from public, anon/);
+  assert.match(governance, /grant execute on function public\.submit_studyspace_game\\(uuid,jsonb,integer\\) to authenticated/);
+  assert.match(governance, /revoke all on function public\.guess_studyspace_game_letter\\(uuid,text\\) from public, anon/);
 });
 
 test("student catalogue and session start require approved content and a private key", () => {

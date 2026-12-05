@@ -9,7 +9,7 @@ Student companion: https://github.com/Mayendzeke/planner/pull/88
 - Private RLS-protected learner/action-scoped fixed-window RPC rate limits for game starts, letter guesses, game submissions, progress reads, badge reads and leaderboard reads.
 - Transaction-level advisory locks serialize rate-limit counters and the daily game-XP cap.
 - Server-owned badge definitions and idempotent badge awards based on the existing XP ledger and Africa/Mbabane activity dates.
-- Opt-in learner leaderboard, hidden by default, gated by verified adult status or a separate, recorded guardian consent specifically for leaderboard disclosure; the RPC returns rank, display name, institution, XP and level only.
+- Opt-in learner leaderboard, hidden by default, gated by an active learner account with accepted Study Space terms, a current subscription or trial, and verified adult status or separate recorded guardian consent specifically for leaderboard disclosure; the RPC returns rank, display name, institution, XP and level only.
 - Server-owned catalogue and scored sessions for all 12 games; answer keys remain in private-access tables and are never returned to the browser.
 - Five English general skill-practice rounds per scored game (60 total), with age bands and source references. These are not represented as official ECESWA syllabus or exam questions; the server excludes any future item marked for educator review.
 - The Rescue letter-guess RPC returns only a masked word, tracks incorrect guesses and ends the round after six misses.

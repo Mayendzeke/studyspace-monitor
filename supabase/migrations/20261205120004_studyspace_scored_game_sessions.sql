@@ -373,7 +373,9 @@ begin
 
   select k.answer_key into v_answer_key
   from private.studyspace_game_answer_keys k
-  where k.question_id = v_session.question_id;
+  join public.studyspace_game_questions q on q.id = k.question_id
+  where k.question_id = v_session.question_id
+    and q.is_active and q.approval_status = 'approved';
 
   if v_session.status = 'completed' then
     select greatest(0, coalesce(sum(e.points), 0))::bigint into v_total_xp
@@ -386,6 +388,9 @@ begin
 
   if v_session.status <> 'started' or v_session.expires_at <= clock_timestamp() then
     raise exception 'This game session has expired. Start a new round';
+  end if;
+  if v_answer_key is null then
+    raise exception 'This question is no longer approved for scoring';
   end if;
 
   if v_session.game_key = 'the_rescue' and exists (

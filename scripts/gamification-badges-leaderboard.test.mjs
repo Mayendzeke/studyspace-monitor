@@ -23,11 +23,23 @@ test("badge reads are learner-scoped and rate limited", () => {
 
 test("leaderboard is opt-in, guardian-aware, and does not expose learner identifiers", () => {
   assert.match(migration, /is_visible boolean not null default false/);
-  assert.match(migration, /studyspace_peer_chat_eligible\(v_user\)/);
-  assert.match(migration, /studyspace_peer_chat_eligible\(p\.id\)/);
+  assert.match(migration, /private\.studyspace_leaderboard_eligible\(v_user\)/);
+  assert.match(migration, /private\.studyspace_leaderboard_eligible\(p\.id\)/);
+  assert.match(migration, /leaderboard_consent_given = true/);
+  assert.match(migration, /leaderboard_consent_recorded_at is not null/);
+  assert.doesNotMatch(migration, /studyspace_peer_chat_eligible/);
   assert.match(migration, /enforce_studyspace_gamification_rate_limit\('leaderboard_read', 10, 60\)/);
   assert.match(migration, /returns table \(rank integer, display_name text, institution text, total_xp bigint, level integer\)/);
   assert.doesNotMatch(migration, /returns table\s*\([^)]*learner_id/i);
+});
+
+test("guardian consent for peer chat is not reused as consent for leaderboard disclosure", () => {
+  assert.match(migration, /add column if not exists leaderboard_consent_given boolean not null default false/);
+  assert.match(migration, /learner_leaderboard_display/);
+  const sessions = readFileSync(new URL("../supabase/migrations/20261205003000_studyspace_scored_game_sessions.sql", import.meta.url), "utf8");
+  assert.match(sessions, /submit_studyspace_guardian_link_consent_with_leaderboard_consent/);
+  assert.match(sessions, /activate_studyspace_minor_learner_with_leaderboard_consent/);
+  assert.match(sessions, /grant execute on function public\.submit_studyspace_guardian_link_consent_with_leaderboard_consent[\s\S]*to service_role/);
 });
 
 test("new public tables have timestamps and no client write grants", () => {

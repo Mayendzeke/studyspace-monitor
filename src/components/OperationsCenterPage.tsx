@@ -764,25 +764,34 @@ function HrStaffPanel({canManage}:{canManage:boolean}) {
 
 function InfrastructurePanel() {
   type InfrastructureMetrics = { database_name:string; database_size_bytes:number; active_sessions:number; transactions_committed:number; transactions_rolled_back:number; buffer_cache_hit_percent:number|null; deadlocks:number; statistics_reset_at:string|null; sampled_at:string }
+  type ProviderMetric = {name:string;labels:string;value:number}
   const [result,setResult]=useState<{checkedAt:string;records:number;metrics:InfrastructureMetrics}|null>(null)
+  const [providerMetrics,setProviderMetrics]=useState<ProviderMetric[]>([])
+  const [providerStatus,setProviderStatus]=useState('not_checked')
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const check=useCallback(async()=>{
     if(!supabase)return
     setLoading(true);setError('')
-    const [probe,metricsResult]=await Promise.all([
+    const [probe,metricsResult,providerResult]=await Promise.all([
       supabase.from('monitor_operations_records').select('id',{count:'exact',head:true}).eq('module','infrastructure'),
       supabase.rpc('monitor_infrastructure_summary'),
+      supabase.functions.invoke('monitor-enterprise-integrations',{body:{action:'check_infrastructure'}}),
     ])
     if(probe.error||metricsResult.error)setError(probe.error?.message||metricsResult.error?.message||'Infrastructure metrics could not be read.')
     else setResult({checkedAt:new Date().toISOString(),records:probe.count??0,metrics:metricsResult.data as InfrastructureMetrics})
+    if(providerResult.error)setProviderStatus('error')
+    else{
+      setProviderStatus(providerResult.data?.providerMetrics?.status??'error')
+      setProviderMetrics((providerResult.data?.providerMetrics?.values??[]) as ProviderMetric[])
+    }
     setLoading(false)
   },[])
   useEffect(()=>{void check()},[check])
   const metrics=result?.metrics
   const sizeMb=Number(metrics?.database_size_bytes??0)/1024/1024
   return <section className="operations-special-panel">
-    <div className="operations-records-heading"><div><h3>Infrastructure & database telemetry</h3><p>Live aggregate PostgreSQL statistics and authenticated Data API reachability</p></div><button className="subtle-button" type="button" onClick={()=>void check()} disabled={loading}>{loading?'Checking…':'Run checks'}</button></div>
+    <div className="operations-records-heading"><div><h3>Infrastructure & database telemetry</h3><p>Live PostgreSQL statistics plus provider-level Prometheus metrics when the Management API is connected</p></div><button className="subtle-button" type="button" onClick={()=>void check()} disabled={loading}>{loading?'Checking…':'Run live checks'}</button></div>
     {error&&<p className="inline-message error-message">{error}</p>}
     <div className="operations-mini-kpis">
       <article><span>Database Data API</span><strong>{loading?'…':error?'Error':'Reachable'}</strong></article>
@@ -792,9 +801,12 @@ function InfrastructurePanel() {
       <article><span>Deadlocks</span><strong>{loading?'…':Number(metrics?.deadlocks??0).toLocaleString()}</strong></article>
       <article><span>Committed transactions</span><strong>{loading?'…':Number(metrics?.transactions_committed??0).toLocaleString()}</strong></article>
       <article><span>Rolled-back transactions</span><strong>{loading?'…':Number(metrics?.transactions_rolled_back??0).toLocaleString()}</strong></article>
-      <article><span>Infrastructure records</span><strong>{loading?'…':Number(result?.records??0).toLocaleString()}</strong></article>
+      <article><span>Provider metrics API</span><strong>{loading?'…':providerStatus==='connected'?'Connected':providerStatus==='not_configured'?'Not connected':providerStatus==='permission_missing'?'Permission missing':'Unavailable'}</strong></article>
+      <article><span>Provider metric series</span><strong>{loading?'…':providerMetrics.length}</strong></article>
     </div>
-    {metrics?.sampled_at&&<p className="operations-data-timestamp">Sampled {new Date(metrics.sampled_at).toLocaleString()}{metrics.statistics_reset_at?' · Statistics reset '+new Date(metrics.statistics_reset_at).toLocaleString():''}</p>}
-    <div className="operations-source-boundary"><Server size={18}/><p><strong>Provider boundary:</strong> these are real PostgreSQL database statistics. Host CPU, memory, network throughput, storage quotas, regional service health and Supabase platform incidents require provider-level telemetry credentials not exposed to this browser application.</p></div>
+    {metrics?.sampled_at&&<p className="operations-data-timestamp">PostgreSQL sampled {new Date(metrics.sampled_at).toLocaleString()}{metrics.statistics_reset_at?' · Statistics reset '+new Date(metrics.statistics_reset_at).toLocaleString():''}</p>}
+    <div className="operations-records-heading"><div><h3>Provider infrastructure metrics</h3><p>CPU, memory, disk, WAL, connections, I/O and query metrics returned by Supabase</p></div></div>
+    {providerMetrics.length?<div className="operations-record-list">{providerMetrics.slice(0,30).map((metric,index)=><article key={metric.name+metric.labels+index}><span className="operations-record-severity">Prometheus</span><div className="operations-record-content"><strong>{metric.name}</strong><p>{metric.value}{metric.labels?' · '+metric.labels:''}</p></div></article>)}</div>:<div className="operations-no-records"><Server size={20}/><strong>{loading?'Loading provider metrics…':providerStatus==='not_configured'?'Provider metrics are not connected':'No provider metric series returned'}</strong><p>Connect a Supabase Management API token with analytics_logs_read permission in Integrations. Provider-level CPU, memory, storage, WAL and connection data remains unavailable until the authenticated metrics endpoint responds.</p></div>}
+    <div className="operations-source-boundary"><Server size={18}/><p><strong>Data boundary:</strong> PostgreSQL values above come directly from database statistics. Provider-level values come from the authenticated Supabase Prometheus endpoint. No estimated CPU, memory, network or storage values are displayed.</p></div>
   </section>
 }

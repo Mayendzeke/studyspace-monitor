@@ -795,14 +795,14 @@ function InfrastructurePanel() {
     {error&&<p className="inline-message error-message">{error}</p>}
     <div className="operations-mini-kpis">
       <article><span>Database Data API</span><strong>{loading?'…':error?'Error':'Reachable'}</strong></article>
-      <article><span>Database size</span><strong>{loading?'…':sizeMb.toFixed(1)+' MB'}</strong></article>
-      <article><span>Active DB sessions</span><strong>{loading?'…':Number(metrics?.active_sessions??0).toLocaleString()}</strong></article>
-      <article><span>Buffer cache hit</span><strong>{loading?'…':metrics?.buffer_cache_hit_percent===null?'—':Number(metrics?.buffer_cache_hit_percent??0).toFixed(2)+'%'}</strong></article>
-      <article><span>Deadlocks</span><strong>{loading?'…':Number(metrics?.deadlocks??0).toLocaleString()}</strong></article>
-      <article><span>Committed transactions</span><strong>{loading?'…':Number(metrics?.transactions_committed??0).toLocaleString()}</strong></article>
-      <article><span>Rolled-back transactions</span><strong>{loading?'…':Number(metrics?.transactions_rolled_back??0).toLocaleString()}</strong></article>
+      <article><span>Database size</span><strong>{loading?'…':metrics?sizeMb.toFixed(1)+' MB':'—'}</strong></article>
+      <article><span>Active DB sessions</span><strong>{loading?'…':metrics?Number(metrics.active_sessions).toLocaleString():'—'}</strong></article>
+      <article><span>Buffer cache hit</span><strong>{loading?'…':!metrics||metrics.buffer_cache_hit_percent===null?'—':Number(metrics.buffer_cache_hit_percent).toFixed(2)+'%'}</strong></article>
+      <article><span>Deadlocks</span><strong>{loading?'…':metrics?Number(metrics.deadlocks).toLocaleString():'—'}</strong></article>
+      <article><span>Committed transactions</span><strong>{loading?'…':metrics?Number(metrics.transactions_committed).toLocaleString():'—'}</strong></article>
+      <article><span>Rolled-back transactions</span><strong>{loading?'…':metrics?Number(metrics.transactions_rolled_back).toLocaleString():'—'}</strong></article>
       <article><span>Provider metrics API</span><strong>{loading?'…':providerStatus==='connected'?'Connected':providerStatus==='not_configured'?'Not connected':providerStatus==='permission_missing'?'Permission missing':'Unavailable'}</strong></article>
-      <article><span>Provider metric series</span><strong>{loading?'…':providerMetrics.length}</strong></article>
+      <article><span>Provider metric series</span><strong>{loading?'…':providerStatus==='connected'?providerMetrics.length:'—'}</strong></article>
     </div>
     {metrics?.sampled_at&&<p className="operations-data-timestamp">PostgreSQL sampled {new Date(metrics.sampled_at).toLocaleString()}{metrics.statistics_reset_at?' · Statistics reset '+new Date(metrics.statistics_reset_at).toLocaleString():''}</p>}
     <div className="operations-records-heading"><div><h3>Provider infrastructure metrics</h3><p>CPU, memory, disk, WAL, connections, I/O and query metrics returned by Supabase</p></div></div>

@@ -216,6 +216,34 @@ set trial_expires_at = now() + interval '7 days'
 where id = '10000000-0000-4000-8000-000000000001';
 set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
 
+
+-- A guardian withdrawal invalidates the learner's prior opt-in and clears it on read.
+update public.guardian_verifications
+set leaderboard_consent_given = false,
+    leaderboard_consent_recorded_at = null
+where learner_id = '10000000-0000-4000-8000-000000000001';
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+do $withdrawal$
+declare
+  v_visible boolean;
+  v_saved boolean;
+begin
+  v_visible := public.get_studyspace_leaderboard_visibility();
+  if v_visible then raise exception 'Withdrawn guardian consent left leaderboard visibility enabled'; end if;
+  select is_visible into v_saved from public.student_leaderboard_preferences
+  where learner_id = auth.uid();
+  if coalesce(v_saved, true) then raise exception 'Guardian consent withdrawal did not clear stored learner opt-in'; end if;
+  if not exists (
+    select 1 from public.audit_events
+    where actor_id = auth.uid()
+      and event_type = 'learner_leaderboard_visibility_cleared_after_consent_change'
+  ) then
+    raise exception 'Guardian consent withdrawal was not audited';
+  end if;
+end;
+$withdrawal$;
+set request.jwt.claim.sub = '10000000-0000-4000-8000-000000000002';
+
 -- The daily game-XP cap is tested with a second learner at 90 existing game XP.
 insert into public.student_xp_events (learner_id,event_key,event_type,points,metadata)
 values ('10000000-0000-4000-8000-000000000002','cap-seed:'||timezone('Africa/Mbabane',now())::date::text,

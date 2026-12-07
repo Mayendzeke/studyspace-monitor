@@ -23,7 +23,7 @@ set search_path = pg_catalog
 as $function$
 declare
   v_user uuid := (select auth.uid());
-  v_started_at timestamptz := clock_timestamp();
+  v_started_at timestamptz := now();
   v_result record;
   v_new_badges jsonb := '[]'::jsonb;
 begin

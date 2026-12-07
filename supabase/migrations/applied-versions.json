@@ -202,5 +202,7 @@
     "20261128223121",
     "20261205222919"
   ],
-  "pending": []
+  "pending": [
+    "20261207153000_studyspace_game_submission_badge_response.sql"
+  ]
 }

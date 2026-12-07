@@ -54,3 +54,39 @@ The existing single-answer RPC and The Rescue server-managed letter action may b
 ## Release boundary
 
 This document and its branch are not a production migration. No SQL execution, migration application, Edge Function deployment, production data changes, merge or release is authorised by this design.
+
+
+## Student source-package key mapping
+
+The imported Student game package uses display/runtime keys that differ from the existing Supabase catalogue. The Student branch now carries an explicit mapping; verified adapters must use these exact backend keys and must not derive them by replacing punctuation.
+
+| Student key | Supabase key | Mode |
+|---|---|---|
+| `target24` | `target_24` | scored |
+| `mental-math` | `mental_math_sprint` | scored |
+| `sequence-runner` | `number_sequence_runner` | scored |
+| `grid-match` | `grid_match` | scored |
+| `the-rescue` | `the_rescue` | scored |
+| `word-snap` | `word_snap` | scored |
+| `context-clues` | `context_clues` | scored |
+| `spelling-bee` | `spelling_bee` | scored |
+| `time-anchor` | `time_anchor` | scored |
+| `who-am-i` | `who_am_i` | scored |
+| `memory-match` | `memory_match` | scored |
+| `science-sorter` | `science_sorter` | scored |
+| `charades` | `digital_charades` | local_only |
+| `taboo` | `taboo_trivia` | local_only |
+
+## Implementation boundary after Student practice integration
+
+The Student Games page now launches the 14 source-package games as local practice. Its active hub and game shell do not import or call the legacy client-score queue. Practice results are local display results only and do not enter the XP ledger, badge evaluator, streaks or leaderboards. The old StudentGamesPage/result-queue files remain in the repository as legacy code but are not the active Games route.
+
+The client feature defaults are `practice=true`, `verified=false`, and `posthog=false`. The analytics bridge is an optional no-op unless a configured PostHog browser instance and explicit enablement exist. This does not create or alter a live PostHog flag.
+
+**Verified mode is not yet enabled for the imported game components.** The current backend migration proves a secure single-answer submission path and a server-managed letter-guess path for The Rescue. That is not sufficient evidence that every imported multi-round mechanic (for example, memory moves, timed sequences, grid placements, word construction, sorting and timeline placement) is independently validated server-side. Each scored game needs a game-specific action/answer contract and tamper tests before its verified availability can be enabled. Do not seed content or turn on verified mode as part of the practice rollout.
+
+The existing Monitor Game Content Governance page and educator-review migrations remain the approval workflow. Approval of a question bank alone does not certify a client mechanic as secure; both content approval and a server-side scoring protocol are required.
+
+## Verification state
+
+The Student source files and static contract tests have been committed to the feature branch. A local Student test/typecheck/build run has not yet been performed in this environment, and the Student repository has no observed push-triggered workflow run for the latest commit. The Monitor branch has not received a new SQL migration. Production database state, deployment and feature flags remain untouched.

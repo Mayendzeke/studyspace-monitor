@@ -20,7 +20,7 @@ create table if not exists public.studyspace_books (
   estimated_read_minutes integer not null default 15 check (estimated_read_minutes between 1 and 10000),
   editorial_notes text not null default '' check (char_length(editorial_notes) <= 5000),
   language_review_status text not null default 'not_required' check (language_review_status in ('not_required','pending','approved','rejected')),
-  language_reviewer_name text,
+  language_reviewer_name text check (language_reviewer_name is null or char_length(btrim(language_reviewer_name)) between 2 and 180),
   language_reviewed_at timestamptz,
   language_review_notes text not null default '' check (char_length(language_review_notes) <= 3000),
   status text not null default 'draft' check (status in ('draft','in_review','approved','published','archived')),

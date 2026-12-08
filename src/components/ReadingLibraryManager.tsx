@@ -80,6 +80,8 @@ export default function ReadingLibraryManager() {
     setChapterNumber(sorted.length ? Math.max(...sorted.map(chapter => chapter.chapter_number)) + 1 : 1)
     setChapterTitle('')
     setChapterBody('')
+    setChapterGlossary('')
+    setSelectedChapterId('')
   }
 
   function startNewChapter() {
@@ -87,6 +89,8 @@ export default function ReadingLibraryManager() {
     setChapterNumber(nextNumber)
     setChapterTitle('')
     setChapterBody('')
+    setChapterGlossary('')
+    setSelectedChapterId('')
     setError('')
     setNotice('')
   }

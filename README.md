@@ -79,3 +79,8 @@ Do not treat a successful frontend deployment as proof that all backend operatio
 ## Development standard
 
 All changes must follow the [Study Space Development Standard](STUDYSPACE_DEVELOPMENT_STANDARD.md). The pull-request template includes the required visual, accessibility, and verification checklist.
+
+
+## Database backups and recovery
+
+See [BACKUP_RECOVERY.md](docs/BACKUP_RECOVERY.md) for the secure GitHub Actions secrets, encrypted backup setup, verification, and restore runbook.

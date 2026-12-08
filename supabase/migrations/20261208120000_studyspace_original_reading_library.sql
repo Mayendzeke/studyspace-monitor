@@ -19,6 +19,10 @@ create table if not exists public.studyspace_books (
   glossary jsonb not null default '[]'::jsonb check (jsonb_typeof(glossary) = 'array' and pg_column_size(glossary) <= 32768),
   estimated_read_minutes integer not null default 15 check (estimated_read_minutes between 1 and 10000),
   editorial_notes text not null default '' check (char_length(editorial_notes) <= 5000),
+  language_review_status text not null default 'not_required' check (language_review_status in ('not_required','pending','approved','rejected')),
+  language_reviewer_name text,
+  language_reviewed_at timestamptz,
+  language_review_notes text not null default '' check (char_length(language_review_notes) <= 3000),
   status text not null default 'draft' check (status in ('draft','in_review','approved','published','archived')),
   version integer not null default 1 check (version >= 1),
   created_by uuid references auth.users(id) on delete set null default auth.uid(),
@@ -269,9 +273,9 @@ declare
 begin
   if tg_op = 'UPDATE' then
     v_manuscript_changed :=
-      (to_jsonb(new) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version'])
+      (to_jsonb(new) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version','language_review_status','language_reviewer_name','language_reviewed_at','language_review_notes'])
       is distinct from
-      (to_jsonb(old) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version']);
+      (to_jsonb(old) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version','language_review_status','language_reviewer_name','language_reviewed_at','language_review_notes']);
     if v_manuscript_changed and old.status in ('in_review','approved','published') then
       new.status := 'draft';
       new.published_at := null;
@@ -286,6 +290,30 @@ begin
       raise exception 'Only an approved manuscript can be published';
     end if;
   end if;
+  if new.language = 'siSwati' then
+    if new.language_review_status = 'not_required' then
+      new.language_review_status := 'pending';
+    end if;
+    if new.language_review_status = 'approved' then
+      if nullif(btrim(coalesce(new.language_reviewer_name,'')),'') is null then
+        raise exception 'A competent siSwati language reviewer must be named before language approval';
+      end if;
+      if tg_op = 'INSERT' or old.language_review_status is distinct from 'approved' then
+        new.language_reviewed_at := now();
+      end if;
+    else
+      new.language_reviewed_at := null;
+    end if;
+    if new.status in ('approved','published') and new.language_review_status <> 'approved' then
+      raise exception 'siSwati manuscripts require documented language-editor approval before publication approval';
+    end if;
+  else
+    new.language_review_status := 'not_required';
+    new.language_reviewer_name := null;
+    new.language_reviewed_at := null;
+    new.language_review_notes := '';
+  end if;
+
   if new.status in ('in_review','approved','published') then
     select count(*) into v_chapter_count
     from public.studyspace_book_chapters c where c.book_id = new.id;
@@ -329,6 +357,8 @@ create trigger studyspace_book_chapters_bump_book after insert or update or dele
   for each row execute function private.bump_studyspace_book_after_chapter_change();
 
 comment on table public.studyspace_books is 'Original Study Space reading library manuscripts with editorial workflow and education-level eligibility.';
+comment on column public.studyspace_books.language_review_status is 'siSwati manuscripts must receive documented competent language-editor approval before book approval or publication.';
+comment on column public.studyspace_books.language_reviewer_name is 'Name of the human siSwati language editor who reviewed the original manuscript.';
 comment on table public.studyspace_book_versions is 'Immutable pre-change snapshots of book metadata and chapter content for editorial version history.';
 comment on table public.studyspace_book_chapters is 'Versioned chapter content for original Study Space books.';
 comment on table public.studyspace_book_progress is 'Per-learner reading progress and bookmarks.';

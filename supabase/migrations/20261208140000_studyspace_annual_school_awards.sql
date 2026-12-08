@@ -208,7 +208,7 @@ begin
   if v_actor is null or (not public.is_studyspace_admin() and not public.is_active_studyspace_learner()) then
     raise exception 'An active learner or authorised Monitor account is required';
   end if;
-  if v_code !~ '^[A-F0-9]{20}
+  if v_code !~ '^[A-F0-9]{20}$' then raise exception 'Enter a valid annual award code'; end if;
   perform private.enforce_studyspace_gamification_rate_limit('annual_award_redeem', 10, 60);
 
   select * into v_award

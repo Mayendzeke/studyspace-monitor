@@ -339,15 +339,28 @@ Deno.serve(async (request: Request) => {
         if (!item || typeof item !== "object") return true;
         const q = item as Record<string, unknown>;
         const options = Array.isArray(q.options) ? q.options : [];
+        const accepted = Array.isArray(q.accepted_answers) ? q.accepted_answers : [];
         return !allowedTypes.has(String(q.question_type)) || !allowedSkills.has(String(q.skill))
           || typeof q.prompt !== "string" || q.prompt.trim().length < 5
           || String(q.language) !== language
           || !["easy", "medium", "hard"].includes(String(q.difficulty))
           || q.answer_key === undefined || q.answer_key === null
+          || typeof q.explanation !== "string" || q.explanation.trim().length < 5
           || !Array.isArray(q.accepted_answers)
-          || (q.question_type === "multiple_choice" && (options.length < 3 || typeof q.answer_key !== "string" || !options.includes(q.answer_key)));
+          || (q.question_type === "multiple_choice" && (options.length < 4 || typeof q.answer_key !== "string" || !options.includes(q.answer_key)))
+          || (q.question_type === "true_false" && options.length !== 2)
+          || (["short_answer", "fill_blank"].includes(String(q.question_type)) && accepted.length === 0)
+          || (q.question_type === "matching" && options.length < 2);
       })) {
         return json(422, { error: "The comprehension questions did not pass their answer-key, language or question-type checks. Nothing was saved." });
+      }
+      const skillCounts = rawQuestions.reduce((counts: Record<string, number>, item: unknown) => {
+        const skill = String((item as Record<string, unknown>).skill);
+        counts[skill] = (counts[skill] || 0) + 1;
+        return counts;
+      }, {});
+      if ((skillCounts.literal || 0) < 2 || (skillCounts.inferential || 0) < 2 || (skillCounts.vocabulary || 0) < 1 || (skillCounts.critical_thinking || 0) < 1) {
+        return json(422, { error: "The six questions must include literal, inferential, vocabulary and critical-thinking coverage. Nothing was saved." });
       }
       try {
         assertNoPersonalIdentifiers([chapterTitle, chapterBody, JSON.stringify(glossary), JSON.stringify(rawQuestions)].join("\n"));

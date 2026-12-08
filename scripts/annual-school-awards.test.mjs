@@ -82,3 +82,10 @@ test("profile XP, awards and avatars are shared only after an explicit learner o
   assert.match(sql,/studyspace_avatars_visible_profiles_read/);
   assert.match(sql,/avatar_path else null/);
 });
+
+test("school and institution details in peer discovery are hidden unless the learner opts in",()=>{
+  assert.match(sql,/create or replace function public\.get_studyspace_friend_suggestions/);
+  assert.match(sql,/create or replace function public\.search_studyspace_learners/);
+  assert.match(sql,/case when coalesce\(pref\.is_visible,false\) then coalesce\(p\.institution,''\) else '' end/);
+  assert.match(sql,/case when coalesce\(pref\.is_visible,false\) then coalesce\(p\.institution_type,''\) else '' end/);
+});

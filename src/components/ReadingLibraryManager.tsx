@@ -36,7 +36,6 @@ export default function ReadingLibraryManager() {
   const [error, setError] = useState('')
 
   const activeBook = useMemo(() => books.find(book => book.id === activeId) || null, [books, activeId])
-  const currentChapter = chapters.find(chapter => chapter.chapter_number === selectedChapter) || null
 
   async function loadBooks(preferredId?: string) {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }

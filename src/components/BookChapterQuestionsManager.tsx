@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Check, EyeOff, Plus, Save } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -28,15 +28,15 @@ export default function BookChapterQuestionsManager({ chapterId, language }: { c
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!supabase || !chapterId) return
     const { data, error: loadError } = await supabase.rpc('get_studyspace_book_questions_admin', { p_chapter_id: chapterId })
     if (loadError) { setError(loadError.message); return }
     const rows = (Array.isArray(data) ? data : []) as Question[]
     setQuestions(rows)
     setDraft(current => current.id && rows.some(row => row.id === current.id) ? current : blank(language, rows.length + 1))
-  }
-  useEffect(() => { setQuestions([]); setDraft(blank(language, 1)); setError(''); setNotice(''); void load() }, [chapterId, language])
+  }, [chapterId, language])
+  useEffect(() => { setQuestions([]); setDraft(blank(language, 1)); setError(''); setNotice(''); void load() }, [chapterId, language, load])
 
   function editQuestion(question: Question) {
     setDraft({

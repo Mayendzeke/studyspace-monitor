@@ -276,12 +276,20 @@ begin
       (to_jsonb(new) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version','language_review_status','language_reviewer_name','language_reviewed_at','language_review_notes'])
       is distinct from
       (to_jsonb(old) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version','language_review_status','language_reviewer_name','language_reviewed_at','language_review_notes']);
-    if v_manuscript_changed and old.status in ('in_review','approved','published') then
-      new.status := 'draft';
-      new.published_at := null;
-      new.reviewed_by := null;
-      new.reviewed_at := null;
-      new.version := greatest(new.version, old.version + 1);
+    if v_manuscript_changed then
+      if new.language = 'siSwati' then
+        new.language_review_status := 'pending';
+        new.language_reviewer_name := null;
+        new.language_reviewed_at := null;
+        new.language_review_notes := '';
+      end if;
+      if old.status in ('in_review','approved','published') then
+        new.status := 'draft';
+        new.published_at := null;
+        new.reviewed_by := null;
+        new.reviewed_at := null;
+        new.version := greatest(new.version, old.version + 1);
+      end if;
     end if;
     if new.status = 'approved' and old.status <> 'in_review' then
       raise exception 'Only a manuscript in review can be approved';
@@ -294,15 +302,19 @@ begin
     if new.language_review_status = 'not_required' then
       new.language_review_status := 'pending';
     end if;
-    if new.language_review_status = 'approved' then
+    if new.language_review_status in ('approved','rejected') then
       if nullif(btrim(coalesce(new.language_reviewer_name,'')),'') is null then
-        raise exception 'A competent siSwati language reviewer must be named before language approval';
+        raise exception 'A competent siSwati language reviewer must be named before recording a language review decision';
       end if;
-      if tg_op = 'INSERT' or old.language_review_status is distinct from 'approved' then
+      if tg_op = 'INSERT'
+        or old.language_review_status is distinct from new.language_review_status
+        or old.language_reviewer_name is distinct from new.language_reviewer_name
+        or old.language_review_notes is distinct from new.language_review_notes then
         new.language_reviewed_at := now();
       end if;
     else
       new.language_reviewed_at := null;
+      new.language_reviewer_name := null;
     end if;
     if new.status in ('approved','published') and new.language_review_status <> 'approved' then
       raise exception 'siSwati manuscripts require documented language-editor approval before publication approval';

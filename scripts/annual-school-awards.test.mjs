@@ -36,5 +36,5 @@ test("Monitor exposes the annual award run, school completeness gate and QR rede
   assert.match(ui,/993/);
   assert.match(ui,/redeem_studyspace_annual_school_award/);
   assert.match(ui,/BarcodeDetector/);
-  assert.match(ui,/16-character one-time code/);
+  assert.match(ui,/20-character one-time code/);
 });

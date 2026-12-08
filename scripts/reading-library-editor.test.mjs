@@ -9,7 +9,8 @@ test("selecting a manuscript opens a blank next-chapter editor", () => {
   const start = manager.indexOf("function selectBook");
   const end = manager.indexOf("useEffect", start);
   const selectBook = manager.slice(start, end);
-  assert.match(selectBook, /setChapterNumber\(sorted\.length/);
+  assert.match(selectBook, /const nextChapter = sorted\.length \? Math\.max\(\.\.\.sorted\.map\(chapter => chapter\.chapter_number\)\) \+ 1 : 1/);
+  assert.match(selectBook, /setChapterNumber\(nextChapter\)/);
   assert.match(selectBook, /setChapterTitle\(''\)/);
   assert.match(selectBook, /setChapterBody\(''\)/);
 });

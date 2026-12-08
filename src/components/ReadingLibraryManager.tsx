@@ -115,16 +115,21 @@ export default function ReadingLibraryManager() {
   async function generateStoryDraft() {
     if (!supabase) { setError('Supabase is not configured.'); return }
     setGeneratingStory(true); setError(''); setNotice('')
-    const { data, error: invokeError } = await supabase.functions.invoke('mia-monitor-assistant', {
-      body: { action: 'generate_story_draft', storyBrief: { ...storyBrief, learning_focus: splitLines(storyBrief.learning_focus) } },
-    })
-    if (invokeError) setError(invokeError.message)
-    else if (!data?.success || !data?.bookId) setError(data?.error || 'The story draft could not be generated.')
-    else {
-      setNotice(data.message + ' ' + data.title + ' · ' + data.chapterCount + ' chapters · ' + data.questionCount + ' questions.')
-      await loadBooks(data.bookId)
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('mia-monitor-assistant', {
+        body: { action: 'generate_story_draft', storyBrief: { ...storyBrief, learning_focus: splitLines(storyBrief.learning_focus) } },
+      })
+      if (invokeError) setError(invokeError.message)
+      else if (!data?.success || !data?.bookId) setError(data?.error || 'The story draft could not be generated.')
+      else {
+        setNotice(data.message + ' ' + data.title + ' · ' + data.chapterCount + ' chapters · ' + data.questionCount + ' questions.')
+        await loadBooks(data.bookId)
+      }
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : 'The story generator could not be reached.')
+    } finally {
+      setGeneratingStory(false)
     }
-    setGeneratingStory(false)
   }
 
   async function approveLanguageReview() {

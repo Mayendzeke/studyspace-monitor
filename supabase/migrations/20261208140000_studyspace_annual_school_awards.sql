@@ -260,7 +260,7 @@ begin
     ) + pg_catalog.make_interval(months => v_award.access_months);
 
     update public.profiles
-    set subscription_tier = coalesce(nullif(subscription_tier,''),'annual_award'),
+    set subscription_tier = coalesce(nullif(subscription_tier,''),'monthly'),
         subscription_expires_at = v_new_expiry,
         updated_at = v_now
     where id = v_award.learner_id;

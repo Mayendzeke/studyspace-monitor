@@ -3156,8 +3156,8 @@ a:focus-visible {
 :root{
   --surface:#F4F0EC;--page-bg:#F4F0EC;--panel:#F4F0EC;--panel-strong:#F4F0EC;
   --ink:#0A1931;--text:#0A1931;--muted:rgba(10,25,49,.68);
-  --purple:#927df5;--purple-dark:#5d45c8;--blue:#5d45c8;--mint:#5d45c8;
-  --accent:var(--purple);--brand-primary:#927df5;--brand-primary-strong:#5d45c8;
+  --purple:#5d45c8;--purple-dark:#5d45c8;--blue:#5d45c8;--mint:#5d45c8;
+  --accent:var(--purple);--brand-primary:#5d45c8;--brand-primary-strong:#5d45c8;
   --brand-secondary:#5d45c8;--border:rgba(10,25,49,.13);--line:var(--border);
   --surface-2:#F4F0EC;
   --raised:7px 7px 16px rgba(10,25,49,.10),-7px -7px 16px rgba(255,255,255,.78);
@@ -3172,7 +3172,7 @@ button:focus-visible{outline-color:#5d45c8}
 .brand-copy strong span,h1 span,.eyebrow,.text-button,.help-card button,.large-empty-icon,.settings-symbol{color:#5d45c8}
 .nav-item.active,.nav-item:hover{color:#5d45c8}
 .nav-item.active{background:var(--surface)}
-.primary-button{background:linear-gradient(145deg,#927df5,#5d45c8);color:#F4F0EC;box-shadow:5px 5px 11px rgba(10,25,49,.10),-4px -4px 9px rgba(255,255,255,.78),inset 1px 1px 2px rgba(255,255,255,.25)}
+.primary-button{background:linear-gradient(145deg,#5d45c8,#0A1931);color:#F4F0EC;box-shadow:5px 5px 11px rgba(10,25,49,.10),-4px -4px 9px rgba(255,255,255,.78),inset 1px 1px 2px rgba(255,255,255,.25)}
 .setup-banner{background:linear-gradient(110deg,rgba(146,125,245,.10),#F4F0EC 75%);border-color:var(--border)}
 .stat-card,.panel,.icon-button,.workspace-avatar,.help-icon,.illustration-core,.settings-symbol{background-color:var(--surface)}
 .stat-icon,.service-icon,.quick-icon,.help-icon,.setup-banner-icon{color:#5d45c8}
@@ -3188,7 +3188,7 @@ button:focus-visible{outline-color:#5d45c8}
   color-scheme:dark;
   --surface:#0A1931;--page-bg:#0A1931;--panel:#0D203D;--panel-strong:#102541;
   --ink:#F4F0EC;--text:#F4F0EC;--muted:rgba(244,240,236,.70);
-  --purple:#927df5;--purple-dark:#5d45c8;--blue:#927df5;--mint:#5d45c8;
+  --purple:#927df5;--purple-dark:#5d45c8;--blue:#927df5;--mint:#927df5;
   --accent:var(--purple);--brand-primary:#927df5;--brand-primary-strong:#5d45c8;
   --brand-secondary:#5d45c8;--border:rgba(244,240,236,.13);--line:var(--border);
   --surface-2:#102541;
@@ -3261,3 +3261,12 @@ button:focus-visible{outline-color:#5d45c8}
 :root[data-theme='dark'] .subtle-button,
 :root[data-theme='dark'] .connection-pill,
 :root[data-theme='dark'] .nav-count{background:rgba(146,125,245,.13);color:#927df5}
+
+
+/* Small light-theme accent text uses the deep logo purple for readable contrast. */
+:root[data-theme='light'] .eyebrow,
+:root[data-theme='light'] h1 span,
+:root[data-theme='light'] .large-empty-icon,
+:root[data-theme='light'] .settings-symbol,
+:root[data-theme='light'] .text-button,
+:root[data-theme='light'] .help-card button{color:#5d45c8}

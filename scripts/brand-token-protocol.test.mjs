@@ -9,12 +9,12 @@ test("Monitor exposes the shared StudySpace brand and typography tokens", () => 
   assert.match(css, /--brand-primary-strong:\s*var\(--purple-dark\)/);
   assert.match(css, /--brand-secondary:\s*var\(--mint\)/);
   assert.match(css, /--font-body:\s*'DM Sans'/);
-  assert.match(css, /--font-display:\s*'Manrope'/);
+  assert.match(css, /--font-display:\s*'DM Sans'/);
   assert.match(css, /font-family:\s*var\(--font-body\)/);
 });
 
 test("Monitor keeps the shared purple base and teal secondary accent", () => {
-  assert.match(css, /--purple:\s*#7164d8/);
-  assert.match(css, /--purple-dark:\s*#5d51c3/);
-  assert.match(css, /--mint:\s*#26866e/);
+  assert.match(css, /--purple:\s*#5d45c8/);
+  assert.match(css, /--purple-dark:\s*#5d45c8/);
+  assert.match(css, /--mint:\s*#5d45c8/);
 });

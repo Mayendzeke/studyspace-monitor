@@ -63,8 +63,8 @@ export default function AnnualSchoolAwardsManager() {
   const redeemAward=useCallback(async(value:string)=>{
     const client=supabase
     if(!client)return
-    const normalized=value.trim().toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,16)
-    if(!/^[A-F0-9]{16}$/.test(normalized)){setError('Enter or scan a valid 16-character award code.');return}
+    const normalized=value.trim().toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,20)
+    if(!/^[A-F0-9]{20}$/.test(normalized)){setError('Enter or scan a valid 20-character award code.');return}
     setBusy(true);setError('');setNotice('')
     const {data,error:redeemError}=await client.rpc('redeem_studyspace_annual_school_award',{p_code:normalized})
     if(redeemError)setError(redeemError.message)
@@ -113,8 +113,8 @@ export default function AnnualSchoolAwardsManager() {
       <div className="studio-actions"><button className="primary-button" onClick={()=>void runAwards()} disabled={busy||loading||schoolCount<993}><Award size={15}/>{busy?'Working…':'Run / complete awards for '+year}</button>{schoolCount<993&&<span className="form-hint">Blocked until all 993 official EMIS records are source-verified ({schoolCount} currently verified).</span>}</div>
     </section>
     <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Redeem an award QR / code</h2><p>Scan the learner's QR code or enter the 16-character one-time code. Redemption applies the XP and access benefit automatically.</p></div><ShieldCheck size={19}/></div>
-      <div className="studio-form-grid"><label className="studio-field studio-field-wide">Award code<input value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,16))} placeholder="Enter 16-character award code" maxLength={16}/></label></div>
-      <div className="studio-actions"><button className="primary-button" onClick={()=>void redeemAward(code)} disabled={busy||code.length!==16}><CheckCircle2 size={15}/> Redeem code</button><button className="secondary-button" onClick={()=>void startScanner()} disabled={busy||scannerOpen}><Camera size={15}/> Scan QR code</button>{scannerOpen&&<button className="secondary-button" onClick={stopScanner}><X size={14}/> Stop camera</button>}</div>
+      <div className="studio-form-grid"><label className="studio-field studio-field-wide">Award code<input value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,16))} placeholder="Enter 16-character award code" maxLength={20}/></label></div>
+      <div className="studio-actions"><button className="primary-button" onClick={()=>void redeemAward(code)} disabled={busy||code.length!==20}><CheckCircle2 size={15}/> Redeem code</button><button className="secondary-button" onClick={()=>void startScanner()} disabled={busy||scannerOpen}><Camera size={15}/> Scan QR code</button>{scannerOpen&&<button className="secondary-button" onClick={stopScanner}><X size={14}/> Stop camera</button>}</div>
       {scannerOpen&&<div className="award-scanner"><video ref={videoRef} autoPlay playsInline muted/><span>Hold the learner's award QR code inside the camera view.</span></div>}
     </section>
     <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Annual award register</h2><p>Search winners and check redemption status.</p></div><Users size={19}/></div>

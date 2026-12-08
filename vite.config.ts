@@ -32,7 +32,6 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/studyspace-monitor/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mjs,wasm,webmanifest}'],
-        runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.includes('/studyspace-website/assets/fonts/') && url.pathname.endsWith('.woff2'), handler: 'CacheFirst', options: { cacheName: 'studyspace-shared-brand-fonts', expiration: { maxEntries: 4, maxAgeSeconds: 31536000 } } }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024
       }
     })

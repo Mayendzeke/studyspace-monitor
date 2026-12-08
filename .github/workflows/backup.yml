@@ -36,7 +36,7 @@ jobs:
           [[ -n "$BACKUP_AGE_RECIPIENT" ]] || missing+=("BACKUP_AGE_RECIPIENT secret")
 
           if (("${#missing[@]}" > 0)); then
-            printf '::error::Backup cannot start. Add these missing GitHub Actions settings: %s\\n' "${missing[*]}"
+            printf '::error::Backup cannot start. Add these missing GitHub Actions settings: %s\n' "${missing[*]}"
             echo "See docs/BACKUP_RECOVERY.md for the secure setup and restore procedure."
             exit 1
           fi

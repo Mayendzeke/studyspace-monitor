@@ -3,20 +3,22 @@ import { BookOpen, Check, Eye, Plus, Save, Send, ShieldCheck } from 'lucide-reac
 import { supabase } from '../lib/supabase'
 
 type BookStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'archived'
-type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; version?: number }
+type GlossaryItem = { term:string; definition:string; example?:string }
+type ChapterQuestion = { id:string; question_type:string; prompt:string; options:string[]; language:string; skill:string; difficulty:string; sort_order:number; status:string }
+type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; glossary:GlossaryItem[]; studyspace_book_chapter_questions?:ChapterQuestion[]; version?: number }
 type Revision = { id:number; version:number; created_at:string; snapshot:{book?:{title?:string;status?:string};chapters?:Array<{chapter_number:number;title:string;word_count:number}>} }
 type Book = {
   id: string; slug: string; title: string; author: string; language: 'English' | 'siSwati'; genre: string
   education_level: string; audience_levels: string[]; audience_grades: string[]; age_min: number; age_max: number
   reading_length: 'short' | 'medium' | 'long'; synopsis: string; learning_outcomes: string[]
-  estimated_read_minutes: number; editorial_notes: string; status: BookStatus; version: number
+  estimated_read_minutes: number; editorial_notes: string; language_review_status:'not_required'|'pending'|'approved'|'rejected'; language_review_notes:string; status: BookStatus; version: number
   studyspace_book_chapters?: Chapter[]
 }
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
   slug: '', title: '', author: 'Study Space Editorial', language: 'English', genre: 'Adventure',
   education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 120,
-  reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '',
+  reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '', language_review_status:'not_required', language_review_notes:'',
 })
 const slugify = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const splitLines = (value: string) => value.split('\n').map(x => x.trim()).filter(Boolean)
@@ -32,6 +34,15 @@ export default function ReadingLibraryManager() {
   const [chapterTitle, setChapterTitle] = useState('')
   const [chapterBody, setChapterBody] = useState('')
   const [chapterNumber, setChapterNumber] = useState(1)
+  const [glossaryText, setGlossaryText] = useState('')
+  const [questionPrompt, setQuestionPrompt] = useState('')
+  const [questionOptionsText, setQuestionOptionsText] = useState('')
+  const [questionAnswer, setQuestionAnswer] = useState('')
+  const [questionExplanation, setQuestionExplanation] = useState('')
+  const [questionType, setQuestionType] = useState('multiple_choice')
+  const [questionSkill, setQuestionSkill] = useState('literal')
+  const [questionDifficulty, setQuestionDifficulty] = useState('medium')
+  const [questionLanguage, setQuestionLanguage] = useState<'English'|'siSwati'>('English')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -43,7 +54,7 @@ export default function ReadingLibraryManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: loadError } = await supabase.from('studyspace_books')
-      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version)')
+      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version,glossary,studyspace_book_chapter_questions(id,question_type,prompt,options,language,skill,difficulty,sort_order,status))')
       .order('updated_at', { ascending: false })
     if (loadError) setError(loadError.message)
     else {
@@ -71,9 +82,13 @@ export default function ReadingLibraryManager() {
     setDraft(fields)
     const sorted = [...(studyspace_book_chapters || [])].sort((a,b) => a.chapter_number - b.chapter_number)
     setChapters(sorted)
-    setChapterNumber(sorted.length ? Math.max(...sorted.map(chapter => chapter.chapter_number)) + 1 : 1)
+    const nextChapter = sorted.length ? Math.max(...sorted.map(chapter => chapter.chapter_number)) + 1 : 1
+    setChapterNumber(nextChapter)
     setChapterTitle('')
     setChapterBody('')
+    setGlossaryText('')
+    setQuestionPrompt('');setQuestionOptionsText('');setQuestionAnswer('');setQuestionExplanation('')
+
   }
 
   function startNewChapter() {
@@ -81,6 +96,8 @@ export default function ReadingLibraryManager() {
     setChapterNumber(nextNumber)
     setChapterTitle('')
     setChapterBody('')
+    setGlossaryText('')
+    setQuestionPrompt('');setQuestionOptionsText('');setQuestionAnswer('');setQuestionExplanation('')
     setError('')
     setNotice('')
   }
@@ -109,9 +126,12 @@ export default function ReadingLibraryManager() {
     if (!supabase || !activeId) { setError('Save the book details first.'); return }
     if (!chapterTitle.trim() || !chapterBody.trim()) { setError('A chapter needs both a title and manuscript text.'); return }
     setBusy(true); setError(''); setNotice('')
+    const glossaryLines = glossaryText.split('\n').map(line=>line.trim()).filter(Boolean)
+    const glossary = glossaryLines.map(line=>{const split=line.indexOf('|');return split>0?{term:line.slice(0,split).trim(),definition:line.slice(split+1).trim()}:null})
+    if (glossary.some(item=>!item||!item.term||!item.definition)) { setError('Each glossary entry must use: word | meaning.'); return }
     const existingChapter = chapters.find(chapter => chapter.chapter_number === chapterNumber)
     const payload = {
-      book_id: activeId, chapter_number: chapterNumber, title: chapterTitle.trim(), body: chapterBody.trim(),
+      book_id: activeId, chapter_number: chapterNumber, title: chapterTitle.trim(), body: chapterBody.trim(), glossary,
       word_count: countWords(chapterBody), version: (existingChapter?.version || 0) + 1, updated_at: new Date().toISOString(),
     }
     const { error: saveError } = await supabase.from('studyspace_book_chapters')
@@ -121,10 +141,41 @@ export default function ReadingLibraryManager() {
     setBusy(false)
   }
 
+
+  async function saveChapterQuestion() {
+    if (!supabase || !activeId) { setError('Save the manuscript first.'); return }
+    const chapter = chapters.find(item=>item.chapter_number===chapterNumber)
+    if (!chapter?.id) { setError('Save this chapter before adding comprehension activities.'); return }
+    const prompt = questionPrompt.trim(), answer = questionAnswer.trim()
+    const options = questionOptionsText.split('\n').map(item=>item.trim()).filter(Boolean)
+    if (!prompt || !answer) { setError('Add the question and its correct answer.'); return }
+    if (questionType==='multiple_choice' && (options.length<2 || !options.includes(answer))) { setError('A multiple-choice question needs at least two options and an answer that exactly matches one option.'); return }
+    if ((questionType==='true_false') && options.length===0) { options.push('True','False') }
+    setBusy(true);setError('');setNotice('')
+    const {data:question,error:questionError}=await supabase.from('studyspace_book_chapter_questions').insert({
+      chapter_id:chapter.id,question_type:questionType,prompt,options,language:questionLanguage,skill:questionSkill,difficulty:questionDifficulty,
+      sort_order:(chapter.studyspace_book_chapter_questions||[]).length,status:'draft'
+    }).select('id').single()
+    if(questionError||!question){setError(questionError?.message||'The question could not be created.');setBusy(false);return}
+    const {error:keyError}=await supabase.rpc('save_studyspace_book_question_answer_key',{
+      p_question_id:question.id,p_answer_key:answer,p_explanation:questionExplanation.trim(),p_accepted_answers:[]
+    })
+    if(keyError){await supabase.from('studyspace_book_chapter_questions').delete().eq('id',question.id);setError(keyError.message);setBusy(false);return}
+    const {error:publishError}=await supabase.from('studyspace_book_chapter_questions').update({status:'published',updated_at:new Date().toISOString()}).eq('id',question.id)
+    if(publishError){setError(publishError.message);setBusy(false);return}
+    setNotice('Comprehension activity saved. Its answer key is private and the question is available only with the published, age-appropriate book.')
+    setQuestionPrompt('');setQuestionOptionsText('');setQuestionAnswer('');setQuestionExplanation('')
+    await loadBooks(activeId)
+    setBusy(false)
+  }
+
   async function changeStatus(status: BookStatus) {
     if (!supabase || !activeId) return
     if (status === 'published' && activeBook?.status !== 'approved') {
       setError('A book must be approved before it can be published.'); return
+    }
+    if (status === 'published' && activeBook?.language === 'siSwati' && activeBook.language_review_status !== 'approved') {
+      setError('siSwati manuscripts must pass an independent language review before publication.'); return
     }
     if (status === 'in_review' && chapters.length === 0) {
       setError('Add at least one chapter before submitting this book for review.'); return
@@ -154,7 +205,7 @@ export default function ReadingLibraryManager() {
           <label className="studio-field studio-field-wide">Title<input value={draft.title} onChange={e=>{update('title',e.target.value);if(!activeId&&!draft.slug)update('slug',slugify(e.target.value))}} maxLength={180}/></label>
           <label className="studio-field">Slug<input value={draft.slug} onChange={e=>update('slug',slugify(e.target.value))}/></label>
           <label className="studio-field">Author<input value={draft.author} onChange={e=>update('author',e.target.value)}/></label>
-          <label className="studio-field">Language<select value={draft.language} onChange={e=>update('language',e.target.value as Draft['language'])}><option>English</option><option>siSwati</option></select></label>
+          <label className="studio-field">Language<select value={draft.language} onChange={e=>{const value=e.target.value as Draft['language'];update('language',value);update('language_review_status',value==='siSwati'?'pending':'not_required')}}><option>English</option><option>siSwati</option></select></label>
           <label className="studio-field">Genre<input value={draft.genre} onChange={e=>update('genre',e.target.value)} placeholder="Adventure, mystery, science fiction…"/></label>
           <label className="studio-field">Education level<select value={draft.education_level} onChange={e=>{const value=e.target.value;update('education_level',value);if(draft.audience_levels.length===1&&draft.audience_levels[0]===draft.education_level)update('audience_levels',[value])}}><option>Primary</option><option>Secondary High</option><option>High School</option><option>Matric</option><option>Tertiary</option></select></label>
           <label className="studio-field">Visible education levels<input value={draft.audience_levels.join(', ')} onChange={e=>update('audience_levels',e.target.value.split(',').map(x=>x.trim()).filter(Boolean))} placeholder="Primary, Secondary, Secondary High"/></label>
@@ -165,13 +216,26 @@ export default function ReadingLibraryManager() {
           <label className="studio-field">Estimated reading minutes<input type="number" min="1" max="10000" value={draft.estimated_read_minutes} onChange={e=>update('estimated_read_minutes',Number(e.target.value))}/></label>
           <label className="studio-field studio-field-wide">Synopsis<textarea rows={3} value={draft.synopsis} onChange={e=>update('synopsis',e.target.value)} maxLength={5000}/></label>
           <label className="studio-field studio-field-wide">Learning outcomes (one per line)<textarea rows={3} value={draft.learning_outcomes.join('\n')} onChange={e=>update('learning_outcomes',splitLines(e.target.value))}/></label>
-          <label className="studio-field studio-field-wide">Editorial / language-review notes<textarea rows={2} value={draft.editorial_notes} onChange={e=>update('editorial_notes',e.target.value)} maxLength={5000}/></label>
+          <label className="studio-field studio-field-wide">Editorial notes<textarea rows={2} value={draft.editorial_notes} onChange={e=>update('editorial_notes',e.target.value)} maxLength={5000}/></label>
+          {draft.language==='siSwati'&&<div className="studio-field studio-field-wide"><strong>Independent siSwati review required</strong><p className="page-subtitle">This manuscript remains unpublished until its language review is recorded as approved. Current status: {draft.language_review_status.replace('_',' ')}.</p><label className="studio-field">Language review notes<textarea rows={2} value={draft.language_review_notes} onChange={e=>update('language_review_notes',e.target.value)} maxLength={3000}/></label></div>}
         </div>
         <div className="studio-actions"><button className="primary-button" onClick={()=>void saveBook()} disabled={busy}><Save size={15}/>{busy?'Saving…':'Save manuscript details'}</button></div>
         {activeBook && <><div className="settings-divider"/><div className="panel-heading"><div><h2>Chapters</h2><p>{chapters.length} chapter(s) · Manuscript v{activeBook.version}</p></div><button type="button" className="secondary-button" onClick={startNewChapter} aria-label="Add a new chapter"><Plus size={15}/> New chapter</button></div>
-          <div className="studio-form-grid"><label className="studio-field">Chapter number<input type="number" min="1" max="300" value={chapterNumber} onChange={e=>setChapterNumber(Number(e.target.value))}/></label><label className="studio-field">Chapter title<input value={chapterTitle} onChange={e=>setChapterTitle(e.target.value)} maxLength={180}/></label><label className="studio-field studio-field-wide">Chapter manuscript<textarea rows={14} value={chapterBody} onChange={e=>setChapterBody(e.target.value)} placeholder="Write the complete chapter here. Keep the narrative original, coherent and age-appropriate."/></label></div>
+          <div className="studio-form-grid"><label className="studio-field">Chapter number<input type="number" min="1" max="300" value={chapterNumber} onChange={e=>setChapterNumber(Number(e.target.value))}/></label><label className="studio-field">Chapter title<input value={chapterTitle} onChange={e=>setChapterTitle(e.target.value)} maxLength={180}/></label><label className="studio-field studio-field-wide">Chapter manuscript<textarea rows={14} value={chapterBody} onChange={e=>setChapterBody(e.target.value)} placeholder="Write the complete chapter here. Keep the narrative original, coherent and age-appropriate."/></label><label className="studio-field studio-field-wide">Chapter glossary (one entry per line: word | meaning)<textarea rows={4} value={glossaryText} onChange={e=>setGlossaryText(e.target.value)} placeholder={"resilient | able to recover after difficulty\nconserve | use carefully and avoid waste"}/></label></div>
           <div className="studio-actions"><button className="primary-button" onClick={()=>void saveChapter()} disabled={busy}><Save size={15}/> Save chapter · {countWords(chapterBody)} words</button></div>
-          <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setChapterNumber(chapter.chapter_number);setChapterTitle(chapter.title);setChapterBody(chapter.body)}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>
+          <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setChapterNumber(chapter.chapter_number);setChapterTitle(chapter.title);setChapterBody(chapter.body);setGlossaryText((chapter.glossary||[]).map(item=>item.term+' | '+item.definition).join('\n'));setQuestionPrompt('');setQuestionOptionsText('');setQuestionAnswer('');setQuestionExplanation('')}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>
+          <div className="settings-divider"/><div className="panel-heading"><div><h2>Chapter comprehension</h2><p>{(chapters.find(item=>item.chapter_number===chapterNumber)?.studyspace_book_chapter_questions||[]).length} question(s) on this saved chapter. Answer keys remain private.</p></div><ShieldCheck size={18}/></div>
+          {chapters.find(item=>item.chapter_number===chapterNumber)?.id?<><div className="studio-form-grid">
+            <label className="studio-field studio-field-wide">Question<input value={questionPrompt} onChange={e=>setQuestionPrompt(e.target.value)} maxLength={2000} placeholder="Ask a precise literal, inferential or evaluative question"/></label>
+            <label className="studio-field">Question type<select value={questionType} onChange={e=>setQuestionType(e.target.value)}><option value="multiple_choice">Multiple choice</option><option value="short_answer">Short answer</option><option value="true_false">True / false</option><option value="fill_blank">Fill in the blank</option><option value="matching">Matching</option></select></label>
+            <label className="studio-field">Skill<select value={questionSkill} onChange={e=>setQuestionSkill(e.target.value)}><option value="literal">Literal comprehension</option><option value="inferential">Inference</option><option value="vocabulary">Vocabulary</option><option value="critical_thinking">Critical thinking</option><option value="grammar">Grammar</option><option value="sequence">Sequence</option></select></label>
+            <label className="studio-field">Difficulty<select value={questionDifficulty} onChange={e=>setQuestionDifficulty(e.target.value)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
+            <label className="studio-field">Language<select value={questionLanguage} onChange={e=>setQuestionLanguage(e.target.value as 'English'|'siSwati')}><option>English</option><option>siSwati</option></select></label>
+            <label className="studio-field studio-field-wide">Options (one per line; required for multiple choice)<textarea rows={3} value={questionOptionsText} onChange={e=>setQuestionOptionsText(e.target.value)} placeholder={"The main character's motivation\nThe setting of the story\nThe lesson learned"}/></label>
+            <label className="studio-field">Correct answer<input value={questionAnswer} onChange={e=>setQuestionAnswer(e.target.value)} maxLength={500}/></label>
+            <label className="studio-field studio-field-wide">Explanation<textarea rows={2} value={questionExplanation} onChange={e=>setQuestionExplanation(e.target.value)} maxLength={2000}/></label>
+          </div><div className="studio-actions"><button className="primary-button" onClick={()=>void saveChapterQuestion()} disabled={busy}><Save size={15}/>{busy?'Saving…':'Save question and private answer key'}</button></div></>:<p className="draft-empty">Save this chapter first, then attach its vocabulary and comprehension activities.</p>}
+          <div className="saved-draft-list">{(chapters.find(item=>item.chapter_number===chapterNumber)?.studyspace_book_chapter_questions||[]).map(question=><div className="saved-draft" key={question.id}><div><strong>{question.prompt}</strong><small>{question.question_type.replace('_',' ')} · {question.skill.replace('_',' ')} · {question.status}</small></div><ShieldCheck size={15}/></div>)}</div>
           <div className="settings-divider"/><div className="panel-heading"><div><h2>Revision history</h2><p>Immutable snapshots captured before manuscript and chapter edits.</p></div><BookOpen size={18}/></div>
           {revisions.length ? <div className="saved-draft-list">{revisions.map(revision=><div className="saved-draft" key={revision.id}><div><strong>Version {revision.version} · {revision.snapshot?.book?.title || draft.title}</strong><small>{new Date(revision.created_at).toLocaleString()} · {revision.snapshot?.chapters?.length || 0} chapter(s)</small>{expandedRevision===revision.id&&<small>{(revision.snapshot?.chapters||[]).map(chapter=>'Chapter '+chapter.chapter_number+': '+chapter.title+' ('+chapter.word_count+' words)').join(' · ') || 'No chapters in this snapshot'}</small>}</div><button type="button" className="secondary-button" onClick={()=>setExpandedRevision(expandedRevision===revision.id?null:revision.id)}>{expandedRevision===revision.id?'Hide':'View'} snapshot</button></div>)}</div> : <p className="draft-empty">No prior revisions yet. The first snapshot is captured automatically when this manuscript is edited.</p>}
                     <div className="settings-divider"/><div className="panel-heading"><div><h2>Editorial workflow</h2><p>Review before learners can access the manuscript.</p></div><ShieldCheck size={18}/></div>

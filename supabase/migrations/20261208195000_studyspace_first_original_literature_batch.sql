@@ -465,6 +465,3 @@ WHERE q.chapter_id=c.id
     SELECT 1 FROM private.studyspace_book_question_answer_keys k
     WHERE k.question_id=q.id
   );
-
-COMMENT ON TABLE public.studyspace_books IS
-'Original Study Space manuscripts. The first seeded English collection is in editorial review and is not visible to learners until approved and published.';

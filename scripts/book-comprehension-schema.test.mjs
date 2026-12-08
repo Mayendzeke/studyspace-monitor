@@ -34,3 +34,8 @@ test("comprehension submissions use an allowlisted rate-limit action and admins 
   assert.match(sql, /'book_question_submit'/);
   assert.match(sql, /studyspace_book_attempts_admin_read/);
 });
+
+test("a question cannot be published without its private answer key", () => {
+  assert.match(sql, /require_book_question_answer_key_before_publish/);
+  assert.match(sql, /before insert or update of status/);
+});

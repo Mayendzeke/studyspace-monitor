@@ -9,7 +9,7 @@ type BookQuestion = { id: string; chapter_id: string; chapter_number: number; so
 type StoryBrief = { collection_type: 'long_novel' | 'short_novel' | 'children_story'; language: 'English' | 'siSwati'; genre: string; education_level: string; age_min: number; age_max: number; theme: string; setting: string; learning_focus: string }
 type Revision = { id:number; version:number; created_at:string; snapshot:{book?:{title?:string;status?:string};chapters?:Array<{chapter_number:number;title:string;word_count:number}>} }
 type Book = {
-  id: string; slug: string; title: string; author: string; language: 'English' | 'siSwati'; genre: string
+  id: string; slug: string; title: string; author: string; collection_type: 'long_novel' | 'short_novel' | 'children_story'; language: 'English' | 'siSwati'; genre: string
   education_level: string; audience_levels: string[]; audience_grades: string[]; age_min: number; age_max: number
   reading_length: 'short' | 'medium' | 'long'; synopsis: string; learning_outcomes: string[]
   estimated_read_minutes: number; editorial_notes: string; glossary?: GlossaryEntry[]
@@ -19,7 +19,7 @@ type Book = {
 }
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
-  slug: '', title: '', author: 'Study Space Editorial', language: 'English', genre: 'Adventure',
+  slug: '', title: '', author: 'Study Space Editorial', collection_type: 'short_novel', language: 'English', genre: 'Adventure',
   education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 120,
   reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '', glossary: [],
   language_review_status: 'not_required', language_reviewer_name: '', language_reviewed_at: null, language_review_notes: '',
@@ -240,7 +240,7 @@ export default function ReadingLibraryManager() {
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
     <section className="panel story-generator-panel" aria-labelledby="story-generator-title">
       <div className="panel-heading"><div><h2 id="story-generator-title">Generate an original manuscript</h2><p>Build a story with chapter glossaries and comprehension questions.</p></div><Sparkles size={19}/></div>
-      <p className="page-subtitle">Gemini Free Tier only — this workflow will not switch to a paid provider. Every result is saved as a draft. siSwati manuscripts require a recorded language review before approval.</p>
+      <div className="story-collection-progress"><span>Long novels {books.filter(book=>book.collection_type==='long_novel').length}/50</span><span>Short novels {books.filter(book=>book.collection_type==='short_novel').length}/20</span><span>Children’s stories {books.filter(book=>book.collection_type==='children_story').length}/30</span></div><p className="page-subtitle">Gemini Free Tier only — this workflow will not switch to a paid provider. Every result is saved as a draft. siSwati manuscripts require a recorded language review before approval.</p>
       <div className="studio-form-grid">
         <label className="studio-field">Collection type<select value={storyBrief.collection_type} onChange={e=>{const value=e.target.value as StoryBrief['collection_type'];setStoryBrief(current=>({...current,collection_type:value,age_min:value==='children_story'?9:13,age_max:value==='children_story'?12:18,education_level:value==='children_story'?'Primary':'Secondary High',genre:value==='children_story'?"Children's adventure":current.genre}))}}><option value="long_novel">Long novel · 8 chapters</option><option value="short_novel">Short novel · 4 chapters</option><option value="children_story">Children's story · 1 chapter</option></select></label>
         <label className="studio-field">Language<select value={storyBrief.language} onChange={e=>setStoryBrief(current=>({...current,language:e.target.value as StoryBrief['language']}))}><option>English</option><option>siSwati</option></select></label>
@@ -256,12 +256,13 @@ export default function ReadingLibraryManager() {
     </section>
     <div className="studio-builder-layout">
       <aside className="panel draft-sidebar"><div className="panel-heading"><div><h2>Manuscripts</h2><p>{books.length} book record(s)</p></div><BookOpen size={18}/></div>
-        {loading ? <div className="draft-empty">Loading manuscripts…</div> : books.length ? books.map(book => <button type="button" className={'saved-draft' + (activeId === book.id ? ' active' : '')} key={book.id} onClick={() => selectBook(book)}><div><strong>{book.title}</strong><small>{book.language} · {book.genre} · {book.studyspace_book_chapters?.length || 0} chapters</small><small className={'status-chip status-' + book.status}>{book.status.replace('_',' ')}</small></div></button>) : <div className="draft-empty">No original manuscripts yet. Start with the first title.</div>}
+        {loading ? <div className="draft-empty">Loading manuscripts…</div> : books.length ? books.map(book => <button type="button" className={'saved-draft' + (activeId === book.id ? ' active' : '')} key={book.id} onClick={() => selectBook(book)}><div><strong>{book.title}</strong><small>{book.language} · {book.collection_type.replace('_',' ')} · {book.genre} · {book.studyspace_book_chapters?.length || 0} chapters</small><small className={'status-chip status-' + book.status}>{book.status.replace('_',' ')}</small></div></button>) : <div className="draft-empty">No original manuscripts yet. Start with the first title.</div>}
       </aside>
       <section className="panel assignment-setup-panel">
         <div className="panel-heading"><div><h2>{activeId ? 'Edit manuscript' : 'New manuscript'}</h2><p>Metadata controls classification, age suitability and learner visibility.</p></div><ShieldCheck size={19}/></div>
         <div className="studio-form-grid">
           <label className="studio-field studio-field-wide">Title<input value={draft.title} onChange={e=>{update('title',e.target.value);if(!activeId&&!draft.slug)update('slug',slugify(e.target.value))}} maxLength={180}/></label>
+          <label className="studio-field">Collection type<select value={draft.collection_type} onChange={e=>update('collection_type',e.target.value as Draft['collection_type'])}><option value="long_novel">Long novel</option><option value="short_novel">Short novel</option><option value="children_story">Children’s story</option></select></label>
           <label className="studio-field">Slug<input value={draft.slug} onChange={e=>update('slug',slugify(e.target.value))}/></label>
           <label className="studio-field">Author<input value={draft.author} onChange={e=>update('author',e.target.value)}/></label>
           <label className="studio-field">Language<select value={draft.language} onChange={e=>{const value=e.target.value as Draft['language'];update('language',value);update('language_review_status',value==='siSwati'?'pending':'not_required');if(value==='English'){update('language_reviewer_name','');update('language_reviewed_at',null);update('language_review_notes','')}}}><option>English</option><option>siSwati</option></select></label>

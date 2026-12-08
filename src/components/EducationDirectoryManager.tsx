@@ -62,14 +62,14 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
         if(current?.name)all.push(current)
         current={code:"",name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
       }else if(current){
-        if(values[1])current.name=(current.name+" "+values[1]).trim()
-        if(values[2])current.postalAddress=(current.postalAddress+" "+values[2]).trim()
-        if(values[3])current.town=(current.town+" "+values[3]).trim()
-        if(values[4])current.telephone=(current.telephone+" "+values[4]).trim()
-        if(values[5])current.cellPhone=(current.cellPhone+" "+values[5]).trim()
-        if(values[6])current.inkhundla=(current.inkhundla+" "+values[6]).trim()
-        if(values[7])current.schoolType=(current.schoolType+" "+values[7]).trim()
-        if(values[8])current.urbanRural=(current.urbanRural+" "+values[8]).trim()
+        if(values[1])current.name=[current.name,values[1]].filter(Boolean).join(' ').trim()
+        if(values[2])current.postalAddress=[current.postalAddress,values[2]].filter(Boolean).join(' ').trim()
+        if(values[3])current.town=[current.town,values[3]].filter(Boolean).join(' ').trim()
+        if(values[4])current.telephone=[current.telephone,values[4]].filter(Boolean).join(' ').trim()
+        if(values[5])current.cellPhone=[current.cellPhone,values[5]].filter(Boolean).join(' ').trim()
+        if(values[6])current.inkhundla=[current.inkhundla,values[6]].filter(Boolean).join(' ').trim()
+        if(values[7])current.schoolType=[current.schoolType,values[7]].filter(Boolean).join(' ').trim()
+        if(values[8])current.urbanRural=[current.urbanRural,values[8]].filter(Boolean).join(' ').trim()
       }
     }
     if(current?.name)all.push(current)

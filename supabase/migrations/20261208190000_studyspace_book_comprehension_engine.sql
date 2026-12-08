@@ -198,7 +198,8 @@ security definer
 set search_path = pg_catalog, public, private
 as $function$
 begin
-  if new.status = 'published' and old.status is distinct from 'published'
+  if new.status = 'published'
+     and (tg_op = 'INSERT' or old.status is distinct from 'published')
      and not exists (
        select 1 from private.studyspace_book_question_answer_keys k
        where k.question_id = new.id
@@ -210,7 +211,7 @@ end;
 $function$;
 
 create trigger studyspace_book_question_answer_key_required
-before update of status on public.studyspace_book_chapter_questions
+before insert or update of status on public.studyspace_book_chapter_questions
 for each row execute function private.require_book_question_answer_key_before_publish();
 
 create or replace function public.save_studyspace_book_question_answer_key(

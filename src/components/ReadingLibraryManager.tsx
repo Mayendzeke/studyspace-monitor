@@ -202,6 +202,31 @@ export default function ReadingLibraryManager() {
     if (status === 'in_review' && chapters.length === 0) {
       setError('Add at least one chapter before submitting this book for review.'); return
     }
+    if (status === 'approved' && activeBook?.language === 'siSwati' && activeBook.language_review_status !== 'approved') {
+      setError('A competent siSwati language reviewer must approve the manuscript before editorial approval.'); return
+    }
+    if (status === 'in_review' || status === 'published') {
+      const chapterIds = chapters.map(chapter => chapter.id).filter(Boolean) as string[]
+      if (chapters.some(chapter => !chapter.glossary || chapter.glossary.length < 5)) {
+        setError('Every chapter needs at least five glossary entries before review or publication.'); return
+      }
+      if (chapterIds.length !== chapters.length) { setError('Save every chapter before submitting the manuscript.'); return }
+      const { data: questionRows, error: questionError } = await supabase.from('studyspace_book_chapter_questions')
+        .select('chapter_id,status').in('chapter_id', chapterIds)
+      if (questionError) { setError(questionError.message); return }
+      const counts = new Map<string, number>()
+      const publishedCounts = new Map<string, number>()
+      for (const row of questionRows || []) {
+        counts.set(row.chapter_id, (counts.get(row.chapter_id) || 0) + 1)
+        if (row.status === 'published') publishedCounts.set(row.chapter_id, (publishedCounts.get(row.chapter_id) || 0) + 1)
+      }
+      if (chapters.some(chapter => (counts.get(chapter.id!) || 0) < 6)) {
+        setError('Every chapter needs six comprehension questions with private answer keys before review.'); return
+      }
+      if (status === 'published' && chapters.some(chapter => (publishedCounts.get(chapter.id!) || 0) < 6)) {
+        setError('Publish all six reviewed comprehension questions in every chapter before publishing the book.'); return
+      }
+    }
     setBusy(true); setError(''); setNotice('')
     const { data: auth } = await supabase.auth.getUser()
     const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() }

@@ -43,6 +43,17 @@ create table if not exists public.studyspace_book_chapters (
   unique (book_id, chapter_number)
 );
 
+
+create table if not exists public.studyspace_book_versions (
+  id bigint generated always as identity primary key,
+  book_id uuid not null references public.studyspace_books(id) on delete cascade,
+  version integer not null check (version >= 1),
+  snapshot jsonb not null check (jsonb_typeof(snapshot) = 'object'),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (book_id, version)
+);
+
 create table if not exists public.studyspace_book_progress (
   id uuid primary key default gen_random_uuid(),
   learner_id uuid not null references public.profiles(id) on delete cascade,
@@ -67,10 +78,12 @@ create table if not exists public.studyspace_book_audit (
 create index if not exists studyspace_books_status_language_idx on public.studyspace_books(status, language, genre);
 create index if not exists studyspace_books_audience_idx on public.studyspace_books using gin(audience_levels);
 create index if not exists studyspace_book_chapters_book_order_idx on public.studyspace_book_chapters(book_id, chapter_number);
+create index if not exists studyspace_book_versions_book_created_idx on public.studyspace_book_versions(book_id, created_at desc);
 create index if not exists studyspace_book_progress_learner_updated_idx on public.studyspace_book_progress(learner_id, updated_at desc);
 
 alter table public.studyspace_books enable row level security;
 alter table public.studyspace_book_chapters enable row level security;
+alter table public.studyspace_book_versions enable row level security;
 alter table public.studyspace_book_progress enable row level security;
 alter table public.studyspace_book_audit enable row level security;
 
@@ -121,6 +134,10 @@ create policy studyspace_book_chapters_learner_read_published on public.studyspa
     )
   );
 
+drop policy if exists studyspace_book_versions_admin_read on public.studyspace_book_versions;
+create policy studyspace_book_versions_admin_read on public.studyspace_book_versions
+  for select to authenticated using ((select public.is_studyspace_admin()));
+
 drop policy if exists studyspace_book_progress_own_select on public.studyspace_book_progress;
 create policy studyspace_book_progress_own_select on public.studyspace_book_progress
   for select to authenticated using (learner_id = (select auth.uid()));
@@ -143,11 +160,60 @@ drop policy if exists studyspace_book_audit_admin_read on public.studyspace_book
 create policy studyspace_book_audit_admin_read on public.studyspace_book_audit
   for select to authenticated using ((select public.is_studyspace_admin()));
 
-revoke all on public.studyspace_books, public.studyspace_book_chapters, public.studyspace_book_progress, public.studyspace_book_audit from anon;
-revoke all on public.studyspace_books, public.studyspace_book_chapters, public.studyspace_book_progress, public.studyspace_book_audit from authenticated;
+revoke all on public.studyspace_books, public.studyspace_book_chapters, public.studyspace_book_versions, public.studyspace_book_progress, public.studyspace_book_audit from anon;
+revoke all on public.studyspace_books, public.studyspace_book_chapters, public.studyspace_book_versions, public.studyspace_book_progress, public.studyspace_book_audit from authenticated;
 grant select, insert, update, delete on public.studyspace_books, public.studyspace_book_chapters to authenticated;
 grant select, insert, update on public.studyspace_book_progress to authenticated;
-grant select on public.studyspace_book_audit to authenticated;
+grant select on public.studyspace_book_audit, public.studyspace_book_versions to authenticated;
+
+create or replace function private.snapshot_studyspace_book_before_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_book_id uuid;
+  v_book public.studyspace_books%rowtype;
+  v_chapters jsonb := '[]'::jsonb;
+begin
+  if tg_table_name = 'studyspace_books' then
+    if tg_op = 'INSERT' then return new; end if;
+    v_book_id := old.id;
+    v_book := old;
+  else
+    if tg_op = 'DELETE' then v_book_id := old.book_id; else v_book_id := new.book_id; end if;
+    select b.* into v_book from public.studyspace_books b where b.id = v_book_id;
+    if not found then
+      if tg_op = 'DELETE' then return old; else return new; end if;
+    end if;
+  end if;
+
+  select coalesce(jsonb_agg(to_jsonb(c) order by c.chapter_number), '[]'::jsonb)
+    into v_chapters
+  from public.studyspace_book_chapters c
+  where c.book_id = v_book_id;
+
+  insert into public.studyspace_book_versions(book_id, version, snapshot, created_by)
+  values (
+    v_book_id,
+    v_book.version,
+    jsonb_build_object('book', to_jsonb(v_book), 'chapters', v_chapters),
+    auth.uid()
+  )
+  on conflict (book_id, version) do nothing;
+
+  if tg_op = 'DELETE' then return old; else return new; end if;
+end;
+$function$;
+
+revoke all on function private.snapshot_studyspace_book_before_change() from public, anon, authenticated;
+drop trigger if exists studyspace_books_version_snapshot on public.studyspace_books;
+create trigger studyspace_books_version_snapshot before update on public.studyspace_books
+  for each row execute function private.snapshot_studyspace_book_before_change();
+drop trigger if exists studyspace_book_chapters_version_snapshot on public.studyspace_book_chapters;
+create trigger studyspace_book_chapters_version_snapshot before insert or update or delete on public.studyspace_book_chapters
+  for each row execute function private.snapshot_studyspace_book_before_change();
 
 create or replace function private.audit_studyspace_book_change()
 returns trigger
@@ -263,5 +329,6 @@ create trigger studyspace_book_chapters_bump_book after insert or update or dele
   for each row execute function private.bump_studyspace_book_after_chapter_change();
 
 comment on table public.studyspace_books is 'Original Study Space reading library manuscripts with editorial workflow and education-level eligibility.';
+comment on table public.studyspace_book_versions is 'Immutable pre-change snapshots of book metadata and chapter content for editorial version history.';
 comment on table public.studyspace_book_chapters is 'Versioned chapter content for original Study Space books.';
 comment on table public.studyspace_book_progress is 'Per-learner reading progress and bookmarks.';

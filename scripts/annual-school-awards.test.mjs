@@ -12,7 +12,7 @@ test("annual awards snapshot the top five learners per verified Eswatini school 
   assert.match(sql,/award_rank <= 5/);
   assert.match(sql,/verified_emis_schools/);
   assert.match(sql,/v_verified_school_count < 993/);
-  assert.match(sql,/v_code !~ '\^\[a-f0-9\]\{20\}\
+  assert.ok(sql.includes("if v_code !~ '^[A-F0-9]{20}$' then"));
 });
 
 test("the award schedule and prize benefits match the agreed 20 December policy",()=>{

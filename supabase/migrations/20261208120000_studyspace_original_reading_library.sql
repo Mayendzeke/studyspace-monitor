@@ -161,17 +161,20 @@ declare
   v_action text;
 begin
   if tg_table_name = 'studyspace_books' then
-    v_book_id := coalesce(new.id, old.id);
+    if tg_op = 'DELETE' then v_book_id := old.id; else v_book_id := new.id; end if;
     if tg_op = 'INSERT' then v_action := 'book_created';
     elsif tg_op = 'UPDATE' and old.status is distinct from new.status then v_action := 'book_status_changed';
     else v_action := 'book_updated';
     end if;
   else
-    v_book_id := coalesce(new.book_id, old.book_id);
-    v_chapter_id := coalesce(new.id, old.id);
-    if tg_op = 'INSERT' then v_action := 'chapter_created';
-    elsif tg_op = 'DELETE' then v_action := 'chapter_deleted';
-    else v_action := 'chapter_updated';
+    if tg_op = 'DELETE' then
+      v_book_id := old.book_id;
+      v_chapter_id := old.id;
+      v_action := 'chapter_deleted';
+    else
+      v_book_id := new.book_id;
+      v_chapter_id := new.id;
+      if tg_op = 'INSERT' then v_action := 'chapter_created'; else v_action := 'chapter_updated'; end if;
     end if;
   end if;
   insert into public.studyspace_book_audit(book_id, chapter_id, actor_id, action)

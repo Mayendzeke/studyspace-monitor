@@ -13,6 +13,7 @@ create table public.studyspace_book_chapter_questions (
   question_type text not null check (question_type in ('multiple_choice','short_answer','true_false','fill_blank','matching')),
   prompt text not null check (length(btrim(prompt)) between 3 and 2000),
   options jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array'),
+  constraint studyspace_book_questions_choice_options check (question_type <> 'multiple_choice' or jsonb_array_length(options) >= 2),
   language text not null default 'English' check (language in ('English','siSwati')),
   skill text not null default 'literal' check (skill in ('literal','inferential','vocabulary','critical_thinking','grammar','sequence')),
   difficulty text not null default 'medium' check (difficulty in ('easy','medium','hard')),
@@ -189,6 +190,28 @@ create policy studyspace_book_chapters_learner_read_published
         and extract(year from age((now() at time zone 'Africa/Mbabane')::date, p.date_of_birth)) between b.age_min and b.age_max
     )
   );
+
+create or replace function private.require_book_question_answer_key_before_publish()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+begin
+  if new.status = 'published' and old.status is distinct from 'published'
+     and not exists (
+       select 1 from private.studyspace_book_question_answer_keys k
+       where k.question_id = new.id
+     ) then
+    raise exception 'Save a private answer key before publishing this comprehension question';
+  end if;
+  return new;
+end;
+$function$;
+
+create trigger studyspace_book_question_answer_key_required
+before update of status on public.studyspace_book_chapter_questions
+for each row execute function private.require_book_question_answer_key_before_publish();
 
 create or replace function public.save_studyspace_book_question_answer_key(
   p_question_id uuid,

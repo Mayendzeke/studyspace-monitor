@@ -257,8 +257,8 @@ Deno.serve(async (request: Request) => {
         .eq("id", bookId).maybeSingle();
       if (bookError || !book) return json(404, { error: "The selected manuscript could not be found." });
       if (book.status !== "draft") return json(409, { error: "Only draft manuscripts can receive generated chapters. Return the manuscript to draft before editing it." });
-      if (!String(book.synopsis || "").trim() || !Array.isArray(book.learning_outcomes) || book.learning_outcomes.length === 0) {
-        return json(422, { error: "Add a clear synopsis and at least one learning outcome before generating a chapter." });
+      if (String(book.synopsis || "").trim().length < 40 || !Array.isArray(book.learning_outcomes) || book.learning_outcomes.length < 2) {
+        return json(422, { error: "Add a synopsis of at least 40 characters and at least two learning outcomes before generating a chapter." });
       }
       if (!["English", "siSwati"].includes(String(book.language))) return json(422, { error: "Choose English or siSwati as the manuscript language." });
       const { data: previousChapters, error: chapterError } = await admin.from("studyspace_book_chapters")

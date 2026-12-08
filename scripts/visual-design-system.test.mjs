@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const pwa = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+const packageJson = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {
   assert.match(css, /Study Space enhanced neumorphic layer/);
@@ -22,4 +24,30 @@ test("Monitor motion and mobile styling remain accessible", () => {
   assert.match(css, /max-width:\s*760px/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /:focus-visible/);
+});
+
+
+function relativeLuminance(hex) {
+  const rgb = hex.replace("#", "").match(/.{2}/g).map(value => parseInt(value, 16) / 255);
+  const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+function contrastRatio(foreground, background) {
+  const values = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+test("shared Study Space palette meets WCAG AA text contrast", () => {
+  assert.ok(contrastRatio("#0A1931", "#F4F0EC") >= 4.5);
+  assert.ok(contrastRatio("#5D45C8", "#F4F0EC") >= 4.5);
+  assert.ok(contrastRatio("#F4F0EC", "#6B55D0") >= 4.5);
+});
+
+test("Monitor self-hosts shared DM Sans and removes third-party font dependencies", () => {
+  assert.match(css, /@font-face\\{font-family:'DM Sans'/);
+  assert.match(css, /studyspace-website\\/assets\\/fonts\\/dm-sans-latin-wght-normal\\.woff2/);
+  assert.doesNotMatch(css, /fonts\\.googleapis\\.com|Manrope/);
+  assert.match(pwa, /studyspace-shared-brand-fonts/);
+});
+test("Monitor dark-mode primary action retains accessible contrast", () => {
+  assert.match(css, /:root\\[data-theme='dark'\\] \\.primary-button\\{background:linear-gradient\\(145deg,#6B55D0,#5d45c8\\);color:#F4F0EC\\}/);
 });

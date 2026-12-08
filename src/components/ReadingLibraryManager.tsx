@@ -49,7 +49,7 @@ export default function ReadingLibraryManager() {
       const chosen = preferredId || activeId
       const selected = rows.find(book => book.id === chosen) || rows[0]
       if (selected) selectBook(selected)
-      else { setActiveId(''); setDraft(blank()); setChapters([]); setSelectedChapter(null) }
+      else { setActiveId(''); setDraft(blank()); setChapters([]) }
     }
     setLoading(false)
   }
@@ -121,7 +121,7 @@ export default function ReadingLibraryManager() {
   }
 
   return <div className="subpage">
-    <div className="welcome-row"><div><div className="eyebrow"><BookOpen size={14}/> ORIGINAL LITERATURE</div><h1>Reading library.</h1><p className="page-subtitle">Create, edit, review and publish original Study Space manuscripts. Published chapters are delivered according to each learner’s education level and grade.</p></div><button className="primary-button" onClick={() => { setActiveId(''); setDraft(blank()); setChapters([]); setChapterNumber(1); setSelectedChapter(null); setChapterTitle(''); setChapterBody('') }}><Plus size={15}/> New book</button></div>
+    <div className="welcome-row"><div><div className="eyebrow"><BookOpen size={14}/> ORIGINAL LITERATURE</div><h1>Reading library.</h1><p className="page-subtitle">Create, edit, review and publish original Study Space manuscripts. Published chapters are delivered according to each learner’s education level and grade.</p></div><button className="primary-button" onClick={() => { setActiveId(''); setDraft(blank()); setChapters([]); setChapterNumber(1); setChapterTitle(''); setChapterBody('') }}><Plus size={15}/> New book</button></div>
     {notice && <p className="inline-message" role="status">{notice}</p>}
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
     <div className="studio-builder-layout">

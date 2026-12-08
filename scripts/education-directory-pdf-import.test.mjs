@@ -16,12 +16,17 @@ test("Monitor can fetch the official EMIS PDF automatically and retain manual PD
   assert.match(source, /studyspace_institutions/);
 });
 
-test("EMIS import preserves the school source and does not import telephone numbers", () => {
+test("EMIS import preserves source provenance and all published postal and contact fields", () => {
   assert.match(source, /source_title:'Eswatini Schools List 2023\/2024'/);
   assert.match(source, /source_version:'2023\/2024'/);
   assert.ok(source.includes("metadata:{...(existing?.metadata||{}),dataset:'emis_school_directory'"));
   assert.match(source, /source_year:'2023\/2024'/);
-  assert.doesNotMatch(source, /telephone:row\.|cell_phone:row\./);
+  assert.match(source, /postal_address:row\.postalAddress/);
+  assert.match(source, /telephone:row\.telephone/);
+  assert.match(source, /mobile_phone:row\.cellPhone/);
+  assert.match(source, /postalAddress:string\|null/);
+  assert.match(source, /cellPhone:string\|null/);
+  assert.match(source, /xOf\(\/telephone\/i\)/);
 });
 
 test("EMIS import preserves region and school level from the official section headings", () => {

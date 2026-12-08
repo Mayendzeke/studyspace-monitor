@@ -208,6 +208,7 @@
     "20261208130000_studyspace_game_xp_half_settlement.sql",
     "20261208140000_studyspace_annual_school_awards.sql",
     "20261208150000_studyspace_reading_age_range_default.sql",
-    "20261208160000_studyspace_game_submission_badge_response.sql"
+    "20261208160000_studyspace_game_submission_badge_response.sql",
+    "20261208180000_studyspace_game_xp_unbounded_half_conversion.sql"
   ]
 }

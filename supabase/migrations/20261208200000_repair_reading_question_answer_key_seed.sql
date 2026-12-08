@@ -162,8 +162,11 @@ SET status='published',updated_at=now()
 FROM _studyspace_reading_question_seed s
 JOIN public.studyspace_books b ON b.slug=s.slug
 JOIN public.studyspace_book_chapters c ON c.book_id=b.id AND c.chapter_number=s.chapter_number
-JOIN private.studyspace_book_question_answer_keys k ON k.question_id=q.id
 WHERE q.chapter_id=c.id
   AND q.sort_order=s.sort_order
-  AND q.status='draft';
+  AND q.status='draft'
+  AND EXISTS (
+    SELECT 1 FROM private.studyspace_book_question_answer_keys k
+    WHERE k.question_id=q.id
+  );
 

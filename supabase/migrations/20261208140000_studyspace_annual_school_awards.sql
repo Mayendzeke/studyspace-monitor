@@ -304,6 +304,15 @@ end;
 $schedule$;
 
 
+-- Allow a learner to read their own visibility preference; only opted-in rows are public.
+alter table public.student_leaderboard_preferences enable row level security;
+drop policy if exists student_leaderboard_preferences_visible_read on public.student_leaderboard_preferences;
+create policy student_leaderboard_preferences_visible_read on public.student_leaderboard_preferences
+  for select to authenticated
+  using (learner_id = (select auth.uid()) or is_visible = true);
+revoke all on public.student_leaderboard_preferences from anon, authenticated;
+grant select on public.student_leaderboard_preferences to authenticated;
+
 -- Learner-controlled public profile details for People You May Know.
 -- XP, earned awards and profile images remain private unless the learner opts in.
 create or replace function public.set_studyspace_leaderboard_visibility(p_visible boolean)

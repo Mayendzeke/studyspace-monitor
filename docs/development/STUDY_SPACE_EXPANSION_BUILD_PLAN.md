@@ -11,15 +11,21 @@ Branch: `feature/phase1-reading-library-foundation`
 
 ## Confirmed product requirements
 
-### 1. Reading library: exactly 100 original works
-- 50 long novels, 20 short novels, 30 primary-level children's stories.
-- Broad genres: adventure, mystery, historical fiction, age-appropriate romance, fantasy, science fiction, biography, inspirational, African/Eswatini literature, history, geography, natural and environmental science, technology/AI, economics, entrepreneurship, health literacy, civic/world affairs, and life skills.
-- Each work carries education-stage/grade eligibility, age suitability, genre, synopsis, language, learning outcomes, estimated reading time, authoring provenance, review state, and publication state.
-- Monitor-generated content must be original. Do not reproduce copyrighted novels or create misleading adaptations of real events.
+### 1. Reading library: 110 original works
+- Main English collection: 50 long novels, 20 short novels, 30 primary-level children's stories.
+- Additional siSwati collection: 10 original, substantial books, each in a different genre. These are additional to the 100 English works, bringing the initial target to 110 works.
+- The ten siSwati books must be full, carefully developed literary works, not short summaries, lightly expanded outlines, or direct machine translations. Each must have a coherent plot or teaching structure, well-developed characters where applicable, meaningful chapters, strong editing, and a satisfying conclusion.
+- Use ten distinct genres across the siSwati titles: adventure; mystery/detective; historical fiction; fantasy; science fiction; folklore-inspired original fiction; environmental/ecological fiction; family and social realism; inspirational/biographical fiction; and educational travel/geography. Each title must have its own genre identity rather than blending all ten into one generic format.
+- The siSwati collection should reflect Eswatini and wider siSwati-speaking communities respectfully, including authentic language, place and cultural context where appropriate. Avoid stereotypes, fabricated claims presented as cultural facts, and careless use of cultural traditions.
+- Write in clear, natural siSwati suitable for the intended reading stage. Each manuscript requires language review by a competent siSwati editor/reviewer before publication. Maintain consistent orthography, terminology and character/place naming; include a learner glossary for useful advanced vocabulary where appropriate.
+- Each siSwati work carries education-stage/grade eligibility, age suitability, genre, synopsis, language, learning outcomes, estimated reading time, authoring provenance, review state, and publication state. Do not assume all siSwati books are primary-level; assign levels based on the actual manuscript.
+- English collection genres: adventure, mystery, historical fiction, age-appropriate romance, fantasy, science fiction, biography, inspirational, African/Eswatini literature, history, geography, natural and environmental science, technology/AI, economics, entrepreneurship, health literacy, civic/world affairs, and life skills.
+- Educational themes may include life lessons, science, geography, history and age-appropriate world events (including public-health events such as COVID-19), handled accurately and sensitively.
+- Every work must be original. Do not reproduce copyrighted novels or create misleading adaptations of real events.
 - Every work is persisted with stable IDs and versioning. Generate once, review, approve, publish; never regenerate the manuscript on each read.
 - In-app reader: chapters, progress, bookmarks, adjustable typography, accessible controls, and downloadable offline copies.
 - All learners can access age-appropriate published works; primary learners only receive content approved for their own education level. Enforce eligibility in data access, not only by hiding cards in the UI.
-- Target inventory is 50 + 20 + 30. Do not label the collection complete until all 100 approved works are present.
+- Target inventory is 50 + 20 + 30 + 10. Do not label the collection complete until all 110 works are fully authored, reviewed, approved and published.
 
 ### 2. Tutor-session focus mode
 - A learner's assigned session in live status activates focus mode.
@@ -71,7 +77,7 @@ Branch: `feature/phase1-reading-library-foundation`
 - XP and awards displayed must come from trusted persisted records, not client-submitted values.
 
 ## Delivery sequence
-1. Reading library data contract, Monitor authoring/review/publishing, student reader and offline caching.
+1. Reading library data contract, Monitor authoring/review/publishing, student reader and offline caching; author and review the 10 substantial siSwati books as a distinct language collection within the 110-work target.
 2. Tutor-session focus mode with realtime/reconnect coverage.
 3. EMIS school import, normalization, review and completeness reporting.
 4. APK/EXE packaging and device smoke tests.

@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import './AnnualSchoolAwardsManager.css'
 
 type AnnualAward = {
-  id:string; award_year:number; school_name_snapshot:string; learner_name_snapshot:string; award_rank:number
+  id:string; award_year:number; school_name_snapshot:string; school_source_version:string|null; learner_name_snapshot:string; award_rank:number
   xp_total_snapshot:number|string; xp_reward:number; access_months:number; award_expires_at:string
   code_expires_at:string|null; redeemed_at:string|null
 }
@@ -35,7 +35,7 @@ export default function AnnualSchoolAwardsManager() {
     if(!client){setError('Supabase is not connected.');setLoading(false);return}
     setLoading(true);setError('')
     const [awardResult,schoolResult]=await Promise.all([
-      client.from('studyspace_annual_school_awards').select('id,award_year,school_name_snapshot,learner_name_snapshot,award_rank,xp_total_snapshot,xp_reward,access_months,award_expires_at,code_expires_at,redeemed_at').order('award_year',{ascending:false}).order('school_name_snapshot').order('award_rank'),
+      client.from('studyspace_annual_school_awards').select('id,award_year,school_name_snapshot,school_source_version,learner_name_snapshot,award_rank,xp_total_snapshot,xp_reward,access_months,award_expires_at,code_expires_at,redeemed_at').order('award_year',{ascending:false}).order('school_name_snapshot').order('award_rank'),
       client.from('studyspace_institutions').select('id',{count:'exact',head:true}).eq('country','Eswatini').in('institution_type',['primary_school','secondary_school','combined_school']).eq('verification_status','verified').filter('metadata->>dataset','eq','emis_school_directory'),
     ])
     if(awardResult.error)setError(awardResult.error.message)
@@ -105,10 +105,10 @@ export default function AnnualSchoolAwardsManager() {
   },[scannerOpen,stopScanner,redeemAward])
 
   return <div className="subpage">
-    <div className="welcome-row"><div><div className="eyebrow"><Award size={14}/> ANNUAL SCHOOL RECOGNITION</div><h1>School awards.</h1><p className="page-subtitle">Top five learners per verified Eswatini school, ranked from the official XP ledger at the 19 December cutoff. Redemption is account-bound and single-use.</p></div><button className="secondary-button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+    <div className="welcome-row"><div><div className="eyebrow"><Award size={14}/> ANNUAL SCHOOL RECOGNITION</div><h1>School awards.</h1><p className="page-subtitle">Top five learners per source-verified Eswatini school, ranked from the official XP ledger at the 19 December cutoff. Redemption is account-bound and single-use.</p></div><button className="secondary-button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
     {notice&&<p className="inline-message" role="status">{notice}</p>}{error&&<p className="inline-message error-message" role="alert">{error}</p>}
-    <div className="directory-stats-grid"><article className="panel"><span>VERIFIED EMIS SCHOOLS</span><strong>{schoolCount.toLocaleString()} / 993</strong><small>All official school records must be imported before awards are generated.</small></article><article className="panel"><span>AWARDS ISSUED</span><strong>{awards.length.toLocaleString()}</strong><small>Top five learners per school</small></article><article className="panel"><span>REDEEMED</span><strong>{redeemed.toLocaleString()}</strong><small>Single-use awards applied to learner accounts</small></article></div>
-    <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Generate annual awards</h2><p>The scheduled job runs from 20 December in Eswatini and retries while the verified school directory is completed.</p></div><CalendarDays size={19}/></div>
+    <div className="directory-stats-grid"><article className="panel"><span>SOURCE-VERIFIED EMIS RECORDS</span><strong>{schoolCount.toLocaleString()} / 993</strong><small>EMIS 2023/2024 names are source-verified; current operating status is not individually confirmed.</small></article><article className="panel"><span>AWARDS ISSUED</span><strong>{awards.length.toLocaleString()}</strong><small>Top five learners per school</small></article><article className="panel"><span>REDEEMED</span><strong>{redeemed.toLocaleString()}</strong><small>Single-use awards applied to learner accounts</small></article></div>
+    <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Generate annual awards</h2><p>The scheduled job runs from 20 December in Eswatini and retries while the 993-record EMIS source import is completed.</p></div><CalendarDays size={19}/></div>
       <div className="studio-form-grid"><label className="studio-field">Award year<input type="number" min="2026" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/></label><div className="studio-field studio-field-wide"><span>Prize schedule</span><p>1st: 6 months + 50 XP · 2nd: 3 months + 50 XP · 3rd: 1 month + 50 XP · 4th: 50 XP · 5th: 100 XP</p></div></div>
       <div className="studio-actions"><button className="primary-button" onClick={()=>void runAwards()} disabled={busy||loading||schoolCount<993}><Award size={15}/>{busy?'Working…':'Run / complete awards for '+year}</button>{schoolCount<993&&<span className="form-hint">Blocked until all 993 official EMIS schools are verified ({schoolCount} currently verified).</span>}</div>
     </section>
@@ -119,7 +119,7 @@ export default function AnnualSchoolAwardsManager() {
     </section>
     <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Annual award register</h2><p>Search winners and check redemption status.</p></div><Users size={19}/></div>
       <input className="directory-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search school, learner or year"/>
-      {loading?<div className="draft-empty">Loading award register…</div>:filtered.length?<div className="saved-draft-list">{filtered.map(item=><article className="saved-draft" key={item.id}><div><strong>{item.school_name_snapshot} · {item.award_year}</strong><small>{item.learner_name_snapshot} · Rank #{item.award_rank} · {Number(item.xp_total_snapshot).toLocaleString()} XP at cutoff</small><small>{BENEFITS[item.award_rank]} · Expires {new Date(item.award_expires_at).toLocaleDateString()}</small></div><span className={'status-chip '+(item.redeemed_at?'status-published':'status-in_review')}>{item.redeemed_at?'Redeemed':'Awaiting redemption'}</span></article>)}</div>:<div className="draft-empty"><Crown size={22}/><strong>No annual awards recorded yet</strong><span>The 2026 awards will be generated after the 20 December cutoff and once all 993 EMIS school records are verified.</span></div>}
+      {loading?<div className="draft-empty">Loading award register…</div>:filtered.length?<div className="saved-draft-list">{filtered.map(item=><article className="saved-draft" key={item.id}><div><strong>{item.school_name_snapshot} · {item.award_year}</strong><small>{item.learner_name_snapshot} · Rank #{item.award_rank} · {Number(item.xp_total_snapshot).toLocaleString()} XP at cutoff · EMIS {item.school_source_version||'source year unavailable'}</small><small>{BENEFITS[item.award_rank]} · Expires {new Date(item.award_expires_at).toLocaleDateString()}</small></div><span className={'status-chip '+(item.redeemed_at?'status-published':'status-in_review')}>{item.redeemed_at?'Redeemed':'Awaiting redemption'}</span></article>)}</div>:<div className="draft-empty"><Crown size={22}/><strong>No annual awards recorded yet</strong><span>The 2026 awards will be generated after the 20 December cutoff and once all 993 EMIS school records are verified.</span></div>}
     </section>
     <footer className="page-footer"><span>STUDYSPACE MONITOR · ANNUAL AWARDS</span><span>Official XP snapshot · account-bound QR codes · single-use redemption</span></footer>
   </div>

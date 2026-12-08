@@ -32,3 +32,11 @@ The following palette supersedes any earlier conflicting base-colour guidance:
 - **Public website:** official Study Space logo purple (use the existing logo gradient exactly: #927DF5 to #5D45C8) and Platinum #D9D9D9; Midnight Navy #0A1931 is the only permitted third core colour when needed.
 - Use tonal opacity, gradients, borders, shadows, and glass/neumorphic treatments derived from these anchors. Do not introduce unrelated decorative accent hues. Semantic status colours may remain where necessary to communicate success, warning, or error.
 - Preserve the existing logo artwork, typography, product-specific interaction patterns, and accessibility requirements.
+
+
+## Accessibility and typography requirements
+
+- Normal text must meet WCAG 2.2 AA contrast of at least 4.5:1; large text and meaningful UI boundaries must meet at least 3:1.
+- Use the shared DM Sans variable font across Student, Monitor and the public website. Fonts must be self-hosted by Study Space; do not add Google Fonts or other third-party font requests.
+- Preserve visible keyboard focus, semantic status colours, and `prefers-reduced-motion` support.
+- Validate the approved light palette in automated contrast tests before merging visual changes.

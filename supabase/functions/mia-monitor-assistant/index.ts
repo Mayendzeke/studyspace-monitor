@@ -282,7 +282,7 @@ Deno.serve(async (request: Request) => {
         "Write for the exact age range and education level supplied. Be inclusive, culturally respectful, emotionally intelligent and safe. Do not include sexual content, graphic violence, self-harm, extremist propaganda, dangerous instructions, or humiliating stereotypes.",
         "Weave the requested learning focus naturally into the plot through science, geography, history, environment, technology, civic responsibility, health literacy, financial literacy and practical life lessons. Keep factual claims conservative and accurate; never invent statistics or present fiction as medical advice.",
         "When language is siSwati, write the story, chapter titles, questions, explanations and glossary terms in clear standard siSwati. Do not switch into English except in the glossary translation field. When language is English, write clear, age-appropriate English and use siSwati only for glossary translations.",
-        "Return only valid JSON. The chapters array must contain exactly the requested number of chapters. Each chapter must have a complete, coherent narrative, a chapter glossary and 5 comprehension/revision questions. Questions must test literal understanding, inference, vocabulary, sequence, grammar or critical thinking. Use only question_type values multiple_choice, short_answer, true_false, fill_blank or matching; skill values literal, inferential, vocabulary, critical_thinking, grammar or sequence; difficulty values easy, medium or hard.",
+        "Return only valid JSON. The chapters array must contain exactly the requested number of chapters. Each chapter must have a complete, coherent narrative, a chapter glossary and 5 comprehension/revision questions. Questions must test literal understanding, inference, vocabulary, sequence, grammar or critical thinking. Use only question_type values multiple_choice, short_answer, true_false or fill_blank; skill values literal, inferential, vocabulary, critical_thinking, grammar or sequence; difficulty values easy, medium or hard. Target 300–400 words per long-novel chapter, 350–450 words per short-novel chapter and 500–700 words for a children's story.",
         "For multiple_choice provide 4 concise options and one exact answer_key. For true_false provide options True and False. For short_answer and fill_blank use an empty options array and provide answer_key plus accepted_answers. Keep answer_key, accepted_answers and explanation in the JSON; the server stores them privately and never returns them in public question rows.",
         "Do not include email addresses, phone numbers, student identifiers, passwords, or personal details. Do not include external links in the story."
       ].join(" ");
@@ -298,7 +298,7 @@ Deno.serve(async (request: Request) => {
             chapter_number: "integer", title: "string", body: "string",
             glossary: [{ term: "string", definition: "string", translation: "string", example: "string" }],
             questions: [{
-              question_type: "multiple_choice|short_answer|true_false|fill_blank|matching",
+              question_type: "multiple_choice|short_answer|true_false|fill_blank",
               prompt: "string", options: ["string"], skill: "literal|inferential|vocabulary|critical_thinking|grammar|sequence",
               difficulty: "easy|medium|hard", answer_key: "JSON value", accepted_answers: ["string"], explanation: "string"
             }]

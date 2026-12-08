@@ -1,0 +1,194 @@
+-- Study Space original reading library: versioned manuscripts, chapters and learner progress.
+-- This migration is intentionally additive. It does not alter existing curriculum/set-text records.
+
+create table if not exists public.studyspace_books (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'),
+  title text not null check (char_length(btrim(title)) between 2 and 180),
+  author text not null default 'Study Space Editorial',
+  language text not null check (language in ('English','siSwati')),
+  genre text not null check (char_length(btrim(genre)) between 2 and 80),
+  education_level text not null check (char_length(btrim(education_level)) between 2 and 80),
+  audience_levels text[] not null default array['Primary','Secondary','Secondary High'],
+  audience_grades text[] not null default '{}',
+  age_min integer not null default 9 check (age_min between 9 and 120),
+  age_max integer not null default 18 check (age_max between age_min and 120),
+  reading_length text not null default 'short' check (reading_length in ('short','medium','long')),
+  synopsis text not null default '' check (char_length(synopsis) <= 5000),
+  learning_outcomes text[] not null default '{}',
+  glossary jsonb not null default '[]'::jsonb check (jsonb_typeof(glossary) = 'array' and pg_column_size(glossary) <= 32768),
+  estimated_read_minutes integer not null default 15 check (estimated_read_minutes between 1 and 10000),
+  editorial_notes text not null default '' check (char_length(editorial_notes) <= 5000),
+  status text not null default 'draft' check (status in ('draft','in_review','approved','published','archived')),
+  version integer not null default 1 check (version >= 1),
+  created_by uuid references auth.users(id) on delete set null default auth.uid(),
+  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_at timestamptz,
+  published_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (cardinality(audience_levels) > 0)
+);
+
+create table if not exists public.studyspace_book_chapters (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.studyspace_books(id) on delete cascade,
+  chapter_number integer not null check (chapter_number between 1 and 300),
+  title text not null check (char_length(btrim(title)) between 1 and 180),
+  body text not null check (char_length(btrim(body)) between 1 and 500000),
+  word_count integer not null default 0 check (word_count >= 0),
+  version integer not null default 1 check (version >= 1),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (book_id, chapter_number)
+);
+
+create table if not exists public.studyspace_book_progress (
+  id uuid primary key default gen_random_uuid(),
+  learner_id uuid not null references public.profiles(id) on delete cascade,
+  book_id uuid not null references public.studyspace_books(id) on delete cascade,
+  last_chapter integer not null default 1 check (last_chapter between 1 and 300),
+  bookmark_chapter integer check (bookmark_chapter between 1 and 300),
+  completed_chapters integer[] not null default '{}',
+  updated_at timestamptz not null default now(),
+  unique (learner_id, book_id)
+);
+
+create table if not exists public.studyspace_book_audit (
+  id bigint generated always as identity primary key,
+  book_id uuid,
+  chapter_id uuid,
+  actor_id uuid references auth.users(id) on delete set null,
+  action text not null check (action in ('book_created','book_updated','book_status_changed','chapter_created','chapter_updated','chapter_deleted')),
+  details jsonb not null default '{}'::jsonb check (jsonb_typeof(details) = 'object' and pg_column_size(details) <= 8192),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists studyspace_books_status_language_idx on public.studyspace_books(status, language, genre);
+create index if not exists studyspace_books_audience_idx on public.studyspace_books using gin(audience_levels);
+create index if not exists studyspace_book_chapters_book_order_idx on public.studyspace_book_chapters(book_id, chapter_number);
+create index if not exists studyspace_book_progress_learner_updated_idx on public.studyspace_book_progress(learner_id, updated_at desc);
+
+alter table public.studyspace_books enable row level security;
+alter table public.studyspace_book_chapters enable row level security;
+alter table public.studyspace_book_progress enable row level security;
+alter table public.studyspace_book_audit enable row level security;
+
+drop policy if exists studyspace_books_admin_all on public.studyspace_books;
+create policy studyspace_books_admin_all on public.studyspace_books
+  for all to authenticated
+  using ((select public.is_studyspace_admin()))
+  with check ((select public.is_studyspace_admin()));
+
+drop policy if exists studyspace_books_learner_read_published on public.studyspace_books;
+create policy studyspace_books_learner_read_published on public.studyspace_books
+  for select to authenticated
+  using (
+    status = 'published'
+    and exists (
+      select 1 from public.profiles p
+      where p.id = (select auth.uid())
+        and p.role = 'learner'
+        and p.account_status = 'active'
+        and p.education_level = any (studyspace_books.audience_levels)
+        and (cardinality(studyspace_books.audience_grades) = 0 or p.grade = any (studyspace_books.audience_grades))
+        and coalesce(extract(year from age((now() at time zone 'Africa/Mbabane')::date, p.date_of_birth))::integer, 0)
+            between studyspace_books.age_min and studyspace_books.age_max
+    )
+  );
+
+drop policy if exists studyspace_book_chapters_admin_all on public.studyspace_book_chapters;
+create policy studyspace_book_chapters_admin_all on public.studyspace_book_chapters
+  for all to authenticated
+  using ((select public.is_studyspace_admin()))
+  with check ((select public.is_studyspace_admin()));
+
+drop policy if exists studyspace_book_chapters_learner_read_published on public.studyspace_book_chapters;
+create policy studyspace_book_chapters_learner_read_published on public.studyspace_book_chapters
+  for select to authenticated
+  using (
+    exists (
+      select 1 from public.studyspace_books b
+      join public.profiles p on p.id = (select auth.uid())
+      where b.id = studyspace_book_chapters.book_id
+        and b.status = 'published'
+        and p.role = 'learner'
+        and p.account_status = 'active'
+        and p.education_level = any (b.audience_levels)
+        and (cardinality(b.audience_grades) = 0 or p.grade = any (b.audience_grades))
+        and coalesce(extract(year from age((now() at time zone 'Africa/Mbabane')::date, p.date_of_birth))::integer, 0)
+            between b.age_min and b.age_max
+    )
+  );
+
+drop policy if exists studyspace_book_progress_own_select on public.studyspace_book_progress;
+create policy studyspace_book_progress_own_select on public.studyspace_book_progress
+  for select to authenticated using (learner_id = (select auth.uid()));
+drop policy if exists studyspace_book_progress_own_insert on public.studyspace_book_progress;
+create policy studyspace_book_progress_own_insert on public.studyspace_book_progress
+  for insert to authenticated with check (
+    learner_id = (select auth.uid())
+    and exists (select 1 from public.studyspace_books b where b.id = book_id and b.status = 'published')
+  );
+drop policy if exists studyspace_book_progress_own_update on public.studyspace_book_progress;
+create policy studyspace_book_progress_own_update on public.studyspace_book_progress
+  for update to authenticated
+  using (learner_id = (select auth.uid()))
+  with check (
+    learner_id = (select auth.uid())
+    and exists (select 1 from public.studyspace_books b where b.id = book_id and b.status = 'published')
+  );
+
+drop policy if exists studyspace_book_audit_admin_read on public.studyspace_book_audit;
+create policy studyspace_book_audit_admin_read on public.studyspace_book_audit
+  for select to authenticated using ((select public.is_studyspace_admin()));
+
+revoke all on public.studyspace_books, public.studyspace_book_chapters, public.studyspace_book_progress, public.studyspace_book_audit from anon;
+revoke all on public.studyspace_books, public.studyspace_book_chapters, public.studyspace_book_progress, public.studyspace_book_audit from authenticated;
+grant select, insert, update, delete on public.studyspace_books, public.studyspace_book_chapters to authenticated;
+grant select, insert, update on public.studyspace_book_progress to authenticated;
+grant select on public.studyspace_book_audit to authenticated;
+grant usage, select on sequence public.studyspace_book_audit_id_seq to authenticated;
+
+create or replace function private.audit_studyspace_book_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_book_id uuid;
+  v_chapter_id uuid;
+  v_action text;
+begin
+  if tg_table_name = 'studyspace_books' then
+    v_book_id := coalesce(new.id, old.id);
+    if tg_op = 'INSERT' then v_action := 'book_created';
+    elsif tg_op = 'UPDATE' and old.status is distinct from new.status then v_action := 'book_status_changed';
+    else v_action := 'book_updated';
+    end if;
+  else
+    v_book_id := coalesce(new.book_id, old.book_id);
+    v_chapter_id := coalesce(new.id, old.id);
+    if tg_op = 'INSERT' then v_action := 'chapter_created';
+    elsif tg_op = 'DELETE' then v_action := 'chapter_deleted';
+    else v_action := 'chapter_updated';
+    end if;
+  end if;
+  insert into public.studyspace_book_audit(book_id, chapter_id, actor_id, action)
+  values (v_book_id, v_chapter_id, auth.uid(), v_action);
+  return coalesce(new, old);
+end;
+$function$;
+
+revoke all on function private.audit_studyspace_book_change() from public, anon, authenticated;
+drop trigger if exists studyspace_books_audit on public.studyspace_books;
+create trigger studyspace_books_audit after insert or update on public.studyspace_books
+  for each row execute function private.audit_studyspace_book_change();
+drop trigger if exists studyspace_book_chapters_audit on public.studyspace_book_chapters;
+create trigger studyspace_book_chapters_audit after insert or update or delete on public.studyspace_book_chapters
+  for each row execute function private.audit_studyspace_book_change();
+
+comment on table public.studyspace_books is 'Original Study Space reading library manuscripts with editorial workflow and education-level eligibility.';
+comment on table public.studyspace_book_chapters is 'Versioned chapter content for original Study Space books.';
+comment on table public.studyspace_book_progress is 'Per-learner reading progress and bookmarks.';

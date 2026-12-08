@@ -29,7 +29,6 @@ export default function ReadingLibraryManager() {
   const [chapterTitle, setChapterTitle] = useState('')
   const [chapterBody, setChapterBody] = useState('')
   const [chapterNumber, setChapterNumber] = useState(1)
-  const [selectedChapter, setSelectedChapter] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -62,7 +61,6 @@ export default function ReadingLibraryManager() {
     const sorted = [...(studyspace_book_chapters || [])].sort((a,b) => a.chapter_number - b.chapter_number)
     setChapters(sorted)
     setChapterNumber(sorted.length ? Math.max(...sorted.map(chapter => chapter.chapter_number)) + 1 : 1)
-    setSelectedChapter(sorted[0]?.chapter_number ?? null)
     setChapterTitle(sorted[0]?.title || '')
     setChapterBody(sorted[0]?.body || '')
   }
@@ -153,7 +151,7 @@ export default function ReadingLibraryManager() {
         {activeBook && <><div className="settings-divider"/><div className="panel-heading"><div><h2>Chapters</h2><p>{chapters.length} chapter(s) · Manuscript v{activeBook.version}</p></div><Plus size={18}/></div>
           <div className="studio-form-grid"><label className="studio-field">Chapter number<input type="number" min="1" max="300" value={chapterNumber} onChange={e=>setChapterNumber(Number(e.target.value))}/></label><label className="studio-field">Chapter title<input value={chapterTitle} onChange={e=>setChapterTitle(e.target.value)} maxLength={180}/></label><label className="studio-field studio-field-wide">Chapter manuscript<textarea rows={14} value={chapterBody} onChange={e=>setChapterBody(e.target.value)} placeholder="Write the complete chapter here. Keep the narrative original, coherent and age-appropriate."/></label></div>
           <div className="studio-actions"><button className="primary-button" onClick={()=>void saveChapter()} disabled={busy}><Save size={15}/> Save chapter · {countWords(chapterBody)} words</button></div>
-          <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setSelectedChapter(chapter.chapter_number);setChapterNumber(chapter.chapter_number);setChapterTitle(chapter.title);setChapterBody(chapter.body)}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>
+          <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setChapterNumber(chapter.chapter_number);setChapterTitle(chapter.title);setChapterBody(chapter.body)}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>
           <div className="settings-divider"/><div className="panel-heading"><div><h2>Editorial workflow</h2><p>Review before learners can access the manuscript.</p></div><ShieldCheck size={18}/></div>
           <div className="studio-actions"><button className="secondary-button" onClick={()=>void changeStatus('in_review')} disabled={busy}><Send size={15}/> Submit for review</button><button className="secondary-button" onClick={()=>void changeStatus('approved')} disabled={busy||activeBook.status!=='in_review'}><Check size={15}/> Approve</button><button className="primary-button" onClick={()=>void changeStatus('published')} disabled={busy||activeBook.status!=='approved'}><BookOpen size={15}/> Publish</button></div>
         </>}

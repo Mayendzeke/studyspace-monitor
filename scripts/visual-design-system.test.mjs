@@ -23,3 +23,9 @@ test("Monitor motion and mobile styling remain accessible", () => {
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /:focus-visible/);
 });
+
+test("Monitor typography is self-hosted and consistent across the Study Space family", () => {
+  assert.ok(css.includes("@font-face{font-family:'DM Sans'"));
+  assert.ok(css.includes("studyspace-website/assets/fonts/dm-sans-latin-wght-normal.woff2"));
+  assert.doesNotMatch(css, /fonts\.googleapis\.com|Manrope/);
+});

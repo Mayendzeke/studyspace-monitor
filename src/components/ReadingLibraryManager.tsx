@@ -15,7 +15,7 @@ type Book = {
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
   slug: '', title: '', author: 'Study Space Editorial', language: 'English', genre: 'Adventure',
-  education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 18,
+  education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 120,
   reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '',
 })
 const slugify = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -72,8 +72,17 @@ export default function ReadingLibraryManager() {
     const sorted = [...(studyspace_book_chapters || [])].sort((a,b) => a.chapter_number - b.chapter_number)
     setChapters(sorted)
     setChapterNumber(sorted.length ? Math.max(...sorted.map(chapter => chapter.chapter_number)) + 1 : 1)
-    setChapterTitle(sorted[0]?.title || '')
-    setChapterBody(sorted[0]?.body || '')
+    setChapterTitle('')
+    setChapterBody('')
+  }
+
+  function startNewChapter() {
+    const nextNumber = chapters.length ? Math.max(...chapters.map(chapter => chapter.chapter_number)) + 1 : 1
+    setChapterNumber(nextNumber)
+    setChapterTitle('')
+    setChapterBody('')
+    setError('')
+    setNotice('')
   }
 
   useEffect(() => { void loadBooks() }, [])
@@ -159,7 +168,7 @@ export default function ReadingLibraryManager() {
           <label className="studio-field studio-field-wide">Editorial / language-review notes<textarea rows={2} value={draft.editorial_notes} onChange={e=>update('editorial_notes',e.target.value)} maxLength={5000}/></label>
         </div>
         <div className="studio-actions"><button className="primary-button" onClick={()=>void saveBook()} disabled={busy}><Save size={15}/>{busy?'Saving…':'Save manuscript details'}</button></div>
-        {activeBook && <><div className="settings-divider"/><div className="panel-heading"><div><h2>Chapters</h2><p>{chapters.length} chapter(s) · Manuscript v{activeBook.version}</p></div><Plus size={18}/></div>
+        {activeBook && <><div className="settings-divider"/><div className="panel-heading"><div><h2>Chapters</h2><p>{chapters.length} chapter(s) · Manuscript v{activeBook.version}</p></div><button type="button" className="secondary-button" onClick={startNewChapter} aria-label="Add a new chapter"><Plus size={15}/> New chapter</button></div>
           <div className="studio-form-grid"><label className="studio-field">Chapter number<input type="number" min="1" max="300" value={chapterNumber} onChange={e=>setChapterNumber(Number(e.target.value))}/></label><label className="studio-field">Chapter title<input value={chapterTitle} onChange={e=>setChapterTitle(e.target.value)} maxLength={180}/></label><label className="studio-field studio-field-wide">Chapter manuscript<textarea rows={14} value={chapterBody} onChange={e=>setChapterBody(e.target.value)} placeholder="Write the complete chapter here. Keep the narrative original, coherent and age-appropriate."/></label></div>
           <div className="studio-actions"><button className="primary-button" onClick={()=>void saveChapter()} disabled={busy}><Save size={15}/> Save chapter · {countWords(chapterBody)} words</button></div>
           <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setChapterNumber(chapter.chapter_number);setChapterTitle(chapter.title);setChapterBody(chapter.body)}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>

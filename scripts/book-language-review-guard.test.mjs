@@ -18,7 +18,7 @@ test("language review guard is invoker-scoped and does not weaken existing RLS",
   const triggerDefinition = migration.split("-- Expose comprehension answer keys")[0];
   assert.doesNotMatch(triggerDefinition, /SECURITY DEFINER/i);
   assert.match(migration, /FUNCTION public.get_studyspace_book_question_answer_keys/);
-  assert.match(migration, /IF NOT public.is_studyspace_admin\\(\\)/);
+  assert.match(migration, /IF NOT public.is_studyspace_admin\(\)/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public.get_studyspace_book_question_answer_keys/);
   assert.match(migration, /ERRCODE = '23514'/);
 });

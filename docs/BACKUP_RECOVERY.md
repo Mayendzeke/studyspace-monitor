@@ -28,7 +28,7 @@ Confirm the repository variable and create the following repository secrets. Do 
 
 ### 1. PostgreSQL connection URI
 
-In the Supabase dashboard, open the Study Space project → **Connect** and select the Session Pooler connection string. Use the project reference `tibcoottzstnqkfpwabk`, database `postgres`, and the database password. Port 5432 or 6543 is accepted by the workflow when the pooler host/user format matches the project.
+In the Supabase dashboard, open the Study Space project → **Connect** → **Session pooler**. Copy the connection string exactly as shown, replace its password placeholder with the database password, and keep the session-pooler port **5432**. The username should be `postgres.tibcoottzstnqkfpwabk`; the pooler hostname must be copied from the dashboard (do not try to construct it yourself). Use database `postgres`. GitHub-hosted runners use IPv4, so the shared Session pooler is the reliable choice on the Free plan. Do not use the Transaction pooler string on port 6543 for this backup job. Supabase documents the Session pooler connection format and IPv4 availability in its [database connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
 Only use an existing database password if you know it. If it has been forgotten, reset it under **Project Settings → Database** and update any other external database clients that use the old password. Do not post the URI or password anywhere public.
 
@@ -38,15 +38,16 @@ In the Supabase project, open **Project Settings → API Keys** and copy the ser
 
 ### 3. Generate the age encryption identity
 
-Install the age utility on a trusted local computer and run:
+The backup workflow pins **age v1.4.0** so it can encrypt to the current post-quantum recipient format. On Windows, download the official [age v1.4.0 Windows x64 archive](https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-windows-amd64.zip) and extract it to a trusted local folder. Open PowerShell in that extracted folder and run:
 
-```sh
-age-keygen -o studyspace-backup-identity.txt
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\StudySpaceBackup" | Out-Null
+.\age-keygen.exe -o "$env:USERPROFILE\StudySpaceBackup\studyspace-backup-identity.txt"
 ```
 
-The command prints a public recipient beginning with `age1`. Copy **only that public recipient** into the GitHub secret `BACKUP_AGE_RECIPIENT`.
+The tool prints a public recipient beginning with `age1pq1`. Copy **only that full public recipient** into the GitHub secret `BACKUP_AGE_RECIPIENT`. The value is long; make sure you copy the entire line. The workflow checks the recipient and uses the matching age v1.4.0 release.
 
-Keep `studyspace-backup-identity.txt` offline in a secure location, with a second protected copy stored separately. Do not upload it to GitHub, commit it, send it in chat, or put it in the same backup release. Without this private identity, encrypted backups cannot be decrypted.
+Keep `studyspace-backup-identity.txt` offline in a secure location, with a second protected copy stored separately. Do not upload it to GitHub, commit it, send it in chat, or put it in the same backup release. Without this private identity, encrypted backups cannot be decrypted. The private identity begins with `AGE-SECRET-KEY-PQ-1`; never enter that value into GitHub. Only the public recipient belongs in the repository secret.
 
 ## Run and verify a backup
 

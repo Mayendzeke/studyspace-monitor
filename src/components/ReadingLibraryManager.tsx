@@ -191,20 +191,41 @@ export default function ReadingLibraryManager() {
 
   async function changeStatus(status: BookStatus) {
     if (!supabase || !activeId) return
+    if ((status === 'approved' || status === 'published') && draft.language === 'siSwati'
+      && (draft.language_review_status !== 'approved' || !String(draft.language_reviewer_name || '').trim() || !draft.language_reviewed_at)) {
+      setError('A siSwati manuscript needs a recorded language reviewer and approval before editorial approval or publication.'); return
+    }
     if (status === 'published' && activeBook?.status !== 'approved') {
       setError('A book must be approved before it can be published.'); return
     }
-    if (status === 'in_review' && chapters.length === 0) {
+    if ((status === 'in_review' || status === 'published') && chapters.length === 0) {
       setError('Add at least one chapter before submitting this book for review.'); return
+    }
+    if (status === 'published') {
+      const chapterWithoutQuestions = chapters.find(chapter => bookQuestions.filter(question => question.chapter_id === chapter.id).length < 3)
+      if (chapterWithoutQuestions) { setError('Every chapter needs at least three reviewed comprehension questions before publication.'); return }
     }
     setBusy(true); setError(''); setNotice('')
     const { data: auth } = await supabase.auth.getUser()
-    const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() }
-    if (status === 'approved') { patch.reviewed_by = auth.user?.id; patch.reviewed_at = new Date().toISOString() }
-    if (status === 'published') patch.published_at = new Date().toISOString()
+    const chapterIds = chapters.map(chapter => chapter.id).filter((id): id is string => Boolean(id))
+    const questionStatus = status === 'published' ? 'published' : 'draft'
+    if (chapterIds.length) {
+      const { error: questionStatusError } = await supabase.from('studyspace_book_chapter_questions')
+        .update({ status: questionStatus, updated_by: auth.user?.id })
+        .in('chapter_id', chapterIds)
+      if (questionStatusError) { setError('Question publication state could not be updated: ' + questionStatusError.message); setBusy(false); return }
+    }
+    const now = new Date().toISOString()
+    const patch: Record<string, unknown> = { status, updated_at: now }
+    if (status === 'approved') { patch.reviewed_by = auth.user?.id; patch.reviewed_at = now }
+    if (status === 'published') patch.published_at = now
     const { error: statusError } = await supabase.from('studyspace_books').update(patch).eq('id', activeId)
-    if (statusError) setError(statusError.message)
-    else { setNotice('Book status changed to ' + status.replace('_', ' ') + '.'); await loadBooks(activeId) }
+    if (statusError) {
+      if (status === 'published' && chapterIds.length) {
+        await supabase.from('studyspace_book_chapter_questions').update({ status: 'draft', updated_by: auth.user?.id }).in('chapter_id', chapterIds)
+      }
+      setError(statusError.message)
+    } else { setNotice('Book status changed to ' + status.replace('_', ' ') + '.'); await loadBooks(activeId) }
     setBusy(false)
   }
 

@@ -36,16 +36,16 @@ function contrastRatio(foreground, background) {
 }
 
 test("Monitor uses shared self-hosted DM Sans and caches it offline", () => {
-  assert.match(css, /@font-face\\{font-family:'DM Sans'/);
-  assert.match(css, /studyspace-website\\/assets\\/fonts\\/dm-sans-latin-wght-normal\\.woff2/);
-  assert.doesNotMatch(css, /fonts\\.googleapis\\.com|Manrope/);
+  assert.match(css, /@font-face\{font-family:'DM Sans'/);
+  assert.match(css, /studyspace-website\/assets\/fonts\/dm-sans-latin-wght-normal\.woff2/);
+  assert.doesNotMatch(css, /fonts\.googleapis\.com|Manrope/);
   assert.match(pwa, /studyspace-shared-brand-fonts/);
 });
 
 test("Monitor light palette and controls meet WCAG AA contrast", () => {
   assert.match(css, /--surface:#F4F0EC/);
   assert.match(css, /--purple:#5d45c8/);
-  assert.match(css, /linear-gradient\\(145deg,#6B55D0,#5d45c8\\)/);
+  assert.match(css, /linear-gradient\(145deg,#6B55D0,#5d45c8\)/);
   assert.ok(contrastRatio("#0A1931", "#F4F0EC") >= 4.5);
   assert.ok(contrastRatio("#5D45C8", "#F4F0EC") >= 4.5);
   assert.ok(contrastRatio("#F4F0EC", "#6B55D0") >= 4.5);
@@ -53,7 +53,7 @@ test("Monitor light palette and controls meet WCAG AA contrast", () => {
 
 test("Monitor dark mode keeps accessible accent and primary button contrast", () => {
   assert.match(css, /--purple:#a99afb/);
-  assert.match(css, /:root\\[data-theme='dark'\\] \\.primary-button\\{background:linear-gradient\\(145deg,#6B55D0,#5d45c8\\);color:#F4F0EC\\}/);
+  assert.match(css, /:root\[data-theme='dark'\] \.primary-button\{background:linear-gradient\(145deg,#6B55D0,#5d45c8\);color:#F4F0EC\}/);
   assert.ok(contrastRatio("#A99AFB", "#0A1931") >= 4.5);
   assert.ok(contrastRatio("#F4F0EC", "#6B55D0") >= 4.5);
 });

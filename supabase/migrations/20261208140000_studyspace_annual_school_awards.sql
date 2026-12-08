@@ -338,6 +338,7 @@ create or replace function public.get_studyspace_friend_public_details(p_learner
 returns table(
   learner_id uuid,
   is_visible boolean,
+  institution_type text,
   avatar_path text,
   xp_total bigint,
   awards jsonb
@@ -358,6 +359,7 @@ begin
   select
     p.id,
     coalesce(pref.is_visible,false),
+    case when coalesce(pref.is_visible,false) then coalesce(p.institution_type,'') else '' end,
     case when coalesce(pref.is_visible,false) then p.avatar_path else null end,
     case when coalesce(pref.is_visible,false) then xp.total_xp else null end,
     case when coalesce(pref.is_visible,false) then award_list.items else '[]'::jsonb end

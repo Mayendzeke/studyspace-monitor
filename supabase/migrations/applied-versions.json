@@ -204,6 +204,7 @@
   ],
   "pending": [
     "20261208120000_studyspace_original_reading_library.sql",
-    "20261208125000_studyspace_institution_contact_fields.sql"
+    "20261208125000_studyspace_institution_contact_fields.sql",
+    "20261208130000_studyspace_game_xp_half_settlement.sql"
   ]
 }

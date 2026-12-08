@@ -43,6 +43,7 @@ test("Monitor exposes the annual award run, school completeness gate and QR rede
 
 test("profile XP, awards and avatars are shared only after an explicit learner opt-in",()=>{
   assert.match(sql,/set_studyspace_leaderboard_visibility/);
+  assert.match(sql,/create or replace function public\\.set_studyspace_leaderboard_visibility\\(p_is_visible boolean\\)/);
   assert.match(sql,/get_studyspace_friend_public_details/);
   assert.match(sql,/is_visible = true/);
   assert.match(sql,/studyspace_avatars_visible_profiles_read/);

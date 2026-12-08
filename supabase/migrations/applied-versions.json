@@ -220,7 +220,9 @@
     "20261208130459",
     "20261208131216"
   ],
-  "pending": [],
+  "pending": [
+    "20261208195000_studyspace_first_original_literature_batch.sql"
+  ],
   "remoteVersionMappings": {
     "20261208120000": "20261208121649",
     "20261208125000": "20261208121654",

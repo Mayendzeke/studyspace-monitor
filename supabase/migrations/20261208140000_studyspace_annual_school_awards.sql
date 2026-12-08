@@ -24,9 +24,12 @@ create table if not exists public.studyspace_annual_school_awards (
   created_at timestamptz not null default now(),
   unique (school_institution_id, award_year, award_rank),
   unique (learner_id, award_year),
+  check ((code_hash is null and code_issued_at is null and code_expires_at is null)
+      or (code_hash is not null and code_issued_at is not null and code_expires_at is not null and code_expires_at <= award_expires_at)),
   check ((redeemed_at is null and redeemed_by is null) or (redeemed_at is not null and redeemed_by is not null))
 );
 
+create unique index if not exists studyspace_annual_awards_code_hash_uidx on public.studyspace_annual_school_awards(code_hash) where code_hash is not null;
 create index if not exists studyspace_annual_awards_learner_year_idx
   on public.studyspace_annual_school_awards(learner_id, award_year desc);
 create index if not exists studyspace_annual_awards_school_year_idx

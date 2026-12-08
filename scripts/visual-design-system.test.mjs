@@ -55,3 +55,8 @@ test("Monitor light and dark palette text accents remain accessible", () => {
   assert.match(css, /--purple:#a99afb/);
   assert.match(css, /linear-gradient\(145deg,#6B55D0,#5d45c8\)/);
 });
+
+test("Monitor dark-mode primary buttons retain WCAG AA contrast", () => {
+  assert.match(css, /:root\\[data-theme='dark'\\] \\.primary-button\\{background:linear-gradient\\(145deg,#6B55D0,#5d45c8\\);color:#F4F0EC\\}/);
+  assert.ok(contrastRatio("#F4F0EC", "#6B55D0") >= 4.5);
+});

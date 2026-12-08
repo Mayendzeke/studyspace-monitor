@@ -27,7 +27,17 @@ Branch: `feature/phase1-reading-library-foundation`
 - All learners can access age-appropriate published works; primary learners only receive content approved for their own education level. Enforce eligibility in data access, not only by hiding cards in the UI.
 - Target inventory is 50 + 20 + 30 + 10. Do not label the collection complete until all 110 works are fully authored, reviewed, approved and published.
 
-### 2. Tutor-session focus mode
+### 2. Games and fair XP conversion
+- Preserve the 14-game catalogue and the existing distinction between local-only practice and verified, server-scored play.
+- Local practice, party games and offline-only activities must never create official XP, badges, streak credit or leaderboard entries.
+- For verified games, aggregate each learner's eligible raw game XP in a dedicated ledger. The official game XP contribution is the cumulative eligible game XP divided by two (50%); credit only the newly earned difference from the previously settled cumulative total.
+- Apply the conversion per learner, not across the whole student population. Never pool one learner's raw game XP with another learner's.
+- Preserve fractions across settlements (for example, cumulative raw game XP of 1 credits 0; cumulative 2 credits 1) so repeated rounding does not disadvantage learners.
+- Use server-side transactions, unique event keys and idempotent settlement. The browser must never calculate or submit the official XP amount.
+- Keep existing daily caps, account eligibility, verified answer validation, badge evaluation and XP ledger integrity. Document how the 50% conversion interacts with existing caps before migration.
+- Do not enable verified play for imported game mechanics until each mechanic has a game-specific server validation contract and tamper tests. Approved content alone does not prove secure scoring.
+
+### 3. Tutor-session focus mode
 - A learner's assigned session in live status activates focus mode.
 - Fade/disable entertainment surfaces and show a respectful explanation that entertainment returns after the session.
 - Preserve classroom, notes, lesson guides, homework and other session-related academic tools.
@@ -35,7 +45,7 @@ Branch: `feature/phase1-reading-library-foundation`
 - Synchronise session state across open devices and recover correctly after reconnect/reload.
 - Server/session truth is authoritative; do not rely on a client-only timer.
 
-### 3. Eswatini school directory
+### 4. Eswatini school directory
 - Use authoritative EMIS/Ministry sources and record source, source date, import date and verification state.
 - Include primary, junior secondary, senior secondary/high schools, combined, government and private institutions where available.
 - Store names, school type, education levels, region/locality, coordinates/address and public contact details when published.
@@ -43,7 +53,7 @@ Branch: `feature/phase1-reading-library-foundation`
 - Normalize/deduplicate schools and provide a review queue for uncertain matches.
 - Current existing EMIS fetch function references a 2024 PDF; verify current source/version and parse/import results before claiming directory completeness. Fetching a PDF is not the same as importing its records.
 
-### 4. Downloadable apps
+### 5. Downloadable apps
 - Preserve the existing Vite/PWA and Dexie offline-first web app.
 - Produce Android APK and Windows EXE desktop builds with reproducible CI artifacts.
 - Share the same account and cloud records; local downloads and reading progress queue for safe sync.
@@ -51,14 +61,14 @@ Branch: `feature/phase1-reading-library-foundation`
 - Protect auth tokens, local account separation, logout cleanup, update delivery and conflict resolution.
 - Packaging is not complete until install, launch, offline, reconnect/sync and update smoke tests pass on real target platforms.
 
-### 5. Referral QR and surprise rewards
+### 6. Referral QR and surprise rewards
 - Reuse the existing referral code, claim RPC and reward ledger. Do not create a parallel referral system.
 - Add QR representation for the existing unique referral URL/code, with manual entry fallback and scanning at signup or in-app.
 - Four reward categories are configurable in Monitor: subscription access time, XP, special bonus, and other configured promotional reward.
 - Draw only from active eligible reward rules; use server-side secure randomness, idempotent issuance, audit records, expiry/eligibility constraints and anti-self-referral/duplicate-account controls.
 - Show the actual reward and status to the student; never promise a reward before the server confirms issuance.
 
-### 6. Annual school awards — confirmed rules
+### 7. Annual school awards — confirmed rules
 - Award event date: 20 December each year.
 - Rank eligible learners separately within each school using the official XP ledger and a published cutoff/snapshot rule.
 - 1st: 6 months complimentary access + 50 XP.
@@ -70,7 +80,7 @@ Branch: `feature/phase1-reading-library-foundation`
 - Apply subscription time and XP exactly once through existing subscription/XP mechanisms; use idempotency keys and immutable award ledger.
 - Preserve award year, school, rank, award type and redemption state.
 
-### 7. Student profile and discovery
+### 8. Student profile and discovery
 - Show current XP, school or occupation, profile image/name and earned major awards with year and accessible achievement icon.
 - Reuse the same compact profile card in People You May Know.
 - Apply privacy/guardian settings and visibility consent. Do not expose private profile details, exact location, contact information or sensitive learner information.

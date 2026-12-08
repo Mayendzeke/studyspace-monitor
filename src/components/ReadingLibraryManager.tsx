@@ -140,6 +140,60 @@ export default function ReadingLibraryManager() {
     setBusy(false)
   }
 
+
+  async function generateChapter() {
+    if (!supabase || !activeId || !activeBook) { setError('Save the manuscript details before generating a chapter.'); return }
+    if (activeBook.status !== 'draft') { setError('Return the manuscript to draft before generating new chapters.'); return }
+    if (!activeBook.synopsis.trim() || activeBook.learning_outcomes.length === 0) {
+      setError('Save a clear synopsis and at least one learning outcome before generation.'); return
+    }
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const { data, error: generationError } = await supabase.functions.invoke('mia-monitor-assistant', {
+        body: { action: 'prepare_story_chapter', bookId: activeId },
+      })
+      if (generationError) throw generationError
+      if (!data?.success || !data?.chapter || !Array.isArray(data.questions)) throw new Error(data?.error || 'The story generator returned incomplete content.')
+      const chapterNumberToSave = Number(data.chapterNumber)
+      const chapter = data.chapter as { title: string; body: string; word_count: number; glossary: GlossaryItem[] }
+      const { data: chapterRow, error: chapterError } = await supabase.from('studyspace_book_chapters').insert({
+        book_id: activeId, chapter_number: chapterNumberToSave, title: chapter.title, body: chapter.body,
+        word_count: chapter.word_count, version: 1, glossary: chapter.glossary,
+      }).select('id').single()
+      if (chapterError || !chapterRow) throw new Error(chapterError?.message || 'The generated chapter could not be saved.')
+      try {
+        for (const [index, question] of data.questions.entries()) {
+          const { data: questionRow, error: questionError } = await supabase.from('studyspace_book_chapter_questions').insert({
+            chapter_id: chapterRow.id, question_type: question.question_type, prompt: question.prompt,
+            options: question.options || [], language: activeBook.language, skill: question.skill,
+            difficulty: question.difficulty, sort_order: index + 1, status: 'draft',
+          }).select('id').single()
+          if (questionError || !questionRow) throw new Error(questionError?.message || 'A comprehension question could not be saved.')
+          const { error: answerKeyError } = await supabase.rpc('save_studyspace_book_question_answer_key', {
+            p_question_id: questionRow.id, p_answer_key: question.answer_key,
+            p_accepted_answers: question.accepted_answers || [], p_explanation: question.explanation || '',
+          })
+          if (answerKeyError) throw new Error(answerKeyError.message)
+        }
+      } catch (questionSaveError) {
+        await supabase.from('studyspace_book_chapters').delete().eq('id', chapterRow.id)
+        throw questionSaveError
+      }
+      const chapterMinutes = Math.max(1, Math.ceil(chapter.word_count / 200))
+      const { error: bookUpdateError } = await supabase.from('studyspace_books').update({
+        estimated_read_minutes: activeBook.estimated_read_minutes + chapterMinutes,
+        updated_at: new Date().toISOString(),
+      }).eq('id', activeId)
+      if (bookUpdateError) throw bookUpdateError
+      await loadBooks(activeId)
+      setSelectedChapterId(chapterRow.id); setChapterNumber(chapterNumberToSave)
+      setChapterTitle(chapter.title); setChapterBody(chapter.body); setChapterGlossary(formatGlossary(chapter.glossary))
+      setNotice('Original chapter, glossary and six comprehension questions saved as drafts. Review them before publishing.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The chapter could not be generated.')
+    } finally { setBusy(false) }
+  }
+
   async function changeStatus(status: BookStatus) {
     if (!supabase || !activeId) return
     if (status === 'published' && activeBook?.status !== 'approved') {

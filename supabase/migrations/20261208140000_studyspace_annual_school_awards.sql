@@ -411,6 +411,126 @@ create policy studyspace_avatars_visible_profiles_read on storage.objects
     )
   );
 
+
+-- Apply the same opt-in preference to school and academic details in peer discovery.
+create or replace function public.get_studyspace_friend_overview()
+returns table(request_id uuid, learner_id uuid, display_name text, institution text, education_level text, grade text, curriculum text, country text, status text, direction text, created_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = 'public','private','pg_temp'
+as $function$
+begin
+  if not public.is_active_studyspace_learner() then raise exception 'An active learner account is required'; end if;
+  if not private.studyspace_peer_chat_eligible(auth.uid()) then return; end if;
+  return query
+  select c.id,p.id,
+    coalesce(nullif(btrim(p.preferred_name),''),nullif(btrim(p.full_name),''),'Student'),
+    case when coalesce(pref.is_visible,false) then coalesce(p.institution,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.education_level,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.grade,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.curriculum,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.country,'') else '' end,
+    c.status,
+    case when c.status='accepted' then 'friend' when c.status='rejected' then 'closed'
+      when c.addressee_id=auth.uid() then 'incoming' else 'outgoing' end,
+    c.created_at
+  from public.student_connections c
+  join public.profiles p on p.id=case when c.requester_id=auth.uid() then c.addressee_id else c.requester_id end
+  left join public.student_leaderboard_preferences pref on pref.learner_id=p.id
+  where (c.requester_id=auth.uid() or c.addressee_id=auth.uid())
+    and c.status in ('pending','accepted','rejected')
+    and p.role='learner' and p.account_status='active'
+    and private.studyspace_peer_chat_eligible(p.id)
+  order by case when c.status='accepted' then 0 when c.status='pending' then 1 else 2 end,
+    lower(coalesce(p.preferred_name,p.full_name,'')),c.created_at desc;
+end;
+$function$;
+
+create or replace function public.get_studyspace_friend_suggestions(p_limit integer default 12)
+returns table(learner_id uuid, display_name text, institution text, education_level text, grade text, curriculum text, country text, shared_subjects integer, can_invite boolean)
+language plpgsql
+stable
+security definer
+set search_path = 'public','private','pg_temp'
+as $function$
+declare
+  me public.profiles%rowtype;
+  safe_limit integer := least(greatest(coalesce(p_limit,12),1),24);
+begin
+  if not public.is_active_studyspace_learner() then raise exception 'An active learner account is required'; end if;
+  if not private.studyspace_peer_chat_eligible(auth.uid()) then return; end if;
+  select * into me from public.profiles where id=auth.uid();
+  if not found then return; end if;
+  return query
+  select p.id,
+    coalesce(nullif(btrim(p.preferred_name),''),nullif(btrim(p.full_name),''),'Student'),
+    case when coalesce(pref.is_visible,false) then coalesce(p.institution,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.education_level,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.grade,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.curriculum,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.country,'') else '' end,
+    (select count(*)::integer from public.student_subjects mine
+      join public.student_subjects theirs on lower(btrim(mine.name))=lower(btrim(theirs.name))
+      where mine.learner_id=auth.uid() and theirs.learner_id=p.id),
+    true
+  from public.profiles p
+  left join public.student_leaderboard_preferences pref on pref.learner_id=p.id
+  where p.role='learner' and p.account_status='active' and p.id<>auth.uid()
+    and private.studyspace_peer_chat_eligible(p.id)
+    and not exists (
+      select 1 from public.student_connections c
+      where (c.requester_id=auth.uid() and c.addressee_id=p.id)
+         or (c.addressee_id=auth.uid() and c.requester_id=p.id)
+    )
+  order by
+    case when coalesce(pref.is_visible,false) and nullif(btrim(me.institution),'') is not null
+      and lower(btrim(p.institution))=lower(btrim(me.institution)) then 0 else 1 end,
+    case when coalesce(pref.is_visible,false) and nullif(btrim(me.grade),'') is not null
+      and lower(btrim(p.grade))=lower(btrim(me.grade)) then 0 else 1 end,
+    case when coalesce(pref.is_visible,false) and nullif(btrim(me.curriculum),'') is not null
+      and lower(btrim(p.curriculum))=lower(btrim(me.curriculum)) then 0 else 1 end,
+    (select count(*)::integer from public.student_subjects mine
+      join public.student_subjects theirs on lower(btrim(mine.name))=lower(btrim(theirs.name))
+      where mine.learner_id=auth.uid() and theirs.learner_id=p.id) desc,
+    lower(coalesce(p.preferred_name,p.full_name,''));
+end;
+$function$;
+
+create or replace function public.search_studyspace_learners(p_query text)
+returns table(learner_id uuid, display_name text, institution text, education_level text, grade text, curriculum text, country text, can_invite boolean)
+language plpgsql
+stable
+security definer
+set search_path = 'public','private','pg_temp'
+as $function$
+declare v_query text := left(btrim(coalesce(p_query,'')),60);
+begin
+  if not public.is_active_studyspace_learner() then raise exception 'An active learner account is required'; end if;
+  if char_length(v_query)<2 then return; end if;
+  return query
+  select p.id,
+    coalesce(nullif(btrim(p.preferred_name),''),nullif(btrim(p.full_name),''),'Learner'),
+    case when coalesce(pref.is_visible,false) then coalesce(p.institution,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.education_level,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.grade,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.curriculum,'') else '' end,
+    case when coalesce(pref.is_visible,false) then coalesce(p.country,'') else '' end,
+    private.studyspace_peer_chat_eligible(auth.uid()) and private.studyspace_peer_chat_eligible(p.id)
+  from public.profiles p
+  left join public.student_leaderboard_preferences pref on pref.learner_id=p.id
+  where p.role='learner' and p.account_status='active' and p.id<>auth.uid()
+    and (coalesce(p.preferred_name,'') ilike '%'||v_query||'%'
+      or coalesce(p.full_name,'') ilike '%'||v_query||'%'
+      or coalesce(p.student_id,'') ilike '%'||v_query||'%')
+  order by case when upper(coalesce(p.student_id,''))=upper(v_query) then 0
+    when lower(coalesce(p.preferred_name,''))=lower(v_query) then 1
+    when lower(coalesce(p.full_name,''))=lower(v_query) then 2 else 3 end,
+    p.preferred_name,p.full_name
+  limit 15;
+end;
+$function$;
+
 comment on table public.studyspace_annual_school_awards is 'Annual top-five XP awards per verified Eswatini school, ranked from the official XP ledger at the 19 December cutoff.';
 comment on column public.studyspace_annual_school_awards.code_hash is 'Hash of the account-bound one-time QR/code token; raw tokens are returned only at issue time.';
 comment on column public.studyspace_annual_school_awards.award_expires_at is 'Final redemption deadline for the award, set to 31 January in the following year.';

@@ -84,7 +84,7 @@ begin
     select
       i.id as school_institution_id,
       i.name as school_name_snapshot,
-      i.source_version as school_source_version,
+      i.metadata->>'source_year' as school_source_version,
       p.id as learner_id,
       coalesce(nullif(btrim(p.preferred_name),''), p.full_name) as learner_name_snapshot,
       coalesce(sum(x.points),0)::bigint as xp_total_snapshot,

@@ -221,7 +221,8 @@
     "20261208131216"
   ],
   "pending": [
-    "20261208190001_require_siswati_language_review.sql"
+    "20261208190001_require_siswati_language_review.sql",
+    "20261208190002_studyspace_book_collection_type.sql"
   ],
   "remoteVersionMappings": {
     "20261208120000": "20261208121649",

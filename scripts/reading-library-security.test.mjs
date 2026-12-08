@@ -8,7 +8,7 @@ test("original reading library tables are RLS protected", () => {
   for (const table of ["studyspace_books", "studyspace_book_chapters", "studyspace_book_progress", "studyspace_book_audit"]) {
     assert.match(sql, new RegExp("alter table public\\." + table + " enable row level security"));
   }
-  assert.match(sql, /revoke all on public\.studyspace_books, public\.studyspace_book_chapters, public\.studyspace_book_progress, public\.studyspace_book_audit from anon/);
+  assert.match(sql, /revoke all on public\.studyspace_books, public\.studyspace_book_chapters, public\.studyspace_book_versions, public\.studyspace_book_progress, public\.studyspace_book_audit from anon/);
 });
 
 test("published books and chapters are filtered by learner eligibility in the database", () => {

@@ -148,7 +148,6 @@ revoke all on public.studyspace_books, public.studyspace_book_chapters, public.s
 grant select, insert, update, delete on public.studyspace_books, public.studyspace_book_chapters to authenticated;
 grant select, insert, update on public.studyspace_book_progress to authenticated;
 grant select on public.studyspace_book_audit to authenticated;
-grant usage, select on sequence public.studyspace_book_audit_id_seq to authenticated;
 
 create or replace function private.audit_studyspace_book_change()
 returns trigger
@@ -177,7 +176,7 @@ begin
   end if;
   insert into public.studyspace_book_audit(book_id, chapter_id, actor_id, action)
   values (v_book_id, v_chapter_id, auth.uid(), v_action);
-  return coalesce(new, old);
+  return null;
 end;
 $function$;
 
@@ -188,6 +187,77 @@ create trigger studyspace_books_audit after insert or update on public.studyspac
 drop trigger if exists studyspace_book_chapters_audit on public.studyspace_book_chapters;
 create trigger studyspace_book_chapters_audit after insert or update or delete on public.studyspace_book_chapters
   for each row execute function private.audit_studyspace_book_change();
+
+
+create or replace function private.guard_studyspace_book_publication()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_chapter_count integer;
+  v_manuscript_changed boolean;
+begin
+  if tg_op = 'UPDATE' then
+    v_manuscript_changed :=
+      (to_jsonb(new) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version'])
+      is distinct from
+      (to_jsonb(old) - array['status','published_at','reviewed_by','reviewed_at','updated_at','version']);
+    if v_manuscript_changed and old.status in ('in_review','approved','published') then
+      new.status := 'draft';
+      new.published_at := null;
+      new.reviewed_by := null;
+      new.reviewed_at := null;
+      new.version := greatest(new.version, old.version + 1);
+    end if;
+    if new.status = 'approved' and old.status <> 'in_review' then
+      raise exception 'Only a manuscript in review can be approved';
+    end if;
+    if new.status = 'published' and old.status <> 'approved' then
+      raise exception 'Only an approved manuscript can be published';
+    end if;
+  end if;
+  if new.status in ('in_review','approved','published') then
+    select count(*) into v_chapter_count
+    from public.studyspace_book_chapters c where c.book_id = new.id;
+    if v_chapter_count = 0 then
+      raise exception 'A manuscript must contain at least one chapter before review or publication';
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$function$;
+
+create or replace function private.bump_studyspace_book_after_chapter_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_book_id uuid;
+begin
+  v_book_id := case when tg_op = 'DELETE' then old.book_id else new.book_id end;
+  update public.studyspace_books
+     set version = version + 1,
+         status = case when status in ('in_review','approved','published') then 'draft' else status end,
+         reviewed_by = case when status in ('in_review','approved','published') then null else reviewed_by end,
+         reviewed_at = case when status in ('in_review','approved','published') then null else reviewed_at end,
+         published_at = case when status in ('in_review','approved','published') then null else published_at end,
+         updated_at = now()
+   where id = v_book_id;
+  return null;
+end;
+$function$;
+
+revoke all on function private.guard_studyspace_book_publication() from public, anon, authenticated;
+revoke all on function private.bump_studyspace_book_after_chapter_change() from public, anon, authenticated;
+drop trigger if exists studyspace_books_publication_guard on public.studyspace_books;
+create trigger studyspace_books_publication_guard before insert or update on public.studyspace_books
+  for each row execute function private.guard_studyspace_book_publication();
+drop trigger if exists studyspace_book_chapters_bump_book on public.studyspace_book_chapters;
+create trigger studyspace_book_chapters_bump_book after insert or update or delete on public.studyspace_book_chapters
+  for each row execute function private.bump_studyspace_book_after_chapter_change();
 
 comment on table public.studyspace_books is 'Original Study Space reading library manuscripts with editorial workflow and education-level eligibility.';
 comment on table public.studyspace_book_chapters is 'Versioned chapter content for original Study Space books.';

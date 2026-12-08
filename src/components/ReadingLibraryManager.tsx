@@ -272,7 +272,7 @@ export default function ReadingLibraryManager() {
           <label className="studio-field studio-field-wide">Learning outcomes (one per line)<textarea rows={3} value={draft.learning_outcomes.join('\n')} onChange={e=>update('learning_outcomes',splitLines(e.target.value))}/></label>
           <label className="studio-field studio-field-wide">Editorial / language-review notes<textarea rows={2} value={draft.editorial_notes} onChange={e=>update('editorial_notes',e.target.value)} maxLength={5000}/></label>
         </div>
-        {draft.language === 'siSwati' && activeId && <section className="language-review-panel">
+        {draft.language === 'siSwati' && activeId && <section className="panel language-review-panel">
           <div className="panel-heading"><div><h2>siSwati language review</h2><p>Record the person who checked the manuscript before editorial approval.</p></div><ShieldCheck size={18}/></div>
           <div className="studio-form-grid">
             <label className="studio-field">Reviewer name<input value={draft.language_reviewer_name || ''} onChange={e=>update('language_reviewer_name',e.target.value)} maxLength={120}/></label>

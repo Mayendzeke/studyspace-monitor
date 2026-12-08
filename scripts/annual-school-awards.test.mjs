@@ -38,3 +38,11 @@ test("Monitor exposes the annual award run, school completeness gate and QR rede
   assert.match(ui,/BarcodeDetector/);
   assert.match(ui,/20-character one-time code/);
 });
+
+test("profile XP, awards and avatars are shared only after an explicit learner opt-in",()=>{
+  assert.match(sql,/set_studyspace_leaderboard_visibility/);
+  assert.match(sql,/get_studyspace_friend_public_details/);
+  assert.match(sql,/is_visible = true/);
+  assert.match(sql,/studyspace_avatars_visible_profiles_read/);
+  assert.match(sql,/avatar_path else null/);
+});

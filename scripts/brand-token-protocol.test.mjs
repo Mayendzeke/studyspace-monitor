@@ -21,5 +21,5 @@ test("Monitor exposes the shared StudySpace brand and typography tokens", () => 
 test("Monitor uses the approved purple brand accent in both themes", () => {
   assert.match(css, /--purple:\s*#5d45c8/);
   assert.match(css, /--purple-dark:\s*#5d45c8/);
-  assert.match(css, /--purple:\s*#a99afb/);
+  assert.match(css, /--purple:\s*#927df5/);
 });

@@ -20,7 +20,7 @@ type Book = {
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
   slug: '', title: '', author: 'Study Space Editorial', collection_type: 'short_novel', language: 'English', genre: 'Adventure',
-  education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 120,
+  education_level: 'Secondary High', audience_levels: ['Secondary High'], audience_grades: [], age_min: 13, age_max: 18,
   reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '', glossary: [],
   language_review_status: 'not_required', language_reviewer_name: '', language_reviewed_at: null, language_review_notes: '',
 })
@@ -262,7 +262,7 @@ export default function ReadingLibraryManager() {
         <div className="panel-heading"><div><h2>{activeId ? 'Edit manuscript' : 'New manuscript'}</h2><p>Metadata controls classification, age suitability and learner visibility.</p></div><ShieldCheck size={19}/></div>
         <div className="studio-form-grid">
           <label className="studio-field studio-field-wide">Title<input value={draft.title} onChange={e=>{update('title',e.target.value);if(!activeId&&!draft.slug)update('slug',slugify(e.target.value))}} maxLength={180}/></label>
-          <label className="studio-field">Collection type<select value={draft.collection_type} onChange={e=>{const value=e.target.value as Draft['collection_type'];update('collection_type',value);update('reading_length',value==='long_novel'?'long':value==='short_novel'?'medium':'short');if(value==='children_story'){update('education_level','Primary');update('age_min',9);update('age_max',12)}}}><option value="long_novel">Long novel</option><option value="short_novel">Short novel</option><option value="children_story">Children’s story</option></select></label>
+          <label className="studio-field">Collection type<select value={draft.collection_type} onChange={e=>{const value=e.target.value as Draft['collection_type'];update('collection_type',value);update('reading_length',value==='long_novel'?'long':value==='short_novel'?'medium':'short');if(value==='children_story'){update('education_level','Primary');update('age_min',9);update('age_max',12)}else{update('education_level','Secondary High');update('age_min',13);update('age_max',18)}}}><option value="long_novel">Long novel</option><option value="short_novel">Short novel</option><option value="children_story">Children’s story</option></select></label>
           <label className="studio-field">Slug<input value={draft.slug} onChange={e=>update('slug',slugify(e.target.value))}/></label>
           <label className="studio-field">Author<input value={draft.author} onChange={e=>update('author',e.target.value)}/></label>
           <label className="studio-field">Language<select value={draft.language} onChange={e=>{const value=e.target.value as Draft['language'];update('language',value);update('language_review_status',value==='siSwati'?'pending':'not_required');if(value==='English'){update('language_reviewer_name','');update('language_reviewed_at',null);update('language_review_notes','')}}}><option>English</option><option>siSwati</option></select></label>

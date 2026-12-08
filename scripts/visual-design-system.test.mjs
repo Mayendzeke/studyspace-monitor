@@ -43,8 +43,8 @@ test("shared Study Space palette meets WCAG AA text contrast", () => {
 });
 
 test("Monitor self-hosts shared DM Sans and removes third-party font dependencies", () => {
-  assert.match(css, /@font-face\\{font-family:'DM Sans'/);
-  assert.match(css, /studyspace-website\\/assets\\/fonts\\/dm-sans-latin-wght-normal\\.woff2/);
+  assert.ok(css.includes("@font-face{font-family:'DM Sans'"));
+  assert.ok(css.includes("studyspace-website/assets/fonts/dm-sans-latin-wght-normal.woff2"));
   assert.doesNotMatch(css, /fonts\\.googleapis\\.com|Manrope/);
   assert.match(pwa, /studyspace-shared-brand-fonts/);
 });

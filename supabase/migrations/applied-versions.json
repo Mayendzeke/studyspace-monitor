@@ -206,6 +206,7 @@
     "20261208120000_studyspace_original_reading_library.sql",
     "20261208125000_studyspace_institution_contact_fields.sql",
     "20261208130000_studyspace_game_xp_half_settlement.sql",
-    "20261208140000_studyspace_annual_school_awards.sql"
+    "20261208140000_studyspace_annual_school_awards.sql",
+    "20261208160000_studyspace_game_submission_badge_response.sql"
   ]
 }

@@ -1,4 +1,5 @@
 import ContentStudio from './components/ContentStudio'
+import ReadingLibraryManager from './components/ReadingLibraryManager'
 import GameContentGovernancePage from './components/GameContentGovernancePage'
 import AccessControlPage from './components/AccessControlPage'
 import OperationsCenterPage from './components/OperationsCenterPage'
@@ -39,7 +40,7 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -54,6 +55,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Classroom Studio', icon: BookOpen },
   { label: 'Labs', icon: FlaskConical },
   { label: 'Content Studio', icon: PenTool },
+  { label: 'Reading Library', icon: BookOpen },
   { label: 'Game Content', icon: ClipboardList },
   { label: 'Education directory', icon: Building2 },
   { label: 'Timetable', icon: CalendarDays },
@@ -71,7 +73,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"COMMAND",labels:["Overview","Operations Center","Today's Session","Access control"]},
   {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
-  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Game Content","MIΛ"]},
+  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Game Content","MIΛ"]},
   {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
   {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
@@ -599,6 +601,7 @@ function App() {
           {isFounder && page === 'Subscriptions' && <SubscriptionsPage />}
           {isFounder && page === 'MIΛ' && <MiaStudio />}
           {isFounder && page === 'Content Studio' && <ContentStudio />}
+          {isFounder && page === 'Reading Library' && <ReadingLibraryManager />}
           {isFounder && page === 'Game Content' && <GameContentGovernancePage />}
           {isFounder && page === 'Learning materials' && <LearningMaterialReviewQueue />}
           {isFounder && page === 'Classroom Studio' && <><ClassroomStudio /><HomeworkBuilder /><HomeworkHelpInbox /><AssessmentReviewQueue /></>}

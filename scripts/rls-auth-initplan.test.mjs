@@ -26,7 +26,8 @@ test("all identified request-scoped RLS policies are optimised", () => {
 });
 
 test("auth context is evaluated through statement-level scalar subqueries", () => {
-  assert.doesNotMatch(migration, /(?<!SELECT )auth\.(?:uid|jwt)\(\)/i);
+  const policySql = migration.replace(/--.*$/gm, "");
+  assert.doesNotMatch(policySql, /(?<!SELECT )auth\.(?:uid|jwt)\(\)/i);
 });
 
 test("finance restrictions and MFA gates remain in place", () => {

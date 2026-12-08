@@ -273,4 +273,3 @@ comment on table public.studyspace_game_xp_raw_events is 'Server-validated raw g
 comment on column public.studyspace_game_sessions.xp_awarded is 'Raw verified game XP before the cumulative 50 percent learner settlement.';
 comment on column public.studyspace_game_sessions.converted_xp_awarded is 'XP credited to the canonical student ledger from this session after cumulative per-learner 50 percent settlement.';
 comment on table public.studyspace_game_xp_settlements is 'Per-learner cumulative half-XP conversion watermark; only the server settlement function can update it.';
-comment on column public.studyspace_game_sessions.converted_xp_awarded is 'XP credited to the canonical student ledger from this session after cumulative per-learner 50% settlement.';

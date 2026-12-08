@@ -118,16 +118,25 @@ export default function ReadingLibraryManager() {
   async function saveChapter() {
     if (!supabase || !activeId) { setError('Save the book details first.'); return }
     if (!chapterTitle.trim() || !chapterBody.trim()) { setError('A chapter needs both a title and manuscript text.'); return }
+    const glossary = parseGlossary(chapterGlossary)
+    if (glossary.some(item => !item.term || !item.definition || !item.example || !item.translation)) {
+      setError('Each glossary line needs: term | definition | example | translation.'); return
+    }
     setBusy(true); setError(''); setNotice('')
     const existingChapter = chapters.find(chapter => chapter.chapter_number === chapterNumber)
     const payload = {
       book_id: activeId, chapter_number: chapterNumber, title: chapterTitle.trim(), body: chapterBody.trim(),
-      word_count: countWords(chapterBody), version: (existingChapter?.version || 0) + 1, updated_at: new Date().toISOString(),
+      word_count: countWords(chapterBody), version: (existingChapter?.version || 0) + 1, glossary, updated_at: new Date().toISOString(),
     }
-    const { error: saveError } = await supabase.from('studyspace_book_chapters')
-      .upsert(payload, { onConflict: 'book_id,chapter_number' })
-    if (saveError) setError(saveError.message)
-    else { setNotice('Chapter saved.'); await loadBooks(activeId) }
+    const result = await supabase.from('studyspace_book_chapters')
+      .upsert(payload, { onConflict: 'book_id,chapter_number' }).select('id').single()
+    if (result.error || !result.data) setError(result.error?.message || 'The chapter could not be saved.')
+    else {
+      await loadBooks(activeId)
+      setSelectedChapterId(result.data.id)
+      setChapterNumber(chapterNumber); setChapterTitle(payload.title); setChapterBody(payload.body); setChapterGlossary(formatGlossary(glossary))
+      setNotice('Chapter and glossary saved as a draft.')
+    }
     setBusy(false)
   }
 

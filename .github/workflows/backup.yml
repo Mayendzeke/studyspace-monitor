@@ -29,16 +29,15 @@ jobs:
       - name: Validate backup credentials
         shell: bash
         run: |
-          if [[ -z "$SUPABASE_DB_URL" ]]; then
-            echo "::error::Missing repository secret SUPABASE_DB_URL. Add the PostgreSQL connection string for the Study Space production project."
-            exit 1
-          fi
-          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
-            echo "::error::Missing VITE_SUPABASE_URL repository variable or SUPABASE_SERVICE_ROLE_KEY repository secret. These are required to back up Storage objects."
-            exit 1
-          fi
-          if [[ -z "$BACKUP_AGE_RECIPIENT" ]]; then
-            echo "::error::Missing repository secret BACKUP_AGE_RECIPIENT. Add the public age recipient generated for the offline backup identity."
+          missing=()
+          [[ -n "$SUPABASE_DB_URL" ]] || missing+=("SUPABASE_DB_URL secret")
+          [[ -n "$SUPABASE_URL" ]] || missing+=("VITE_SUPABASE_URL repository variable")
+          [[ -n "$SUPABASE_SERVICE_ROLE_KEY" ]] || missing+=("SUPABASE_SERVICE_ROLE_KEY secret")
+          [[ -n "$BACKUP_AGE_RECIPIENT" ]] || missing+=("BACKUP_AGE_RECIPIENT secret")
+
+          if (("${#missing[@]}" > 0)); then
+            printf '::error::Backup cannot start. Add these missing GitHub Actions settings: %s\\n' "${missing[*]}"
+            echo "See docs/BACKUP_RECOVERY.md for the secure setup and restore procedure."
             exit 1
           fi
           if [[ "$SUPABASE_DB_URL" != postgres://* && "$SUPABASE_DB_URL" != postgresql://* ]]; then

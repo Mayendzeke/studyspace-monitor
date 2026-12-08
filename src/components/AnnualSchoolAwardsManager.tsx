@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Award, CalendarDays, Camera, CheckCircle2, Clock3, Crown, RefreshCw, ShieldCheck, Users, X } from 'lucide-react'
+import { Award, CalendarDays, Camera, CheckCircle2, Crown, RefreshCw, ShieldCheck, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './AnnualSchoolAwardsManager.css'
 
@@ -112,8 +112,8 @@ export default function AnnualSchoolAwardsManager() {
       <div className="studio-form-grid"><label className="studio-field">Award year<input type="number" min="2026" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/></label><div className="studio-field studio-field-wide"><span>Prize schedule</span><p>1st: 6 months + 50 XP · 2nd: 3 months + 50 XP · 3rd: 1 month + 50 XP · 4th: 50 XP · 5th: 100 XP</p></div></div>
       <div className="studio-actions"><button className="primary-button" onClick={()=>void runAwards()} disabled={busy||loading||schoolCount<993}><Award size={15}/>{busy?'Working…':'Run / complete awards for '+year}</button>{schoolCount<993&&<span className="form-hint">Blocked until all 993 official EMIS records are source-verified ({schoolCount} currently verified).</span>}</div>
     </section>
-    <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Redeem an award QR / code</h2><p>Scan the learner's QR code or enter the 16-character one-time code. Redemption applies the XP and access benefit automatically.</p></div><ShieldCheck size={19}/></div>
-      <div className="studio-form-grid"><label className="studio-field studio-field-wide">Award code<input value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,16))} placeholder="Enter 16-character award code" maxLength={20}/></label></div>
+    <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Redeem an award QR / code</h2><p>Scan the learner's QR code or enter the 20-character one-time code. Redemption applies the XP and access benefit automatically.</p></div><ShieldCheck size={19}/></div>
+      <div className="studio-form-grid"><label className="studio-field studio-field-wide">Award code<input value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,20))} placeholder="Enter 20-character award code" maxLength={20}/></label></div>
       <div className="studio-actions"><button className="primary-button" onClick={()=>void redeemAward(code)} disabled={busy||code.length!==20}><CheckCircle2 size={15}/> Redeem code</button><button className="secondary-button" onClick={()=>void startScanner()} disabled={busy||scannerOpen}><Camera size={15}/> Scan QR code</button>{scannerOpen&&<button className="secondary-button" onClick={stopScanner}><X size={14}/> Stop camera</button>}</div>
       {scannerOpen&&<div className="award-scanner"><video ref={videoRef} autoPlay playsInline muted/><span>Hold the learner's award QR code inside the camera view.</span></div>}
     </section>

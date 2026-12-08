@@ -9,7 +9,7 @@ create table if not exists public.studyspace_books (
   language text not null check (language in ('English','siSwati')),
   genre text not null check (char_length(btrim(genre)) between 2 and 80),
   education_level text not null check (char_length(btrim(education_level)) between 2 and 80),
-  audience_levels text[] not null default array['Primary','Secondary','Secondary High'],
+  audience_levels text[] not null default array['Primary'],
   audience_grades text[] not null default '{}',
   age_min integer not null default 9 check (age_min between 9 and 120),
   age_max integer not null default 18 check (age_max between age_min and 120),

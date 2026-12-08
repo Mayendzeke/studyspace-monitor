@@ -50,7 +50,7 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
   if (!originAllowed(request.headers.get("Origin") ?? "")) return json(403, { error: "This StudySpace origin is not allowed." });
   try {
-    let body: { message?: unknown; history?: unknown; action?: unknown; learnerId?: unknown; subjectName?: unknown; topic?: unknown; language?: unknown };
+    let body: { message?: unknown; history?: unknown; action?: unknown; learnerId?: unknown; subjectName?: unknown; topic?: unknown; language?: unknown; bookId?: unknown; chapterNumber?: unknown };
     try { body = await request.json(); } catch { return json(400, { error: "Invalid request body." }); }
     const authorization = request.headers.get("Authorization") ?? "";
     const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
@@ -248,6 +248,134 @@ Deno.serve(async (request: Request) => {
       }
       return json(200, { success: true, needsGeneration: true, reviewId: queued.id, status: "pending", provider: generated.provider, fallbackUsed: generated.fallbackUsed, message: "Material prepared and saved for administrator review. It is not visible to the learner until approved." });
     }
+    if (body.action === "prepare_story_chapter") {
+      if (auth.internal || !auth.userId) return json(403, { error: "Only an MFA-verified Study Space administrator can prepare manuscript chapters." });
+      const bookId = String(body.bookId ?? "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(bookId)) return json(400, { error: "Choose a saved Study Space manuscript first." });
+      const { data: book, error: bookError } = await admin.from("studyspace_books")
+        .select("id,title,author,language,genre,education_level,age_min,age_max,reading_length,synopsis,learning_outcomes,status,language_review_status")
+        .eq("id", bookId).maybeSingle();
+      if (bookError || !book) return json(404, { error: "The selected manuscript could not be found." });
+      if (book.status !== "draft") return json(409, { error: "Only draft manuscripts can receive generated chapters. Return the manuscript to draft before editing it." });
+      if (!String(book.synopsis || "").trim() || !Array.isArray(book.learning_outcomes) || book.learning_outcomes.length === 0) {
+        return json(422, { error: "Add a clear synopsis and at least one learning outcome before generating a chapter." });
+      }
+      if (!["English", "siSwati"].includes(String(book.language))) return json(422, { error: "Choose English or siSwati as the manuscript language." });
+      const { data: previousChapters, error: chapterError } = await admin.from("studyspace_book_chapters")
+        .select("chapter_number,title,body").eq("book_id", bookId).order("chapter_number", { ascending: true });
+      if (chapterError) return json(503, { error: "The existing manuscript chapters could not be checked." });
+      const existing = previousChapters ?? [];
+      const nextChapterNumber = existing.length ? Math.max(...existing.map((row: { chapter_number: number }) => row.chapter_number)) + 1 : 1;
+      const requestedChapterNumber = Number(body.chapterNumber ?? nextChapterNumber);
+      if (!Number.isInteger(requestedChapterNumber) || requestedChapterNumber < 1 || requestedChapterNumber > 300) return json(400, { error: "The chapter number must be between 1 and 300." });
+      if (requestedChapterNumber !== nextChapterNumber) return json(409, { error: "Generate chapters in sequence. The next available chapter is " + nextChapterNumber + "." });
+      const readingLength = String(book.reading_length);
+      const primaryChild = String(book.education_level).toLowerCase() === "primary" && Number(book.age_max) <= 12;
+      const targetWords = primaryChild ? 320 : readingLength === "long" ? 1050 : readingLength === "medium" ? 680 : 420;
+      const plannedChapters = readingLength === "long" ? 12 : readingLength === "medium" ? 8 : 5;
+      const previousContext = existing.slice(-3).map((row: { chapter_number: number; title: string; body: string }) =>
+        "Chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(-1100)
+      ).join("\n\n");
+      const language = String(book.language);
+      const systemPrompt = [
+        "You are the senior original-fiction editor for Study Space, an education library in Eswatini.",
+        "Write wholly original, age-appropriate educational fiction. Never imitate a living author, reproduce copyrighted plots, or use existing protected characters.",
+        "Write the complete chapter in the requested language only. For siSwati, use clear standard siSwati orthography and grammar; do not drift into English except proper nouns. For English, use clear, engaging English suited to the stated age and education level.",
+        "Use respectful Eswatini and Southern African settings where they naturally serve the story. Avoid stereotypes. Build believable characters, a clear conflict, meaningful resolution, and a memorable life lesson. Integrate the learning outcomes naturally rather than turning the story into a textbook.",
+        "Real-world events such as COVID-19 may appear as broad historical context, but do not invent statistics, give medical instructions, or include exact personal dates, contact details, student identifiers, or private information.",
+        "Return one valid JSON object only. No markdown fences, commentary, or text outside JSON.",
+        "Every comprehension question and explanation must use the manuscript language. Questions must assess the chapter, not outside trivia. Multiple-choice answer_key must exactly match one option. Short-answer accepted_answers must contain reasonable equivalent responses.",
+        "The glossary must contain 5 to 8 useful terms. For siSwati manuscripts, include concise English translations; for English manuscripts, include concise siSwati translations."
+      ].join(" ");
+      const prompt = [
+        "Prepare the next chapter of this Study Space manuscript.",
+        "Title: " + book.title,
+        "Author credit: " + (book.author || "Study Space Editorial"),
+        "Genre: " + book.genre,
+        "Language: " + language,
+        "Education level: " + book.education_level,
+        "Learner age range: " + book.age_min + "–" + book.age_max,
+        "Reading length: " + readingLength,
+        "Chapter: " + requestedChapterNumber + " of approximately " + plannedChapters,
+        "Target chapter length: approximately " + targetWords + " words.",
+        "Synopsis: " + book.synopsis,
+        "Learning outcomes: " + book.learning_outcomes.join("; "),
+        previousContext ? "Continuity context from the previous chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting, and central story question.",
+        "Return JSON with exactly these top-level keys: chapter_title, chapter_body, glossary, comprehension_questions, continuity_summary.",
+        "glossary: array of 5–8 objects with term, definition, example, translation.",
+        "comprehension_questions: exactly 6 objects. Use question_type from multiple_choice, short_answer, true_false, fill_blank, matching. Use skill from literal, inferential, vocabulary, critical_thinking, grammar, sequence. Each object must include question_type, prompt, options (array), language, skill, difficulty (easy/medium/hard), answer_key (JSON string/array/object), accepted_answers (array), explanation. Include at least two literal, two inferential, one vocabulary, and one critical-thinking question. For multiple_choice use 4 distinct options and set answer_key to the exact correct option. For true_false use two language-appropriate options. For short_answer/fill_blank provide accepted_answers.",
+        "continuity_summary: a concise 2–3 sentence summary of this chapter for the next chapter's continuity."
+      ].join("\n");
+      const generationStartedAt = Date.now();
+      let generated: Awaited<ReturnType<typeof generateWithFallback>>;
+      try {
+        generated = await generateWithFallback(prompt, {
+          maxTokens: 7800, jsonMode: true,
+          requiredJsonKeys: ["chapter_title", "chapter_body", "glossary", "comprehension_questions", "continuity_summary"],
+          systemPrompt,
+        });
+      } catch (error) {
+        await recordProviderEvent("prepare_story_chapter", generationStartedAt, undefined, error);
+        throw error;
+      }
+      await recordProviderEvent("prepare_story_chapter", generationStartedAt, generated);
+      let manuscript: Record<string, unknown>;
+      try { manuscript = JSON.parse(generated.text); }
+      catch { return json(502, { error: "The story generator returned invalid structured content. Nothing was saved." }); }
+      const chapterTitle = typeof manuscript.chapter_title === "string" ? manuscript.chapter_title.trim() : "";
+      const chapterBody = typeof manuscript.chapter_body === "string" ? manuscript.chapter_body.trim() : "";
+      const wordCount = chapterBody ? chapterBody.split(/\s+/).filter(Boolean).length : 0;
+      const glossary = Array.isArray(manuscript.glossary) ? manuscript.glossary.slice(0, 8) : [];
+      const rawQuestions = Array.isArray(manuscript.comprehension_questions) ? manuscript.comprehension_questions : [];
+      const allowedTypes = new Set(["multiple_choice", "short_answer", "true_false", "fill_blank", "matching"]);
+      const allowedSkills = new Set(["literal", "inferential", "vocabulary", "critical_thinking", "grammar", "sequence"]);
+      if (chapterTitle.length < 3 || chapterTitle.length > 180 || wordCount < Math.floor(targetWords * 0.55) || wordCount > Math.ceil(targetWords * 1.8)) {
+        return json(422, { error: "The chapter did not meet its title or length quality checks. Nothing was saved; generate it again." });
+      }
+      if (glossary.length < 5 || glossary.some((item: unknown) => !item || typeof item !== "object" || !["term", "definition", "example", "translation"].every(key => typeof (item as Record<string, unknown>)[key] === "string" && String((item as Record<string, unknown>)[key]).trim()))) {
+        return json(422, { error: "The chapter glossary did not pass its completeness check. Nothing was saved." });
+      }
+      if (rawQuestions.length !== 6 || rawQuestions.some((item: unknown) => {
+        if (!item || typeof item !== "object") return true;
+        const q = item as Record<string, unknown>;
+        const options = Array.isArray(q.options) ? q.options : [];
+        return !allowedTypes.has(String(q.question_type)) || !allowedSkills.has(String(q.skill))
+          || typeof q.prompt !== "string" || q.prompt.trim().length < 5
+          || String(q.language) !== language
+          || !["easy", "medium", "hard"].includes(String(q.difficulty))
+          || q.answer_key === undefined || q.answer_key === null
+          || !Array.isArray(q.accepted_answers)
+          || (q.question_type === "multiple_choice" && (options.length < 3 || typeof q.answer_key !== "string" || !options.includes(q.answer_key)));
+      })) {
+        return json(422, { error: "The comprehension questions did not pass their answer-key, language or question-type checks. Nothing was saved." });
+      }
+      try {
+        assertNoPersonalIdentifiers([chapterTitle, chapterBody, JSON.stringify(glossary), JSON.stringify(rawQuestions)].join("\n"));
+      } catch (error) {
+        return json(422, { error: error instanceof Error ? error.message : "Generated content contains information that cannot be used." });
+      }
+      const audit = await admin.from("audit_events").insert({
+        actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
+        target_type: "studyspace_book", target_id: bookId,
+        details: { chapter_number: requestedChapterNumber, language, word_count: wordCount, glossary_count: glossary.length, question_count: rawQuestions.length, fallback_used: generated.fallbackUsed },
+      });
+      if (audit.error) return json(503, { error: "The generation audit could not be recorded. Nothing was saved." });
+      const questions = rawQuestions.map((item: Record<string, unknown>) => ({
+        question_type: String(item.question_type), prompt: String(item.prompt).trim(),
+        options: Array.isArray(item.options) ? item.options : [], language,
+        skill: String(item.skill), difficulty: String(item.difficulty),
+        answer_key: item.answer_key, accepted_answers: Array.isArray(item.accepted_answers) ? item.accepted_answers : [],
+        explanation: String(item.explanation || "").slice(0, 2000),
+      }));
+      return json(200, {
+        success: true, bookId, chapterNumber: requestedChapterNumber,
+        chapter: { title: chapterTitle, body: chapterBody, word_count: wordCount, estimated_read_minutes: Math.max(1, Math.ceil(wordCount / 200)), glossary },
+        questions, continuity_summary: String(manuscript.continuity_summary || "").slice(0, 1200),
+        languageReviewRequired: language === "siSwati",
+        message: "Original chapter and comprehension draft prepared. Review the content before saving or publishing."
+      });
+    }
+
     if (body.action === "healthcheck") {
       const generationStartedAt = Date.now();
       try {

@@ -49,6 +49,7 @@ export default function AnnualSchoolAwardsManager() {
 
   const filtered=useMemo(()=>awards.filter(item=>[item.school_name_snapshot,item.learner_name_snapshot,String(item.award_year)].join(' ').toLowerCase().includes(search.toLowerCase())),[awards,search])
   const redeemed=awards.filter(item=>item.redeemed_at).length
+  const awardsWindowOpen=new Date().getMonth()===11&&new Date().getDate()>=20
 
   async function runAwards() {
     const client=supabase
@@ -110,7 +111,7 @@ export default function AnnualSchoolAwardsManager() {
     <div className="directory-stats-grid"><article className="panel"><span>SOURCE-VERIFIED EMIS RECORDS</span><strong>{schoolCount.toLocaleString()} / 993</strong><small>EMIS 2023/2024 names are source-verified; current operating status is not individually confirmed.</small></article><article className="panel"><span>AWARDS ISSUED</span><strong>{awards.length.toLocaleString()}</strong><small>Top five learners per school</small></article><article className="panel"><span>REDEEMED</span><strong>{redeemed.toLocaleString()}</strong><small>Single-use awards applied to learner accounts</small></article></div>
     <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Generate annual awards</h2><p>The scheduled job runs from 20 December in Eswatini and retries while the 993-record EMIS source import is completed.</p></div><CalendarDays size={19}/></div>
       <div className="studio-form-grid"><label className="studio-field">Award year<input type="number" min="2026" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/></label><div className="studio-field studio-field-wide"><span>Prize schedule</span><p>1st: 6 months + 50 XP · 2nd: 3 months + 50 XP · 3rd: 1 month + 50 XP · 4th: 50 XP · 5th: 100 XP</p></div></div>
-      <div className="studio-actions"><button className="primary-button" onClick={()=>void runAwards()} disabled={busy||loading||schoolCount<993}><Award size={15}/>{busy?'Working…':'Run / complete awards for '+year}</button>{schoolCount<993&&<span className="form-hint">Blocked until all 993 official EMIS records are source-verified ({schoolCount} currently verified).</span>}</div>
+      <div className="studio-actions"><button className="primary-button" onClick={()=>void runAwards()} disabled={busy||loading||schoolCount<993||!awardsWindowOpen}><Award size={15}/>{busy?'Working…':'Run / complete awards for '+year}</button>{!awardsWindowOpen?<span className="form-hint">Manual generation opens on 20 December Eswatini time; the scheduled job handles the annual run.</span>:schoolCount<993&&<span className="form-hint">Blocked until all 993 official EMIS records are source-verified ({schoolCount} currently verified).</span>}</div>
     </section>
     <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Redeem an award QR / code</h2><p>Scan the learner's QR code or enter the 20-character one-time code. Redemption applies the XP and access benefit automatically.</p></div><ShieldCheck size={19}/></div>
       <div className="studio-form-grid"><label className="studio-field studio-field-wide">Award code<input value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-F0-9]/g,'').slice(0,20))} placeholder="Enter 20-character award code" maxLength={20}/></label></div>

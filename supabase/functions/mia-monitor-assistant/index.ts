@@ -386,7 +386,7 @@ Deno.serve(async (request: Request) => {
       let createdBookId = "";
       try {
         const { data: book, error: bookError } = await admin.from("studyspace_books").insert({
-          slug, title: storyTitle, author: "Study Space Editorial", language, genre, education_level: educationLevel,
+          slug, title: storyTitle, author: "Study Space Editorial", language, genre, collection_type: collectionType, education_level: educationLevel,
           audience_levels: audienceLevels, audience_grades: audienceGrades, age_min: ageMin, age_max: ageMax,
           reading_length: readingLength, synopsis, learning_outcomes: learningOutcomes, glossary: bookGlossary,
           estimated_read_minutes: estimatedReadMinutes,

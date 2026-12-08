@@ -24,3 +24,12 @@ test("learner progress is owner-scoped and manuscript publication requires edito
   assert.match(sql, /a manuscript must contain at least one chapter/);
   assert.match(sql, /studyspace_book_audit/);
 });
+
+test("manuscript and chapter edits preserve immutable full-content snapshots", () => {
+  assert.match(sql, /create table if not exists public\.studyspace_book_versions/);
+  assert.match(sql, /snapshot jsonb not null/);
+  assert.match(sql, /private\.snapshot_studyspace_book_before_change/);
+  assert.match(sql, /before update on public\.studyspace_books/);
+  assert.match(sql, /before insert or update or delete on public\.studyspace_book_chapters/);
+  assert.match(sql, /studyspace_book_versions_admin_read/);
+});

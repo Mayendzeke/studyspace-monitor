@@ -29,3 +29,8 @@ test("attempts are learner-owned and comprehension awards no XP", () => {
   assert.match(sql, /learner_id = \(select auth\.uid\(\)\)/);
   assert.match(sql, /no XP is awarded/);
 });
+
+test("comprehension submissions use an allowlisted rate-limit action and admins can audit attempts", () => {
+  assert.match(sql, /'book_question_submit'/);
+  assert.match(sql, /studyspace_book_attempts_admin_read/);
+});

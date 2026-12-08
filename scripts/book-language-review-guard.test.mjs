@@ -15,6 +15,10 @@ test("siSwati manuscripts cannot be approved or published without a completed la
 
 test("language review guard is invoker-scoped and does not weaken existing RLS", () => {
   assert.match(migration, /SET search_path = pg_catalog, public/);
-  assert.doesNotMatch(migration, /SECURITY DEFINER/i);
+  const triggerDefinition = migration.split("-- Expose comprehension answer keys")[0];
+  assert.doesNotMatch(triggerDefinition, /SECURITY DEFINER/i);
+  assert.match(migration, /FUNCTION public.get_studyspace_book_question_answer_keys/);
+  assert.match(migration, /IF NOT public.is_studyspace_admin\\(\\)/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public.get_studyspace_book_question_answer_keys/);
   assert.match(migration, /ERRCODE = '23514'/);
 });

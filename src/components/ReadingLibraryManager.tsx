@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Check, Eye, Plus, Save, Send, ShieldCheck } from 'lucide-react'
+import { BookOpen, Check, Eye, Plus, Save, Send, ShieldCheck, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type BookStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'archived'
-type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; version?: number }
+type GlossaryEntry = { term: string; definition: string; translation?: string; example?: string }
+type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; version?: number; glossary?: GlossaryEntry[] }
+type BookQuestion = { id: string; chapter_id: string; chapter_number: number; sort_order: number; question_type: string; prompt: string; options: string[]; language: string; skill: string; difficulty: string; status: string; answer_key?: unknown; accepted_answers?: string[]; explanation?: string }
+type StoryBrief = { collection_type: 'long_novel' | 'short_novel' | 'children_story'; language: 'English' | 'siSwati'; genre: string; education_level: string; age_min: number; age_max: number; theme: string; setting: string; learning_focus: string }
 type Revision = { id:number; version:number; created_at:string; snapshot:{book?:{title?:string;status?:string};chapters?:Array<{chapter_number:number;title:string;word_count:number}>} }
 type Book = {
   id: string; slug: string; title: string; author: string; language: 'English' | 'siSwati'; genre: string
   education_level: string; audience_levels: string[]; audience_grades: string[]; age_min: number; age_max: number
   reading_length: 'short' | 'medium' | 'long'; synopsis: string; learning_outcomes: string[]
-  estimated_read_minutes: number; editorial_notes: string; status: BookStatus; version: number
+  estimated_read_minutes: number; editorial_notes: string; glossary?: GlossaryEntry[]
+  language_review_status?: 'pending' | 'approved' | 'rejected' | 'not_required'; language_reviewer_name?: string | null
+  language_reviewed_at?: string | null; language_review_notes?: string; status: BookStatus; version: number
   studyspace_book_chapters?: Chapter[]
 }
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
   slug: '', title: '', author: 'Study Space Editorial', language: 'English', genre: 'Adventure',
   education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 120,
-  reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '',
+  reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '', glossary: [],
+  language_review_status: 'not_required', language_reviewer_name: '', language_reviewed_at: null, language_review_notes: '',
 })
 const slugify = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const splitLines = (value: string) => value.split('\n').map(x => x.trim()).filter(Boolean)
@@ -26,6 +32,9 @@ export default function ReadingLibraryManager() {
   const [books, setBooks] = useState<Book[]>([])
   const [draft, setDraft] = useState<Draft>(blank)
   const [chapters, setChapters] = useState<Chapter[]>([])
+  const [bookQuestions, setBookQuestions] = useState<BookQuestion[]>([])
+  const [generatingStory, setGeneratingStory] = useState(false)
+  const [storyBrief, setStoryBrief] = useState<StoryBrief>({ collection_type: 'short_novel', language: 'English', genre: 'Adventure', education_level: 'Secondary High', age_min: 13, age_max: 18, theme: 'curiosity, courage and responsible choices', setting: 'Eswatini and Southern Africa', learning_focus: 'English comprehension\nscience and geography\ncritical thinking\nlife lessons' })
   const [revisions, setRevisions] = useState<Revision[]>([])
   const [expandedRevision, setExpandedRevision] = useState<number | null>(null)
   const [activeId, setActiveId] = useState('')
@@ -43,7 +52,7 @@ export default function ReadingLibraryManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: loadError } = await supabase.from('studyspace_books')
-      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version)')
+      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version,glossary)')
       .order('updated_at', { ascending: false })
     if (loadError) setError(loadError.message)
     else {
@@ -52,7 +61,7 @@ export default function ReadingLibraryManager() {
       const chosen = preferredId || activeId
       const selected = rows.find(book => book.id === chosen) || rows[0]
       if (selected) selectBook(selected)
-      else { setActiveId(''); setDraft(blank()); setChapters([]) }
+      else { setActiveId(''); setDraft(blank()); setChapters([]); setBookQuestions([]) }
     }
     setLoading(false)
   }
@@ -71,9 +80,68 @@ export default function ReadingLibraryManager() {
     setDraft(fields)
     const sorted = [...(studyspace_book_chapters || [])].sort((a,b) => a.chapter_number - b.chapter_number)
     setChapters(sorted)
+    void loadQuestions(book.id)
     setChapterNumber(sorted.length ? Math.max(...sorted.map(chapter => chapter.chapter_number)) + 1 : 1)
     setChapterTitle('')
     setChapterBody('')
+  }
+
+
+  async function loadQuestions(bookId: string) {
+    if (!supabase) return
+    const { data: chapterRows, error: chapterError } = await supabase.from('studyspace_book_chapters').select('id,chapter_number').eq('book_id', bookId)
+    if (chapterError || !chapterRows?.length) { setBookQuestions([]); return }
+    const chapterIds = chapterRows.map(row => row.id)
+    const chapterNumberById = new Map(chapterRows.map(row => [row.id, row.chapter_number]))
+    const [questionResult, answerResult] = await Promise.all([
+      supabase.from('studyspace_book_chapter_questions')
+        .select('id,chapter_id,question_type,prompt,options,language,skill,difficulty,sort_order,status')
+        .in('chapter_id', chapterIds).order('sort_order', { ascending: true }),
+      supabase.rpc('get_studyspace_book_question_answer_keys', { p_book_id: bookId }),
+    ])
+    if (questionResult.error) { setError(questionResult.error.message); setBookQuestions([]); return }
+    const answerRows = (answerResult.data || []) as Array<{ question_id: string; answer_key: unknown; accepted_answers: string[]; explanation: string }>
+    if (answerResult.error) setError('Question prompts loaded, but answer-key review requires an administrator session with MFA.')
+    const answerById = new Map(answerRows.map(row => [row.question_id, row]))
+    setBookQuestions(((questionResult.data || []) as Array<Omit<BookQuestion, 'chapter_number' | 'answer_key' | 'accepted_answers' | 'explanation'>>)
+      .map(question => ({
+        ...question, chapter_number: chapterNumberById.get(question.chapter_id) || 0,
+        answer_key: answerById.get(question.id)?.answer_key,
+        accepted_answers: answerById.get(question.id)?.accepted_answers || [],
+        explanation: answerById.get(question.id)?.explanation || '',
+      })).sort((a,b) => a.chapter_number - b.chapter_number || a.sort_order - b.sort_order))
+  }
+
+  async function generateStoryDraft() {
+    if (!supabase) { setError('Supabase is not configured.'); return }
+    setGeneratingStory(true); setError(''); setNotice('')
+    const { data, error: invokeError } = await supabase.functions.invoke('mia-monitor-assistant', {
+      body: { action: 'generate_story_draft', storyBrief: { ...storyBrief, learning_focus: splitLines(storyBrief.learning_focus) } },
+    })
+    if (invokeError) setError(invokeError.message)
+    else if (!data?.success || !data?.bookId) setError(data?.error || 'The story draft could not be generated.')
+    else {
+      setNotice(data.message + ' ' + data.title + ' · ' + data.chapterCount + ' chapters · ' + data.questionCount + ' questions.')
+      await loadBooks(data.bookId)
+    }
+    setGeneratingStory(false)
+  }
+
+  async function approveLanguageReview() {
+    if (!supabase || !activeId || draft.language !== 'siSwati') return
+    if (!String(draft.language_reviewer_name || '').trim()) { setError('Enter the name of the person who completed the siSwati language review.'); return }
+    setBusy(true); setError(''); setNotice('')
+    const reviewedAt = new Date().toISOString()
+    const { error: reviewError } = await supabase.from('studyspace_books').update({
+      language_review_status: 'approved',
+      language_reviewer_name: String(draft.language_reviewer_name).trim(),
+      language_reviewed_at: reviewedAt,
+      language_review_notes: draft.language_review_notes || '',
+      updated_at: reviewedAt,
+    }).eq('id', activeId)
+    if (reviewError) setError(reviewError.message)
+    else { setNotice('siSwati language review recorded. The manuscript can now enter editorial approval.'); await loadBooks(activeId) }
+    setBusy(false)
   }
 
   function startNewChapter() {

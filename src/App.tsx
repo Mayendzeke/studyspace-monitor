@@ -238,6 +238,9 @@ function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (themeMeta) themeMeta.content = theme === 'dark' ? '#0A1931' : '#F4F0EC'
     try {
       localStorage.setItem('studyspace-monitor-theme', theme)
     } catch {

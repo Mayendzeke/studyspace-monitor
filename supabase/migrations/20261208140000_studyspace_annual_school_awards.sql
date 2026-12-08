@@ -495,7 +495,8 @@ begin
     (select count(*)::integer from public.student_subjects mine
       join public.student_subjects theirs on lower(btrim(mine.name))=lower(btrim(theirs.name))
       where mine.learner_id=auth.uid() and theirs.learner_id=p.id) desc,
-    lower(coalesce(p.preferred_name,p.full_name,''));
+    lower(coalesce(p.preferred_name,p.full_name,''))
+  limit safe_limit;
 end;
 $function$;
 

@@ -33,7 +33,7 @@ This is a read-only implementation and production-data snapshot. It does not app
 - The school-category breakdown was 301 primary schools needing review, 1 verified primary school, 54 secondary schools needing review and 1 verified secondary school. That is 357 school-category records, of which 355 were marked `needs_review`.
 - The remaining records were higher-education/other institution categories.
 - The Monitor importer is designed around the official EMIS 2023/2024 baseline of 993 school names and refuses to claim a complete import unless all 993 unique rows parse. The current live record count does not demonstrate a complete EMIS import.
-- The current institution schema has no dedicated postal-address, telephone or mobile-phone columns. Contact details therefore need a deliberate schema/import enhancement; missing public details must remain blank rather than invented.
+- The official EMIS PDF includes postal-address, telephone and cell-phone columns for many school records, but the current Monitor importer keeps only name, school code, region, town, level and public/private indicator. The live institution schema has no dedicated postal-address, telephone or mobile-phone columns. Add those fields to the schema/import and retain values where the source provides them; missing public details must remain blank rather than invented.
 - The 2023/2024 EMIS file verifies names and classifications for that source period, not whether every institution is still operating today. Current status and contact information require dated verification.
 
 ### Referral QR and rewards

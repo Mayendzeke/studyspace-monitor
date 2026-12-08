@@ -3188,9 +3188,9 @@ button:focus-visible{outline-color:#5d45c8}
   color-scheme:dark;
   --surface:#0A1931;--page-bg:#0A1931;--panel:#0D203D;--panel-strong:#102541;
   --ink:#F4F0EC;--text:#F4F0EC;--muted:rgba(244,240,236,.70);
-  --purple:#a99afb;--purple-dark:#927df5;--blue:#a99afb;--mint:#a99afb;
-  --accent:var(--purple);--brand-primary:#a99afb;--brand-primary-strong:#927df5;
-  --brand-secondary:#927df5;--border:rgba(244,240,236,.13);--line:var(--border);
+  --purple:#927df5;--purple-dark:#5d45c8;--blue:#927df5;--mint:#5d45c8;
+  --accent:var(--purple);--brand-primary:#927df5;--brand-primary-strong:#5d45c8;
+  --brand-secondary:#5d45c8;--border:rgba(244,240,236,.13);--line:var(--border);
   --surface-2:#102541;
   --raised:7px 7px 16px rgba(2,8,19,.42),-7px -7px 16px rgba(22,45,76,.46);
   --raised-small:4px 4px 9px rgba(2,8,19,.40),-4px -4px 9px rgba(22,45,76,.42);
@@ -3209,3 +3209,55 @@ button:focus-visible{outline-color:#5d45c8}
 :root[data-theme='dark'] .page-footer,:root[data-theme='dark'] .sidebar-profile,:root[data-theme='dark'] .topbar,:root[data-theme='dark'] .quick-action,:root[data-theme='dark'] .pin-step,:root[data-theme='dark'] .settings-divider{border-color:var(--border)}
 :root[data-theme='dark'] .nav-item.active{background:#102541;color:#c4baff}
 :root[data-theme='dark'] .primary-button{background:linear-gradient(145deg,#927df5,#5d45c8);color:#F4F0EC}
+
+
+/* Final palette audit: extend the approved tokens to legacy hard-coded subviews. */
+:root{--surface-muted:rgba(10,25,49,.045)}
+:root[data-theme='dark']{--surface-muted:rgba(244,240,236,.065)}
+.brand-mark,.monitor-splash-mark,.mia-brand-mark,.profile-avatar,.top-avatar{
+  background:linear-gradient(145deg,#927df5,#5d45c8);
+}
+.workspace-avatar{background:var(--surface);color:var(--purple)}
+.help-card{background:linear-gradient(145deg,rgba(146,125,245,.11),var(--surface))}
+.nav-count{background:rgba(93,69,200,.09);color:var(--purple-dark)}
+.mia-hero{border-color:var(--border);background:linear-gradient(115deg,rgba(146,125,245,.12),var(--panel) 72%)}
+.mia-chat-heading,.mia-compose{border-color:var(--border)}
+.mia-prompt-card{background:var(--surface-muted);border-color:var(--border);color:var(--muted)}
+.mia-compose textarea{border-color:var(--border);background:var(--panel-strong);color:var(--text)}
+.mia-guided-header,.mia-guided-footer{border-color:var(--border);background:var(--panel-strong);color:var(--text)}
+.mia-dialog-close{border-color:var(--border);background:var(--surface);color:var(--text)}
+.mia-guided-grid select,.mia-guided-grid input,.mia-guided-topic input{
+  border-color:var(--border);background:var(--panel-strong);color:var(--text);
+}
+.mia-guided-options{border-color:var(--border);background:var(--surface-muted)}
+.game-governance-metric,.game-governance-list-row,.game-governance-prompt{background:var(--surface-muted)}
+.game-governance-status{background:var(--surface-muted);color:var(--muted)}
+.monitor-splash{
+  --splash-bg:#F4F0EC;--splash-panel:#F4F0EC;--splash-ink:#0A1931;
+  --splash-muted:rgba(10,25,49,.70);--splash-accent:#927df5;
+  background:radial-gradient(ellipse at 50% 42%,rgba(146,125,245,.14),transparent 42%),var(--splash-bg);
+  color:var(--splash-ink);
+}
+.monitor-splash-mark{background:linear-gradient(145deg,#927df5,#5d45c8)}
+:root[data-theme='dark'] .help-card{background:linear-gradient(145deg,rgba(146,125,245,.13),#0A1931)}
+:root[data-theme='dark'] .workspace-avatar{background:#102541;color:#c4baff}
+:root[data-theme='dark'] .mia-guided-header,:root[data-theme='dark'] .mia-guided-footer{background:#0D203D}
+:root[data-theme='dark'] .mia-dialog-close{background:#102541}
+:root[data-theme='dark'] .monitor-splash{
+  --splash-bg:#0A1931;--splash-panel:#102541;--splash-ink:#F4F0EC;
+  --splash-muted:rgba(244,240,236,.70);--splash-accent:#927df5;
+  background:radial-gradient(ellipse at 50% 42%,rgba(146,125,245,.18),transparent 42%),var(--splash-bg);
+  color:var(--splash-ink);
+}
+
+
+/* Keep dark-theme purple accents on the exact logo gradient, not the retired lilac tint. */
+:root[data-theme='dark'] .brand-copy strong span,
+:root[data-theme='dark'] h1 span,
+:root[data-theme='dark'] .eyebrow,
+:root[data-theme='dark'] .text-button,
+:root[data-theme='dark'] .help-card button{color:#927df5}
+:root[data-theme='dark'] .setup-banner{background:linear-gradient(110deg,rgba(146,125,245,.12),#0A1931 75%)}
+:root[data-theme='dark'] .subtle-button,
+:root[data-theme='dark'] .connection-pill,
+:root[data-theme='dark'] .nav-count{background:rgba(146,125,245,.13);color:#927df5}

@@ -1,6 +1,6 @@
 # Study Space Completion Audit — 8 December 2026
 
-This is a read-only implementation and production-data snapshot. It does not apply migrations, change live records, deploy code or alter access controls.
+This is a read-only implementation and production-data snapshot. It does not apply migrations, change live records, deploy code or alter access controls. The production findings below remain a snapshot of the live system; a later section records additional draft-branch work that is not deployed.
 
 ## Verified healthy foundations
 
@@ -72,6 +72,40 @@ This is a read-only implementation and production-data snapshot. It does not app
 - Updated the reading-library scope in draft PRs #93 and #108 to include 110 works, including ten substantial original siSwati books.
 - Recorded the agreed per-learner 50% cumulative verified-game-XP conversion rule in the expansion implementation contracts.
 - No production database, RLS policy, live learner record, subscription, referral reward, classroom session or production deployment configuration was changed by this audit.
+
+## Draft-branch progress after the production snapshot — not deployed
+
+The following work has since been added to draft PR #93 (Monitor) and draft PR #108 (Student). It is implementation code, not a production release.
+
+### Reading library and tutor focus
+- Monitor now has the original-book schema, chapter editor, grade/age/language/genre metadata, editorial approval/publication gates, immutable manuscript snapshots and revision-history view.
+- Student now has the Reading Library reader, chapter navigation, text-size controls, bookmarks, reading progress and account-separated IndexedDB offline caching.
+- Student now detects the authoritative live tutor-session state and applies the agreed entertainment focus lock, while keeping academic/session tools available and restoring access when the live state ends.
+- The 110 requested manuscripts have **not** yet been authored, reviewed or published. The siSwati works still require competent language review.
+
+### Games and verified XP
+- The existing 14 local-practice games remain playable without official XP.
+- Monitor now has a pending server-side settlement migration that calculates each learner's credited game XP as the difference in floor(cumulative verified raw game XP / 2). It preserves half-point remainders and does not pool learners.
+- Verified/scored games remain disabled until approved question content and game-specific validation/tamper tests exist. The migration is not live.
+
+### School directory
+- The Monitor importer now retains postal address, telephone and mobile/cell-phone values where the EMIS PDF provides them, and searches those fields.
+- The additive contact-field migration is pending. No 993-row import has been run against production.
+- The source is still the 2023/2024 EMIS register; it does not confirm present-day operating status.
+
+### Referral QR, annual awards and profile privacy
+- Student now generates referral QR codes locally and can scan them in-app on browsers that support BarcodeDetector; manual code entry remains available.
+- Annual awards now have a pending Monitor migration and admin console: scheduled 20 December generation, 19 December Eswatini XP cutoff, top five per school, the agreed prize schedule, account-bound 20-character QR codes, seven-day token expiry, 31 January award expiry and single-use redemption.
+- The award generator deliberately blocks until all 993 EMIS records are source-verified. The cron job retries during 20–31 December Eswatini time; current school operational status remains unconfirmed.
+- Student profile now has an annual-awards shelf. People You May Know can show avatar, institution, XP and award badges only after the learner explicitly enables public profile sharing; sharing is off by default and can be disabled.
+- Award, privacy and avatar-storage changes are pending migrations. No award has been generated or redeemed in production.
+
+### Release state
+- Monitor PR #93 and Student PR #108 remain **draft**. The four Monitor SQL migrations are pending; they have not been applied to live Supabase.
+- No production data, subscription, XP ledger, referral record, RLS policy or deployment was changed by this branch work.
+- APK/EXE packaging remains unimplemented.
+- Monitor backup credential validation and a real restore drill remain outstanding.
+- The 167-icon collection has not been received; current icons remain in use.
 
 ## Release order
 

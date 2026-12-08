@@ -3249,3 +3249,15 @@ button:focus-visible{outline-color:#5d45c8}
   background:radial-gradient(ellipse at 50% 42%,rgba(146,125,245,.18),transparent 42%),var(--splash-bg);
   color:var(--splash-ink);
 }
+
+
+/* Keep dark-theme purple accents on the exact logo gradient, not the retired lilac tint. */
+:root[data-theme='dark'] .brand-copy strong span,
+:root[data-theme='dark'] h1 span,
+:root[data-theme='dark'] .eyebrow,
+:root[data-theme='dark'] .text-button,
+:root[data-theme='dark'] .help-card button{color:#927df5}
+:root[data-theme='dark'] .setup-banner{background:linear-gradient(110deg,rgba(146,125,245,.12),#0A1931 75%)}
+:root[data-theme='dark'] .subtle-button,
+:root[data-theme='dark'] .connection-pill,
+:root[data-theme='dark'] .nav-count{background:rgba(146,125,245,.13);color:#927df5}

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-const pwa = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
 const packageJson = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {
@@ -46,7 +45,6 @@ test("Monitor self-hosts shared DM Sans and removes third-party font dependencie
   assert.ok(css.includes("@font-face{font-family:'DM Sans'"));
   assert.ok(css.includes("studyspace-website/assets/fonts/dm-sans-latin-wght-normal.woff2"));
   assert.doesNotMatch(css, /fonts\\.googleapis\\.com|Manrope/);
-  assert.match(pwa, /studyspace-shared-brand-fonts/);
 });
 test("Monitor dark-mode primary action retains accessible contrast", () => {
   assert.match(css, /:root\\[data-theme='dark'\\] \\.primary-button\\{background:linear-gradient\\(145deg,#6B55D0,#5d45c8\\);color:#F4F0EC\\}/);

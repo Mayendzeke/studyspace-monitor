@@ -3209,4 +3209,4 @@ button:focus-visible{outline-color:#5d45c8}
 :root[data-theme='dark'] .security-note{background:rgba(244,240,236,.06)}
 :root[data-theme='dark'] .page-footer,:root[data-theme='dark'] .sidebar-profile,:root[data-theme='dark'] .topbar,:root[data-theme='dark'] .quick-action,:root[data-theme='dark'] .pin-step,:root[data-theme='dark'] .settings-divider{border-color:var(--border)}
 :root[data-theme='dark'] .nav-item.active{background:#102541;color:#c4baff}
-:root[data-theme='dark'] .primary-button{background:linear-gradient(145deg,#927df5,#5d45c8);color:#F4F0EC}
+:root[data-theme='dark'] .primary-button{background:linear-gradient(145deg,#6B55D0,#5d45c8);color:#F4F0EC}

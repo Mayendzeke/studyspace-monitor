@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Award, CalendarDays, Camera, CheckCircle2, Clock3, Crown, RefreshCw, ShieldCheck, Users, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import './AnnualSchoolAwardsManager.css'
 
 type AnnualAward = {
   id:string; award_year:number; school_name_snapshot:string; learner_name_snapshot:string; award_rank:number
-  xp_total_snapshot:number; xp_reward:number; access_months:number; award_expires_at:string
+  xp_total_snapshot:number|string; xp_reward:number; access_months:number; award_expires_at:string
   code_expires_at:string|null; redeemed_at:string|null
 }
 const BENEFITS:Record<number,string>={1:'6 months complimentary access + 50 XP',2:'3 months complimentary access + 50 XP',3:'1 month complimentary access + 50 XP',4:'50 XP',5:'100 XP'}
@@ -118,7 +119,7 @@ export default function AnnualSchoolAwardsManager() {
     </section>
     <section className="panel assignment-setup-panel"><div className="panel-heading"><div><h2>Annual award register</h2><p>Search winners and check redemption status.</p></div><Users size={19}/></div>
       <input className="directory-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search school, learner or year"/>
-      {loading?<div className="draft-empty">Loading award register…</div>:filtered.length?<div className="saved-draft-list">{filtered.map(item=><article className="saved-draft" key={item.id}><div><strong>{item.school_name_snapshot} · {item.award_year}</strong><small>{item.learner_name_snapshot} · Rank #{item.award_rank} · {item.xp_total_snapshot.toLocaleString()} XP at cutoff</small><small>{BENEFITS[item.award_rank]} · Expires {new Date(item.award_expires_at).toLocaleDateString()}</small></div><span className={'status-chip '+(item.redeemed_at?'status-published':'status-in_review')}>{item.redeemed_at?'Redeemed':'Awaiting redemption'}</span></article>)}</div>:<div className="draft-empty"><Crown size={22}/><strong>No annual awards recorded yet</strong><span>The 2026 awards will be generated after the 20 December cutoff and once all 993 EMIS school records are verified.</span></div>}
+      {loading?<div className="draft-empty">Loading award register…</div>:filtered.length?<div className="saved-draft-list">{filtered.map(item=><article className="saved-draft" key={item.id}><div><strong>{item.school_name_snapshot} · {item.award_year}</strong><small>{item.learner_name_snapshot} · Rank #{item.award_rank} · {Number(item.xp_total_snapshot).toLocaleString()} XP at cutoff</small><small>{BENEFITS[item.award_rank]} · Expires {new Date(item.award_expires_at).toLocaleDateString()}</small></div><span className={'status-chip '+(item.redeemed_at?'status-published':'status-in_review')}>{item.redeemed_at?'Redeemed':'Awaiting redemption'}</span></article>)}</div>:<div className="draft-empty"><Crown size={22}/><strong>No annual awards recorded yet</strong><span>The 2026 awards will be generated after the 20 December cutoff and once all 993 EMIS school records are verified.</span></div>}
     </section>
     <footer className="page-footer"><span>STUDYSPACE MONITOR · ANNUAL AWARDS</span><span>Official XP snapshot · account-bound QR codes · single-use redemption</span></footer>
   </div>

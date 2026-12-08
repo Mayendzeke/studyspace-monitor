@@ -208,7 +208,7 @@ begin
   if v_actor is null or (not public.is_studyspace_admin() and not public.is_active_studyspace_learner()) then
     raise exception 'An active learner or authorised Monitor account is required';
   end if;
-  if v_code !~ '^[A-F0-9]{20} then raise exception 'Enter a valid annual award code'; end if;
+  if v_code !~ '^[A-F0-9]{20}
   perform private.enforce_studyspace_gamification_rate_limit('annual_award_redeem', 10, 60);
 
   select * into v_award
@@ -508,6 +508,114 @@ begin
   );
 end;
 $schedule$;
+
+
+-- Allow a learner to read their own visibility preference; only opted-in rows are public.
+alter table public.student_leaderboard_preferences enable row level security;
+drop policy if exists student_leaderboard_preferences_visible_read on public.student_leaderboard_preferences;
+create policy student_leaderboard_preferences_visible_read on public.student_leaderboard_preferences
+  for select to authenticated
+  using (learner_id = (select auth.uid()) or is_visible = true);
+revoke all on public.student_leaderboard_preferences from anon, authenticated;
+grant select on public.student_leaderboard_preferences to authenticated;
+
+-- Learner-controlled public profile details for People You May Know.
+-- XP, earned awards and profile images remain private unless the learner opts in.
+create or replace function public.set_studyspace_leaderboard_visibility(p_visible boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare v_user uuid := (select auth.uid());
+begin
+  if v_user is null or not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  insert into public.student_leaderboard_preferences(learner_id,is_visible,updated_at)
+  values (v_user, coalesce(p_visible,false), pg_catalog.now())
+  on conflict (learner_id) do update
+    set is_visible = excluded.is_visible, updated_at = pg_catalog.now();
+  return coalesce(p_visible,false);
+end;
+$function$;
+
+create or replace function public.get_studyspace_friend_public_details(p_learner_ids uuid[])
+returns table(
+  learner_id uuid,
+  is_visible boolean,
+  avatar_path text,
+  xp_total bigint,
+  awards jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if p_learner_ids is null or cardinality(p_learner_ids) = 0 then return; end if;
+  if cardinality(p_learner_ids) > 24 then raise exception 'Request no more than 24 learner profiles at once'; end if;
+
+  return query
+  select
+    p.id,
+    coalesce(pref.is_visible,false),
+    case when coalesce(pref.is_visible,false) then p.avatar_path else null end,
+    case when coalesce(pref.is_visible,false) then xp.total_xp else null end,
+    case when coalesce(pref.is_visible,false) then award_list.items else '[]'::jsonb end
+  from public.profiles p
+  left join public.student_leaderboard_preferences pref on pref.learner_id = p.id
+  left join lateral (
+    select greatest(0,coalesce(sum(e.points),0))::bigint as total_xp
+    from public.student_xp_events e where e.learner_id = p.id
+  ) xp on true
+  left join lateral (
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'award_year',a.award_year,
+          'award_rank',a.award_rank,
+          'school_name',a.school_name_snapshot,
+          'xp_reward',a.xp_reward,
+          'access_months',a.access_months
+        ) order by a.award_year desc,a.award_rank
+      ),
+      '[]'::jsonb
+    ) as items
+    from public.studyspace_annual_school_awards a
+    where a.learner_id = p.id
+  ) award_list on true
+  where p.id = any(p_learner_ids)
+    and p.id <> (select auth.uid())
+    and p.role = 'learner'
+    and p.account_status = 'active';
+end;
+$function$;
+
+revoke all on function public.set_studyspace_leaderboard_visibility(boolean) from public, anon;
+revoke all on function public.get_studyspace_friend_public_details(uuid[]) from public, anon;
+grant execute on function public.set_studyspace_leaderboard_visibility(boolean) to authenticated;
+grant execute on function public.get_studyspace_friend_public_details(uuid[]) to authenticated;
+
+drop policy if exists studyspace_avatars_visible_profiles_read on storage.objects;
+create policy studyspace_avatars_visible_profiles_read on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'studyspace-avatars'
+    and exists (
+      select 1
+      from public.student_leaderboard_preferences pref
+      join public.profiles p on p.id = pref.learner_id
+      where p.id::text = (storage.foldername(name))[1]
+        and p.role = 'learner'
+        and p.account_status = 'active'
+        and pref.is_visible = true
+    )
+  );
 
 comment on table public.studyspace_annual_school_awards is 'Annual top-five XP awards per verified Eswatini school, ranked from the official XP ledger at the 19 December cutoff.';
 comment on column public.studyspace_annual_school_awards.code_hash is 'Hash of the account-bound one-time QR/code token; raw tokens are returned only at issue time.';

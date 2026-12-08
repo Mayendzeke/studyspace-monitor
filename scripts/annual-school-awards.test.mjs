@@ -25,6 +25,7 @@ test("QR codes are hashed, account-bound, expiring and single-use",()=>{
   assert.match(sql,/gen_random_bytes\(16\)/);
   assert.match(sql,/md5\(v_code\)/);
   assert.ok(sql.includes("v_code !~ '^[a-f0-9]{20}$'"));
+  assert.ok(!sql.includes("\n  then raise exception 'enter a valid annual award code'; end if;"));
   assert.match(sql,/code_expires_at > v_now/);
   assert.match(sql,/redeemed_at is null/);
   assert.match(sql,/v_award\.learner_id <> v_actor/);

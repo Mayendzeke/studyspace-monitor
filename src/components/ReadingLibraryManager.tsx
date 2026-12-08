@@ -92,9 +92,10 @@ export default function ReadingLibraryManager() {
     if (!supabase || !activeId) { setError('Save the book details first.'); return }
     if (!chapterTitle.trim() || !chapterBody.trim()) { setError('A chapter needs both a title and manuscript text.'); return }
     setBusy(true); setError(''); setNotice('')
+    const existingChapter = chapters.find(chapter => chapter.chapter_number === chapterNumber)
     const payload = {
       book_id: activeId, chapter_number: chapterNumber, title: chapterTitle.trim(), body: chapterBody.trim(),
-      word_count: countWords(chapterBody), version: (currentChapter?.version || 0) + 1, updated_at: new Date().toISOString(),
+      word_count: countWords(chapterBody), version: (existingChapter?.version || 0) + 1, updated_at: new Date().toISOString(),
     }
     const { error: saveError } = await supabase.from('studyspace_book_chapters')
       .upsert(payload, { onConflict: 'book_id,chapter_number' })

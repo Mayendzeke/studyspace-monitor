@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 
 type BookStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'archived'
 type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; version?: number }
+type Revision = { id:number; version:number; created_at:string; snapshot:{book?:{title?:string;status?:string};chapters?:Array<{chapter_number:number;title:string;word_count:number}>} }
 type Book = {
   id: string; slug: string; title: string; author: string; language: 'English' | 'siSwati'; genre: string
   education_level: string; audience_levels: string[]; audience_grades: string[]; age_min: number; age_max: number
@@ -25,6 +26,8 @@ export default function ReadingLibraryManager() {
   const [books, setBooks] = useState<Book[]>([])
   const [draft, setDraft] = useState<Draft>(blank)
   const [chapters, setChapters] = useState<Chapter[]>([])
+  const [revisions, setRevisions] = useState<Revision[]>([])
+  const [expandedRevision, setExpandedRevision] = useState<number | null>(null)
   const [activeId, setActiveId] = useState('')
   const [chapterTitle, setChapterTitle] = useState('')
   const [chapterBody, setChapterBody] = useState('')
@@ -54,8 +57,16 @@ export default function ReadingLibraryManager() {
     setLoading(false)
   }
 
+  async function loadRevisions(bookId:string) {
+    if (!supabase) return
+    const { data, error } = await supabase.from('studyspace_book_versions')
+      .select('id,version,created_at,snapshot').eq('book_id',bookId).order('version',{ascending:false}).limit(30)
+    if (!error) setRevisions((data || []) as Revision[])
+  }
+
   function selectBook(book: Book) {
     setActiveId(book.id)
+    void loadRevisions(book.id)
     const { id, status, version, studyspace_book_chapters, ...fields } = book
     setDraft(fields)
     const sorted = [...(studyspace_book_chapters || [])].sort((a,b) => a.chapter_number - b.chapter_number)
@@ -121,7 +132,7 @@ export default function ReadingLibraryManager() {
   }
 
   return <div className="subpage">
-    <div className="welcome-row"><div><div className="eyebrow"><BookOpen size={14}/> ORIGINAL LITERATURE</div><h1>Reading library.</h1><p className="page-subtitle">Create, edit, review and publish original Study Space manuscripts. Published chapters are delivered according to each learner’s education level and grade.</p></div><button className="primary-button" onClick={() => { setActiveId(''); setDraft(blank()); setChapters([]); setChapterNumber(1); setChapterTitle(''); setChapterBody('') }}><Plus size={15}/> New book</button></div>
+    <div className="welcome-row"><div><div className="eyebrow"><BookOpen size={14}/> ORIGINAL LITERATURE</div><h1>Reading library.</h1><p className="page-subtitle">Create, edit, review and publish original Study Space manuscripts. Published chapters are delivered according to each learner’s education level and grade.</p></div><button className="primary-button" onClick={() => { setActiveId(''); setDraft(blank()); setChapters([]); setRevisions([]); setExpandedRevision(null); setChapterNumber(1); setChapterTitle(''); setChapterBody('') }}><Plus size={15}/> New book</button></div>
     {notice && <p className="inline-message" role="status">{notice}</p>}
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
     <div className="studio-builder-layout">
@@ -152,7 +163,9 @@ export default function ReadingLibraryManager() {
           <div className="studio-form-grid"><label className="studio-field">Chapter number<input type="number" min="1" max="300" value={chapterNumber} onChange={e=>setChapterNumber(Number(e.target.value))}/></label><label className="studio-field">Chapter title<input value={chapterTitle} onChange={e=>setChapterTitle(e.target.value)} maxLength={180}/></label><label className="studio-field studio-field-wide">Chapter manuscript<textarea rows={14} value={chapterBody} onChange={e=>setChapterBody(e.target.value)} placeholder="Write the complete chapter here. Keep the narrative original, coherent and age-appropriate."/></label></div>
           <div className="studio-actions"><button className="primary-button" onClick={()=>void saveChapter()} disabled={busy}><Save size={15}/> Save chapter · {countWords(chapterBody)} words</button></div>
           <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setChapterNumber(chapter.chapter_number);setChapterTitle(chapter.title);setChapterBody(chapter.body)}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>
-          <div className="settings-divider"/><div className="panel-heading"><div><h2>Editorial workflow</h2><p>Review before learners can access the manuscript.</p></div><ShieldCheck size={18}/></div>
+          <div className="settings-divider"/><div className="panel-heading"><div><h2>Revision history</h2><p>Immutable snapshots captured before manuscript and chapter edits.</p></div><BookOpen size={18}/></div>
+          {revisions.length ? <div className="saved-draft-list">{revisions.map(revision=><div className="saved-draft" key={revision.id}><div><strong>Version {revision.version} · {revision.snapshot?.book?.title || draft.title}</strong><small>{new Date(revision.created_at).toLocaleString()} · {revision.snapshot?.chapters?.length || 0} chapter(s)</small>{expandedRevision===revision.id&&<small>{(revision.snapshot?.chapters||[]).map(chapter=>'Chapter '+chapter.chapter_number+': '+chapter.title+' ('+chapter.word_count+' words)').join(' · ') || 'No chapters in this snapshot'}</small>}</div><button type="button" className="secondary-button" onClick={()=>setExpandedRevision(expandedRevision===revision.id?null:revision.id)}>{expandedRevision===revision.id?'Hide':'View'} snapshot</button></div>)}</div> : <p className="draft-empty">No prior revisions yet. The first snapshot is captured automatically when this manuscript is edited.</p>}
+                    <div className="settings-divider"/><div className="panel-heading"><div><h2>Editorial workflow</h2><p>Review before learners can access the manuscript.</p></div><ShieldCheck size={18}/></div>
           <div className="studio-actions"><button className="secondary-button" onClick={()=>void changeStatus('in_review')} disabled={busy}><Send size={15}/> Submit for review</button><button className="secondary-button" onClick={()=>void changeStatus('approved')} disabled={busy||activeBook.status!=='in_review'}><Check size={15}/> Approve</button><button className="primary-button" onClick={()=>void changeStatus('published')} disabled={busy||activeBook.status!=='approved'}><BookOpen size={15}/> Publish</button></div>
         </>}
       </section>

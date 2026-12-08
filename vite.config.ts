@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Study Space Monitor',
         short_name: 'Study Space',
         description: 'Study Space Monitor — operations and academic management workspace.',
-        theme_color: '#242938',
-        background_color: '#242938',
+        theme_color: '#0A1931',
+        background_color: '#0A1931',
         display: 'standalone',
         display_override: ['standalone'],
         orientation: 'any',
@@ -32,6 +32,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/studyspace-monitor/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mjs,wasm,webmanifest}'],
+        runtimeCaching: [{ urlPattern: /\\/studyspace-website\\/assets\\/fonts\\/.*\\.woff2$/i, handler: 'CacheFirst', options: { cacheName: 'studyspace-shared-brand-fonts', expiration: { maxEntries: 4, maxAgeSeconds: 31536000 } } }],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024
       }
     })

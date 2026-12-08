@@ -309,7 +309,7 @@ alter table public.student_leaderboard_preferences enable row level security;
 drop policy if exists student_leaderboard_preferences_visible_read on public.student_leaderboard_preferences;
 create policy student_leaderboard_preferences_visible_read on public.student_leaderboard_preferences
   for select to authenticated
-  using (learner_id = (select auth.uid()) or is_visible = true);
+  using (public.is_active_studyspace_learner() and (learner_id = (select auth.uid()) or is_visible = true));
 revoke all on public.student_leaderboard_preferences from anon, authenticated;
 grant select on public.student_leaderboard_preferences to authenticated;
 
@@ -402,6 +402,7 @@ create policy studyspace_avatars_visible_profiles_read on storage.objects
   for select to authenticated
   using (
     bucket_id = 'studyspace-avatars'
+    and public.is_active_studyspace_learner()
     and exists (
       select 1
       from public.student_leaderboard_preferences pref

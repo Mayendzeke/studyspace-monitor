@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const pwa = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {
   assert.match(css, /Study Space enhanced neumorphic layer/);
@@ -46,6 +47,7 @@ test("Monitor uses the shared self-hosted DM Sans font without remote font provi
   assert.match(css, /@font-face\{font-family:'DM Sans'/);
   assert.match(css, /studyspace-website\/assets\/fonts\/dm-sans-latin-wght-normal\.woff2/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com|Manrope/);
+  assert.match(pwa, /studyspace-shared-brand-fonts/);
 });
 test("Monitor light and dark palette text accents remain accessible", () => {
   assert.match(css, /--surface:#F4F0EC/);

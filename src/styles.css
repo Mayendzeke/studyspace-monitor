@@ -3150,3 +3150,62 @@ a:focus-visible {
 .studyspace-consortium-credit{position:absolute;left:50%;bottom:clamp(13px,2.2vh,22px);z-index:2;translate:-50% 0;transform:translateY(8px);color:var(--splash-muted);font-size:8px;font-weight:750;letter-spacing:1.2px;white-space:nowrap;opacity:0;animation:studyspace-text-in .65s ease-out 3.45s forwards}
 @media(max-width:560px){.studyspace-daily-content{left:20px;bottom:48px;width:calc(100% - 40px)}.studyspace-daily-content p{max-width:34ch}.studyspace-consortium-credit{bottom:14px}.studyspace-splash-content{padding-bottom:116px}}
 @media(prefers-reduced-motion:reduce){.studyspace-daily-content,.studyspace-consortium-credit{opacity:1;transform:none;animation:none}}
+
+
+/* Approved Study Space palette: warm porcelain light / midnight navy dark. */
+:root{
+  --surface:#F4F0EC;--page-bg:#F4F0EC;--panel:#F4F0EC;--panel-strong:#F4F0EC;
+  --ink:#0A1931;--text:#0A1931;--muted:rgba(10,25,49,.68);
+  --purple:#927df5;--purple-dark:#5d45c8;--blue:#5d45c8;--mint:#5d45c8;
+  --accent:var(--purple);--brand-primary:#927df5;--brand-primary-strong:#5d45c8;
+  --brand-secondary:#5d45c8;--border:rgba(10,25,49,.13);--line:var(--border);
+  --surface-2:#F4F0EC;
+  --raised:7px 7px 16px rgba(10,25,49,.10),-7px -7px 16px rgba(255,255,255,.78);
+  --raised-small:4px 4px 9px rgba(10,25,49,.09),-4px -4px 9px rgba(255,255,255,.78);
+  --inset:inset 4px 4px 8px rgba(10,25,49,.08),inset -4px -4px 8px rgba(255,255,255,.78);
+  color-scheme:light;background:var(--surface);color:var(--ink);
+}
+body{background:var(--surface);color:var(--ink)}
+button:focus-visible{outline-color:#5d45c8}
+.sidebar{background:var(--surface);border-right-color:var(--border)}
+.brand-copy strong,.workspace-copy strong,.profile-copy strong,.breadcrumb strong,h1,.stat-value,.panel-heading h2,.setup-banner-copy strong,.empty-activity strong,.quick-action strong,.large-empty h2,.pin-step strong,.settings-row strong{color:#0A1931}
+.brand-copy strong span,h1 span,.eyebrow,.text-button,.help-card button,.large-empty-icon,.settings-symbol{color:#5d45c8}
+.nav-item.active,.nav-item:hover{color:#5d45c8}
+.nav-item.active{background:var(--surface)}
+.primary-button{background:linear-gradient(145deg,#927df5,#5d45c8);color:#F4F0EC;box-shadow:5px 5px 11px rgba(10,25,49,.10),-4px -4px 9px rgba(255,255,255,.78),inset 1px 1px 2px rgba(255,255,255,.25)}
+.setup-banner{background:linear-gradient(110deg,rgba(146,125,245,.10),#F4F0EC 75%);border-color:var(--border)}
+.stat-card,.panel,.icon-button,.workspace-avatar,.help-icon,.illustration-core,.settings-symbol{background-color:var(--surface)}
+.stat-icon,.service-icon,.quick-icon,.help-icon,.setup-banner-icon{color:#5d45c8}
+.page-footer,.sidebar-profile,.topbar,.quick-action,.pin-step,.settings-divider{border-color:var(--border)}
+.warning-banner{background:linear-gradient(110deg,rgba(10,25,49,.06),#F4F0EC 80%)}
+.warning-banner .setup-banner-icon{color:#5d45c8}
+.subtle-button,.connection-pill,.nav-count{background:rgba(93,69,200,.09);color:#5d45c8}
+.security-note{background:rgba(10,25,49,.045)}
+.security-note svg{color:#5d45c8}
+.quick-action:hover strong{color:#5d45c8}
+.status-dot{box-shadow:0 0 0 3px rgba(93,69,200,.10)}
+:root[data-theme='dark']{
+  color-scheme:dark;
+  --surface:#0A1931;--page-bg:#0A1931;--panel:#0D203D;--panel-strong:#102541;
+  --ink:#F4F0EC;--text:#F4F0EC;--muted:rgba(244,240,236,.70);
+  --purple:#a99afb;--purple-dark:#927df5;--blue:#a99afb;--mint:#a99afb;
+  --accent:var(--purple);--brand-primary:#a99afb;--brand-primary-strong:#927df5;
+  --brand-secondary:#927df5;--border:rgba(244,240,236,.13);--line:var(--border);
+  --surface-2:#102541;
+  --raised:7px 7px 16px rgba(2,8,19,.42),-7px -7px 16px rgba(22,45,76,.46);
+  --raised-small:4px 4px 9px rgba(2,8,19,.40),-4px -4px 9px rgba(22,45,76,.42);
+  --inset:inset 4px 4px 8px rgba(2,8,19,.38),inset -4px -4px 8px rgba(22,45,76,.42);
+  background:var(--surface);color:var(--ink);
+}
+:root[data-theme='dark'] body,:root[data-theme='dark'] .sidebar{background:var(--surface);color:var(--ink)}
+:root[data-theme='dark'] .sidebar{border-right-color:var(--border)}
+:root[data-theme='dark'] .brand-copy strong,:root[data-theme='dark'] .workspace-copy strong,:root[data-theme='dark'] .profile-copy strong,:root[data-theme='dark'] .breadcrumb strong,:root[data-theme='dark'] h1,:root[data-theme='dark'] .stat-value,:root[data-theme='dark'] .panel-heading h2,:root[data-theme='dark'] .setup-banner-copy strong,:root[data-theme='dark'] .empty-activity strong,:root[data-theme='dark'] .quick-action strong,:root[data-theme='dark'] .large-empty h2,:root[data-theme='dark'] .pin-step strong,:root[data-theme='dark'] .settings-row strong{color:#F4F0EC}
+:root[data-theme='dark'] .brand-copy strong span,:root[data-theme='dark'] h1 span,:root[data-theme='dark'] .eyebrow,:root[data-theme='dark'] .text-button,:root[data-theme='dark'] .help-card button{color:#a99afb}
+:root[data-theme='dark'] .help-card,:root[data-theme='dark'] .stat-card,:root[data-theme='dark'] .panel,:root[data-theme='dark'] .icon-button,:root[data-theme='dark'] .workspace-avatar,:root[data-theme='dark'] .help-icon,:root[data-theme='dark'] .illustration-core,:root[data-theme='dark'] .settings-symbol{background:var(--surface)}
+:root[data-theme='dark'] .setup-banner{background:linear-gradient(110deg,rgba(169,154,251,.12),#0A1931 75%);border-color:var(--border)}
+:root[data-theme='dark'] .warning-banner{background:linear-gradient(110deg,rgba(244,240,236,.07),#0A1931 80%)}
+:root[data-theme='dark'] .subtle-button,:root[data-theme='dark'] .connection-pill,:root[data-theme='dark'] .nav-count{background:rgba(169,154,251,.13);color:#c4baff}
+:root[data-theme='dark'] .security-note{background:rgba(244,240,236,.06)}
+:root[data-theme='dark'] .page-footer,:root[data-theme='dark'] .sidebar-profile,:root[data-theme='dark'] .topbar,:root[data-theme='dark'] .quick-action,:root[data-theme='dark'] .pin-step,:root[data-theme='dark'] .settings-divider{border-color:var(--border)}
+:root[data-theme='dark'] .nav-item.active{background:#102541;color:#c4baff}
+:root[data-theme='dark'] .primary-button{background:linear-gradient(145deg,#927df5,#5d45c8);color:#F4F0EC}

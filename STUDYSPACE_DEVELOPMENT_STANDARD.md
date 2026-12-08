@@ -21,3 +21,14 @@ The Student app, Monitor, and Study Space website should feel like parts of the 
 ## Pull-request requirement
 
 Every pull request must state the affected apps, confirm adherence to this standard, report desktop/mobile and light/dark checks, list automated tests and builds, and identify any remaining limitations. A change that is functionally correct but visually inconsistent is not ready for release.
+
+
+## Approved brand palette update — 8 December 2026
+
+The following palette supersedes any earlier conflicting base-colour guidance:
+
+- **All light/white modes:** Warm off-white #F4F0EC (RGB 244, 240, 236).
+- **Monitor dark mode:** Midnight Navy #0A1931.
+- **Public website:** official Study Space logo purple (use the existing logo gradient exactly: #927DF5 to #5D45C8) and Platinum #D9D9D9; Midnight Navy #0A1931 is the only permitted third core colour when needed.
+- Use tonal opacity, gradients, borders, shadows, and glass/neumorphic treatments derived from these anchors. Do not introduce unrelated decorative accent hues. Semantic status colours may remain where necessary to communicate success, warning, or error.
+- Preserve the existing logo artwork, typography, product-specific interaction patterns, and accessibility requirements.

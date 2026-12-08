@@ -361,10 +361,10 @@ Deno.serve(async (request: Request) => {
           const answerKey = q.answer_key;
           const acceptedAnswers = Array.isArray(q.accepted_answers) ? q.accepted_answers.map((v: unknown) => String(v).trim().slice(0, 240)).filter(Boolean).slice(0, 12) : [];
           const explanation = String(q.explanation || "").trim().slice(0, 1000);
-          if (!["multiple_choice", "short_answer", "true_false", "fill_blank", "matching"].includes(questionType)
+          if (!["multiple_choice", "short_answer", "true_false", "fill_blank"].includes(questionType)
             || !["literal", "inferential", "vocabulary", "critical_thinking", "grammar", "sequence"].includes(skill)
             || !["easy", "medium", "hard"].includes(difficulty)
-            || prompt.length < 3 || answerKey === undefined || !explanation
+            || prompt.length < 3 || (answerKey === undefined || answerKey === null) || !explanation
             || (questionType === "multiple_choice" && options.length < 2)
             || (questionType === "true_false" && options.length < 2)) {
             throw new Error("A comprehension question failed its type, options or answer-key validation.");

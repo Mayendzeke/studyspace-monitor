@@ -144,8 +144,8 @@ export default function ReadingLibraryManager() {
   async function generateChapter() {
     if (!supabase || !activeId || !activeBook) { setError('Save the manuscript details before generating a chapter.'); return }
     if (activeBook.status !== 'draft') { setError('Return the manuscript to draft before generating new chapters.'); return }
-    if (!activeBook.synopsis.trim() || activeBook.learning_outcomes.length === 0) {
-      setError('Save a clear synopsis and at least one learning outcome before generation.'); return
+    if (activeBook.synopsis.trim().length < 40 || activeBook.learning_outcomes.length < 2) {
+      setError('Save a synopsis of at least 40 characters and at least two learning outcomes before generation.'); return
     }
     setBusy(true); setError(''); setNotice('')
     try {

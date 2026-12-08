@@ -180,7 +180,7 @@ begin
     raise exception 'This annual award is unavailable, expired or already redeemed';
   end if;
 
-  v_code := upper(substr(encode(extensions.gen_random_bytes(16),'hex'),1,16));
+  v_code := upper(substr(encode(extensions.gen_random_bytes(16),'hex'),1,20));
   update public.studyspace_annual_school_awards
   set code_hash = pg_catalog.md5(v_code),
       code_issued_at = v_now,
@@ -208,7 +208,105 @@ begin
   if v_actor is null or (not public.is_studyspace_admin() and not public.is_active_studyspace_learner()) then
     raise exception 'An active learner or authorised Monitor account is required';
   end if;
-  if v_code !~ '^[A-F0-9]{16}$' then raise exception 'Enter a valid annual award code'; end if;
+  if v_code !~ '^[A-F0-9]{20} then raise exception 'Enter a valid annual award code'; end if;
+  perform private.enforce_studyspace_gamification_rate_limit('annual_award_redeem', 10, 60);
+
+  select * into v_award
+  from public.studyspace_annual_school_awards a
+  where a.code_hash = pg_catalog.md5(v_code)
+    and a.code_expires_at > v_now
+    and a.award_expires_at > v_now
+    and a.redeemed_at is null
+  for update;
+
+  if not found then raise exception 'The annual award code is invalid, expired or already used'; end if;
+  if not public.is_studyspace_admin() and v_award.learner_id <> v_actor then
+    raise exception 'This award code belongs to another learner account';
+  end if;
+
+  select * into v_profile
+  from public.profiles p
+  where p.id = v_award.learner_id and p.role = 'learner' and p.account_status = 'active'
+  for update;
+  if not found then raise exception 'The award recipient account is not active'; end if;
+
+  update public.studyspace_annual_school_awards
+  set redeemed_at = v_now, redeemed_by = v_actor
+  where id = v_award.id;
+
+  if v_award.xp_reward > 0 then
+    insert into public.student_xp_events(learner_id,event_key,event_type,points,metadata)
+    values (
+      v_award.learner_id,
+      'annual-school-award:' || v_award.award_year::text || ':' || v_award.award_rank::text,
+      'admin_adjustment',
+      v_award.xp_reward,
+      pg_catalog.jsonb_build_object(
+        'source','annual_school_award',
+        'award_year',v_award.award_year,
+        'school',v_award.school_name_snapshot,
+        'rank',v_award.award_rank,
+        'xp_total_snapshot',v_award.xp_total_snapshot,
+        'redeemed_by',v_actor
+      )
+    )
+    on conflict (learner_id,event_key) do nothing;
+  end if;
+
+  if v_award.access_months > 0 then
+    v_new_expiry := greatest(
+      coalesce(v_profile.subscription_expires_at, v_profile.trial_expires_at, v_now),
+      v_now
+    ) + pg_catalog.make_interval(months => v_award.access_months);
+
+    update public.profiles
+    set subscription_tier = coalesce(nullif(subscription_tier,''),'monthly'),
+        subscription_expires_at = v_new_expiry,
+        updated_at = v_now
+    where id = v_award.learner_id;
+  end if;
+
+  return pg_catalog.jsonb_build_object(
+    'success',true,
+    'award_year',v_award.award_year,
+    'school',v_award.school_name_snapshot,
+    'rank',v_award.award_rank,
+    'xp_reward',v_award.xp_reward,
+    'access_months',v_award.access_months,
+    'subscription_expires_at',v_new_expiry,
+    'redeemed_at',v_now
+  );
+end;
+$function$;
+
+revoke all on function public.run_studyspace_annual_school_awards(integer) from public, anon;
+revoke all on function public.issue_studyspace_annual_award_code(uuid) from public, anon;
+revoke all on function public.redeem_studyspace_annual_school_award(text) from public, anon;
+grant execute on function public.run_studyspace_annual_school_awards(integer) to authenticated;
+grant execute on function public.issue_studyspace_annual_award_code(uuid) to authenticated;
+grant execute on function public.redeem_studyspace_annual_school_award(text) to authenticated;
+
+do $schedule$
+declare
+  v_job record;
+begin
+  for v_job in select jobid from cron.job where jobname = 'studyspace-annual-school-awards' loop
+    perform cron.unschedule(v_job.jobid);
+  end loop;
+  -- pg_cron uses GMT here: 22:05 UTC on Dec 19 is 00:05 in Eswatini on Dec 20.
+  -- Daily retries through Dec 31 allow the official 993-school import to finish.
+  perform cron.schedule(
+    'studyspace-annual-school-awards',
+    '5 22 19-30 12 *',
+    $command$select private.generate_studyspace_annual_school_awards(extract(year from pg_catalog.timezone('Africa/Mbabane', pg_catalog.now()))::integer);$command$
+  );
+end;
+$schedule$;
+
+comment on table public.studyspace_annual_school_awards is 'Annual top-five XP awards per verified Eswatini school, ranked from the official XP ledger at the 19 December cutoff.';
+comment on column public.studyspace_annual_school_awards.code_hash is 'Hash of the account-bound one-time QR/code token; raw tokens are returned only at issue time.';
+comment on column public.studyspace_annual_school_awards.award_expires_at is 'Final redemption deadline for the award, set to 31 January in the following year.';
+ then raise exception 'Enter a valid annual award code'; end if;
   perform private.enforce_studyspace_gamification_rate_limit('annual_award_redeem', 10, 60);
 
   select * into v_award

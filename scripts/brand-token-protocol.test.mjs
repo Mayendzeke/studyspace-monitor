@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
+// Keep Monitor on the same locally hosted Study Space font family as Student and the public website.
+
 test("Monitor exposes the shared StudySpace brand and typography tokens", () => {
   assert.match(css, /--brand-primary:\s*var\(--purple\)/);
   assert.match(css, /--brand-primary-strong:\s*var\(--purple-dark\)/);

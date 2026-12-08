@@ -250,6 +250,7 @@ Deno.serve(async (request: Request) => {
     }
     
     if (body.action === "generate_story_draft") {
+      if (!auth.userId) return json(403, { error: "An authenticated administrator session is required." });
       const brief = body.storyBrief && typeof body.storyBrief === "object" ? body.storyBrief as Record<string, unknown> : {};
       const collectionType = String(brief.collection_type || "short_novel");
       if (!["long_novel", "short_novel", "children_story"].includes(collectionType)) return json(400, { error: "Choose a long novel, short novel or children's story." });

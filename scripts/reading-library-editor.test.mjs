@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8");
+const ageMigration = readFileSync("supabase/migrations/20261208150000_studyspace_reading_age_range_default.sql", "utf8");
 
 test("selecting a manuscript opens a blank next-chapter editor", () => {
   const start = manager.indexOf("function selectBook");
@@ -20,4 +21,8 @@ test("the chapter panel exposes a dedicated new-chapter action", () => {
 
 test("the default reading age range supports learners aged nine and above, including adult learners", () => {
   assert.match(manager, /age_max:\s*120/);
+});
+
+test("the database default reading age range includes adult learners", () => {
+  assert.match(ageMigration, /alter column age_max set default 120/i);
 });

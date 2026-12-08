@@ -318,7 +318,7 @@ grant select on public.student_leaderboard_preferences to authenticated;
 
 -- Learner-controlled public profile details for People You May Know.
 -- XP, earned awards and profile images remain private unless the learner opts in.
-create or replace function public.set_studyspace_leaderboard_visibility(p_visible boolean)
+create or replace function public.set_studyspace_leaderboard_visibility(p_is_visible boolean)
 returns boolean
 language plpgsql
 security definer
@@ -330,10 +330,10 @@ begin
     raise exception 'An active learner account is required';
   end if;
   insert into public.student_leaderboard_preferences(learner_id,is_visible,updated_at)
-  values (v_user, coalesce(p_visible,false), pg_catalog.now())
+  values (v_user, coalesce(p_is_visible,false), pg_catalog.now())
   on conflict (learner_id) do update
     set is_visible = excluded.is_visible, updated_at = pg_catalog.now();
-  return coalesce(p_visible,false);
+  return coalesce(p_is_visible,false);
 end;
 $function$;
 

@@ -36,3 +36,10 @@ test("seeded content includes science, financial literacy, cooperation, vocabula
     assert.ok(sql.toLowerCase().includes(phrase), "Missing curriculum concept: " + phrase);
   }
 });
+
+test("question skill values match the supported reading assessment taxonomy", () => {
+  assert.doesNotMatch(sql, /'theme'/);
+  for (const skill of ["literal","inferential","vocabulary","critical_thinking"]) {
+    assert.ok(sql.includes("'" + skill + "'"));
+  }
+});

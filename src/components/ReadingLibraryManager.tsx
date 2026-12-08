@@ -1,26 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Check, Eye, Plus, Save, Send, ShieldCheck } from 'lucide-react'
+import { BookOpen, Check, Eye, Plus, Save, Send, ShieldCheck, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import BookChapterQuestionsManager from './BookChapterQuestionsManager'
 
 type BookStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'archived'
-type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; version?: number }
+type GlossaryItem = { term: string; definition: string; example: string; translation: string }
+type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; version?: number; glossary?: GlossaryItem[] }
 type Revision = { id:number; version:number; created_at:string; snapshot:{book?:{title?:string;status?:string};chapters?:Array<{chapter_number:number;title:string;word_count:number}>} }
 type Book = {
   id: string; slug: string; title: string; author: string; language: 'English' | 'siSwati'; genre: string
   education_level: string; audience_levels: string[]; audience_grades: string[]; age_min: number; age_max: number
   reading_length: 'short' | 'medium' | 'long'; synopsis: string; learning_outcomes: string[]
-  estimated_read_minutes: number; editorial_notes: string; status: BookStatus; version: number
+  estimated_read_minutes: number; editorial_notes: string; language_review_status: 'not_required' | 'pending' | 'approved' | 'rejected'; language_reviewer_name: string | null; language_review_notes: string; status: BookStatus; version: number
   studyspace_book_chapters?: Chapter[]
 }
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
   slug: '', title: '', author: 'Study Space Editorial', language: 'English', genre: 'Adventure',
   education_level: 'Primary', audience_levels: ['Primary'], audience_grades: [], age_min: 9, age_max: 120,
-  reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '',
+  reading_length: 'short', synopsis: '', learning_outcomes: [], estimated_read_minutes: 15, editorial_notes: '', language_review_status: 'not_required', language_reviewer_name: '', language_review_notes: '',
 })
 const slugify = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const splitLines = (value: string) => value.split('\n').map(x => x.trim()).filter(Boolean)
 const countWords = (value: string) => value.trim() ? value.trim().split(/\s+/).length : 0
+const formatGlossary = (items: GlossaryItem[] = []) => items.map(item => [item.term,item.definition,item.example,item.translation].join(' | ')).join('\n')
+const parseGlossary = (value: string): GlossaryItem[] => value.split('\n').map(line => line.split('|').map(part => part.trim())).filter(parts => parts.some(Boolean)).map(parts => ({ term: parts[0] || '', definition: parts[1] || '', example: parts[2] || '', translation: parts[3] || '' }))
 
 export default function ReadingLibraryManager() {
   const [books, setBooks] = useState<Book[]>([])
@@ -32,6 +36,8 @@ export default function ReadingLibraryManager() {
   const [chapterTitle, setChapterTitle] = useState('')
   const [chapterBody, setChapterBody] = useState('')
   const [chapterNumber, setChapterNumber] = useState(1)
+  const [chapterGlossary, setChapterGlossary] = useState('')
+  const [selectedChapterId, setSelectedChapterId] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
@@ -43,7 +49,7 @@ export default function ReadingLibraryManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: loadError } = await supabase.from('studyspace_books')
-      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version)')
+      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version,glossary)')
       .order('updated_at', { ascending: false })
     if (loadError) setError(loadError.message)
     else {

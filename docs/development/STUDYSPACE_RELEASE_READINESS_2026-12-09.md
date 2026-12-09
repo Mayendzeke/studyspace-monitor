@@ -50,10 +50,10 @@ The four English manuscripts are in editorial review, not published. They contai
 ### Original literature generation
 - The target remains 50 long English novels, 20 short English novels, 30 English primary stories and 10 original siSwati works across ten genres.
 - The live production library currently contains only four English manuscripts, all in review.
-- Gemini Free Tier-only whole-book generation, collection tracking and the mandatory siSwati language-review gate are still in open Monitor PR #107. The branch conflicts with current main and has no passing PR workflow run recorded.
-- Additional Monitor PR #104 contains answer-key editorial tooling and a stronger publication gate, but it also conflicts with main. The two branches need to be reconciled into one reviewed implementation.
-- The Student PR #117 is closed as superseded: the current main branch already contains the learner comprehension interface and secure answer submission. Current regression coverage is being added separately in Student PR #122.
-- Before publication, align the per-chapter question count, glossary requirements, answer-key checks and siSwati review gate across the generator, Monitor editor and database trigger. The target is six reviewed questions per chapter.
+- Gemini Free Tier-only generation, collection tracking and the mandatory siSwati language-review gate remain in open Monitor PR #107. The branch conflicts with current main and its latest head has no recorded PR workflow run.
+- Monitor PR #104 contains answer-key editorial tooling and a stronger publication gate. Its prior checks passed on an older base, but the branch has diverged from current main and conflicts. PRs #104 and #107 need to be reconciled into one reviewed implementation.
+- The Student PR #114 is closed as superseded by the current main implementation. Student PR #122 is merged; its regression tests cover learner-safe prompts, private answer-key exclusion, secure server marking, offline restrictions, XP separation and accessibility focus states.
+- The generator branch was aligned to six questions per chapter, matching the publication gate in PR #104. This change has not been merged or deployed. Before publication, reconcile the migrations and editor against current main, then validate the full pipeline. The target is six reviewed questions per chapter.
 
 ### Games
 - The 14 games remain local practice until each game has its own server-side validation contract and tamper tests, and approved question content exists.
@@ -67,13 +67,13 @@ The four English manuscripts are in editorial review, not published. They contai
 - Android APK and Windows EXE distribution are not implemented. Existing PRs #90 (Monitor) and #103 (Student) are preparation/documentation only. Build, signing, update, offline and account-security workflows still need implementation and testing.
 
 ### Backup and disaster recovery
-- The age v1.4.0 hardening change merged in Monitor PR #115.
+- The age v1.4.0 hardening change merged in Monitor PR #115. Monitor main deployment after PR #116 passed on 9 December.
 - The earlier backup run failed credential validation. The repository still needs the correct Session Pooler connection URI and service-role key configured through GitHub Actions secrets, plus the age v1.4.0 public recipient. Never put the private age identity in GitHub or chat.
 - After credentials are set, run a new encrypted backup and complete a real restore drill before calling disaster recovery ready.
 
 ### Visual assets
-- Continue using the existing icon set. The 167-icon replacement package has not yet been received.
+- Continue using the existing icon set. The 167-icon replacement package has not yet been received. Monitor PR #105's shared palette/font changes remain unmerged because the branch conflicts with main and its recorded checks failed.
 
 ## Safe release rule
 
-Do not merge conflicting or failing PRs, apply unreviewed migrations, publish manuscripts without editorial review, enable unvalidated game scoring, generate awards before directory verification, or claim APK/EXE delivery before reproducible builds and installation tests pass.
+Student PR #122 is merged and the post-merge quality, build, GitHub Pages deployment and browser-smoke workflows passed. Monitor PRs #104, #105 and #107 remain unmerged and have been annotated with their integration blockers. Do not merge conflicting or failing PRs, apply unreviewed migrations, publish manuscripts without editorial review, enable unvalidated game scoring, generate awards before directory verification, or claim APK/EXE delivery before reproducible builds and installation tests pass.

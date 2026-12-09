@@ -64,9 +64,32 @@ jobs:
           fi
 
       - name: Install backup tools
+        shell: bash
         run: |
+          set -euo pipefail
           sudo apt-get update
-          sudo apt-get install --yes postgresql-client age
+          sudo apt-get install --yes postgresql-client
+
+          # Pin age to the same post-quantum-capable release used to create
+          # the operator's identity. Ubuntu's packaged age may be older.
+          age_version="1.4.0"
+          age_archive="$RUNNER_TEMP/age-v${age_version}-linux-amd64.tar.gz"
+          age_sha256="63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
+          curl --fail --location --silent --show-error \
+            "https://github.com/FiloSottile/age/releases/download/v${age_version}/age-v${age_version}-linux-amd64.tar.gz" \
+            --output "$age_archive"
+          echo "$age_sha256  $age_archive" | sha256sum --check
+          age_extract="$RUNNER_TEMP/age-extract"
+          mkdir -p "$age_extract"
+          tar -xzf "$age_archive" -C "$age_extract"
+          age_binary="$(find "$age_extract" -type f -name age -perm /111 -print -quit)"
+          age_keygen_binary="$(find "$age_extract" -type f -name age-keygen -perm /111 -print -quit)"
+          test -n "$age_binary"
+          test -n "$age_keygen_binary"
+          sudo install "$age_binary" /usr/local/bin/age
+          sudo install "$age_keygen_binary" /usr/local/bin/age-keygen
+          test "$(age --version)" = "v${age_version}"
+          age --version
 
       - name: Create encrypted database backup
         shell: bash

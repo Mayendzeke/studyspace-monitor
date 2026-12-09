@@ -94,11 +94,26 @@ export default function BookChapterQuestionsManager({ chapterId, language }: { c
     setBusy(false)
   }
 
+  async function publishReviewedSet() {
+    if (!supabase) return
+    const pending = questions.filter(question => question.status === 'draft')
+    if (questions.length < 6) { setError('Add at least six questions before publishing the chapter set.'); return }
+    if (pending.length === 0) { setNotice('All chapter questions are already published.'); return }
+    setBusy(true); setError(''); setNotice('')
+    const { error: updateError } = await supabase.from('studyspace_book_chapter_questions')
+      .update({ status: 'published', updated_at: new Date().toISOString() })
+      .eq('chapter_id', chapterId).eq('status', 'draft')
+    if (updateError) setError(updateError.message)
+    else { setNotice(`${pending.length} question(s) published together. The book remains unavailable until its own review and publication checks pass.`); await load() }
+    setBusy(false)
+  }
+
   return <section className="book-question-manager">
     <div className="settings-divider"/>
     <div className="panel-heading"><div><h3>Chapter comprehension & revision</h3><p>{questions.length} question(s) · {questions.filter(question => question.status === 'published').length} published · {language}</p></div><Plus size={18}/></div>
     {notice && <p className="inline-message" role="status">{notice}</p>}
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
+    {questions.length >= 6 && questions.some(question => question.status === 'draft') && <div className="studio-actions"><button type="button" className="primary-button" onClick={() => void publishReviewedSet()} disabled={busy}><Check size={15}/>{busy ? 'Publishing…' : 'Publish reviewed chapter questions together'}</button></div>}
     {questions.length > 0 && <div className="saved-draft-list">{questions.map(question => <div className="saved-draft" key={question.id}>
       <div><strong>{question.sort_order}. {question.prompt}</strong><small>{question.question_type.replace('_',' ')} · {question.skill.replace('_',' ')} · {question.difficulty}</small><small className={'status-chip status-' + question.status}>{question.status}</small></div>
       <div className="studio-actions"><button type="button" className="secondary-button" onClick={() => editQuestion(question)}>Edit</button>{question.status === 'published' ? <button type="button" className="secondary-button" onClick={() => void setQuestionStatus(question,'draft')} disabled={busy}><EyeOff size={14}/> Unpublish</button> : <button type="button" className="secondary-button" onClick={() => void setQuestionStatus(question,'published')} disabled={busy}><Check size={14}/> Publish</button>}</div>
@@ -115,6 +130,6 @@ export default function BookChapterQuestionsManager({ chapterId, language }: { c
       <label className="studio-field studio-field-wide">Explanation / feedback<textarea rows={3} value={draft.explanation} onChange={e=>setDraft(current=>({...current,explanation:e.target.value}))} maxLength={2000}/></label>
     </div>
     <div className="studio-actions"><button type="button" className="primary-button" onClick={()=>void saveQuestion()} disabled={busy}><Save size={15}/>{busy?'Saving…':'Save question & private answer key'}</button><button type="button" className="secondary-button" onClick={()=>setDraft(blank(language,questions.length+1))} disabled={busy}><Plus size={14}/> New question</button></div>
-    <p className="draft-empty">Answer keys are stored privately. Publish each question only after checking the prompt, options, correct answer and explanation.</p>
+    <p className="draft-empty">Review the questions as a set, then publish them together. You can still edit or unpublish any individual question. Answer keys remain private.</p>
   </section>
 }

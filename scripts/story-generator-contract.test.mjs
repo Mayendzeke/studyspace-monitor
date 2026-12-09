@@ -8,6 +8,8 @@ const provider = readFileSync(new URL("../supabase/functions/mia-monitor-assista
 test("story generation is a separate content.manage action protected by administrator MFA", () => {
   assert.match(handler, /authorizeAdmin\(request, body\.action === "generate_story_draft" \? "content\.manage" : "ai\.manage"\)/);
   assert.match(handler, /body\.action === "generate_story_draft"/);
+  assert.match(handler, /exactly 6 comprehension\/revision questions/);
+  assert.match(handler, /question_count_per_chapter: 6/);
   assert.match(handler, /getProviderStatus\(\)/);
   assert.match(handler, /providerStatus\.gemini\.configured/);
 });

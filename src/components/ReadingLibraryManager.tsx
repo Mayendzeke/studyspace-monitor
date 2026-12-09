@@ -208,7 +208,7 @@ export default function ReadingLibraryManager() {
     }
     if (status === 'published') {
       const chapterWithoutQuestions = chapters.find(chapter => bookQuestions.filter(question => question.chapter_id === chapter.id).length < 3)
-      if (chapterWithoutQuestions) { setError('Every chapter needs at least three reviewed comprehension questions before publication.'); return }
+      if (chapterWithoutQuestions) { setError('Every chapter needs six reviewed comprehension questions with private answer keys before publication.'); return }
     }
     setBusy(true); setError(''); setNotice('')
     const { data: auth } = await supabase.auth.getUser()

@@ -349,7 +349,7 @@ Deno.serve(async (request: Request) => {
           return [{ term, definition, translation: String(row.translation || "").trim().slice(0, 160), example: String(row.example || "").trim().slice(0, 240) }];
         }) : [];
         const rawQuestions = Array.isArray(chapter.questions) ? chapter.questions : [];
-        if (chapterTitle.length < 2 || chapterBody.length < 300 || rawQuestions.length < 3 || rawQuestions.length > 8) throw new Error("A chapter failed the length or comprehension-question checks.");
+        if (chapterTitle.length < 2 || chapterBody.length < 300 || rawQuestions.length !== 6) throw new Error("A chapter failed the length or comprehension-question checks.");
         const questions = rawQuestions.map((rawQuestion: unknown, qIndex: number) => {
           if (!rawQuestion || typeof rawQuestion !== "object") throw new Error("A comprehension question was malformed.");
           const q = rawQuestion as Record<string, unknown>;

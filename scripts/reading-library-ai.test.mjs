@@ -40,3 +40,20 @@ test("siSwati language review and publication controls remain active", () => {
   assert.match(gate, /<> 6/);
   assert.match(gate, /private\.studyspace_book_question_answer_keys/);
 });
+
+
+test("new manuscripts are drafted one substantial chapter at a time for free-tier token limits", () => {
+  const draftAction = edge.slice(edge.indexOf('body.action === "generate_story_draft"'), edge.indexOf('body.action === "prepare_story_chapter"'));
+  assert.match(draftAction, /const chapterCount = 1/);
+  assert.match(draftAction, /plannedChapterCount = collectionType === "long_novel" \? 20 : collectionType === "short_novel" \? 15 : 13/);
+  assert.match(draftAction, /targetChapterWords = collectionType === "long_novel" \? 1300 : 1000/);
+  assert.match(draftAction, /initialChapterWords < 1000/);
+  assert.match(draftAction, /chapterCount, plannedChapterCount/);
+});
+
+test("each sequential chapter targets substantial length and matches the publication gate", () => {
+  assert.match(chapterAction, /targetWords = readingLength === "long" \? 1300 : 1000/);
+  assert.match(chapterAction, /plannedChapters = readingLength === "long" \? 20 : readingLength === "medium" \? 15 : 13/);
+  assert.match(chapterAction, /Math\.max\(1000, Math\.floor\(targetWords \* 0\.8\)\)/);
+  assert.match(chapterAction, /maxTokens: 7800/);
+});

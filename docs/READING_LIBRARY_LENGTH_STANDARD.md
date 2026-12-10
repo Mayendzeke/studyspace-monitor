@@ -13,7 +13,7 @@ Status: engineering quality gate; editorial policy still subject to Founder appr
 - Short novel: 15 planned chapters; approximately 1,000 words per chapter.
 - Children's story: 13 planned chapters; approximately 1,000 words per chapter, using age-appropriate vocabulary and pacing.
 
-The Gemini Free Tier workflow creates the opening chapter first, then prepares subsequent chapters one at a time. This keeps each generation request within a manageable output budget and makes continuity review possible. A failed length check saves nothing.
+The Gemini Free Tier workflow creates the opening chapter first, then prepares subsequent chapters one at a time. Existing chapters below 1,000 words can be expanded in place before new chapters are appended; the expansion prompt preserves the original events and later-chapter continuity. Existing comprehension questions remain attached and must be reviewed after expansion. This keeps each generation request within a manageable output budget and makes continuity review possible. A failed length check saves nothing.
 
 ## Publication gates
 A manuscript cannot enter review, approval or publication unless it has:

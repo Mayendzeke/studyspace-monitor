@@ -177,7 +177,7 @@ export default function ReadingLibraryManager() {
       setError('A book must be approved before it can be published.'); return
     }
     if ((status === 'approved' || status === 'published') && targetBook.language === 'siSwati' && targetBook.language_review_status !== 'approved') {
-      setError('siSwati manuscripts must pass an independent language review before approval or publication.'); return
+      setError('siSwati manuscripts require an independent language review before publication or approval.'); return
     }
     if (status === 'in_review' && !(targetBook.studyspace_book_chapters || []).length) {
       setError('Add at least one chapter before submitting this book for review.'); return

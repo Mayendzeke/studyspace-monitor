@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const edge = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
+const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8");
+const questions = readFileSync("src/components/BookChapterQuestionsManager.tsx", "utf8");
+const chapterAction = edge.slice(edge.indexOf('body.action === "prepare_story_chapter"'), edge.indexOf('body.action === "healthcheck"'));
+
+test("chapter generation is restricted to authenticated administrators and draft manuscripts", () => {
+  assert.match(edge, /prepare_story_chapter/);
+  assert.match(edge, /auth\.internal \|\| !auth\.userId/);
+  assert.match(edge, /book\.status !== "draft"/);
+});
+
+test("both full-manuscript and next-chapter generation use Gemini Free Tier only", () => {
+  assert.match(edge, /generateWithGeminiOnly\(/);
+  assert.match(edge, /providerStatus\.gemini\.configured/);
+  assert.match(edge, /rawQuestions\.length !== 6/);
+  assert.match(chapterAction, /generateWithGeminiOnly\(prompt, \{/);
+  assert.doesNotMatch(chapterAction, /generateWithFallback/);
+  assert.match(chapterAction, /rawQuestions\.length !== 6/);
+});
+
+test("Monitor combines manuscript generation, next-chapter generation and the chapter editor", () => {
+  assert.match(manager, /generate_story_draft/);
+  assert.match(manager, /Generate draft with Gemini/);
+  assert.match(manager, /prepare_story_chapter/);
+  assert.match(manager, /Generate next chapter/);
+  assert.match(manager, /BookChapterQuestionsManager/);
+  assert.match(questions, /get_studyspace_book_questions_admin/);
+  assert.match(questions, /save_studyspace_book_question_answer_key/);
+});
+
+test("siSwati language review and publication controls remain active", () => {
+  assert.match(manager, /language_review_status/);
+  assert.match(manager, /language_reviewer_name/);
+  assert.match(manager, /Record language review approval/);
+  const gate = readFileSync("supabase/migrations/20261208210000_studyspace_book_publication_comprehension_gate.sql", "utf8");
+  assert.match(gate, /<> 6/);
+  assert.match(gate, /private\.studyspace_book_question_answer_keys/);
+});

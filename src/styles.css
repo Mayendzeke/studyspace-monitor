@@ -3270,3 +3270,8 @@ button:focus-visible{outline-color:#5d45c8}
 :root[data-theme='light'] .settings-symbol,
 :root[data-theme='light'] .text-button,
 :root[data-theme='light'] .help-card button{color:#5d45c8}
+
+/* Reading-library collection progress */
+.story-generator-panel{margin-bottom:1rem}
+.story-collection-progress{display:flex;flex-wrap:wrap;gap:.55rem;margin:.6rem 0 1rem}
+.story-collection-progress span{padding:.42rem .7rem;border:1px solid var(--border,rgba(10,25,49,.14));border-radius:999px;background:var(--surface,rgba(217,217,217,.55));color:var(--text-secondary,#64748b);font-size:.74rem;font-weight:750}

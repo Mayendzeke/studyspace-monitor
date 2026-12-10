@@ -241,3 +241,23 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
     throw new Error("Gemini primary failed: " + primaryFailure.slice(0, 240) + ". Gemma 4 backup failed: " + backupFailure.slice(0, 240));
   }
 }
+
+export async function generateWithGeminiOnly(prompt: string, options: GenerationOptions = {}): Promise<ProviderResult> {
+  const config: Required<GenerationOptions> = {
+    maxTokens: Math.max(16, Math.min(8000, Math.floor(options.maxTokens ?? 2800))),
+    jsonMode: options.jsonMode === true,
+    systemPrompt: String(options.systemPrompt ?? "").trim().slice(0, 12000),
+    requiredJsonKeys: Array.isArray(options.requiredJsonKeys) ? options.requiredJsonKeys.filter(key => typeof key === "string").slice(0, 20) : [],
+    googleSearch: options.googleSearch === true,
+  };
+  if (!geminiKey()) throw new Error("GEMINI_API_KEY is not configured. Story generation uses Gemini Free Tier only and will not switch to a paid backup.");
+  const generated = await callGemini(prompt, config);
+  return {
+    text: generated.text,
+    provider: "Google Gemini API",
+    model: GEMINI_MODEL,
+    fallbackUsed: false,
+    providerNotice: null,
+    groundingSources: generated.groundingSources,
+  };
+}

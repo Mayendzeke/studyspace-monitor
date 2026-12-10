@@ -50,7 +50,7 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
   if (!originAllowed(request.headers.get("Origin") ?? "")) return json(403, { error: "This StudySpace origin is not allowed." });
   try {
-    let body: { message?: unknown; history?: unknown; action?: unknown; learnerId?: unknown; subjectName?: unknown; topic?: unknown; language?: unknown };
+    let body: { message?: unknown; history?: unknown; action?: unknown; learnerId?: unknown; subjectName?: unknown; topic?: unknown; language?: unknown; storyBrief?: unknown; bookId?: unknown; chapterNumber?: unknown };
     try { body = await request.json(); } catch { return json(400, { error: "Invalid request body." }); }
     const authorization = request.headers.get("Authorization") ?? "";
     const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";

@@ -27,3 +27,14 @@ test("short published manuscripts are returned to draft, not deleted", () => {
   assert.match(sql, /where status = 'published'/);
   assert.match(sql, /12,500-word standard/);
 });
+
+
+test("Monitor shows manuscript progress and blocks review before the full-book threshold", () => {
+  const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8");
+  assert.match(manager, /20 chapters/);
+  assert.match(manager, /15 chapters/);
+  assert.match(manager, /13 chapters/);
+  assert.match(manager, /12,500 words/);
+  assert.match(manager, /at least 1,000 words in every chapter/);
+  assert.match(manager, /Opening chapter 1 of/);
+});

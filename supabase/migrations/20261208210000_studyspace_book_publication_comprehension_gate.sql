@@ -82,7 +82,7 @@ begin
           from public.studyspace_book_chapter_questions q
           join private.studyspace_book_question_answer_keys k on k.question_id = q.id
           where q.chapter_id = c.id
-        ) < 6
+        ) <> 6
       );
     if v_incomplete_chapters > 0 then
       raise exception 'Every chapter needs at least five glossary entries and six questions with private answer keys before review or publication';
@@ -98,7 +98,7 @@ begin
         from public.studyspace_book_chapter_questions q
         join private.studyspace_book_question_answer_keys k on k.question_id = q.id
         where q.chapter_id = c.id and q.status = 'published'
-      ) < 6;
+      ) <> 6;
     if v_unpublished_chapters > 0 then
       raise exception 'Publish six reviewed comprehension questions in every chapter before publishing the book';
     end if;

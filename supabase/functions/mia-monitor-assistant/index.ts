@@ -270,7 +270,9 @@ Deno.serve(async (request: Request) => {
       const audienceLevels = Array.isArray(brief.audience_levels) ? brief.audience_levels.map((v: unknown) => String(v).trim().slice(0, 80)).filter(Boolean).slice(0, 6) : [educationLevel];
       const audienceGrades = Array.isArray(brief.audience_grades) ? brief.audience_grades.map((v: unknown) => String(v).trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [];
       const readingLength = collectionType === "long_novel" ? "long" : collectionType === "short_novel" ? "medium" : "short";
-      const chapterCount = collectionType === "long_novel" ? 8 : collectionType === "short_novel" ? 4 : 1;
+      const chapterCount = 1;
+      const plannedChapterCount = collectionType === "long_novel" ? 20 : collectionType === "short_novel" ? 15 : 13;
+      const targetChapterWords = collectionType === "long_novel" ? 1300 : 1000;
       if (genre.length < 2 || educationLevel.length < 2 || ageMin < 9 || ageMax > 120 || ageMax < ageMin || !audienceLevels.length) {
         return json(400, { error: "Check the genre, education level, age range and audience levels. The library supports readers aged 9 and above." });
       }
@@ -283,7 +285,7 @@ Deno.serve(async (request: Request) => {
         "Write for the exact age range and education level supplied. Be inclusive, culturally respectful, emotionally intelligent and safe. Do not include sexual content, graphic violence, self-harm, extremist propaganda, dangerous instructions, or humiliating stereotypes.",
         "Weave the requested learning focus naturally into the plot through science, geography, history, environment, technology, civic responsibility, health literacy, financial literacy and practical life lessons. Keep factual claims conservative and accurate; never invent statistics or present fiction as medical advice.",
         "When language is siSwati, write the story, chapter titles, questions, explanations and glossary terms in clear standard siSwati. Do not switch into English except in the glossary translation field. When language is English, write clear, age-appropriate English and use siSwati only for glossary translations.",
-        "Return only valid JSON. The chapters array must contain exactly the requested number of chapters. Each chapter must have a complete, coherent narrative, a chapter glossary and exactly 6 comprehension/revision questions. Questions must test literal understanding, inference, vocabulary, sequence, grammar or critical thinking. Use only question_type values multiple_choice, short_answer, true_false or fill_blank; skill values literal, inferential, vocabulary, critical_thinking, grammar or sequence; difficulty values easy, medium or hard. Target 300–400 words per long-novel chapter, 350–450 words per short-novel chapter and 500–700 words for a children's story.",
+        "Return only valid JSON. The chapters array must contain exactly the requested number of chapters. Each chapter must have a complete, coherent narrative, a chapter glossary and exactly 6 comprehension/revision questions. Questions must test literal understanding, inference, vocabulary, sequence, grammar or critical thinking. Use only question_type values multiple_choice, short_answer, true_false or fill_blank; skill values literal, inferential, vocabulary, critical_thinking, grammar or sequence; difficulty values easy, medium or hard. Every chapter must contain at least 1,000 words; aim for approximately " + targetChapterWords + " words. The first generation creates only the opening chapter; further chapters are generated sequentially so the free-tier model can produce complete chapters without truncating a whole novel into a short response.",
         "For multiple_choice provide 4 concise options and one exact answer_key. For true_false provide options True and False. For short_answer and fill_blank use an empty options array and provide answer_key plus accepted_answers. Keep answer_key, accepted_answers and explanation in the JSON; the server stores them privately and never returns them in public question rows.",
         "Do not include email addresses, phone numbers, student identifiers, passwords, or personal details. Do not include external links in the story."
       ].join(" ");
@@ -291,7 +293,7 @@ Deno.serve(async (request: Request) => {
         collection_type: collectionType, title_hint: titleHint, genre, language, education_level: educationLevel,
         audience_levels: audienceLevels, audience_grades: audienceGrades, age_min: ageMin, age_max: ageMax,
         reading_length: readingLength, chapter_count: chapterCount, theme, setting, learning_focus: learningFocus,
-        question_count_per_chapter: 6,
+        question_count_per_chapter: 6, planned_chapter_count: plannedChapterCount, target_words_per_chapter: targetChapterWords,
         output_schema: {
           title: "string", synopsis: "string", learning_outcomes: ["string"], estimated_read_minutes: "integer",
           glossary: [{ term: "string", definition: "string", translation: "string", example: "string" }],
@@ -350,7 +352,8 @@ Deno.serve(async (request: Request) => {
           return [{ term, definition, translation: String(row.translation || "").trim().slice(0, 160), example: String(row.example || "").trim().slice(0, 240) }];
         }) : [];
         const rawQuestions = Array.isArray(chapter.questions) ? chapter.questions : [];
-        if (chapterTitle.length < 2 || chapterBody.length < 300 || rawQuestions.length !== 6) throw new Error("A chapter failed the length or comprehension-question checks.");
+        const initialChapterWords = chapterBody ? chapterBody.split(/\s+/).filter(Boolean).length : 0;
+        if (chapterTitle.length < 2 || initialChapterWords < 1000 || rawQuestions.length !== 6) throw new Error("A chapter must contain at least 1,000 words and exactly six comprehension questions.");
         const questions = rawQuestions.map((rawQuestion: unknown, qIndex: number) => {
           if (!rawQuestion || typeof rawQuestion !== "object") throw new Error("A comprehension question was malformed.");
           const q = rawQuestion as Record<string, unknown>;
@@ -372,7 +375,7 @@ Deno.serve(async (request: Request) => {
           }
           return { question_type: questionType, prompt, options, skill, difficulty, sort_order: qIndex + 1, answer_key: answerKey, accepted_answers: acceptedAnswers, explanation };
         });
-        return { chapter_number: index + 1, title: chapterTitle, body: chapterBody, word_count: chapterBody.split(/\s+/).filter(Boolean).length, glossary: chapterGlossary, questions };
+        return { chapter_number: index + 1, title: chapterTitle, body: chapterBody, word_count: initialChapterWords, glossary: chapterGlossary, questions };
       });
       const totalWords = chapterDrafts.reduce((sum: number, chapter: { word_count: number }) => sum + chapter.word_count, 0);
       const estimatedReadMinutes = Math.max(1, Math.min(10000, Math.ceil(totalWords / 180)));
@@ -445,7 +448,7 @@ Deno.serve(async (request: Request) => {
       }
       return json(200, {
         success: true, bookId: createdBookId, title: storyTitle, language, collectionType,
-        chapterCount, questionCount: chapterDrafts.reduce((sum: number, chapter: { questions: unknown[] }) => sum + chapter.questions.length, 0),
+        chapterCount, plannedChapterCount, questionCount: chapterDrafts.reduce((sum: number, chapter: { questions: unknown[] }) => sum + chapter.questions.length, 0),
         status: "draft", languageReviewRequired: language === "siSwati",
         provider: generated.provider, model: generated.model, fallbackUsed: false,
         message: "Original manuscript, chapter glossaries and private-answer comprehension drafts were saved. Nothing was published.",
@@ -475,9 +478,8 @@ Deno.serve(async (request: Request) => {
       if (!Number.isInteger(requestedChapterNumber) || requestedChapterNumber < 1 || requestedChapterNumber > 300) return json(400, { error: "The chapter number must be between 1 and 300." });
       if (requestedChapterNumber !== nextChapterNumber) return json(409, { error: "Generate chapters in sequence. The next available chapter is " + nextChapterNumber + "." });
       const readingLength = String(book.reading_length);
-      const primaryChild = String(book.education_level).toLowerCase() === "primary" && Number(book.age_max) <= 12;
-      const targetWords = primaryChild ? 320 : readingLength === "long" ? 1050 : readingLength === "medium" ? 680 : 420;
-      const plannedChapters = readingLength === "long" ? 12 : readingLength === "medium" ? 8 : 5;
+      const targetWords = readingLength === "long" ? 1300 : 1000;
+      const plannedChapters = readingLength === "long" ? 20 : readingLength === "medium" ? 15 : 13;
       const previousContext = existing.slice(-3).map((row: { chapter_number: number; title: string; body: string }) =>
         "Chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(-1100)
       ).join("\n\n");
@@ -502,7 +504,7 @@ Deno.serve(async (request: Request) => {
         "Learner age range: " + book.age_min + "–" + book.age_max,
         "Reading length: " + readingLength,
         "Chapter: " + requestedChapterNumber + " of approximately " + plannedChapters,
-        "Target chapter length: approximately " + targetWords + " words.",
+        "Target chapter length: approximately " + targetWords + " words. The chapter must never be shorter than 1,000 words; continue writing before returning JSON if needed.",
         "Synopsis: " + book.synopsis,
         "Learning outcomes: " + book.learning_outcomes.join("; "),
         previousContext ? "Continuity context from the previous chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting, and central story question.",
@@ -536,7 +538,7 @@ Deno.serve(async (request: Request) => {
       const rawQuestions = Array.isArray(manuscript.comprehension_questions) ? manuscript.comprehension_questions : [];
       const allowedTypes = new Set(["multiple_choice", "short_answer", "true_false", "fill_blank", "matching"]);
       const allowedSkills = new Set(["literal", "inferential", "vocabulary", "critical_thinking", "grammar", "sequence"]);
-      if (chapterTitle.length < 3 || chapterTitle.length > 180 || wordCount < Math.floor(targetWords * 0.55) || wordCount > Math.ceil(targetWords * 1.8)) {
+      if (chapterTitle.length < 3 || chapterTitle.length > 180 || wordCount < Math.max(1000, Math.floor(targetWords * 0.8)) || wordCount > Math.ceil(targetWords * 1.8)) {
         return json(422, { error: "The chapter did not meet its title or length quality checks. Nothing was saved; generate it again." });
       }
       if (glossary.length < 5 || glossary.some((item: unknown) => !item || typeof item !== "object" || !["term", "definition", "example", "translation"].every(key => typeof (item as Record<string, unknown>)[key] === "string" && String((item as Record<string, unknown>)[key]).trim()))) {

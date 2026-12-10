@@ -96,15 +96,16 @@ test("migration files use applied Supabase versions and retain every applied mig
     "20261210171532",
     "20261210171540",
     "20261210171546",
+    "20261210173143",
   ], "Record actual hosted versions, including timestamp-mapped source migrations.");
   const mappings = ledger.remoteVersionMappings ?? {};
-  assert.equal(Object.keys(mappings).length, 15, "Every timestamp-mapped migration must have a source-to-remote mapping.");
+  assert.equal(Object.keys(mappings).length, 16, "Every timestamp-mapped migration must have a source-to-remote mapping.");
   for (const [sourceVersion, remoteVersion] of Object.entries(mappings)) {
     assert.ok(ledger.versions.includes(sourceVersion), "Mapped source version is missing from applied versions: " + sourceVersion);
     assert.ok(remoteApplied.includes(remoteVersion), "Mapped remote version is missing from remoteApplied: " + remoteVersion);
   }
   const latestRecordedVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
-  assert.equal(latestRecordedVersion, "20261210171546", "Migration source ledger must reflect the latest hosted migration version.");
+  assert.equal(latestRecordedVersion, "20261210190000", "Migration source ledger must reflect the latest checked-in migration version.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest recorded migration version.");
 });
 
@@ -138,4 +139,15 @@ test("every Edge Function has checked-in source and explicit JWT configuration",
     assert.ok(source.trim().length > 0, "Missing Edge Function source: " + name);
     assert.match(config, new RegExp("\\[functions\\." + name + "\\]\\s*\\nverify_jwt\\s*=\\s*(true|false)"), "Missing explicit JWT configuration: " + name);
   }
+});
+
+
+test("Reading Room gives active learners all published books without age or education-level visibility gates", () => {
+  const sql = readFileSync("supabase/migrations/20261210190000_studyspace_reading_library_all_ages.sql", "utf8");
+  assert.match(sql, /status\s*=\s*'published'/i);
+  assert.match(sql, /is_active_studyspace_learner\(\)/i);
+  assert.match(sql, /to\s+authenticated/i);
+  assert.doesNotMatch(sql, /audience_levels|audience_grades|age_min|age_max|education_level/i);
+  assert.match(sql, /studyspace_book_chapters/i);
+  assert.match(sql, /studyspace_book_chapter_questions/i);
 });

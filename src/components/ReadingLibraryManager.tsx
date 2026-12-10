@@ -169,25 +169,28 @@ export default function ReadingLibraryManager() {
     setBusy(false)
   }
 
-  async function changeStatus(status: BookStatus) {
-    if (!supabase || !activeId) return
-    if (status === 'published' && activeBook?.status !== 'approved') {
+  async function changeStatus(status: BookStatus, targetId = activeId) {
+    if (!supabase || !targetId) return
+    const targetBook = books.find(book => book.id === targetId)
+    if (!targetBook) { setError('Refresh the library and try again.'); return }
+    if (status === 'published' && targetBook.status !== 'approved') {
       setError('A book must be approved before it can be published.'); return
     }
-    if (status === 'published' && activeBook?.language === 'siSwati' && activeBook.language_review_status !== 'approved') {
-      setError('siSwati manuscripts must pass an independent language review before publication.'); return
+    if ((status === 'approved' || status === 'published') && targetBook.language === 'siSwati' && targetBook.language_review_status !== 'approved') {
+      setError('siSwati manuscripts must pass an independent language review before approval or publication.'); return
     }
-    if (status === 'in_review' && chapters.length === 0) {
+    if (status === 'in_review' && !(targetBook.studyspace_book_chapters || []).length) {
       setError('Add at least one chapter before submitting this book for review.'); return
     }
     setBusy(true); setError(''); setNotice('')
     const { data: auth } = await supabase.auth.getUser()
-    const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() }
-    if (status === 'approved') { patch.reviewed_by = auth.user?.id; patch.reviewed_at = new Date().toISOString() }
-    if (status === 'published') patch.published_at = new Date().toISOString()
-    const { error: statusError } = await supabase.from('studyspace_books').update(patch).eq('id', activeId)
+    const now = new Date().toISOString()
+    const patch: Record<string, unknown> = { status, updated_at: now }
+    if (status === 'approved') { patch.reviewed_by = auth.user?.id; patch.reviewed_at = now }
+    if (status === 'published') patch.published_at = now
+    const { error: statusError } = await supabase.from('studyspace_books').update(patch).eq('id', targetId)
     if (statusError) setError(statusError.message)
-    else { setNotice('Book status changed to ' + status.replace('_', ' ') + '.'); await loadBooks(activeId) }
+    else { setNotice('“' + targetBook.title + '” ' + (status === 'approved' ? 'approved' : 'status changed to ' + status.replace('_', ' ')) + '.'); await loadBooks(targetId) }
     setBusy(false)
   }
 
@@ -195,6 +198,22 @@ export default function ReadingLibraryManager() {
     <div className="welcome-row"><div><div className="eyebrow"><BookOpen size={14}/> ORIGINAL LITERATURE</div><h1>Reading library.</h1><p className="page-subtitle">Create, edit, review and publish original Study Space manuscripts. Published chapters are delivered according to each learner’s education level and grade.</p></div><button className="primary-button" onClick={() => { setActiveId(''); setDraft(blank()); setChapters([]); setRevisions([]); setExpandedRevision(null); setChapterNumber(1); setChapterTitle(''); setChapterBody('') }}><Plus size={15}/> New book</button></div>
     {notice && <p className="inline-message" role="status">{notice}</p>}
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
+    <section className="panel" aria-labelledby="review-queue-heading">
+      <div className="panel-heading"><div><h2 id="review-queue-heading">Needs review</h2><p>{books.filter(book => book.status === 'in_review').length} manuscript(s) waiting for approval</p></div><ShieldCheck size={18}/></div>
+      {loading ? <p className="draft-empty">Loading review queue…</p> : books.some(book => book.status === 'in_review') ? <div className="saved-draft-list">
+        {books.filter(book => book.status === 'in_review').map(book => {
+          const chapterCount = book.studyspace_book_chapters?.length || 0
+          const languageReady = book.language !== 'siSwati' || book.language_review_status === 'approved'
+          return <div className="saved-draft" key={book.id}>
+            <div><strong>{book.title}</strong><small>{book.author} · {book.language} · {book.genre}</small><small>{chapterCount} chapter(s) · Ages {book.age_min}–{book.age_max} · {book.reading_length}</small>{book.language === 'siSwati' && <small>Independent language review: {book.language_review_status.replace('_',' ')}</small>}</div>
+            <div className="studio-actions">
+              <button type="button" className="secondary-button" onClick={() => selectBook(book)}>Review details</button>
+              <button type="button" className="primary-button" onClick={() => void changeStatus('approved', book.id)} disabled={busy || !languageReady} title={!languageReady ? 'Independent siSwati review must be approved first' : 'Approve this manuscript'}><Check size={15}/> Approve</button>
+            </div>
+          </div>
+        })}
+      </div> : <p className="draft-empty">You’re all caught up. New manuscripts submitted for review will appear here.</p>}
+    </section>
     <div className="studio-builder-layout">
       <aside className="panel draft-sidebar"><div className="panel-heading"><div><h2>Manuscripts</h2><p>{books.length} book record(s)</p></div><BookOpen size={18}/></div>
         {loading ? <div className="draft-empty">Loading manuscripts…</div> : books.length ? books.map(book => <button type="button" className={'saved-draft' + (activeId === book.id ? ' active' : '')} key={book.id} onClick={() => selectBook(book)}><div><strong>{book.title}</strong><small>{book.language} · {book.genre} · {book.studyspace_book_chapters?.length || 0} chapters</small><small className={'status-chip status-' + book.status}>{book.status.replace('_',' ')}</small></div></button>) : <div className="draft-empty">No original manuscripts yet. Start with the first title.</div>}

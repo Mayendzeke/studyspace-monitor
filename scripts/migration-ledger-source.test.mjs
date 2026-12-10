@@ -97,15 +97,16 @@ test("migration files use applied Supabase versions and retain every applied mig
     "20261210171540",
     "20261210171546",
     "20261210173143",
+    "20261210174904",
   ], "Record actual hosted versions, including timestamp-mapped source migrations.");
   const mappings = ledger.remoteVersionMappings ?? {};
-  assert.equal(Object.keys(mappings).length, 16, "Every timestamp-mapped migration must have a source-to-remote mapping.");
+  assert.equal(Object.keys(mappings).length, 17, "Every timestamp-mapped migration must have a source-to-remote mapping.");
   for (const [sourceVersion, remoteVersion] of Object.entries(mappings)) {
     assert.ok(ledger.versions.includes(sourceVersion), "Mapped source version is missing from applied versions: " + sourceVersion);
     assert.ok(remoteApplied.includes(remoteVersion), "Mapped remote version is missing from remoteApplied: " + remoteVersion);
   }
   const latestRecordedVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
-  assert.equal(latestRecordedVersion, "20261210190000", "Migration source ledger must reflect the latest checked-in migration version.");
+  assert.equal(latestRecordedVersion, "20261210200000", "Migration source ledger must reflect the latest checked-in migration version.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest recorded migration version.");
 });
 

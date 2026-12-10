@@ -1,4 +1,5 @@
 import ContentStudio from './components/ContentStudio'
+import MonitorDocumentsPage from './components/MonitorDocumentsPage'
 import ReadingLibraryManager from './components/ReadingLibraryManager'
 import AnnualSchoolAwardsManager from './components/AnnualSchoolAwardsManager'
 import GameContentGovernancePage from './components/GameContentGovernancePage'
@@ -41,7 +42,7 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Settings'
+type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -69,6 +70,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Access PINs', icon: KeyRound },
   { label: 'Subscriptions', icon: CreditCard },
   { label: 'Testimonials', icon: Users },
+  { label: 'Documents', icon: FileText },
   { label: 'Settings', icon: Settings },
 ]
 
@@ -79,6 +81,7 @@ const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
   {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
+  {title:"OWNER",labels:["Documents"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -527,12 +530,12 @@ function App() {
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
             const items=navigation.filter(item=>group.labels.includes(item.label) && (isFounder || item.label === 'Operations Center') && (item.label!=='Access control'||canManageRoles));
-            return <section className="monitor-nav-group" key={group.title}>
+            return items.length ? <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
                 <Icon size={18} strokeWidth={1.9}/><span>{label}</span>
               </button>)}
-            </section>;
+            </section> : null;
           })}
         </nav>
 
@@ -616,6 +619,7 @@ function App() {
           {isFounder && page === 'Learning engagement' && <LearnerEngagementPage />}
           {isFounder && page === 'Student activity' && <StudentAssessmentActivityPage />}
           {isFounder && page === 'Testimonials' && <TestimonialsInbox />}
+          {isFounder && page === 'Documents' && <MonitorDocumentsPage />}
           {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
           {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>

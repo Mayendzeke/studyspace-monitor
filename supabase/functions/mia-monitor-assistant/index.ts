@@ -590,7 +590,7 @@ Deno.serve(async (request: Request) => {
       const audit = await admin.from("audit_events").insert({
         actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
         target_type: "studyspace_book", target_id: bookId,
-        details: { chapter_number: requestedChapterNumber, language, word_count: wordCount, glossary_count: glossary.length, question_count: rawQuestions.length, fallback_used: generated.fallbackUsed },
+        details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: wordCount, glossary_count: glossary.length, question_count: rawQuestions.length, fallback_used: generated.fallbackUsed },
       });
       if (audit.error) return json(503, { error: "The generation audit could not be recorded. Nothing was saved." });
       const questions = rawQuestions.map((item: Record<string, unknown>) => ({

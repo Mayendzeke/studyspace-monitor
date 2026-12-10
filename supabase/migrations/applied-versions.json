@@ -234,7 +234,9 @@
     "20261210171546",
     "20261210173143"
   ],
-  "pending": [],
+  "pending": [
+    "20261210200000_studyspace_monitor_documents_private.sql"
+  ],
   "remoteVersionMappings": {
     "20261208120000": "20261208121649",
     "20261208125000": "20261208121654",

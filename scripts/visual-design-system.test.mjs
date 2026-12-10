@@ -46,10 +46,10 @@ test("Monitor light and dark palettes meet WCAG AA text contrast", () => {
   assert.match(css, /--purple:#5d45c8/);
   assert.match(css, /linear-gradient\(145deg,#6B55D0,#5d45c8\)/);
   assert.match(css, /--surface:#0A1931/);
-  assert.match(css, /--purple:#a99afb/);
+  assert.match(css, /--purple:#927df5/);
   assert.ok(contrastRatio("#0A1931", "#F4F0EC") >= 4.5);
   assert.ok(contrastRatio("#5D45C8", "#F4F0EC") >= 4.5);
   assert.ok(contrastRatio("#F4F0EC", "#6B55D0") >= 4.5);
   assert.ok(contrastRatio("#F4F0EC", "#5D45C8") >= 4.5);
-  assert.ok(contrastRatio("#A99AFB", "#0A1931") >= 4.5);
+  assert.ok(contrastRatio("#927DF5", "#0A1931") >= 4.5);
 });

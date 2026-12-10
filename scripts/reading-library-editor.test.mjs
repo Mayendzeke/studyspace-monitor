@@ -27,3 +27,15 @@ test("the default reading age range supports learners aged nine and above, inclu
 test("the database default reading age range includes adult learners", () => {
   assert.match(ageMigration, /alter column age_max set default 120/i);
 });
+
+test("the review queue exposes pending manuscripts and one-step approval", () => {
+  assert.match(manager, /Needs review/);
+  assert.match(manager, /books\.filter\(book => book\.status === 'in_review'\)/);
+  assert.match(manager, /changeStatus\('approved', book\.id\)/);
+  assert.match(manager, /Review details/);
+});
+
+test("quick approval keeps the independent siSwati language-review gate", () => {
+  assert.match(manager, /const languageReady = book\.language !== 'siSwati' \|\| book\.language_review_status === 'approved'/);
+  assert.match(manager, /status === 'approved' \|\| status === 'published'.*targetBook\.language === 'siSwati'/);
+});

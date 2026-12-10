@@ -29,3 +29,27 @@ test("Monitor typography is self-hosted and consistent across the Study Space fa
   assert.ok(css.includes("studyspace-website/assets/fonts/dm-sans-latin-wght-normal.woff2"));
   assert.doesNotMatch(css, /fonts\.googleapis\.com|Manrope/);
 });
+
+
+function relativeLuminance(hex) {
+  const rgb = hex.replace("#", "").match(/.{2}/g).map(value => parseInt(value, 16) / 255);
+  const linear = rgb.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+function contrastRatio(foreground, background) {
+  const values = [relativeLuminance(foreground), relativeLuminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+test("Monitor light and dark palettes meet WCAG AA text contrast", () => {
+  assert.match(css, /--surface:#F4F0EC/);
+  assert.match(css, /--purple:#5d45c8/);
+  assert.match(css, /linear-gradient\(145deg,#6B55D0,#5d45c8\)/);
+  assert.match(css, /--surface:#0A1931/);
+  assert.match(css, /--purple:#927df5/);
+  assert.ok(contrastRatio("#0A1931", "#F4F0EC") >= 4.5);
+  assert.ok(contrastRatio("#5D45C8", "#F4F0EC") >= 4.5);
+  assert.ok(contrastRatio("#F4F0EC", "#6B55D0") >= 4.5);
+  assert.ok(contrastRatio("#F4F0EC", "#5D45C8") >= 4.5);
+  assert.ok(contrastRatio("#927DF5", "#0A1931") >= 4.5);
+});

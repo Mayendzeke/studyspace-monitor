@@ -45,21 +45,26 @@ export default function MonitorDocumentsPage() {
     }
     setLoading(true)
     setError('')
-    const { data, error: queryError } = await supabase
-      .from('studyspace_monitor_documents')
-      .select('id,title,description,category,version_label,file_name,mime_type,status,body,sort_order')
-      .order('sort_order', { ascending: true })
-      .order('title', { ascending: true })
-    if (queryError) {
-      setError('The private document library could not be loaded. Refresh the page or retry the request.')
+    try {
+      const { data, error: queryError } = await supabase
+        .from('studyspace_monitor_documents')
+        .select('id,title,description,category,version_label,file_name,mime_type,status,body,sort_order')
+        .order('sort_order', { ascending: true })
+        .order('title', { ascending: true })
+      if (queryError) {
+        setError('The private document library could not be loaded. Refresh the page or retry the request.')
+        setDocuments([])
+        return
+      }
+      const rows = (data || []) as MonitorDocument[]
+      setDocuments(rows)
+      setSelectedId(current => rows.some(document => document.id === current) ? current : rows[0]?.id || '')
+    } catch {
+      setError('The private document library could not be loaded. Check your connection and retry the request.')
       setDocuments([])
+    } finally {
       setLoading(false)
-      return
     }
-    const rows = (data || []) as MonitorDocument[]
-    setDocuments(rows)
-    setSelectedId(current => rows.some(document => document.id === current) ? current : rows[0]?.id || '')
-    setLoading(false)
   }
 
   useEffect(() => { void loadDocuments() }, [])

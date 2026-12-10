@@ -36,5 +36,6 @@ test('Documents page reads private Supabase content and preserves draft status i
   assert.match(page, /URL\.createObjectURL/)
   assert.match(page, /download/)
   assert.match(page, /Preview|preview/i)
+  assert.match(page, /catch\\s*\\{/)
   assert.doesNotMatch(page, /github\.com|raw\.githubusercontent\.com/i)
 })

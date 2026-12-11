@@ -7,9 +7,9 @@ const expected = ["maths","physics","chemistry","biology","environment","geograp
 
 test("teacher practical tables and lab controls accept every Student Lab area", () => {
   for (const area of expected) assert.ok(migration.includes("'" + area + "'"), "missing lab area " + area);
-  assert.match(migration, /alter table public\\.student_lab_work/);
-  assert.match(migration, /alter table public\\.lab_assignments/);
-  assert.match(migration, /alter table public\\.lab_controls/);
+  assert.ok(migration.includes("alter table public.student_lab_work"));
+  assert.ok(migration.includes("alter table public.lab_assignments"));
+  assert.ok(migration.includes("alter table public.lab_controls"));
 });
 
 test("expanded lab areas preserve existing records and access policies", () => {

@@ -328,3 +328,50 @@ A read-only production catalog query inspected schema privileges relevant to the
 **Assessment:** the current schema ACL snapshot does not allow ordinary anonymous or authenticated clients to create objects in the application schemas used by these fixed SECURITY DEFINER search paths. This reduces the risk of an untrusted client planting shadow objects in those schemas. It supports retaining the current fixed search paths pending function-by-function review rather than making broad search_path changes.
 
 **Limits:** this is a point-in-time privilege check. It does not review every referenced object, ownership chain, extension function, trigger call path, temporary-object behavior, or future grant/migration. Some functions deliberately use `pg_catalog`, an empty search path, or additional trusted schemas; those still require code-level review. No schema grants, function definitions, or database objects were changed.
+
+
+## Focused function review: role administration, learner XP, answer keys and guardian consent (11 December 2026)
+
+This review inspected the live definitions, EXECUTE grants and relevant table triggers for the high-impact routines below. It was read-only.
+
+### Role assignment and revocation
+
+- `public.main_assign_role(uuid,text,timestamptz)` and `public.main_revoke_role(uuid,text)` are SECURITY DEFINER, executable by `authenticated`, not `anon`.
+- Both require a non-null caller, `main_has_permission('roles.manage')` and `main_is_founder()`. The permission helper requires JWT AAL2, an active admin/staff profile and an unexpired role-permission mapping; the Founder helper additionally requires an active admin profile and the `founder_ceo` role.
+- Assignment is restricted to staff profiles, rejects assigning the `founder_ceo` key through this pathway, and requires an existing role key.
+- Revocation is restricted to staff profiles, rejects self-revocation and rejects revoking `founder_ceo` through this pathway.
+- The live definitions do not insert a corresponding row into `audit_events`. The production trigger inventory also found no non-internal audit trigger on `main_user_roles` or `main_role_permissions`.
+
+**Finding — role-change audit trail is not evident:** authorization controls are present, but the reviewed role assignment/revocation paths do not themselves produce an immutable application audit event, and no table audit trigger was found in the inspected tables. This weakens incident reconstruction and accountability for privileged access changes. It is not evidence that unauthorized role changes occurred.
+
+**Recommended remediation (not applied):** add explicit audit events in the same transaction as assignment/revocation, recording actor UUID, target staff UUID, role key, operation, timestamp, expiry and whether the operation inserted, updated or deleted a mapping. Avoid recording secrets or unnecessary personal data. Add tests proving non-Founder, AAL1, expired-role and self-revocation attempts fail, and that successful Founder AAL2 operations create exactly one audit event. Review any other write path to `main_user_roles` before relying on function-only logging.
+
+### Learner XP adjustment
+
+- `public.adjust_studyspace_learner_xp(uuid,integer,text)` is SECURITY DEFINER; authenticated execute is granted, anon execute is not.
+- It requires `is_studyspace_admin()`, limits a non-zero adjustment to -500 through +500, requires a 5–200 character reason and verifies that the target is a learner.
+- It writes a uniquely keyed `student_xp_events` record with event type `admin_adjustment`, reason metadata and `auth.uid()` as `awarded_by`.
+
+**Assessment:** the inspected function has substantive authorization, range, reason and actor-attribution controls. A separate audit event is not emitted by this function; the XP event itself is the primary recorded evidence. Confirm downstream XP aggregation and admin-event visibility in runtime tests.
+
+### Book and game answer keys
+
+- `get_studyspace_book_question_answer_keys(uuid)` requires `is_studyspace_admin()` (MFA-gated administrator helper) and returns keys only for the requested book.
+- `save_studyspace_book_question_answer_key(uuid,jsonb,text,jsonb)` requires an authenticated MFA-verified Study Space administrator, bounds JSON payload sizes, checks the question exists and prevents edits while the question is published.
+- `save_studyspace_game_answer_key(uuid,jsonb)` requires an active administrator with JWT AAL2, bounds the JSON payload and permits writes only for draft or changes-requested questions. It writes a content-audit row.
+- All three deny anon EXECUTE. The read routine's authenticated grant is gated inside the function.
+
+**Assessment:** no direct anonymous access was observed; function-level authorization gates are present. Positive and negative runtime tests are still required, especially learner attempts, staff-without-admin attempts, AAL1 attempts, and question/book ID substitution.
+
+### Guardian consent
+
+- The base `submit_studyspace_guardian_link_consent(...)` and wrapper `submit_studyspace_guardian_link_consent_v2(...)` have no EXECUTE grant for anon or authenticated in the live privilege snapshot.
+- The base routine validates a 64-character token hash, one-time unredeemed/unrevoked/unexpired invite, affirmative guardian consent, exact current terms version, guardian name/relationship/contact format and learner age range (9–17), then records pending verification and marks the invite redeemed.
+- The v2 wrapper records separate leaderboard consent and an audit event, and calls the base routine.
+- The separate approval routine is not executable by anon/authenticated in the inspected ACL snapshot; it checks an active administrator identity supplied by the caller, verifies pending guardian consent and a learner awaiting guardian verification, then activates the learner and starts the exact 168-hour trial.
+
+**Assessment / verification gap:** the database-side validation is substantial, but the browser-facing guardian journey depends on a trusted server-side invocation path. Inspect the deployed Edge Function/service-role caller and verify it authenticates the invite/token flow, prevents caller-controlled actor identity, and cannot be invoked as an unauthenticated arbitrary proxy. Do not grant direct client EXECUTE as a workaround.
+
+### Overall disposition
+
+No production definitions, grants, roles, triggers, data or policies were changed. The highest-priority actionable gap found in this focused review is the missing explicit audit record for department role assignment/revocation. The remaining items require controlled runtime tests and review of the deployed guardian Edge Function call path before any permission or code changes.

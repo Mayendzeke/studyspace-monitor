@@ -145,7 +145,7 @@ reset role;
 -- A caller cannot reverse or randomize pair keys to bypass the unique pair index.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 begin
   begin
     insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
@@ -157,7 +157,7 @@ begin
     raise exception 'Reversed pair keys unexpectedly passed the canonical pair constraint';
   exception when check_violation then null;
   end;
-end $;
+end $$;;
 reset role;
 
 -- Central peer eligibility enforces age 9+ even when a guardian record exists.

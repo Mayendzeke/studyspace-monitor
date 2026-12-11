@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261208130001_optimize_auth_rls_initplans.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261208131216_optimize_auth_rls_initplans.sql", import.meta.url), "utf8");
 
 const expectedPolicies = [
   "learner_practice_requests_admin_read",

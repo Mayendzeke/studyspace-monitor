@@ -291,6 +291,11 @@ begin
      or has_table_privilege('authenticated','public.studyspace_notifications','DELETE') then
     raise exception 'Authenticated retains notification INSERT, UPDATE or DELETE table privileges';
   end if;
+  if has_column_privilege('authenticated','public.studyspace_notifications','title','INSERT')
+     or has_column_privilege('authenticated','public.studyspace_notifications','user_id','INSERT')
+     or has_column_privilege('authenticated','public.studyspace_notifications','read_at','INSERT') then
+    raise exception 'Authenticated retains column-level notification INSERT privileges';
+  end if;
   if not has_column_privilege('authenticated','public.studyspace_notifications','read_at','UPDATE') then
     raise exception 'Authenticated cannot mark their own notification as read';
   end if;

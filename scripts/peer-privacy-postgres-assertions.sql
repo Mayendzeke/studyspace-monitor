@@ -255,7 +255,7 @@ declare n integer;
 begin
   select count(*) into n from storage.objects where name='groups/group1/adult1.pdf';
   if n <> 1 then raise exception 'Eligible group member could not read group attachment'; end if;
-  select count(*) into n from storage.objects where name='adult1/orphaned-own-upload.pdf';
+  select count(*) into n from storage.objects where name='00000000-0000-4000-8000-000000000001/orphaned-own-upload.pdf';
   if n <> 1 then raise exception 'Active learner cannot read their own uploaded attachment'; end if;
 end $;
 reset role;

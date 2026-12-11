@@ -246,3 +246,30 @@ Other listed public wrappers are owned by `postgres` and several are SECURITY DE
 A repository-wide scan of the 39 TypeScript/JavaScript files under `supabase/functions/` in the Monitor default branch found no literal reference to `studyspace_peer_chat_eligible`. This is a source scan of the current default branch, not proof about deployed code outside that repository or dynamically constructed SQL.
 
 **Disposition:** retain the current grants for now; do not create or apply a migration that revokes authenticated EXECUTE. The privacy-minimization concern remains because a direct authenticated caller with access to the private schema may be able to probe arbitrary UUID eligibility. Confirm whether `private` is exposed through PostgREST, then decide whether the schema should be removed from exposed schemas or whether a carefully reviewed wrapper redesign is justified. No production change was made.
+
+## Follow-up: leaderboard/public-profile RPC callsite and scope check (11 December 2026)
+
+The production definition of `public.get_studyspace_friend_public_details(uuid[])` was re-read alongside the current Student `src/components/StudentFriendsPage.tsx` caller.
+
+**Database behavior observed**
+- Requires an active Study Space learner.
+- Rejects a null/empty list by returning no rows and caps each request at 24 UUIDs.
+- Returns only active learner profiles other than the caller.
+- When `student_leaderboard_preferences.is_visible` is false (including no preference row), it returns the learner UUID and `is_visible=false`, but blanks institution type, avatar, XP total and awards.
+- When visibility is true, it returns institution type, avatar path, XP total and award summary.
+- It does not itself require an accepted connection between the caller and each requested learner.
+
+**Current Student caller behavior observed**
+- `StudentFriendsPage.tsx` obtains IDs for detail enrichment from the database-returned friend overview, suggestion list, and learner search results.
+- It batches those IDs in groups of at most 24 and calls the RPC for those curated results.
+- Search results are obtained through the learner-search RPC rather than arbitrary UUID entry in this component.
+
+**Assessment**
+- The normal UI path limits requests to learners already returned by the friend/suggestion/search discovery functions, which reduces casual arbitrary-ID probing through this screen.
+- The RPC remains independently callable by any authenticated learner who can reach it. A caller could submit UUIDs not supplied by the UI and test whether an active learner exists; the boolean visibility result also confirms whether public-profile fields are opted in.
+- This is not equivalent to disclosure of private profile fields when visibility is false, but it is a learner-existence/opt-in-state side channel for callers who already know or obtain UUIDs.
+- The function's current name and friend context may imply a connection-only audience, but the UI also uses it for suggestions and search. Confirm the intended product rule: (a) globally discoverable opted-in profiles, or (b) accepted connections only. Do not add a connection predicate until the product owner confirms the intended visibility model.
+
+**Recommended follow-up:** if the intended model is discovery-wide opt-in, retain the current behavior but document the scope in the student-facing privacy/leaderboard explanation and consider returning no row for non-visible profiles to reduce the UUID existence signal. If the intended model is friends-only, enforce accepted-connection membership in the RPC and update suggestion/search UI to avoid requesting details until a connection is accepted. In either case, add RPC tests for visible, non-visible, nonexistent, inactive and unconnected UUIDs, including a maximum-size batch.
+
+No database or application behavior was changed in this review.

@@ -114,3 +114,10 @@ The in-person activation routine independently validates age 9–17 and pending 
 ### Disposition
 
 The service-role-only grants prevent direct client bypass of the Edge Function's MFA gate in the inspected production state. The remaining controls are operational: keep the service key server-side, preserve the exact grants, restrict invocation of the approval RPC to the intended Edge Function, and add synthetic tests for AAL1 denial, AAL2 approval, inactive-admin denial, wrong learner status, under-9 DOB, adult DOB, expired/redeemed invite, and concurrent redemption. No live data, schema, function, grant, or deployment was changed.
+
+
+## Separate leaderboard-consent RPC production check — 11 December 2026
+
+The production catalog confirms that `submit_studyspace_guardian_link_consent_v2(..., p_leaderboard_consent boolean)` exists. It is SECURITY DEFINER with fixed `search_path=pg_catalog`; EXECUTE is granted to `service_role` only (not anon or authenticated). It delegates to the base token-validation/submission routine, then writes the separate `leaderboard_consent_given` and `leaderboard_consent_recorded_at` fields and inserts a dedicated audit event. A false choice is recorded as false with a null consent timestamp; a true choice records the timestamp.
+
+This confirms the database-side v2 path is available and restricted, while the live deployed `guardian-consent` version 26 still calls the base RPC and therefore drops the separate checkbox value. Repository `main` already contains the v2 invocation, so this is a deployment-drift issue rather than missing implementation. Do not deploy until the exact current repository files are compared with the live function bundle and the release is verified with synthetic true/false submissions. No live function was redeployed and no consent records were written.

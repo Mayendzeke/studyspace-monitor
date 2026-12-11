@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8");
-const ageMigration = readFileSync("supabase/migrations/20261208150000_studyspace_reading_age_range_default.sql", "utf8");
+const ageMigration = readFileSync("supabase/migrations/20261208122915_studyspace_reading_age_range_default.sql", "utf8");
 
 test("selecting a manuscript opens a blank next-chapter editor", () => {
   const start = manager.indexOf("function selectBook");

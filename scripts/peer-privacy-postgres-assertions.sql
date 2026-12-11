@@ -324,4 +324,53 @@ begin
   end if;
 end $$;;
 
+
+-- Ineligible group members must not appear in peer rosters or another sender's receipts.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.get_studyspace_group_members('40000000-0000-4000-8000-000000000001');
+  if n <> 2 then raise exception 'Eligible group roster should exclude the under-9 member; got %', n; end if;
+  select count(*) into n from public.studyspace_group_members
+    where group_id='40000000-0000-4000-8000-000000000001';
+  if n <> 2 then raise exception 'Group membership RLS exposed an ineligible learner'; end if;
+  select count(*) into n from public.studyspace_group_message_receipts
+    where message_id='30000000-0000-4000-8000-000000000001';
+  if n <> 1 then raise exception 'Sender receipt view exposed an ineligible learner receipt'; end if;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+do $$
+declare n integer;
+begin
+  begin
+    perform * from public.get_studyspace_group_members('40000000-0000-4000-8000-000000000001');
+    raise exception 'Under-9 learner unexpectedly retrieved a group roster';
+  exception when raise_exception then
+    if sqlerrm = 'Under-9 learner unexpectedly retrieved a group roster' then raise; end if;
+  end;
+  select count(*) into n from public.studyspace_group_members
+    where group_id='40000000-0000-4000-8000-000000000001';
+  if n <> 1 then raise exception 'Under-9 learner can see other group members'; end if;
+  begin
+    insert into public.studyspace_group_message_receipts(message_id,learner_id)
+    values ('30000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
+    raise exception 'Under-9 learner unexpectedly wrote a group receipt';
+  exception when insufficient_privilege then null;
+  end;
+  update public.studyspace_group_message_receipts set read_at=now()
+    where message_id='30000000-0000-4000-8000-000000000001'
+      and learner_id='00000000-0000-4000-8000-000000000003';
+end $$;
+reset role;
+do $$
+begin
+  if (select read_at from public.studyspace_group_message_receipts
+      where message_id='30000000-0000-4000-8000-000000000001'
+        and learner_id='00000000-0000-4000-8000-000000000003') is not null then
+    raise exception 'Under-9 learner updated a group message receipt';
+  end if;
+end $$;
+
 select 'peer privacy PostgreSQL integration assertions passed' as result;

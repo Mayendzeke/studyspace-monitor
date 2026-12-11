@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(
-  "supabase/migrations/20261211190000_studyspace_peer_privacy_and_connection_integrity.sql",
+  "supabase/migrations/20261211031639_studyspace_peer_privacy_and_connection_integrity.sql",
   "utf8",
 );
 

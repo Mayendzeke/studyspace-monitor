@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261208130000_studyspace_game_xp_half_settlement.sql", "utf8").toLowerCase();
+const sql = readFileSync("supabase/migrations/20261208121700_studyspace_game_xp_half_settlement.sql", "utf8").toLowerCase();
 const submit = sql.slice(sql.indexOf("create or replace function public.submit_studyspace_game"), sql.indexOf("revoke all on function public.submit_studyspace_game"));
 
 test("raw game XP is server-only and tied to one verified game session", () => {

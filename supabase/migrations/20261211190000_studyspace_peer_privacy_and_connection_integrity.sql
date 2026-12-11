@@ -2,10 +2,11 @@
 -- with the existing guardian/eligibility checks.
 begin;
 
--- A recipient may only update the response fields. In particular, requester_id
--- and addressee_id are immutable to authenticated clients after INSERT.
+-- A recipient may only update the response fields. All identity and pair-key
+-- columns are immutable to authenticated clients after INSERT. Explicitly
+-- revoke column-level grants too: table-level REVOKE does not remove them.
 revoke update on table public.student_connections from authenticated;
-revoke update (id, requester_id, addressee_id, created_at)
+revoke update (id, requester_id, addressee_id, created_at, pair_high, pair_low)
   on table public.student_connections from authenticated;
 grant update (status, updated_at)
   on table public.student_connections to authenticated;

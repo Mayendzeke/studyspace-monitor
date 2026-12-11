@@ -53,6 +53,21 @@ create table public.studyspace_group_messages (
   sender_id uuid not null,
   attachment_path text
 );
+create table public.studyspace_group_members (
+  group_id uuid not null,
+  learner_id uuid not null,
+  membership_status text not null
+);
+create table public.studyspace_user_presence (
+  user_id uuid primary key,
+  last_seen_at timestamptz
+);
+create table public.studyspace_group_message_receipts (
+  message_id uuid not null,
+  learner_id uuid not null,
+  delivered_at timestamptz,
+  read_at timestamptz
+);
 create table storage.objects (
   id uuid primary key default gen_random_uuid(),
   bucket_id text not null,
@@ -152,7 +167,7 @@ grant execute on function private.studyspace_leaderboard_eligible(uuid) to authe
 grant execute on function public.can_message_studyspace_user(uuid) to authenticated, service_role;
 grant execute on function public.is_studyspace_admin() to authenticated, service_role;
 grant execute on function public.is_studyspace_group_member(uuid,uuid) to authenticated, service_role;
-grant execute on function public.studyspace_group_peer_eligible(uuid) to authenticated, service_role;
+grant execute on function public.studyspace_group_peer_eligible(uuid) to authenticated, service_role;\ngrant execute on function public.get_studyspace_group_members(uuid) to authenticated, service_role;
 
 grant select, insert, update on public.student_connections to authenticated;
 grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, status, updated_at)
@@ -160,14 +175,14 @@ grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, s
 grant select on public.profiles, public.student_leaderboard_preferences,
   public.student_xp_events, public.studyspace_annual_school_awards to authenticated;
 grant insert, update, select on public.student_leaderboard_preferences to authenticated;
-grant select on public.direct_messages, public.studyspace_group_messages to authenticated;
+grant select on public.direct_messages, public.studyspace_group_messages, public.studyspace_group_members, public.studyspace_group_message_receipts to authenticated;\ngrant insert, update on public.studyspace_group_message_receipts to authenticated;
 grant select on storage.objects to authenticated;
 grant select, update on public.studyspace_notifications to authenticated;
 grant update on public.studyspace_notifications to authenticated;
 
 alter table public.student_connections enable row level security;
 alter table storage.objects enable row level security;
-alter table public.studyspace_notifications enable row level security;
+alter table public.studyspace_notifications enable row level security;\nalter table public.studyspace_group_members enable row level security;\nalter table public.studyspace_group_message_receipts enable row level security;
 create policy direct_message_attachments_participant_read on storage.objects
   for select to authenticated using (
     bucket_id = 'studyspace-direct-messages'
@@ -189,6 +204,37 @@ create policy studyspace_group_attachment_read on storage.objects
         and (public.is_studyspace_admin() or public.is_studyspace_group_member(gm.group_id,(select auth.uid())))
     )
   );
+create policy studyspace_group_members_view on public.studyspace_group_members
+  for select to authenticated
+  using (
+    learner_id = (select auth.uid())
+    or public.is_studyspace_admin()
+    or public.is_studyspace_group_member(group_id,(select auth.uid()))
+  );
+create policy studyspace_group_receipts_update on public.studyspace_group_message_receipts
+  for update to authenticated using (learner_id=(select auth.uid()))
+  with check (learner_id=(select auth.uid()));
+create policy studyspace_group_receipts_view on public.studyspace_group_message_receipts
+  for select to authenticated using (
+    learner_id=(select auth.uid())
+    or public.is_studyspace_admin()
+    or exists (
+      select 1 from public.studyspace_group_messages gm
+      where gm.id=studyspace_group_message_receipts.message_id
+        and gm.sender_id=(select auth.uid())
+    )
+  );
+create policy studyspace_group_receipts_write on public.studyspace_group_message_receipts
+  for insert to authenticated with check (
+    learner_id=(select auth.uid())
+    and exists (
+      select 1 from public.studyspace_group_messages gm
+      where gm.id=studyspace_group_message_receipts.message_id
+        and gm.sender_id<>(select auth.uid())
+        and public.is_studyspace_group_member(gm.group_id,(select auth.uid()))
+    )
+  );
+
 create policy studyspace_notifications_mark_own on public.studyspace_notifications
   for update to authenticated
   using (user_id = (select auth.uid()) and public.is_active_studyspace_learner())
@@ -246,6 +292,18 @@ insert into private.learner_test_eligibility values
 ('00000000-0000-4000-8000-000000000006',true,true,false),
 ('00000000-0000-4000-8000-000000000007',true,true,true),
 ('00000000-0000-4000-8000-000000000008',true,true,false);
+
+insert into public.studyspace_group_members(group_id,learner_id,membership_status) values
+('40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','active'),
+('40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','active'),
+('40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','active');
+insert into public.studyspace_user_presence(user_id,last_seen_at) values
+('00000000-0000-4000-8000-000000000001',now()),
+('00000000-0000-4000-8000-000000000002',now()),
+('00000000-0000-4000-8000-000000000003',now());
+insert into public.studyspace_group_message_receipts(message_id,learner_id) values
+('30000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'),
+('30000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');
 
 insert into public.direct_messages(id,sender_id,recipient_id,attachment_path) values
 ('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','adult1/dm-eligible.pdf'),

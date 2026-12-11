@@ -36,7 +36,7 @@ test("siSwati language review and publication controls remain active", () => {
   assert.match(manager, /language_review_status/);
   assert.match(manager, /language_reviewer_name/);
   assert.match(manager, /Record language review approval/);
-  const gate = readFileSync("supabase/migrations/20261208210000_studyspace_book_publication_comprehension_gate.sql", "utf8");
+  const gate = readFileSync("supabase/migrations/20261210171546_studyspace_book_publication_comprehension_gate.sql", "utf8");
   assert.match(gate, /<> 6/);
   assert.match(gate, /private\.studyspace_book_question_answer_keys/);
 });

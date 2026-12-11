@@ -53,3 +53,4 @@ $function$;
 
 revoke all on function public.get_studyspace_game_catalog_with_availability() from public, anon;
 grant execute on function public.get_studyspace_game_catalog_with_availability() to authenticated;
+

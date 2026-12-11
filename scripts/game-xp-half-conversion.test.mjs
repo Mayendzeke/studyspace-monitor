@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261208180000_studyspace_game_xp_unbounded_half_conversion.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261208125144_studyspace_game_xp_unbounded_half_conversion.sql", "utf8");
 
 test("raw game XP is the server-verified score, not an unapproved fixed award", () => {
   assert.match(sql, /v_raw_award := greatest\(0, v_session\.max_score\)/);

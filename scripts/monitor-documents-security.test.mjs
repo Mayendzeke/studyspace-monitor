@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 const read = (path) => readFileSync(path, 'utf8')
 
 test('Monitor document table is private to an AAL2 Founder and read-only from the browser', () => {
-  const sql = read('supabase/migrations/20261210200000_studyspace_monitor_documents_private.sql')
+  const sql = read('supabase/migrations/20261210174904_studyspace_monitor_documents_private.sql')
   assert.match(sql, /create table public\.studyspace_monitor_documents/i)
   assert.match(sql, /enable row level security/i)
   assert.match(sql, /force row level security/i)

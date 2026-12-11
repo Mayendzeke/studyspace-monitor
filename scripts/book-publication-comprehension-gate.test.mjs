@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261208210000_studyspace_book_publication_comprehension_gate.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261210171546_studyspace_book_publication_comprehension_gate.sql", "utf8");
 
 test("book review and publication require chapter glossary and private question keys", () => {
   assert.match(sql, /v_incomplete_chapters/);

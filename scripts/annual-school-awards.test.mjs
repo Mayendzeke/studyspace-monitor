@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql=readFileSync("supabase/migrations/20261208140000_studyspace_annual_school_awards.sql","utf8").toLowerCase();
+const sql=readFileSync("supabase/migrations/20261208122006_studyspace_annual_school_awards.sql","utf8").toLowerCase();
 const ui=readFileSync("src/components/AnnualSchoolAwardsManager.tsx","utf8");
 
 test("annual awards snapshot the top five learners per source-verified Eswatini school at the 19 December cutoff",()=>{

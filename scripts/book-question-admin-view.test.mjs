@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261208200500_studyspace_book_question_admin_view.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261210171540_studyspace_book_question_admin_view.sql", "utf8");
 
 test("private answer keys are returned only through the MFA-gated admin RPC", () => {
   assert.match(sql, /public\.is_studyspace_admin\(\)/);

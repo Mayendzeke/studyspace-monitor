@@ -6,6 +6,8 @@ on:
     paths:
       - "supabase/migrations/202612052209*.sql"
       - "supabase/migrations/20261205222811_20261206190000_studyspace_game_catalog_availability.sql"
+      - "supabase/migrations/20261205222919_studyspace_game_catalog_availability.sql"
+      - "supabase/migrations/20261212020000_studyspace_game_question_rotation.sql"
       - "supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
       - "scripts/gamification-postgres-*.sql"
       - "scripts/gamification-supabase-api-smoke.mjs"
@@ -14,6 +16,8 @@ on:
     paths:
       - "supabase/migrations/202612052209*.sql"
       - "supabase/migrations/20261205222811_20261206190000_studyspace_game_catalog_availability.sql"
+      - "supabase/migrations/20261205222919_studyspace_game_catalog_availability.sql"
+      - "supabase/migrations/20261212020000_studyspace_game_question_rotation.sql"
       - "supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql"
       - "scripts/gamification-postgres-*.sql"
       - "scripts/gamification-supabase-api-smoke.mjs"
@@ -52,7 +56,7 @@ jobs:
           mkdir -p /tmp/studyspace-gamification-supabase
           cd /tmp/studyspace-gamification-supabase
           supabase init
-          supabase start -x studio,mail,realtime,storage,functions,analytics,pooler --ignore-health-check
+          supabase start -x studio,mail,inbucket,realtime,storage,functions,analytics,pooler --ignore-health-check
           set -a
           source <(supabase status -o env)
           set +a
@@ -92,7 +96,9 @@ jobs:
             supabase/migrations/20261205220935_20261205120003_studyspace_gamification_rpc_rate_limits.sql \
             supabase/migrations/20261205220941_20261205120004_studyspace_scored_game_sessions.sql \
             supabase/migrations/20261205220948_20261205130000_studyspace_educator_review_and_answer_key_controls.sql \
-            supabase/migrations/20261205222811_20261206190000_studyspace_game_catalog_availability.sql
+            supabase/migrations/20261205222811_20261206190000_studyspace_game_catalog_availability.sql \
+            supabase/migrations/20261205222919_studyspace_game_catalog_availability.sql \
+            supabase/migrations/20261212020000_studyspace_game_question_rotation.sql
           do
             echo "Applying $migration to local Supabase"
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$migration"

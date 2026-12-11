@@ -61,7 +61,10 @@ insert into public.studyspace_game_questions (
    100,9,120,true,'Disposable QA arithmetic','Mathematics','Number operations','proficient','draft'),
   ('30000000-0000-4000-8000-000000000004','science_sorter',
    '{"answer_type":"choice","prompt":"Which state of matter has a fixed volume but no fixed shape?","options":["Solid","Liquid","Gas"]}'::jsonb,
-   100,9,120,true,'Disposable QA science','General Science','States of matter','foundation','draft');
+   100,9,120,true,'Disposable QA science','General Science','States of matter','foundation','draft'),
+  ('30000000-0000-4000-8000-000000000005','mental_math_sprint',
+   '{"answer_type":"number","prompt":"Calculate: 15 × 4 + 7","instruction":"Enter one number."}'::jsonb,
+   100,9,120,true,'Disposable QA arithmetic replay','Mathematics','Multiplication and addition','developing','draft');
 
 insert into public.studyspace_educator_reviewers (
   id, full_name, email, affiliation, professional_title, subjects, age_ranges, minimum_age, maximum_age,
@@ -81,12 +84,14 @@ select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000002','"archaeologist"'::jsonb);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000003','24'::jsonb);
 select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000004','"Liquid"'::jsonb);
+select public.save_studyspace_game_answer_key('30000000-0000-4000-8000-000000000005','67'::jsonb);
 
 -- The question must enter the review queue before the educator's review is recorded.
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000001');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000002');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000003');
 select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000004');
+select public.submit_studyspace_game_question_for_review('30000000-0000-4000-8000-000000000005');
 
 insert into public.studyspace_game_content_reviews (
   id, question_id, reviewer_id, reviewer_name_snapshot, subject, minimum_age, maximum_age,
@@ -108,10 +113,15 @@ insert into public.studyspace_game_content_reviews (
   ('50000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000004',
    '40000000-0000-4000-8000-000000000001','QA Educator','General Science',9,120,
    'Correct','Clear','Clear','Suitable','Foundation','Original QA','Readable','None','QA evidence record 2026-12-05','reject',
+   '10000000-0000-4000-8000-000000000004'),
+  ('50000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000005',
+   '40000000-0000-4000-8000-000000000001','QA Educator','Mathematics',9,120,
+   'Correct','Clear','Clear','Suitable','Developing','Original QA','Readable','None','QA evidence record 2026-12-05','approve',
    '10000000-0000-4000-8000-000000000004');
 
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000001','50000000-0000-4000-8000-000000000001');
 select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000002');
+select public.approve_studyspace_game_question('30000000-0000-4000-8000-000000000005','50000000-0000-4000-8000-000000000005');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000003','changes_requested');
 select public.set_studyspace_game_question_review_outcome('30000000-0000-4000-8000-000000000004','rejected');
 select public.retire_studyspace_game_question('30000000-0000-4000-8000-000000000004');
@@ -119,7 +129,8 @@ do $answer_key_lifecycle$
 begin
   if not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000001')
      or not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000002')
-     or not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000003') then
+     or not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000003')
+     or not exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000005') then
     raise exception 'Approved and revision-requested content must retain its private key';
   end if;
   if exists (select 1 from private.studyspace_game_answer_keys where question_id='30000000-0000-4000-8000-000000000004') then
@@ -190,6 +201,9 @@ do $$
 declare
   v_started record;
   v_started_again record;
+  v_fresh record;
+  v_question_one uuid;
+  v_question_two uuid;
   v_answer jsonb;
   v_result record;
   v_result_again record;
@@ -204,7 +218,7 @@ begin
   if v_count <> 4 then raise exception 'Expected two approved scored and two local-only catalogue entries, got %', v_count; end if;
 
   select count(*) into v_count from public.studyspace_game_questions;
-  if v_count <> 4 then raise exception 'Expected four disposable QA questions across approved, revise and retired states, got %', v_count; end if;
+  if v_count <> 5 then raise exception 'Expected five disposable QA questions across approved, revise and retired states, got %', v_count; end if;
 
   if has_table_privilege('authenticated','public.studyspace_game_sessions','select')
      or has_table_privilege('authenticated','private.studyspace_game_answer_keys','select') then
@@ -229,6 +243,12 @@ begin
   from public.start_studyspace_game('mental_math_sprint','20000000-0000-4000-8000-000000000001');
   if v_started.session_id <> v_started_again.session_id then
     raise exception 'Game start request idempotency failed';
+  end if;
+  select question_id into v_question_one from public.studyspace_game_sessions where id=v_started.session_id;
+  select * into v_fresh from public.start_studyspace_game('mental_math_sprint','20000000-0000-4000-8000-000000000006');
+  select question_id into v_question_two from public.studyspace_game_sessions where id=v_fresh.session_id;
+  if v_question_one = v_question_two then
+    raise exception 'A replay reused a question before the approved pool was exhausted';
   end if;
   if v_started.challenge ? 'answer_key' then
     raise exception 'Challenge response leaked an answer key';

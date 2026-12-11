@@ -125,7 +125,16 @@ try {
   assert.equal(session.game_key, "mental_math_sprint");
   assert.ok(!JSON.stringify(session.challenge).includes("answer_key"), "Challenge response must not expose its answer key.");
 
-  const answer = 110;
+  const replayed = await rpc("start_studyspace_game", learnerToken, {
+    p_game_key: "mental_math_sprint",
+    p_client_request_id: crypto.randomUUID(),
+  });
+  const replaySession = Array.isArray(replayed) ? replayed[0] : replayed;
+  assert.ok(replaySession?.session_id, "Replay must return a fresh server-issued session.");
+  assert.notEqual(replaySession.challenge.prompt, session.challenge.prompt,
+    "A replay must select a previously unused approved question while the pool has one.");
+
+  const answer = session.challenge.prompt.includes("17 × 6 + 8") ? 110 : 67;
 
   const submitted = await rpc("submit_studyspace_game", learnerToken, {
     p_session_id: session.session_id,

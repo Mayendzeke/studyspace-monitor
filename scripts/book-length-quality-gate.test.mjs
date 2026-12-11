@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261210210000_studyspace_book_length_quality_gate.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261210181637_studyspace_book_length_quality_gate.sql", "utf8");
 
 test("manuscripts need at least ten chapters and 12,500 words before review", () => {
   assert.match(sql, /v_chapters < 10/);

@@ -71,46 +71,13 @@ test("migration files use applied Supabase versions and retain every applied mig
   const pendingVersions = (ledger.pending ?? []).map((file) => String(file).slice(0, 14));
   const expected = [...ledger.versions, ...pendingVersions].sort();
   assert.deepEqual(versions.slice().sort(), expected, "Checked-in migration files must match the source-applied ledger plus explicitly reviewed pending migrations.");
-  const remoteApplied = (ledger.remoteApplied ?? []).map(String).sort();
-  assert.equal(new Set(remoteApplied).size, remoteApplied.length, "Remote-only applied migration versions must be unique.");
-  assert.ok(remoteApplied.every((version) => !versions.includes(version) && !pendingVersions.includes(version)), "Remote-only applied migrations must not collide with local source or pending versions.");
-  assert.deepEqual(remoteApplied, [
-    "20261128141533",
-    "20261128141541",
-    "20261128142458",
-    "20261128223111",
-    "20261128223121",
-    "20261205222919",
-    "20261208121649",
-    "20261208121654",
-    "20261208121700",
-    "20261208122006",
-    "20261208122915",
-    "20261208123205",
-    "20261208125144",
-    "20261208130459",
-    "20261208131216",
-    "20261208140035",
-    "20261208140412",
-    "20261210171412",
-    "20261210171532",
-    "20261210171540",
-    "20261210171546",
-    "20261210173143",
-    "20261210174904",
-    "20261210181637",
-    "20261211031639",
-    "20261211061243",
-  ], "Record actual hosted versions, including timestamp-mapped source migrations.");
-  const mappings = ledger.remoteVersionMappings ?? {};
-  assert.equal(Object.keys(mappings).length, 20, "Every timestamp-mapped migration must have a source-to-remote mapping.");
-  for (const [sourceVersion, remoteVersion] of Object.entries(mappings)) {
-    assert.ok(ledger.versions.includes(sourceVersion), "Mapped source version is missing from applied versions: " + sourceVersion);
-    assert.ok(remoteApplied.includes(remoteVersion), "Mapped remote version is missing from remoteApplied: " + remoteVersion);
-  }
-  const latestRecordedVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
-  assert.equal(latestRecordedVersion, "20261211210000", "Migration source ledger must reflect the latest checked-in migration version.");
-  assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version) && !remoteApplied.includes(version)), "Pending migrations must not be recorded as applied.");
+  const remoteApplied = (ledger.remoteApplied ?? []).map(String);
+  assert.deepEqual(remoteApplied, [], "All applied remote migration versions must have exact local source files.");
+  assert.deepEqual(ledger.remoteVersionMappings ?? {}, {}, "Remote/source timestamp mappings must be fully reconciled.");
+  const latestRecordedVersion = [...ledger.versions].sort().at(-1);
+  assert.equal(latestRecordedVersion, "20261211061243", "Migration source ledger must match the latest applied production migration.");
+  assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest applied production version.");
+  assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version)), "Pending migrations must not be recorded as applied.");
 });
 
 const realtimeMigrations = [
@@ -147,7 +114,7 @@ test("every Edge Function has checked-in source and explicit JWT configuration",
 
 
 test("Reading Room gives active learners all published books without age or education-level visibility gates", () => {
-  const sql = readFileSync("supabase/migrations/20261210190000_studyspace_reading_library_all_ages.sql", "utf8");
+  const sql = readFileSync("supabase/migrations/20261210173143_studyspace_reading_library_all_ages.sql", "utf8");
   assert.match(sql, /status\s*=\s*'published'/i);
   assert.match(sql, /is_active_studyspace_learner\(\)/i);
   assert.match(sql, /to\s+authenticated/i);

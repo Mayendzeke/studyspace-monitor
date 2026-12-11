@@ -76,7 +76,7 @@ test("migration files use applied Supabase versions and retain every applied mig
   assert.deepEqual(remoteApplied, [], "All applied remote migration versions must have exact local source files.");
   assert.deepEqual(ledger.remoteVersionMappings ?? {}, {}, "Remote/source timestamp mappings must be fully reconciled.");
   const latestRecordedVersion = [...ledger.versions].sort().at(-1);
-  assert.equal(latestRecordedVersion, "20261211084306", "Migration source ledger must match the latest applied production migration.");
+  assert.equal(latestRecordedVersion, "20261211112153", "Migration source ledger must match the latest applied production migration.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest applied production version.");
   assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version)), "Pending migrations must not be recorded as applied.");
 });
@@ -122,4 +122,13 @@ test("Reading Room gives active learners all published books without age or educ
   assert.doesNotMatch(sql, /audience_levels|audience_grades|age_min|age_max|education_level/i);
   assert.match(sql, /studyspace_book_chapters/i);
   assert.match(sql, /studyspace_book_chapter_questions/i);
+});
+
+test("catalog-visible Reading Room preview chapters remain learner-readable without exposing hidden drafts", () => {
+  const sql = readFileSync("supabase/migrations/20261211112153_allow_catalog_visible_reading_previews.sql", "utf8");
+  assert.match(sql, /studyspace_book_chapters_learner_read_catalog/);
+  assert.match(sql, /to\\s+authenticated/i);
+  assert.match(sql, /is_active_studyspace_learner\\(\\)/i);
+  assert.match(sql, /b\\.status\\s*=\\s*'published'/i);
+  assert.match(sql, /b\\.catalog_visible\\s*=\\s*true/i);
 });

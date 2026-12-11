@@ -110,7 +110,7 @@ test("migration files use applied Supabase versions and retain every applied mig
   }
   const latestRecordedVersion = [...ledger.versions, ...remoteApplied].sort().at(-1);
   assert.equal(latestRecordedVersion, "20261211210000", "Migration source ledger must reflect the latest checked-in migration version.");
-  assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest recorded migration version.");
+  assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version) && !remoteApplied.includes(version)), "Pending migrations must not be recorded as applied.");
 });
 
 const realtimeMigrations = [

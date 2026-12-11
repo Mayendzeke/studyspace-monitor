@@ -229,6 +229,7 @@
     "20261212010000_studyspace_river_remembers_chapter_8.sql",
     "20261212020000_studyspace_game_question_rotation.sql",
     "20261212030000_studyspace_lab_activity_attempt_fields.sql",
-    "20261212030100_studyspace_expand_teacher_lab_areas.sql"
+    "20261212030100_studyspace_expand_teacher_lab_areas.sql",
+    "20261212040000_studyspace_expand_river_remembers_chapters_1_to_3.sql"
   ]
 }

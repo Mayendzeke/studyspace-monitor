@@ -132,3 +132,23 @@ test("catalog-visible Reading Room preview chapters remain learner-readable with
   assert.match(sql, /b\.status\s*=\s*'published'/i);
   assert.match(sql, /b\.catalog_visible\s*=\s*true/i);
 });
+
+
+test("River Remembers opening chapter expansion preserves draft state and recalculates word counts", () => {
+  const sql = readFileSync("supabase/migrations/20261212040000_studyspace_expand_river_remembers_chapters_1_to_3.sql", "utf8");
+  assert.match(sql, /b\.slug\s*=\s*'the-river-remembers'/i);
+  for (const chapter of [1, 2, 3]) assert.match(sql, new RegExp("chapter_number\\s*=\\s*" + chapter));
+  assert.match(sql, /set\s+word_count\s*=\s*cardinality\(regexp_split_to_array\(trim\(c\.body\)/i);
+  assert.doesNotMatch(sql, /update\s+public\.studyspace_books/i);
+  assert.doesNotMatch(sql, /status\s*=\s*'published'/i);
+});
+
+
+test("River Remembers middle chapter expansion remains a draft-only content update", () => {
+  const sql = readFileSync("supabase/migrations/20261212050000_studyspace_expand_river_remembers_chapters_4_to_5.sql", "utf8");
+  assert.match(sql, /b\.slug\s*=\s*'the-river-remembers'/i);
+  for (const chapter of [4, 5]) assert.match(sql, new RegExp("chapter_number\\s*=\\s*" + chapter));
+  assert.match(sql, /word_count=cardinality\(regexp_split_to_array\(trim\(c\.body\)/i);
+  assert.doesNotMatch(sql, /update\s+public\.studyspace_books/i);
+  assert.doesNotMatch(sql, /status\s*=\s*'published'/i);
+});

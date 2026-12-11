@@ -233,6 +233,7 @@
     "20261212040000_studyspace_expand_river_remembers_chapters_1_to_3.sql",
     "20261212050000_studyspace_expand_river_remembers_chapters_4_to_5.sql",
     "20261212060000_studyspace_expand_nala_wind_map_chapters_1_to_2.sql",
-    "20261212070000_studyspace_expand_lantern_ledger_and_tiko_chapters.sql"
+    "20261212070000_studyspace_expand_lantern_ledger_and_tiko_chapters.sql",
+    "20261212080000_studyspace_add_lantern_tiko_chapters_4.sql"
   ]
 }

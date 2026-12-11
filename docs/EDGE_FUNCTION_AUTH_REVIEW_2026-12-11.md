@@ -95,3 +95,22 @@ The current Student `main` source was inspected at `src/components/GuardianConse
 A separate read of Monitor repository `main` at `supabase/functions/guardian-consent/index.ts` confirms that the repository source already parses `leaderboardConsent` and invokes `submit_studyspace_guardian_link_consent_v2` with `p_leaderboard_consent`. The live Supabase deployment remains at version 26, whose retrieved source invokes the base RPC and does not pass that value.
 
 **Disposition:** the immediate code correction is already present in repository `main`; do not duplicate it in another code branch. The remaining action is a controlled deployment of the current repository source to Supabase, followed by a live synthetic-consent verification proving both true and false choices are stored with the separate consent timestamp/audit event. This deployment has not been performed in this review.
+
+
+## Guardian approval RPC privilege-boundary cross-check — 11 December 2026
+
+The three live guardian RPC definitions and effective EXECUTE privileges were queried directly from the production catalog. No function or grant was changed.
+
+| RPC | SECURITY DEFINER | Effective EXECUTE | Review |
+|---|---|---|---|
+| `submit_studyspace_guardian_link_consent(...)` | No | `service_role` only | Public invite submission is mediated by the Edge Function; anon/authenticated cannot call the RPC directly. |
+| `activate_studyspace_minor_learner(...)` | No | `service_role` only | In-person activation is mediated by the AAL2-checked Monitor Edge Function; direct client execution is denied. |
+| `approve_studyspace_guardian_link_consent(uuid,uuid)` | Yes | `service_role` only | The SECURITY DEFINER approval routine is not directly executable by anon/authenticated. The intended Edge Function validates the caller JWT, AAL2, active admin profile, and passes the validated JWT user ID as the verifier. |
+
+All three routines use an empty fixed `search_path`. The approval routine's internal SQL checks that the supplied verifier UUID belongs to an active admin, but does not independently inspect the caller JWT or AAL2. This is acceptable only while its service-role-only EXECUTE boundary is preserved and all invocations remain behind the authenticated, AAL2-checked Edge Function. Do not grant EXECUTE to authenticated clients as a shortcut.
+
+The in-person activation routine independently validates age 9–17 and pending status. The online submission routine independently validates age 9–17, pending status, one-time invite state, expiry and revocation. The approval routine rechecks pending status and age below 18, but does not repeat the lower age-9 bound; the submission routine already enforces that bound for the online path. If legacy or manually inserted pending guardian records can exist, add a lower-bound check to approval as defense in depth before broadening any workflow.
+
+### Disposition
+
+The service-role-only grants prevent direct client bypass of the Edge Function's MFA gate in the inspected production state. The remaining controls are operational: keep the service key server-side, preserve the exact grants, restrict invocation of the approval RPC to the intended Edge Function, and add synthetic tests for AAL1 denial, AAL2 approval, inactive-admin denial, wrong learner status, under-9 DOB, adult DOB, expired/redeemed invite, and concurrent redemption. No live data, schema, function, grant, or deployment was changed.

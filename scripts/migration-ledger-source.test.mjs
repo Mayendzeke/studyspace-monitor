@@ -174,3 +174,14 @@ test("Lantern Ledger and Tiko chapter expansion updates only existing draft chap
  assert.doesNotMatch(sql,/status\s*=\s*'published'/i);
  assert.doesNotMatch(sql,/delete\s+from\s+public\.studyspace_book_chapters/i);
 });
+
+
+test("Lantern and Tiko next chapters are inserted idempotently without publishing books", () => {
+ const sql=readFileSync("supabase/migrations/20261212080000_studyspace_add_lantern_tiko_chapters_4.sql","utf8");
+ assert.match(sql,/b\.slug\s*=\s*'the-lantern-ledger'/i);
+ assert.match(sql,/b\.slug\s*=\s*'tiko-and-the-rain-drum'/i);
+ for(const chapter of [3,4,5]) assert.match(sql,new RegExp("chapter_number\\s*=\\s*"+chapter));
+ assert.match(sql,/not\s+exists\s*\(\s*select\s+1\s+from\s+public\.studyspace_book_chapters/i);
+ assert.doesNotMatch(sql,/update\s+public\.studyspace_books/i);
+ assert.doesNotMatch(sql,/status\s*=\s*'published'/i);
+});

@@ -528,3 +528,28 @@ The migration also aligns adjacent authorization surfaces: direct/group attachme
 The migration ledger on the PR branch lists this file as pending only. It is not remotely applied. GitHub Actions run `48720491230` passed the isolated PostgreSQL 16 fixture applying the actual prior peer-privacy migration and this proposed migration, followed by authorization/RPC assertions; the full regression/build/Edge Function type-check job also passed. The PR deploy job was correctly skipped. Runs `48720490991` and `48720490993` passed the additional regression and Google integration workflows. The main-branch ledger test passed in push run `48704703530`.
 
 **Disposition:** source review found no blocking issue in this pass, but this is not a production security certification. PR #130 remains draft/unmerged and no production database object or learner record was changed by it. After explicit owner approval and merge, apply the migration in a controlled release and verify live grants, policies, trigger behavior and helper execution. Retain synthetic-only evidence as such; do not describe it as real learner/device testing.
+
+
+## Follow-up: notification column-level ACL finding — 11 December 2026
+
+A read-only production privilege check found that the `authenticated` role currently has column-level `INSERT` and `UPDATE` grants on `public.studyspace_notifications`. The grants include `title`, `user_id` and `read_at`.
+
+This matters because a table-level `REVOKE INSERT, UPDATE, DELETE` does not remove separately granted column-level privileges. A migration that performs only the table-level revoke would leave authenticated column-level INSERT/UPDATE capability in place.
+
+The finding was corrected in the draft Monitor PR #130 migration:
+
+- Explicitly revoke INSERT on all ten notification columns from `authenticated`.
+- Explicitly revoke UPDATE on all ten notification columns.
+- Grant only UPDATE on `read_at`.
+- Preserve SELECT access used by the Student notification centre and server-side notification emission.
+- Extend the PostgreSQL 16 fixture to assert that column-level INSERT is denied, `read_at` UPDATE remains available, and protected notification fields remain immutable.
+
+Corrected PR head: `294092ce076d237e5561016498508e49556387f9`.
+
+Validation:
+- Monitor regression/build run `48724047240` passed.
+- Google integration run `48724047227` passed.
+- Monitor build plus synthetic PostgreSQL 16 integration run `48724047250` passed; the PR deploy job was skipped as expected.
+- Production was not changed. The currently observed column-level grants remain until PR #130 is explicitly approved, merged and its migration applied.
+
+Scope limitation: the PostgreSQL fixture is synthetic and does not replace post-application production ACL inspection or authenticated-session authorization tests.

@@ -199,7 +199,7 @@ A second live-catalog pass traced every database function body that references `
 
 The helper itself only returns a boolean for a supplied learner UUID, based on active learner status and either age 18+ or verified guardian consent. It returns no profile fields. Nevertheless, direct execution by a learner would allow probing the eligibility state of arbitrary learner UUIDs. The reviewed Student frontend callsites use the public wrappers (friends overview/suggestions/search and group/message flows); no direct frontend call to the private helper was found in the inspected Student and Monitor source paths. This is a privacy-minimization issue even though the result is only a boolean.
 
-**Recommended controlled remediation:** revoke direct `EXECUTE` on `private.studyspace_peer_chat_eligible(uuid)` from `anon` and `authenticated`, retaining owner execution so the public `SECURITY DEFINER` wrappers can continue calling it. Before production rollout, create a migration on a fresh branch, test all listed wrappers with learner, guardian-pending, verified-guardian, adult learner and Monitor admin sessions, and verify direct PostgREST/RPC invocation is denied for anon and authenticated roles. Do not revoke privileges from the function owner or alter the wrapper logic. Confirm whether any deployed Edge Function calls the private helper directly before applying the migration.
+**Initial remediation hypothesis superseded by the invoker-path check below:** do not revoke `authenticated` EXECUTE yet. The helper is called by at least one public function that executes with invoker privileges, so removing the grant would break that supported Monitor workflow. A narrower grant change is not safe until the invoker wrapper is deliberately redesigned and regression-tested.
 
 ## Follow-up: client callsite spot checks
 
@@ -221,6 +221,28 @@ These are targeted callsite checks, not a complete repository-wide mapping of ev
 
 ## Updated disposition
 
-- The private peer-eligibility helper is an internal policy primitive, not a documented frontend RPC. Direct authenticated EXECUTE is unnecessary for the inspected call paths and should be removed through a tested migration.
-- The public wrapper functions remain the supported boundary; their existing accepted-connection and role checks must be preserved.
+- The private peer-eligibility helper is an internal policy primitive, not a documented frontend RPC. However, `admin_add_studyspace_group_member(uuid, uuid)` is a public authenticated invoker function that calls it, so authenticated EXECUTE is currently required by this call path.
+- Do not revoke authenticated EXECUTE until that invoker path is redesigned with an explicit privilege/RLS review and tested end-to-end.
 - No production grants, policies, database objects or learner data were changed during this follow-up.
+
+
+## Follow-up: live ACL, invoker dependency and Edge Function scan (11 December 2026)
+
+A fresh production catalog query resolved the helper's exact identity signature as `private.studyspace_peer_chat_eligible(p_learner uuid)`. Its owner is `postgres`. The effective ACL is:
+
+| Role | EXECUTE |
+|---|---|
+| `anon` | No |
+| `authenticated` | Yes |
+| `service_role` | Yes |
+| Function owner (`postgres`) | Yes |
+
+This corrects the earlier wording that grouped anon and authenticated together: the live ACL does **not** grant anon execution. `authenticated` and `service_role` have explicit grants; owner execution is retained.
+
+The key dependency is `public.admin_add_studyspace_group_member(uuid, uuid)`. The live definition is **SECURITY INVOKER** (not SECURITY DEFINER), has authenticated EXECUTE, performs `public.is_studyspace_admin()` before proceeding, validates an active learner and group type/school/level constraints, then calls the private eligibility helper. Because it runs with the caller's privileges, the authenticated grant on the private helper is currently needed for this path. Revoking authenticated EXECUTE without changing this wrapper would cause the Monitor admin-add-member workflow to fail at the helper call. Do not apply the previously suggested grant revocation as-is.
+
+Other listed public wrappers are owned by `postgres` and several are SECURITY DEFINER, but this does not make a blanket revoke safe while the invoker dependency remains. Any future redesign of the admin wrapper must explicitly review its table privileges, RLS behavior, `is_studyspace_admin()` AAL2 check, group-type restrictions and cross-school/grade checks before considering SECURITY DEFINER.
+
+A repository-wide scan of the 39 TypeScript/JavaScript files under `supabase/functions/` in the Monitor default branch found no literal reference to `studyspace_peer_chat_eligible`. This is a source scan of the current default branch, not proof about deployed code outside that repository or dynamically constructed SQL.
+
+**Disposition:** retain the current grants for now; do not create or apply a migration that revokes authenticated EXECUTE. The privacy-minimization concern remains because a direct authenticated caller with access to the private schema may be able to probe arbitrary UUID eligibility. Confirm whether `private` is exposed through PostgREST, then decide whether the schema should be removed from exposed schemas or whether a carefully reviewed wrapper redesign is justified. No production change was made.

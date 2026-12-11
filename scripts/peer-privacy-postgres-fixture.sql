@@ -136,7 +136,10 @@ insert into private.learner_test_eligibility values
 ('00000000-0000-4000-8000-000000000003',true,true,true),
 ('00000000-0000-4000-8000-000000000004',true,true,true),
 -- Deterministic fixture flag represents verified guardian approval + separate leaderboard consent.
-('00000000-0000-4000-8000-000000000005',true,true,true),\n('00000000-0000-4000-8000-000000000006',true,true,false),\n('00000000-0000-4000-8000-000000000007',true,true,true),\n('00000000-0000-4000-8000-000000000008',true,true,false);
+('00000000-0000-4000-8000-000000000005',true,true,true),
+('00000000-0000-4000-8000-000000000006',true,true,false),
+('00000000-0000-4000-8000-000000000007',true,true,true),
+('00000000-0000-4000-8000-000000000008',true,true,false);
 
 insert into public.student_connections
 (id, requester_id, addressee_id, pair_high, pair_low, status)

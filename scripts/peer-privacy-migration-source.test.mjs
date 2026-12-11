@@ -46,7 +46,7 @@ test("peer search requires an eligible caller and filters ineligible targets", (
 
 
 const ageGateMigration = readFileSync(
-  "supabase/migrations/20261211210000_studyspace_peer_chat_minimum_age_nine.sql",
+  "supabase/migrations/20261211061243_studyspace_peer_chat_minimum_age_nine.sql",
   "utf8",
 );
 

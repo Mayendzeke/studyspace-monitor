@@ -71,7 +71,7 @@ test("message attachment storage reads require the same live participant authori
 });
 
 test("notification content and idempotency fields are immutable to authenticated clients", () => {
-  assert.match(ageGateMigration, /revoke\s+update\s+on\s+table\s+public\.studyspace_notifications\s+from\s+authenticated/i);
+  assert.match(ageGateMigration, /revoke\\s+insert,\\s*update,\\s*delete\\s+on\\s+table\\s+public\\.studyspace_notifications\\s+from\\s+authenticated/i);
   assert.match(ageGateMigration, /revoke\s+update\s*\([\s\S]*?event_key[\s\S]*?read_at\s*\)\s+on\s+table\s+public\.studyspace_notifications\s+from\s+authenticated/i);
   assert.match(ageGateMigration, /grant\s+update\s*\(\s*read_at\s*\)\s+on\s+table\s+public\.studyspace_notifications\s+to\s+authenticated/i);
 });

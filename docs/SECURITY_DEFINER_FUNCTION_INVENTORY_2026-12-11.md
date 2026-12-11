@@ -463,3 +463,23 @@ The current Student UI wording says that turning visibility on makes the profile
 ### Deployment disposition
 
 No learner preference, guardian record, profile, function, grant or policy was changed. No production RPC was called with a live learner identity. Treat this as a high-priority pre-publication privacy/security blocker for the leaderboard feature until the setter and details RPC are corrected and tested.
+
+
+## Follow-up: learner directory search bypasses peer-eligibility filtering — 11 December 2026
+
+The live `private.studyspace_peer_chat_eligible(uuid)` helper returns true only for an active learner who is either at least 18 or has an approved guardian verification with consent and a verification timestamp.
+
+The live `public.search_studyspace_learners(text)` function checks only that the caller is an active learner. It searches all active learner profiles by preferred name, full name or Student ID and returns the matching learner UUID and display name. Institution, education level, grade, curriculum and country are returned when the target's leaderboard visibility preference is true. The function computes `can_invite` as the conjunction of caller and target peer eligibility, but it does not filter ineligible targets from the result set and does not reject an ineligible caller.
+
+This is materially different from `get_studyspace_friend_suggestions`, which returns no results unless the caller is peer-eligible and filters each target through the peer-eligibility helper. The Friends UI uses `search_studyspace_learners` for live search and renders the returned learner name even when `can_invite=false` (with a disabled “Not available yet” action). Thus the current search endpoint discloses discoverable names and stable learner UUIDs for active learners who have not met the peer-chat/guardian-consent gate, and permits an ineligible caller to enumerate matching names. This may defeat the intended privacy boundary even though it blocks the actual invitation.
+
+### Recommended correction — not applied
+
+- Require `private.studyspace_peer_chat_eligible(auth.uid())` before performing peer-directory search; return no rows or a clear eligibility error for an ineligible caller.
+- Add `and private.studyspace_peer_chat_eligible(p.id)` to the target profile filter, matching the suggestions RPC.
+- Keep `can_invite` as defense in depth if the UI needs it, but it should not be the only enforcement.
+- Preserve the existing query length cap, result limit and safe conditional education fields.
+- Test adult and guardian-approved callers, unapproved minors as callers, adult/approved targets, unapproved-minor targets, inactive targets, exact Student ID match, and mixed batches. Ineligible callers/targets should not appear in the returned rows.
+- Verify that this restriction aligns with the intended Study Space friend-discovery product policy before release; the conservative default is that a learner must be peer-eligible to be discoverable in peer search.
+
+No production RPC, profile, guardian record, permission or learner data was changed. This is an additional high-priority privacy gate to resolve alongside the leaderboard consent issue.

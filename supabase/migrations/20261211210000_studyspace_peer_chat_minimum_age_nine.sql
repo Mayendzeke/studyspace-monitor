@@ -42,6 +42,78 @@ as $function$
   );
 $function$;
 
+
+-- The public-profile details RPC is also callable directly with arbitrary IDs.
+-- Require an eligible caller as well as the existing target opt-in/eligibility
+-- checks so an under-age account cannot enumerate opted-in peer details.
+create or replace function public.get_studyspace_friend_public_details(p_learner_ids uuid[])
+returns table (
+  learner_id uuid,
+  is_visible boolean,
+  institution_type text,
+  avatar_path text,
+  xp_total bigint,
+  awards jsonb
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if not public.is_active_studyspace_learner() then
+    raise exception 'An active learner account is required';
+  end if;
+  if not private.studyspace_peer_chat_eligible((select auth.uid())) then
+    return;
+  end if;
+  if p_learner_ids is null or cardinality(p_learner_ids) = 0 then
+    return;
+  end if;
+  if cardinality(p_learner_ids) > 24 then
+    raise exception 'Request no more than 24 learner profiles at once';
+  end if;
+
+  return query
+  select
+    p.id,
+    true,
+    coalesce(p.institution_type, ''),
+    p.avatar_path,
+    xp.total_xp,
+    award_list.items
+  from public.profiles p
+  join public.student_leaderboard_preferences pref
+    on pref.learner_id = p.id and pref.is_visible is true
+  left join lateral (
+    select greatest(0, coalesce(sum(e.points), 0))::bigint as total_xp
+    from public.student_xp_events e
+    where e.learner_id = p.id
+  ) xp on true
+  left join lateral (
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'award_year', a.award_year,
+          'award_rank', a.award_rank,
+          'school_name', a.school_name_snapshot,
+          'xp_reward', a.xp_reward,
+          'access_months', a.access_months
+        ) order by a.award_year desc, a.award_rank
+      ),
+      '[]'::jsonb
+    ) as items
+    from public.studyspace_annual_school_awards a
+    where a.learner_id = p.id
+  ) award_list on true
+  where p.id = any(p_learner_ids)
+    and p.id <> (select auth.uid())
+    and p.role = 'learner'
+    and p.account_status = 'active'
+    and private.studyspace_leaderboard_eligible(p.id);
+end;
+$function$;
+
 -- Pair keys are used by the unique-pair index and must be derived from the two
 -- participant IDs. INSERT privileges alone otherwise let a caller reverse or
 -- randomize the keys to bypass the one-request-per-pair uniqueness rule.

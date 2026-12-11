@@ -53,4 +53,4 @@ Each book must contain at least 10 chapters, every chapter must have at least 1,
 }
 ```
 
-The example is illustrative, not a complete importable book. The importer requires six or more fully-authored question/key pairs per chapter and all length/glossary gates.
+The example is illustrative, not a complete importable book. The importer requires exactly six fully-authored question/key pairs per chapter and all length/glossary gates.

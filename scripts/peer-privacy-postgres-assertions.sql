@@ -185,9 +185,7 @@ begin
     insert into public.student_connections(id,requester_id,addressee_id,status)
     values ('10000000-0000-4000-8000-000000000003',
       '00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-000000000003',
-      '00000000-0000-4000-8000-000000000003',
-      '00000000-0000-4000-8000-000000000001','pending');
+      '00000000-0000-4000-8000-000000000003','pending');
     raise exception 'Adult unexpectedly sent a request to an under-9 learner';
   exception when insufficient_privilege then null;
   end;
@@ -196,12 +194,10 @@ begin
     '00000000-0000-4000-8000-000000000001',
     '00000000-0000-4000-8000-000000000006','pending');
   begin
-    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    insert into public.student_connections(id,requester_id,addressee_id,status)
     values ('10000000-0000-4000-8000-000000000005',
       '00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-000000000008',
-      '00000000-0000-4000-8000-000000000008',
-      '00000000-0000-4000-8000-000000000001','pending');
+      '00000000-0000-4000-8000-000000000008','pending');
     raise exception 'Adult unexpectedly sent a request to an unconsented minor';
   exception when insufficient_privilege then null;
   end;
@@ -214,12 +210,10 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003'
 do $$
 begin
   begin
-    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    insert into public.student_connections(id,requester_id,addressee_id,status)
     values ('10000000-0000-4000-8000-000000000006',
       '00000000-0000-4000-8000-000000000003',
-      '00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-000000000003','pending');
+      '00000000-0000-4000-8000-000000000001','pending');
     raise exception 'Under-9 learner unexpectedly sent a friend request';
   exception when insufficient_privilege then null;
   end;

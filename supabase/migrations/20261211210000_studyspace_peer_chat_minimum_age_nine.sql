@@ -97,7 +97,7 @@ create policy studyspace_group_attachment_read
 -- Notifications are created by the private SECURITY DEFINER emitter. Clients
 -- should only be able to set their own read timestamp, never rewrite content,
 -- routing, owner, entity or idempotency key.
-revoke update on table public.studyspace_notifications from authenticated;
+revoke insert, update, delete on table public.studyspace_notifications from authenticated;
 revoke update (
   id, user_id, category, title, body, action_page, entity_id, event_key, created_at, read_at
 ) on table public.studyspace_notifications from authenticated;

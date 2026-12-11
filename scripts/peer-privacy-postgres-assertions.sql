@@ -141,6 +141,25 @@ end $$;
 reset role;
 
 
+
+-- A caller cannot reverse or randomize pair keys to bypass the unique pair index.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+begin
+  begin
+    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    values ('10000000-0000-4000-8000-000000000007',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000004',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000004','pending');
+    raise exception 'Reversed pair keys unexpectedly passed the canonical pair constraint';
+  exception when check_violation then null;
+  end;
+end $;
+reset role;
+
 -- Central peer eligibility enforces age 9+ even when a guardian record exists.
 do $$
 begin

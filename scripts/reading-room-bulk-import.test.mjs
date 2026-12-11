@@ -41,3 +41,10 @@ test("bulk importer does not embed a service-role credential", () => {
 test("story word counting uses whitespace boundaries rather than literal backslash characters", () => {
   assert.ok(importer.includes("split(/\\s+/)"));
 });
+
+test("all target book records are confirmed draft before the first chapter write", () => {
+  const preflight = importer.indexOf("bookRows.set(book.slug, bookRow)");
+  const firstWrite = importer.indexOf(".upsert({");
+  assert.ok(preflight >= 0 && firstWrite > preflight);
+  assert.match(importer, /bookRow\.status !== 'draft'/);
+});

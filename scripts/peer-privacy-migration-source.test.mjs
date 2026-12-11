@@ -37,7 +37,9 @@ test("friend public details are limited to visible eligible learners and bounded
 });
 
 test("peer search requires an eligible caller and filters ineligible targets", () => {
-  assert.match(migration, /if\s+not\s+private\.studyspace_peer_chat_eligible\(auth\.uid\(\)\)\s+then/i);
-  assert.match(migration, /and\s+private\.studyspace_peer_chat_eligible\(p\.id\)/i);
+  assert.match(migration, /private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\)/i);
+  assert.match(migration, /private\.studyspace_peer_chat_eligible\(p\.id\)/i);
+  assert.match(migration, /extract\(year from age\(timezone\('Africa\/Mbabane', now\(\)\)::date, caller\.date_of_birth\)\) >= 9/i);
+  assert.match(migration, /extract\(year from age\(timezone\('Africa\/Mbabane', now\(\)\)::date, p\.date_of_birth\)\) >= 9/i);
   assert.match(migration, /limit\s+15/i);
 });

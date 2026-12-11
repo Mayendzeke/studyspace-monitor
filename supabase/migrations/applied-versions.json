@@ -240,7 +240,9 @@
     "20261210181637",
     "20261211031639"
   ],
-  "pending": [],
+  "pending": [
+    "20261211210000_studyspace_peer_chat_minimum_age_nine.sql"
+  ],
   "remoteVersionMappings": {
     "20261208120000": "20261208121649",
     "20261208125000": "20261208121654",

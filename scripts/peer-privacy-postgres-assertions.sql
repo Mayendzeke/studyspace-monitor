@@ -92,7 +92,7 @@ do $$
 declare n integer;
 begin
   select count(*) into n from public.search_studyspace_learners('Adult');
-  if n <> 2 then raise exception 'Expected two eligible adult search results, got %', n; end if;
+  if n <> 1 then raise exception 'Expected one other eligible adult search result, got %', n; end if;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
 do $$

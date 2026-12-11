@@ -142,7 +142,7 @@ reset role;
 
 
 -- Central peer eligibility enforces age 9+ even when a guardian record exists.
-do $
+do $$
 begin
   if not private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000001') then
     raise exception 'Adult learner should be peer eligible';
@@ -162,12 +162,12 @@ begin
   if private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000008') then
     raise exception 'Minor without verified guardian approval must remain ineligible';
   end if;
-end $;
+end $$;;
 
 -- Friend requests cannot bypass the age gate by using a known UUID.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 begin
   begin
     insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
@@ -195,13 +195,13 @@ begin
     raise exception 'Adult unexpectedly sent a request to an unconsented minor';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $$;;
 reset role;
 
 -- An under-9 requester cannot send a request even when the target is eligible.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
-do $
+do $$
 begin
   begin
     insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
@@ -213,10 +213,10 @@ begin
     raise exception 'Under-9 learner unexpectedly sent a friend request';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $$;;
 reset role;
 
-do $
+do $$
 begin
   if not exists (select 1 from public.student_connections where id='10000000-0000-4000-8000-000000000004' and status='pending') then
     raise exception 'Exactly-9 guardian-approved learner request was not stored';
@@ -228,40 +228,40 @@ begin
   )) then
     raise exception 'A prohibited age/consent friend request was stored';
   end if;
-end $;
+end $$;;
 
 
 -- Message attachment storage must follow the same participant and peer-eligibility gates.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
-do $
+do $$
 declare n integer;
 begin
   select count(*) into n from storage.objects where name='adult1/dm-eligible.pdf';
   if n <> 1 then raise exception 'Eligible direct-message recipient could not read attachment'; end if;
-end $;
+end $$;;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
-do $
+do $$
 declare n integer;
 begin
   select count(*) into n from storage.objects where name='adult1/dm-under9.pdf';
   if n <> 0 then raise exception 'Under-9 learner could read a direct-message attachment'; end if;
   select count(*) into n from storage.objects where name='groups/group1/child.pdf';
   if n <> 0 then raise exception 'Under-9 learner could read a group-chat attachment'; end if;
-end $;
+end $$;;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 declare n integer;
 begin
   select count(*) into n from storage.objects where name='groups/group1/adult1.pdf';
   if n <> 1 then raise exception 'Eligible group member could not read group attachment'; end if;
   select count(*) into n from storage.objects where name='00000000-0000-4000-8000-000000000001/orphaned-own-upload.pdf';
   if n <> 1 then raise exception 'Active learner cannot read their own uploaded attachment'; end if;
-end $;
+end $$;;
 reset role;
 
 -- Notifications are server-authored; authenticated users may update read_at only.
-do $
+do $$
 begin
   if has_table_privilege('authenticated','public.studyspace_notifications','UPDATE') then
     raise exception 'Authenticated still has table-level notification UPDATE';
@@ -280,12 +280,12 @@ begin
      or has_column_privilege('authenticated','public.studyspace_notifications','id','UPDATE') then
     raise exception 'Authenticated can still rewrite protected notification fields';
   end if;
-end $;
+end $$;;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 update public.studyspace_notifications set read_at=now()
 where id='50000000-0000-4000-8000-000000000001';
-do $
+do $$
 begin
   begin
     update public.studyspace_notifications set title='Forged notification'
@@ -293,14 +293,14 @@ begin
     raise exception 'Notification title unexpectedly remained writable';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $$;;
 reset role;
-do $
+do $$
 begin
   if (select title from public.studyspace_notifications where id='50000000-0000-4000-8000-000000000001') <> 'A real notification'
      or (select read_at from public.studyspace_notifications where id='50000000-0000-4000-8000-000000000001') is null then
     raise exception 'Notification read-state/content integrity assertion failed';
   end if;
-end $;
+end $$;;
 
 select 'peer privacy PostgreSQL integration assertions passed' as result;

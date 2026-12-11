@@ -39,6 +39,8 @@ A learner suggested moving the strips closer to the fan to see whether they move
 
 “If we move one strip closer and leave the other where it was, the test is no longer fair,” he said. “We would be changing both the material and the distance.”
 
+Mr Dube reminded them that the order of testing could also matter if the fan setting or room conditions changed. To reduce confusion, they agreed to let the room settle between trials and to use the same sequence written in their plan. They labelled each strip before beginning so that nobody would mix up the observations. Nala recorded the date, the materials and the procedure at the top of the page. A reader who had not been in the room should be able to understand how the class carried out the comparison.
+
 The class discussed why repeated tests could be useful. A single observation might be affected by a small movement, a loose grip or an unexpected puff of air. Repeating a test in the same way could help them notice whether a result appeared consistently. Even then, they would need to describe exactly what they had done.
 
 Nala added a column to her table for a second observation. The class repeated the test, keeping the same positions and fan setting. Their notes were similar, although the movement was not identical each time.

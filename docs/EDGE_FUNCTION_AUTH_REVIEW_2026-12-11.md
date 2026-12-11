@@ -51,3 +51,28 @@ Record results using synthetic test accounts only. Do not use real learner recor
 ## Disposition
 
 No production changes were made. This is a source-level control review only; no external penetration test, live attacker simulation, or role-based runtime test was performed.
+
+
+## Focused guardian-flow review — deployed source version 26 (11 December 2026)
+
+The live source for `guardian-consent` (version 26, `verify_jwt=false`) and `manage-guardian-verification` (version 30, `verify_jwt=true`) was retrieved and compared with the live database RPC definitions. This was a static review; no requests were submitted and no learner records were changed.
+
+### Controls confirmed
+
+- `guardian-consent` requires POST, an exact configured application Origin, and valid service configuration. The gateway JWT check is intentionally disabled because invite redemption is a pre-session flow.
+- `issue_invite` verifies the learner's Student ID/password through Supabase Auth, then confirms the matching profile is a learner in `pending_guardian_verification`. It creates a cryptographically random 32-byte token and stores only its SHA-256 hash with a 14-day expiry.
+- `get_invite` and `submit_consent` require the token format and use its hash to locate an unredeemed, unrevoked, unexpired invite. The database submission routine locks the invite and learner rows, checks age 9–17 and pending status, records consent as pending, redeems the invite, and writes an audit event. Concurrent or repeat redemption should fail through row locking and the one-time state checks; runtime confirmation remains outstanding.
+- `manage-guardian-verification` requires a Bearer token validated by `auth.getUser`, AAL2, and an active admin profile before it uses service-role access. The caller identity used for approval is taken from the validated JWT, not from the request body. The approval RPC records the verified administrator and an audit event.
+- The direct client EXECUTE grants for the underlying consent/approval RPCs are absent for both `anon` and `authenticated`; the Edge Functions are the intended controlled invocation paths.
+
+### Gaps and verification items
+
+1. **Guardian invite token is carried in a URL query parameter.** The generated link places the bearer token in `?guardian_consent=`. The Edge Function responses use `Cache-Control: no-store`, but the reviewed response headers do not set `Referrer-Policy`. A token in browser history, copied URLs, screenshots, analytics, referrer headers or support logs can expose the invitation. No evidence of an actual leak was found. Before relying on this flow, ensure the Student page immediately removes the token from the visible URL after securely capturing it, sets a strict page-level `Referrer-Policy: no-referrer`, loads no third-party scripts on the consent page, and never logs the raw token. Verify this on production with synthetic invites.
+2. **Rate limiting was not evident in the retrieved `guardian-consent` handler.** Student password verification benefits from Supabase Auth controls, but invite lookup and consent submission have no explicit application-level per-token/IP throttle in this source. The token has high entropy and one-time expiry controls, so this is not equivalent to a token-guessing vulnerability; nevertheless, add bounded request throttling and alerting without locking out legitimate guardians.
+3. **Leaderboard consent version path mismatch.** The live database has a separate `submit_studyspace_guardian_link_consent_v2(..., p_leaderboard_consent)` wrapper that records a distinct leaderboard choice and audit event. The deployed `guardian-consent` handler calls the base `submit_studyspace_guardian_link_consent(...)` routine, not the v2 wrapper, and its request payload does not pass a leaderboard-consent value. Therefore this deployed online guardian flow does not record the separate leaderboard-consent field through the v2 path. Confirm whether leaderboard consent is intentionally omitted from this journey; if the UI collects it, this is a data-integrity defect requiring a coordinated UI/Edge Function/RPC change and tests. Do not infer consent from general guardian consent.
+4. **Origin restriction is not authentication.** This is correctly supplemented by the one-time bearer token for invite actions and by password verification for `issue_invite`. Preserve that distinction; do not treat CORS as a non-browser access barrier.
+5. **Admin role granularity.** The verification handler checks active `role='admin'` plus AAL2, not a separate `guardian.manage` permission. Confirm that all active admin accounts are intended to access guardian identity and phone data and approve minor accounts. If Monitor departments should be restricted, add a specific permission gate after checking existing role assignments and UI behavior.
+
+### Disposition
+
+No live Edge Function, database function, grant, secret, policy, learner account or guardian record was changed. Priority next steps are (a) verify URL-token scrubbing and page security headers on the Student consent route, (b) establish whether the form presents a separate leaderboard consent control, (c) decide and test guardian-specific Monitor permissions, and (d) run synthetic negative tests for expiry, revocation, replay, concurrency, and throttling.

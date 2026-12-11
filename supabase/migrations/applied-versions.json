@@ -247,7 +247,8 @@
     "20261211030100_studyspace_expand_teacher_lab_areas.sql",
     "20261211220000_studyspace_river_remembers_chapter_6.sql",
     "20261211230000_studyspace_river_remembers_chapter_7.sql",
-    "20261212010000_studyspace_river_remembers_chapter_8.sql"
+    "20261212010000_studyspace_river_remembers_chapter_8.sql",
+    "20261212020000_studyspace_game_question_rotation.sql"
   ],
   "remoteVersionMappings": {
     "20261208120000": "20261208121649",

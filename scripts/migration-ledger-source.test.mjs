@@ -127,8 +127,8 @@ test("Reading Room gives active learners all published books without age or educ
 test("catalog-visible Reading Room preview chapters remain learner-readable without exposing hidden drafts", () => {
   const sql = readFileSync("supabase/migrations/20261211112153_allow_catalog_visible_reading_previews.sql", "utf8");
   assert.match(sql, /studyspace_book_chapters_learner_read_catalog/);
-  assert.match(sql, /to\\s+authenticated/i);
-  assert.match(sql, /is_active_studyspace_learner\\(\\)/i);
-  assert.match(sql, /b\\.status\\s*=\\s*'published'/i);
-  assert.match(sql, /b\\.catalog_visible\\s*=\\s*true/i);
+  assert.match(sql, /to\s+authenticated/i);
+  assert.match(sql, /is_active_studyspace_learner\(\)/i);
+  assert.match(sql, /b\.status\s*=\s*'published'/i);
+  assert.match(sql, /b\.catalog_visible\s*=\s*true/i);
 });

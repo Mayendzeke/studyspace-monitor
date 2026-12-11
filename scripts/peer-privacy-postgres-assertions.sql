@@ -373,6 +373,8 @@ begin
   if n <> 1 then raise exception 'Under-9 learner can see other group members'; end if;
   select count(*) into n from public.studyspace_user_presence;
   if n <> 1 then raise exception 'Under-9 learner can see other learners presence'; end if;
+  select count(*) into n from public.get_studyspace_friend_public_details(array['00000000-0000-4000-8000-000000000004'::uuid]);
+  if n <> 0 then raise exception 'Under-9 learner can enumerate opted-in peer profile details'; end if;
   select count(*) into n from public.studyspace_group_message_receipts
     where learner_id <> (select auth.uid());
   if n <> 0 then raise exception 'Under-9 learner can see other learners message receipts'; end if;
@@ -394,6 +396,8 @@ declare n integer;
 begin
   select count(*) into n from public.studyspace_user_presence;
   if n <> 2 then raise exception 'Eligible group member should see self and eligible peers presence, got %', n; end if;
+  select count(*) into n from public.get_studyspace_friend_public_details(array['00000000-0000-4000-8000-000000000004'::uuid]);
+  if n <> 1 then raise exception 'Eligible learner should read opted-in peer profile details'; end if;
 end $;
 reset role;
 do $

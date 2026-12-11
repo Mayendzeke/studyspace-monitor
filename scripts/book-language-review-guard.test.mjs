@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261208190001_require_siswati_language_review.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261210171412_require_siswati_language_review.sql", import.meta.url), "utf8");
 
 test("siSwati manuscripts cannot be approved or published without a completed language review", () => {
   assert.match(migration, /NEW\.language = 'siSwati'/);

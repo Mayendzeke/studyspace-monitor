@@ -119,3 +119,30 @@ Recommended action: review available Supabase Auth settings and enable leaked-pa
 
 - 2026-12-11: Read-only production catalog and Security Advisor review. No production changes made.
 - 2026-12-11: Added PostgREST configuration limitation and private-schema function/trigger EXECUTE inventory. No production changes made.
+
+
+## Follow-up: current Security Advisor issue snapshot and API exposure evidence (11 December 2026)
+
+The current Supabase Issues API was queried again with security severity `info` (therefore including warning and informational findings). It returned a completed security check with these groups:
+
+| Issue | Severity | Current affected count |
+|---|---|---:|
+| Authenticated users can execute public SECURITY DEFINER functions | Warning | 77 |
+| RLS enabled with no policies | Info | 15 |
+| Extension installed in public schema (`pg_net`) | Warning | 1 |
+| Leaked-password protection disabled | Warning | 1 |
+| Insufficient MFA options | Warning | 1 |
+
+This is the current issue snapshot, not a count of vulnerabilities or incidents. The 15-table result includes 11 public and four private tables, and must be interpreted with the separate catalog grant review already recorded above.
+
+The Supabase documentation search confirmed the Data API exposure model: a schema must be included in the exposed-schema configuration, and role grants determine which objects can be reached; table RLS then scopes row access. Function EXECUTE grants are separate from table RLS. Official guidance: https://supabase.com/docs/guides/api/securing-your-api
+
+**Exposure status remains unverified.** The available Supabase project metadata and SQL session do not expose the effective hosted project's API schema list. A SQL `current_setting('pgrst.db_schemas', true)` value of NULL is not evidence that `private` is or is not exposed. The hosted Dashboard setting must be checked directly:
+
+1. Open Supabase Dashboard → project `studyspace-core`.
+2. Open **Settings → API** (the Dashboard may label this **Data API** depending on its current layout).
+3. Inspect **Exposed schemas** / **Schemas exposed in the Data API**.
+4. Record the exact list and confirm whether `private` appears. Do not change the list during this inspection.
+5. If `private` is exposed, perform controlled authenticated and unauthenticated API denial tests before deciding on any schema/grant change. If it is not exposed, record that as a compensating boundary, while still retaining least-privilege grants.
+
+No production configuration, schema exposure, grants, MFA settings or learner data were changed in this follow-up.

@@ -100,3 +100,19 @@ test("group rosters and message receipts exclude peers who fail the shared eligi
   assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_receipts_write/i);
   assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_receipts_update/i);
 });
+
+
+test("group roster and receipt reads require an eligible viewer", () => {
+  const roster = ageGateMigration.slice(
+    ageGateMigration.indexOf("create policy studyspace_group_members_view"),
+    ageGateMigration.indexOf("drop policy if exists studyspace_group_receipts_update"),
+  );
+  const receipts = ageGateMigration.slice(
+    ageGateMigration.indexOf("create policy studyspace_group_receipts_view"),
+    ageGateMigration.indexOf("drop policy if exists studyspace_group_receipts_write"),
+  );
+  assert.match(roster, /private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\)/i);
+  assert.match(roster, /private\.studyspace_peer_chat_eligible\(learner_id\)/i);
+  assert.match(receipts, /private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\)/i);
+  assert.match(receipts, /public\.is_studyspace_group_member\(gm\.group_id,\s*\(select auth\.uid\(\)\)\)/i);
+});

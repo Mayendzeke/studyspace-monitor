@@ -140,3 +140,16 @@ The Student privacy patch is proposed separately in [planner PR #130](https://gi
 
 
 Student guardian token privacy PR #130 was merged on 11 December 2026 as commit `afb8cc6cf4d6df40def5f2ecd626ac2c51cb3627`. All four PR checks completed successfully: Build, Student app quality gate, Google integration checks and Chromium browser smoke (including PWA install/offline reload). GitHub Pages deployment and the post-merge quality workflow were triggered by the push and were still in progress at the last status check. Merge does not establish that real guardian-device testing, HTTP response-header inspection, or live synthetic invite tests have been performed. Google Fonts remain globally loaded in `index.html`; the guardian route is not yet isolated from that third-party request.
+
+
+## Student guardian-token deployment follow-up — 11 December 2026
+
+Student PR #130 is merged to `main` as commit `afb8cc6cf4d6df40def5f2ecd626ac2c51cb3627`. The corresponding GitHub Pages workflow run [48696521850](https://github.com/Mayendzeke/planner/actions/runs/48696521850) completed with conclusion `success`; both the build and deploy jobs completed successfully. The post-merge quality workflow also passed. The production build included the token-capture change, and its CI steps completed the Supabase connection validation and PWA install-asset verification.
+
+The merged Student page uses `useLayoutEffect` to capture the one-time query token before paint, deletes only `guardian_consent` from the URL with `history.replaceState`, and preserves other query parameters and the hash. The site-wide HTML includes `<meta name="referrer" content="no-referrer" />`. This is a deployed code-level mitigation, not proof of the actual HTTP response header or of all browser history/referrer behavior.
+
+A fresh source inspection confirms `index.html` still loads DM Sans and Manrope from `fonts.googleapis.com` / `fonts.gstatic.com` globally. Therefore the guardian route is not isolated from third-party font requests. No change was made to typography or font hosting during this follow-up.
+
+The live Pages URL could not be reached from the available inspection environment, so the actual response headers and served HTML were not independently fetched. A read-only Supabase log query for `guardian-consent` Edge Function requests returned no matching entries in the queried log window; no synthetic invitation requests were run. No real guardian or learner data was used.
+
+**Current disposition:** deployment is complete and automated checks pass, but guardian-consent release verification remains open. Outstanding: inspect the actual `Referrer-Policy` response header; run invalid-token and wrong-Origin/CORS negative tests; run synthetic true/false leaderboard-consent submissions against a controlled test learner (or isolated test data); review rate limiting and abuse controls; confirm `APP_ORIGIN` and key/secret handling; and complete real-device testing. Do not treat this deployment as a full security or legal certification.

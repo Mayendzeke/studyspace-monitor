@@ -152,3 +152,13 @@ test("River Remembers middle chapter expansion remains a draft-only content upda
   assert.doesNotMatch(sql, /update\s+public\.studyspace_books/i);
   assert.doesNotMatch(sql, /status\s*=\s*'published'/i);
 });
+
+
+test("Nala and the Wind Map chapter expansion preserves draft status and updates only existing chapters", () => {
+ const sql=readFileSync("supabase/migrations/20261212060000_studyspace_expand_nala_wind_map_chapters_1_to_2.sql","utf8");
+ assert.match(sql,/b\.slug\s*=\s*'nala-and-the-wind-map'/i);
+ for(const chapter of [1,2]) assert.match(sql,new RegExp("chapter_number\\s*=\\s*"+chapter));
+ assert.match(sql,/word_count=cardinality\(regexp_split_to_array\(trim\(c\.body\)/i);
+ assert.doesNotMatch(sql,/update\s+public\.studyspace_books/i);
+ assert.doesNotMatch(sql,/status\s*=\s*'published'/i);
+});

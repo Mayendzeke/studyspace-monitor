@@ -103,11 +103,18 @@ export default function ReadingRoomBulkImporter() {
     let savedChapters = 0
     let savedQuestions = 0
     try {
+      const bookRows = new Map<string, { id: string; status: string }>()
+      // Resolve every target and verify its draft state before writing any chapter or question.
       for (const book of manifest.books) {
-        setProgress('Finding existing catalogue record: ' + book.slug)
+        setProgress('Checking catalogue record: ' + book.slug)
         const { data: bookRow, error: bookError } = await supabase.from('studyspace_books').select('id,status').eq('slug', book.slug).single()
         if (bookError || !bookRow) throw new Error(book.slug + ': catalogue record not found. Create the book record first. ' + (bookError?.message || ''))
-        if (bookRow.status !== 'draft') throw new Error(book.slug + ': return the book to draft before importing or replacing manuscript content.')
+        if (bookRow.status !== 'draft') throw new Error(book.slug + ': book must be in draft before import.')
+        bookRows.set(book.slug, bookRow)
+      }
+      for (const book of manifest.books) {
+        const bookRow = bookRows.get(book.slug)
+        if (!bookRow) throw new Error(book.slug + ': preflight catalogue record was not found.')
         for (const chapter of book.chapters) {
           setProgress(book.slug + ' · chapter ' + chapter.chapter_number + ' of ' + book.chapters.length)
           const { data: chapterRow, error: chapterError } = await supabase.from('studyspace_book_chapters').upsert({

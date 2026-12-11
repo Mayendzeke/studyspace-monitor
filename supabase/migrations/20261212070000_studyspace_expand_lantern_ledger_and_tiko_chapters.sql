@@ -66,7 +66,7 @@ Her aunt asked her to explain the choice rather than just point to the number. L
 Lindiwe wrote the word budget above the figures. Beneath it she added a note: estimate first, record every payment, and check the result after the market. Her market plan was beginning to look like something she could explain.$body$),E'\\s+')),
     updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-lantern-ledger' and c.chapter_number=1;
+where c.book_id=b.id and b.slug='the-lantern-ledger' and b.status='draft' and c.chapter_number=1;
 
 update public.studyspace_book_chapters c
 set body=$body$On market morning, Lindiwe arranged her lanterns on a clean cloth and placed a small sign beside them. She kept the notebook and a pencil in a tin under the table. Her aunt helped her check that the display was stable and that the lanterns were not connected to unsafe wiring. The small solar lights were switched off until customers wanted to see them.
@@ -121,7 +121,7 @@ The missing coin had been a missing step in her thinking. Lindiwe learned that c
 Before packing up, she thanked the boy who had helped her. She also wrote a short note about what had gone well and what she needed to improve: count change carefully, record transactions immediately and check the cash before closing.$body$),E'\\s+')),
     updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-lantern-ledger' and c.chapter_number=2;
+where c.book_id=b.id and b.slug='the-lantern-ledger' and b.status='draft' and c.chapter_number=2;
 
 update public.studyspace_book_chapters c
 set body=$body$The following week, Lindiwe did not rush to make more lanterns. First she looked at her notebook.
@@ -180,7 +180,7 @@ Her aunt looked through the notebook and noticed that Lindiwe had added dates to
 Lindiwe smiled. The notebook was no longer just a list of sales. It had become a tool for making better decisions. The next market would bring new results, and she was ready to record them honestly.$body$),E'\\s+')),
     updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-lantern-ledger' and c.chapter_number=3;
+where c.book_id=b.id and b.slug='the-lantern-ledger' and b.status='draft' and c.chapter_number=3;
 
 update public.studyspace_book_chapters c
 set body=$body$Tiko heard the sound every afternoon.
@@ -235,7 +235,7 @@ The old drum made another hollow sound. This time Tiko smiled.
 Gogo Mkhonta nodded. “A reminder is useful when it leads us to a safe plan.”$body$),E'\\s+')),
     updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='tiko-and-the-rain-drum' and c.chapter_number=1;
+where c.book_id=b.id and b.slug='tiko-and-the-rain-drum' and b.status='draft' and c.chapter_number=1;
 
 update public.studyspace_book_chapters c
 set body=$body$The next rainy day came while the children were in class. Water ran from the roof and splashed onto the path. Their teacher asked the class to watch from the doorway, away from the slippery ground. Nobody went outside during the storm.
@@ -286,4 +286,4 @@ The children looked at their chart. It held dates, water levels and notes about 
 Before going home, Tiko checked that the tools had been returned and that the watering cans were stored neatly. The barrel remained closed and secured. The garden was ready for the next day, and the class had learned that caring for water was a job they could share safely.$body$),E'\\s+')),
     updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='tiko-and-the-rain-drum' and c.chapter_number=2;
+where c.book_id=b.id and b.slug='tiko-and-the-rain-drum' and b.status='draft' and c.chapter_number=2;

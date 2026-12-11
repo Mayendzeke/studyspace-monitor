@@ -68,7 +68,7 @@ select b.id, n.chapter_number, n.chapter_title, n.chapter_body,
        n.chapter_glossary, 1, now(), now()
 from new_chapters n
 join public.studyspace_books b on b.slug = n.slug
-where not exists (
+where b.status = 'draft' and not exists (
   select 1 from public.studyspace_book_chapters c
   where c.book_id = b.id and c.chapter_number = n.chapter_number
 );

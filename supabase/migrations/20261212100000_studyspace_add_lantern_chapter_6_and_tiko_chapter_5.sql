@@ -65,7 +65,7 @@ The figures no longer felt like a pile of coins to count at the end of the day. 
   {"term":"cash flow","definition":"The movement of money into and out of a business over time."}
 ]'::jsonb, 1, now(), now()
 from public.studyspace_books b
-where b.slug = 'the-lantern-ledger'
+where b.status = 'draft' and b.slug = 'the-lantern-ledger'
   and not exists (select 1 from public.studyspace_book_chapters c where c.book_id=b.id and c.chapter_number=6);
 
 insert into public.studyspace_book_chapters
@@ -137,5 +137,5 @@ The old rain drum tapped softly when the breeze crossed the yard. Tiko listened,
   {"term":"deposition","definition":"The settling of material carried by water, wind or ice."}
 ]'::jsonb, 1, now(), now()
 from public.studyspace_books b
-where b.slug = 'tiko-and-the-rain-drum'
+where b.status = 'draft' and b.slug = 'tiko-and-the-rain-drum'
   and not exists (select 1 from public.studyspace_book_chapters c where c.book_id=b.id and c.chapter_number=5);

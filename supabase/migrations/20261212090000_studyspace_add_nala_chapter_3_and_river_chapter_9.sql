@@ -69,7 +69,7 @@ She looked at the two tables and saw that the class had gained more than a colle
   {"term":"limitation","definition":"A factor that restricts what information or a method can show."}
 ]'::jsonb, 1, now(), now()
 from public.studyspace_books b
-where b.slug = 'nala-and-the-wind-map'
+where b.status = 'draft' and b.slug = 'nala-and-the-wind-map'
   and not exists (
     select 1 from public.studyspace_book_chapters c
     where c.book_id = b.id and c.chapter_number = 3
@@ -159,7 +159,7 @@ Mrs Dlamini closed the notebook gently. The investigation would continue, but th
   {"term":"source list","definition":"A record identifying where information in a report came from."}
 ]'::jsonb, 1, now(), now()
 from public.studyspace_books b
-where b.slug = 'the-river-remembers'
+where b.status = 'draft' and b.slug = 'the-river-remembers'
   and not exists (
     select 1 from public.studyspace_book_chapters c
     where c.book_id = b.id and c.chapter_number = 9

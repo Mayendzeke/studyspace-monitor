@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BookOpen, Check, Eye, Plus, Save, Send, ShieldCheck, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import BookChapterQuestionsManager from './BookChapterQuestionsManager'
+import ReadingRoomBulkImporter from './ReadingRoomBulkImporter'
 
 type BookStatus = 'draft' | 'in_review' | 'approved' | 'published' | 'archived'
 type StoryBrief = { collection_type: 'long_novel' | 'short_novel' | 'children_story'; language: 'English' | 'siSwati'; genre: string; education_level: string; age_min: number; age_max: number; theme: string; setting: string; learning_focus: string }
@@ -317,6 +318,7 @@ export default function ReadingLibraryManager() {
       </div>
       <div className="studio-actions"><button className="primary-button" onClick={()=>void generateStoryDraft()} disabled={generatingStory||busy}><Sparkles size={15}/>{generatingStory?'Generating draft…':'Generate draft with Gemini'}</button></div>
     </section>
+    <ReadingRoomBulkImporter />
     <section className="panel" aria-labelledby="review-queue-heading">
       <div className="panel-heading"><div><h2 id="review-queue-heading">Needs review</h2><p>{books.filter(book => book.status === 'in_review').length} manuscript(s) waiting for approval</p></div><ShieldCheck size={18}/></div>
       {loading ? <p className="draft-empty">Loading review queue…</p> : books.some(book => book.status === 'in_review') ? <div className="saved-draft-list">

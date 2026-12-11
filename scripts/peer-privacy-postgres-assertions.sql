@@ -133,10 +133,10 @@ reset role;
 -- PostgreSQL generated columns enforce canonical pair keys independently of client input.
 do $$
 begin
- if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_connections' and column_name='pair_low' and is_generated='ALWAYS' and lower(regexp_replace(generation_expression, '\\s+', '', 'g'))='least(requester_id,addressee_id)') then
+ if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_connections' and column_name='pair_low' and is_generated='ALWAYS' and lower(replace(generation_expression, ' ', ''))='least(requester_id,addressee_id)') then
   raise exception 'pair_low is not the expected generated column';
  end if;
- if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_connections' and column_name='pair_high' and is_generated='ALWAYS' and lower(regexp_replace(generation_expression, '\\s+', '', 'g'))='greatest(requester_id,addressee_id)') then
+ if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_connections' and column_name='pair_high' and is_generated='ALWAYS' and lower(replace(generation_expression, ' ', ''))='greatest(requester_id,addressee_id)') then
   raise exception 'pair_high is not the expected generated column';
  end if;
 end $$;

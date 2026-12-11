@@ -33,6 +33,12 @@ create table public.student_connections (
   status text not null,
   updated_at timestamptz not null default now()
 );
+create table public.guardian_verifications (
+  learner_id uuid not null references public.profiles(id),
+  approval_status text not null,
+  consent_given boolean not null,
+  verified_at timestamptz
+);
 create table public.student_leaderboard_preferences (
   learner_id uuid primary key references public.profiles(id),
   is_visible boolean not null default false,
@@ -88,7 +94,7 @@ grant execute on function public.is_active_studyspace_learner() to authenticated
 grant execute on function private.studyspace_peer_chat_eligible(uuid) to authenticated, service_role;
 grant execute on function private.studyspace_leaderboard_eligible(uuid) to authenticated, service_role;
 
-grant select, update on public.student_connections to authenticated;
+grant select, insert, update on public.student_connections to authenticated;
 grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, status, updated_at)
   on public.student_connections to authenticated;
 grant select on public.profiles, public.student_leaderboard_preferences,
@@ -110,7 +116,19 @@ values
 ('00000000-0000-4000-8000-000000000002','learner','active','2010-01-01','Minor B','Minor B','SS002','School B','school','primary','Grade 6','Eswatini','Eswatini'),
 ('00000000-0000-4000-8000-000000000003','learner','active','2020-01-01','Child C','Child C','SS003','School C','school','primary','Grade 1','Eswatini','Eswatini'),
 ('00000000-0000-4000-8000-000000000004','learner','active','1992-01-01','Adult D','Adult D','SS004','School D','school','secondary','Form 5','Eswatini','Eswatini'),
-('00000000-0000-4000-8000-000000000005','learner','active','2011-01-01','Minor E','Minor E','SS005','School E','school','secondary','Form 2','Eswatini','Eswatini');
+('00000000-0000-4000-8000-000000000005','learner','active','2011-01-01','Minor E','Minor E','SS005','School E','school','secondary','Form 2','Eswatini','Eswatini'),
+('00000000-0000-4000-8000-000000000007','learner','active',null,'No DOB','No DOB','SS007','School G','school','secondary','Form 3','Eswatini','Eswatini'),
+('00000000-0000-4000-8000-000000000008','learner','active','2011-01-01','Unconsented Minor','Unconsented Minor','SS008','School H','school','secondary','Form 2','Eswatini','Eswatini');
+insert into public.profiles
+(id, role, account_status, date_of_birth, preferred_name, full_name, student_id, institution, institution_type, education_level, grade, curriculum, country)
+values
+('00000000-0000-4000-8000-000000000006','learner','active',(current_date - interval '9 years')::date,'Exactly Nine','Exactly Nine','SS006','School F','school','primary','Grade 4','Eswatini','Eswatini');
+
+insert into public.guardian_verifications(learner_id,approval_status,consent_given,verified_at) values
+('00000000-0000-4000-8000-000000000002','approved',true,now()),
+('00000000-0000-4000-8000-000000000003','approved',true,now()),
+('00000000-0000-4000-8000-000000000005','approved',true,now()),
+('00000000-0000-4000-8000-000000000006','approved',true,now());
 
 insert into private.learner_test_eligibility values
 ('00000000-0000-4000-8000-000000000001',true,true,true),
@@ -118,7 +136,7 @@ insert into private.learner_test_eligibility values
 ('00000000-0000-4000-8000-000000000003',true,true,true),
 ('00000000-0000-4000-8000-000000000004',true,true,true),
 -- Deterministic fixture flag represents verified guardian approval + separate leaderboard consent.
-('00000000-0000-4000-8000-000000000005',true,true,true);
+('00000000-0000-4000-8000-000000000005',true,true,true),\n('00000000-0000-4000-8000-000000000006',true,true,false),\n('00000000-0000-4000-8000-000000000007',true,true,true),\n('00000000-0000-4000-8000-000000000008',true,true,false);
 
 insert into public.student_connections
 (id, requester_id, addressee_id, pair_high, pair_low, status)

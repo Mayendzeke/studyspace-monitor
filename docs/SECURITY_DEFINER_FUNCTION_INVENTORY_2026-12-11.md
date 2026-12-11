@@ -375,3 +375,50 @@ This review inspected the live definitions, EXECUTE grants and relevant table tr
 ### Overall disposition
 
 No production definitions, grants, roles, triggers, data or policies were changed. The highest-priority actionable gap found in this focused review is the missing explicit audit record for department role assignment/revocation. The remaining items require controlled runtime tests and review of the deployed guardian Edge Function call path before any permission or code changes.
+
+
+## Follow-up: role-change audit path and audit_events boundary — 11 December 2026
+
+A second read-only production inspection refined the role-administration finding.
+
+### Confirmed role function behavior
+
+The live definitions of `main_assign_role(uuid,text,timestamptz)` and `main_revoke_role(uuid,text)` match the earlier review: both are SECURITY DEFINER, use fixed `search_path = public, auth`, require a non-null authenticated caller, `main_has_permission('roles.manage')`, and `main_is_founder()`. Assignment rejects the Founder role key and non-staff targets, then inserts or updates the mapping. Revocation rejects self-revocation and the Founder role key, then deletes the matching mapping. Neither definition inserts an audit event.
+
+The permission helper checks JWT AAL2, an active admin/staff profile, and an unexpired permission mapping. The Founder helper checks an active admin profile with an unexpired `founder_ceo` role. These are meaningful authorization gates; the missing audit event is an accountability gap, not evidence that these functions are callable without authorization.
+
+### Audit table can support a transactional event
+
+The live `public.audit_events` table has:
+- identity-always bigint primary key `id`;
+- nullable `actor_id` referencing `profiles(id)`;
+- required `event_type` and `target_type`;
+- nullable text `target_id`;
+- non-null JSONB `details` defaulting to an empty object;
+- `created_at` defaulting to `now()`.
+
+RLS is enabled (not FORCE). The only direct policy found is authenticated SELECT through `is_studyspace_admin()`; no INSERT policy was found. Table grants include broad SQL privileges for `anon` and limited privileges for `authenticated`, but RLS currently blocks direct anonymous reads/writes because there is no applicable anon policy, and authenticated inserts are not granted. This is a reminder that SQL grants and RLS policies must be reviewed together; do not treat a grant listing alone as proof of row exposure. No direct table grant or policy was changed.
+
+Two AFTER INSERT triggers exist on `audit_events`: `monitor_bridge_audit_events_to_soc` and `monitor_sync_verified_subscription_payment_trigger`. The SOC bridge recognizes event names containing `role_changed` or `permission_changed` and writes a privacy-minimized security record to Monitor operations. Therefore a role audit event inserted in the same transaction would also enter the existing SOC bridge. The payment-sync trigger is also attached, so the new event type/details must be checked against its guard conditions before rollout.
+
+The current table contains 84 events in the inspected snapshot and zero event types matching `%role%`. This is a point-in-time count, not a complete historical proof if events were pruned or logs migrated.
+
+### Recommended implementation contract — not applied
+
+Update both role RPCs so the business mutation and its audit insert occur in the same database transaction (the function call transaction). Suggested event types:
+- `staff_role_assigned` for a new mapping;
+- `staff_role_updated` when an existing mapping's expiry/assignment metadata changes;
+- `staff_role_revoked` only when a mapping row was actually deleted.
+
+Each event should use `actor_id = auth.uid()`, `target_type = 'staff_role'`, and `target_id = target_user_id::text`. Details should contain only the role key, operation, expiry (including explicit null for no expiry), and whether the mapping was newly inserted, updated, or deleted. Do not include email, phone, learner data, JWTs, secrets, or free-form sensitive content. Preserve current permission gates and Founder-role protections. Make revocation idempotent: if no row is deleted, either emit no event or explicitly record a distinct no-op event only if the product needs that evidence; do not falsely report a successful revocation.
+
+Before deployment, inspect the payment-sync trigger guard and all other write paths to `main_user_roles`; ensure the SOC bridge does not misclassify these events. Add tests for:
+1. Founder AAL2 successful insert, update, and revoke each produce exactly one event with correct actor/target and operation.
+2. Non-Founder, AAL1, inactive profile, expired `roles.manage` permission, and missing permission all fail with no mutation and no event.
+3. Self-revocation and attempts to assign/revoke `founder_ceo` fail with no event.
+4. Unknown role and non-staff target fail with no event.
+5. Revoke of a nonexistent mapping has documented idempotent behavior.
+6. Audit insertion failure rolls back the role mutation.
+7. Existing Monitor SOC bridge consumes the event without leaking personal data; payment-sync trigger has no side effect for these event types.
+
+**Disposition:** the audit gap is now confirmed with table shape, policy boundary, trigger path and observed event counts. No production function, role, audit row, grant, policy or trigger was changed.

@@ -391,16 +391,16 @@ end $$;
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 declare n integer;
 begin
   select count(*) into n from public.studyspace_user_presence;
   if n <> 2 then raise exception 'Eligible group member should see self and eligible peers presence, got %', n; end if;
   select count(*) into n from public.get_studyspace_friend_public_details(array['00000000-0000-4000-8000-000000000004'::uuid]);
   if n <> 1 then raise exception 'Eligible learner should read opted-in peer profile details'; end if;
-end $;
+end $$;
 reset role;
-do $
+do $$
 begin
   if (select read_at from public.studyspace_group_message_receipts
       where message_id='30000000-0000-4000-8000-000000000001'

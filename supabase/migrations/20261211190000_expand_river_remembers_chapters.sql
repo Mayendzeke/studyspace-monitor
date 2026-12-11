@@ -111,6 +111,7 @@ set body = c.body || E'\n\n' || e.addition,
 from expansions e
 join public.studyspace_books b on b.slug = 'the-river-remembers'
 where c.book_id = b.id
+  and b.status = 'draft'
   and c.chapter_number = e.chapter_number
   and position('The following morning, Thandeka brought her notebook' in c.body) = 0
   and position('Before the summary went to the library' in c.body) = 0

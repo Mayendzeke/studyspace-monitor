@@ -77,11 +77,16 @@ test("notification content and idempotency fields are immutable to authenticated
 });
 
 
-test("friend-request pair keys must canonically match participant IDs", () => {
+test("friend-request pair keys are generated server-side and constrained to participants", () => {
+  assert.match(ageGateMigration, /create\s+or\s+replace\s+function\s+public\.set_studyspace_connection_pair_keys/i);
+  assert.match(ageGateMigration, /new\.pair_low\s*:=\s*least\(new\.requester_id,\s*new\.addressee_id\)/i);
+  assert.match(ageGateMigration, /new\.pair_high\s*:=\s*greatest\(new\.requester_id,\s*new\.addressee_id\)/i);
+  assert.match(ageGateMigration, /before\s+insert\s+on\s+public\.student_connections/i);
+  assert.match(ageGateMigration, /alter\s+column\s+pair_low\s+set\s+not\s+null/i);
+  assert.match(ageGateMigration, /alter\s+column\s+pair_high\s+set\s+not\s+null/i);
   assert.match(ageGateMigration, /add\s+constraint\s+student_connections_pair_keys_match_participants/i);
   assert.match(ageGateMigration, /pair_low\s*=\s*least\(requester_id,\s*addressee_id\)/i);
   assert.match(ageGateMigration, /pair_high\s*=\s*greatest\(requester_id,\s*addressee_id\)/i);
-  assert.match(ageGateMigration, /validate\s+constraint\s+student_connections_pair_keys_match_participants/i);
 });
 
 

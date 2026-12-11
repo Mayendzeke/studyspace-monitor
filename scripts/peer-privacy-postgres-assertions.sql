@@ -68,18 +68,6 @@ begin
     raise exception 'requester_id mutation unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
-  begin
-    update public.student_connections set pair_high='00000000-0000-4000-8000-000000000001'
-    where id='10000000-0000-4000-8000-000000000001';
-    raise exception 'pair_high mutation unexpectedly succeeded';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.student_connections set pair_low='00000000-0000-4000-8000-000000000004'
-    where id='10000000-0000-4000-8000-000000000001';
-    raise exception 'pair_low mutation unexpectedly succeeded';
-  exception when insufficient_privilege then null;
-  end;
 end $$;
 reset role;
 

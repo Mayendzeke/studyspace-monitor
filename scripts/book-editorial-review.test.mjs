@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(path, "utf8");
 
 test("book editorial review records require a verified educator, MFA Founder and evidence", () => {
-  const sql = read("supabase/migrations/20261212040100_studyspace_book_editorial_review_records.sql");
+  const sql = read("supabase/migrations/20261211212649_studyspace_book_editorial_review_records.sql");
   assert.match(sql, /create table if not exists public\.studyspace_book_editorial_reviews/i);
   assert.match(sql, /alter table public\.studyspace_book_editorial_reviews enable row level security/i);
   assert.match(sql, /role\s*=\s*'admin'/i);

@@ -269,6 +269,10 @@ create policy studyspace_group_receipts_write on public.studyspace_group_message
     )
   );
 
+create policy studyspace_notifications_read_own on public.studyspace_notifications
+  for select to authenticated
+  using (user_id = (select auth.uid()) and public.is_active_studyspace_learner());
+
 create policy studyspace_notifications_mark_own on public.studyspace_notifications
   for update to authenticated
   using (user_id = (select auth.uid()) and public.is_active_studyspace_learner())

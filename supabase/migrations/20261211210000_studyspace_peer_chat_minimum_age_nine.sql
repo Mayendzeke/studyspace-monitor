@@ -42,6 +42,18 @@ as $function$
   );
 $function$;
 
+-- Pair keys are used by the unique-pair index and must be derived from the two
+-- participant IDs. INSERT privileges alone otherwise let a caller reverse or
+-- randomize the keys to bypass the one-request-per-pair uniqueness rule.
+alter table public.student_connections
+  add constraint student_connections_pair_keys_match_participants
+  check (
+    pair_low = least(requester_id, addressee_id)
+    and pair_high = greatest(requester_id, addressee_id)
+  ) not valid;
+alter table public.student_connections
+  validate constraint student_connections_pair_keys_match_participants;
+
 -- Storage policies must apply the same authorization as the message rows.
 -- Without these checks, a participant could fetch an attachment even when
 -- the direct-message or group-message SELECT policy no longer permits the row.

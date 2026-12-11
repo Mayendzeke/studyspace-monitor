@@ -153,3 +153,25 @@ A fresh source inspection confirms `index.html` still loads DM Sans and Manrope 
 The live Pages URL could not be reached from the available inspection environment, so the actual response headers and served HTML were not independently fetched. A read-only Supabase log query for `guardian-consent` Edge Function requests returned no matching entries in the queried log window; no synthetic invitation requests were run. No real guardian or learner data was used.
 
 **Current disposition:** deployment is complete and automated checks pass, but guardian-consent release verification remains open. Outstanding: inspect the actual `Referrer-Policy` response header; run invalid-token and wrong-Origin/CORS negative tests; run synthetic true/false leaderboard-consent submissions against a controlled test learner (or isolated test data); review rate limiting and abuse controls; confirm `APP_ORIGIN` and key/secret handling; and complete real-device testing. Do not treat this deployment as a full security or legal certification.
+
+
+## Guardian-consent live version 27 follow-up — 11 December 2026
+
+A fresh read of the production Edge Function bundle confirms that `guardian-consent` is ACTIVE at version 27 with `verify_jwt=false`. The deployed source:
+
+- Rejects non-POST requests (except OPTIONS preflight).
+- Requires a non-empty configured `APP_ORIGIN` and an exact matching request `Origin` for POST actions.
+- Returns `Cache-Control: no-store` and `Vary: Origin`.
+- Validates the 64-hex-character invitation token before `get_invite` and `submit_consent`.
+- Uses SHA-256 token hashes for invite lookup and invokes `submit_studyspace_guardian_link_consent_v2`, passing the separate `leaderboardConsent` boolean.
+- Keeps service credentials server-side and uses the publishable/legacy anon key only for the Student password verification step.
+
+The OPTIONS response uses the configured allowed-origin header, but does not independently reject a mismatched Origin at the handler; browsers should refuse a response whose Access-Control-Allow-Origin does not match the requesting origin. The POST path independently enforces exact Origin equality. CORS remains a browser policy, not an authentication boundary.
+
+**Rate-limit observation:** no explicit application-level throttle or per-IP/per-token counter is present in the retrieved version 27 handler. Student password verification is delegated to Supabase Auth, and invite tokens are high entropy, but repeated malformed-token, invite-lookup, or consent-submission requests are not visibly bounded by this handler. This is a hardening item, not evidence that token guessing is practical. Do not add a naive global throttle that could deny legitimate guardians; design bounded limits with privacy-preserving keys, expiry/cleanup, safe concurrency, and operational alerting before implementation.
+
+A read-only query of the Supabase unified Edge Function logs for `guardian-consent` returned no matching rows in the queried log window. This does not prove the function has never been called; retention, sampling, query window and log routing may affect visibility. No test request was sent, and no learner or guardian record was accessed or changed.
+
+**Configuration boundary:** the available project tools expose deployed function source and metadata but do not expose secret values or a safe presence-only read of `APP_ORIGIN`. Therefore the configured value, its exact match to the live Student origin, and secret rotation/key handling remain unverified. Do not print or copy secret values into tickets or chat. Verify presence and correctness through the Supabase Dashboard without revealing the value.
+
+**Current disposition:** version 27 contains the v2 consent fix and the Student token-scrubbing change is merged/deployed with successful CI/Pages deployment. Remaining release gates are actual HTTP response-header inspection, configured `APP_ORIGIN` confirmation, synthetic true/false consent and invalid-token/wrong-Origin tests using isolated test data, rate-limit design/testing, and phone/tablet browser testing. No production schema, secrets, grants, Edge Function, or learner data were changed during this follow-up.

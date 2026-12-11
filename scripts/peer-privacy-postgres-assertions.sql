@@ -98,7 +98,17 @@ begin
   end;
 end $$;
 select public.set_studyspace_leaderboard_visibility(false);
+-- A minor with separately recorded guardian leaderboard consent can enable visibility.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',false);
+select public.set_studyspace_leaderboard_visibility(true);
 reset role;
+do $
+begin
+  if not exists (select 1 from public.student_leaderboard_preferences
+                 where learner_id='00000000-0000-4000-8000-000000000005' and is_visible) then
+    raise exception 'Guardian-consented minor could not enable leaderboard visibility';
+  end if;
+end $;
 
 -- Friend details reveal only visible and eligible profiles; hidden and under-age rows are absent.
 set role authenticated;

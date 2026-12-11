@@ -67,7 +67,7 @@ Sipho said he had once thought a quick answer was the same as a good answer. Zan
 She closed the notebook, but did not put it away. The next season would bring more rain, more observations and perhaps new questions. Their promise was not that the river would never turn brown again. It was that they would keep their records honestly, protect one another’s safety and share what they learned with the people who could act.
 
 Outside, the last clouds drifted over the hills. The river continued on its course, carrying the story of the land through which it flowed. This time, the learners knew how to listen without pretending they already understood every word.$chapter7$,
-  1304,
+  1275,
   '[{"term":"runoff","definition":"Water from rain or other sources that flows over the land surface."},{"term":"sediment","definition":"Particles of soil, sand or other material carried by water and deposited elsewhere."},{"term":"monitoring","definition":"Repeated observation or measurement used to understand changes over time."}]'::jsonb,
   1,
   now(),

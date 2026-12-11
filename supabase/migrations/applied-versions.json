@@ -224,6 +224,7 @@
     "20261211112153"
   ],
   "pending": [
+    "20261211190000_expand_river_remembers_chapters.sql",
     "20261211220000_studyspace_river_remembers_chapter_6.sql",
     "20261211230000_studyspace_river_remembers_chapter_7.sql",
     "20261212010000_studyspace_river_remembers_chapter_8.sql",

@@ -422,3 +422,8 @@ Before deployment, inspect the payment-sync trigger guard and all other write pa
 7. Existing Monitor SOC bridge consumes the event without leaking personal data; payment-sync trigger has no side effect for these event types.
 
 **Disposition:** the audit gap is now confirmed with table shape, policy boundary, trigger path and observed event counts. No production function, role, audit row, grant, policy or trigger was changed.
+
+
+### Payment-sync trigger compatibility check
+
+The live definition of `monitor_sync_verified_subscription_payment()` was inspected after the above review. It immediately returns unless `NEW.event_type = 'learner_subscription_activated'`. The proposed `staff_role_assigned`, `staff_role_updated`, and `staff_role_revoked` event names therefore do not enter its payment validation or finance-entry path. This removes the previously noted trigger-compatibility uncertainty for those exact event names. The SOC bridge still receives them through its existing AFTER INSERT trigger. No trigger or event row was changed.

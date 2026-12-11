@@ -123,10 +123,10 @@ begin
  where table_schema='public' and table_name='student_connections' and column_name='pair_low' and is_generated='ALWAYS';
  select generation_expression into high_expression from information_schema.columns
  where table_schema='public' and table_name='student_connections' and column_name='pair_high' and is_generated='ALWAYS';
- if low_expression is null or lower(regexp_replace(low_expression, '\\s+', '', 'g')) <> 'least(requester_id,addressee_id)' then
+ if low_expression is null or lower(replace(low_expression, ' ', '')) <> 'least(requester_id,addressee_id)' then
   raise exception 'student_connections.pair_low must be generated from LEAST(requester_id, addressee_id)';
  end if;
- if high_expression is null or lower(regexp_replace(high_expression, '\\s+', '', 'g')) <> 'greatest(requester_id,addressee_id)' then
+ if high_expression is null or lower(replace(high_expression, ' ', '')) <> 'greatest(requester_id,addressee_id)' then
   raise exception 'student_connections.pair_high must be generated from GREATEST(requester_id, addressee_id)';
  end if;
  if not exists (select 1 from pg_indexes where schemaname='public' and tablename='student_connections' and indexname='student_connections_unique_pair') then

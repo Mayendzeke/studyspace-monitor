@@ -158,7 +158,18 @@ begin
   if char_length(v_query) < 2 then
     return;
   end if;
-  if not private.studyspace_peer_chat_eligible(auth.uid()) then
+  -- Keep the platform's minimum learner age (9+) explicit here rather than
+  -- relying on the broader shared peer-chat helper, which checks adult/guardian
+  -- eligibility but does not itself enforce the lower age boundary.
+  if not exists (
+    select 1
+    from public.profiles caller
+    where caller.id = (select auth.uid())
+      and caller.role = 'learner'
+      and caller.account_status = 'active'
+      and caller.date_of_birth is not null
+      and extract(year from age(timezone('Africa/Mbabane', now())::date, caller.date_of_birth)) >= 9
+  ) or not private.studyspace_peer_chat_eligible((select auth.uid())) then
     return;
   end if;
 
@@ -177,7 +188,9 @@ begin
     on pref.learner_id = p.id
   where p.role = 'learner'
     and p.account_status = 'active'
-    and p.id <> auth.uid()
+    and p.id <> (select auth.uid())
+    and p.date_of_birth is not null
+    and extract(year from age(timezone('Africa/Mbabane', now())::date, p.date_of_birth)) >= 9
     and private.studyspace_peer_chat_eligible(p.id)
     and (
       coalesce(p.preferred_name, '') ilike '%' || v_query || '%'

@@ -193,32 +193,6 @@ create policy studyspace_notifications_mark_own on public.studyspace_notificatio
   using (user_id = (select auth.uid()) and public.is_active_studyspace_learner())
   with check (user_id = (select auth.uid()) and public.is_active_studyspace_learner());
 
-create policy direct_message_attachments_participant_read on storage.objects
-  for select to authenticated using (
-    bucket_id = 'studyspace-direct-messages'
-    and (
-      split_part(name, '/', 1) = (select auth.uid())::text
-      or exists (
-        select 1 from public.direct_messages m
-        where m.attachment_path = objects.name
-          and ((m.sender_id = (select auth.uid())) or (m.recipient_id = (select auth.uid())))
-      )
-    )
-  );
-create policy studyspace_group_attachment_read on storage.objects
-  for select to authenticated using (
-    bucket_id = 'studyspace-direct-messages'
-    and exists (
-      select 1 from public.studyspace_group_messages gm
-      where gm.attachment_path = objects.name
-        and (public.is_studyspace_admin() or public.is_studyspace_group_member(gm.group_id,(select auth.uid())))
-    )
-  );
-create policy studyspace_notifications_mark_own on public.studyspace_notifications
-  for update to authenticated
-  using (user_id = (select auth.uid()) and public.is_active_studyspace_learner())
-  with check (user_id = (select auth.uid()) and public.is_active_studyspace_learner());
-
 create policy student_connections_select_test on public.student_connections
   for select to authenticated using (true);
 create policy student_connections_learner_invite on public.student_connections

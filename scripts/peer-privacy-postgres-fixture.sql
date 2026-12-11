@@ -217,6 +217,7 @@ alter table storage.objects enable row level security;
 alter table public.studyspace_notifications enable row level security;
 alter table public.studyspace_group_members enable row level security;
 alter table public.studyspace_group_message_receipts enable row level security;
+alter table public.studyspace_user_presence enable row level security;
 create policy direct_message_attachments_participant_read on storage.objects
   for select to authenticated using (
     bucket_id = 'studyspace-direct-messages'
@@ -266,6 +267,23 @@ create policy studyspace_group_receipts_write on public.studyspace_group_message
       where gm.id=studyspace_group_message_receipts.message_id
         and gm.sender_id<>(select auth.uid())
         and public.is_studyspace_group_member(gm.group_id,(select auth.uid()))
+    )
+  );
+
+create policy studyspace_user_presence_read on public.studyspace_user_presence
+  for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or public.is_studyspace_admin()
+    or public.can_message_studyspace_user(user_id)
+    or exists (
+      select 1
+      from public.studyspace_group_members mine
+      join public.studyspace_group_members theirs on theirs.group_id=mine.group_id
+      where mine.learner_id=(select auth.uid())
+        and mine.membership_status='active'
+        and theirs.learner_id=studyspace_user_presence.user_id
+        and theirs.membership_status='active'
     )
   );
 

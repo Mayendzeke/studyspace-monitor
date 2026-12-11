@@ -143,7 +143,7 @@ as $$
   select coalesce((select e.leaderboard_eligible from private.learner_test_eligibility e where e.learner_id = p_learner), false)
 $$;
 
-grant usage on schema public, auth, private to authenticated, service_role;
+grant usage on schema public, auth, private, storage to authenticated, service_role;
 grant execute on function auth.uid() to authenticated, service_role;
 grant execute on function public.is_active_studyspace_learner() to authenticated, service_role;
 grant execute on function private.studyspace_peer_chat_eligible(uuid) to authenticated, service_role;
@@ -193,8 +193,48 @@ create policy studyspace_notifications_mark_own on public.studyspace_notificatio
   using (user_id = (select auth.uid()) and public.is_active_studyspace_learner())
   with check (user_id = (select auth.uid()) and public.is_active_studyspace_learner());
 
+create policy direct_message_attachments_participant_read on storage.objects
+  for select to authenticated using (
+    bucket_id = 'studyspace-direct-messages'
+    and (
+      split_part(name, '/', 1) = (select auth.uid())::text
+      or exists (
+        select 1 from public.direct_messages m
+        where m.attachment_path = objects.name
+          and ((m.sender_id = (select auth.uid())) or (m.recipient_id = (select auth.uid())))
+      )
+    )
+  );
+create policy studyspace_group_attachment_read on storage.objects
+  for select to authenticated using (
+    bucket_id = 'studyspace-direct-messages'
+    and exists (
+      select 1 from public.studyspace_group_messages gm
+      where gm.attachment_path = objects.name
+        and (public.is_studyspace_admin() or public.is_studyspace_group_member(gm.group_id,(select auth.uid())))
+    )
+  );
+create policy studyspace_notifications_mark_own on public.studyspace_notifications
+  for update to authenticated
+  using (user_id = (select auth.uid()) and public.is_active_studyspace_learner())
+  with check (user_id = (select auth.uid()) and public.is_active_studyspace_learner());
+
 create policy student_connections_select_test on public.student_connections
   for select to authenticated using (true);
+create policy student_connections_learner_invite on public.student_connections
+  for insert to authenticated
+  with check (
+    requester_id = (select auth.uid())
+    and status = 'pending'
+    and (select public.is_active_studyspace_learner())
+    and (select private.studyspace_peer_chat_eligible((select auth.uid())))
+    and (select private.studyspace_peer_chat_eligible(addressee_id))
+    and exists (
+      select 1 from public.profiles p
+      where p.id = student_connections.addressee_id
+        and p.role = 'learner' and p.account_status = 'active'
+    )
+  );
 create policy student_connections_recipient_respond on public.student_connections
   for update to authenticated
   using (addressee_id = (select auth.uid()) and status = 'pending')
@@ -231,6 +271,21 @@ insert into private.learner_test_eligibility values
 ('00000000-0000-4000-8000-000000000006',true,true,false),
 ('00000000-0000-4000-8000-000000000007',true,true,true),
 ('00000000-0000-4000-8000-000000000008',true,true,false);
+
+insert into public.direct_messages(id,sender_id,recipient_id,attachment_path) values
+('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','adult1/dm-eligible.pdf'),
+('20000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','adult1/dm-under9.pdf');
+insert into public.studyspace_group_messages(id,group_id,sender_id,attachment_path) values
+('30000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','groups/group1/adult1.pdf'),
+('30000000-0000-4000-8000-000000000002','40000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','groups/group1/child.pdf');
+insert into storage.objects(bucket_id,name) values
+('studyspace-direct-messages','adult1/dm-eligible.pdf'),
+('studyspace-direct-messages','adult1/dm-under9.pdf'),
+('studyspace-direct-messages','groups/group1/adult1.pdf'),
+('studyspace-direct-messages','groups/group1/child.pdf'),
+('studyspace-direct-messages','adult1/orphaned-own-upload.pdf');
+insert into public.studyspace_notifications(id,user_id,category,title,body,action_page,event_key) values
+('50000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','friend_request','A real notification','Original body','Friends','friend-request:fixture:adult1');
 
 insert into public.student_connections
 (id, requester_id, addressee_id, pair_high, pair_low, status)

@@ -140,3 +140,9 @@ from public.studyspace_books b
 where c.book_id = b.id and b.slug = 'the-river-remembers' and c.chapter_number = 3;
 
 -- Guardrail: the manuscript remains a visible draft, not a publication.
+
+-- Recalculate from the newly stored text (UPDATE expressions otherwise see old row values).
+update public.studyspace_book_chapters c
+set word_count = cardinality(regexp_split_to_array(trim(c.body), E'\\s+'))
+from public.studyspace_books b
+where c.book_id=b.id and b.slug='the-river-remembers' and c.chapter_number in (1,2,3);

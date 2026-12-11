@@ -130,28 +130,58 @@ $$;
 
 create function public.can_message_studyspace_user(p_other uuid) returns boolean
 language sql stable security definer set search_path = ''
-as $
+as $$
   select p_other is not null
     and p_other <> (select auth.uid())
     and (select public.is_active_studyspace_learner())
     and (select private.studyspace_peer_chat_eligible((select auth.uid())))
     and (select private.studyspace_peer_chat_eligible(p_other))
-$;
+$$;
 
 create function public.is_studyspace_admin() returns boolean
 language sql stable security definer set search_path = ''
-as $ select false $;
+as $$ select false $$;
 
 create function public.is_studyspace_group_member(p_group_id uuid, p_user_id uuid default auth.uid()) returns boolean
 language sql stable security definer set search_path = ''
-as $ select p_user_id = (select auth.uid()) and p_group_id is not null $;
+as $$
+  select (p_user_id = (select auth.uid()) or public.is_studyspace_admin())
+    and exists (
+      select 1 from public.studyspace_group_members gm
+      where gm.group_id = p_group_id
+        and gm.learner_id = p_user_id
+        and gm.membership_status = 'active'
+    )
+$$;
 
 create function public.studyspace_group_peer_eligible(p_user_id uuid) returns boolean
 language sql stable security definer set search_path = ''
-as $
+as $$
   select p_user_id = (select auth.uid())
     and private.studyspace_peer_chat_eligible(p_user_id)
-$;
+$$;
+
+create function public.get_studyspace_group_members(p_group_id uuid)
+returns table(user_id uuid, display_name text, grade text, last_seen_at timestamptz)
+language plpgsql stable security definer set search_path = 'public', 'pg_temp'
+as $$
+begin
+  if not public.is_studyspace_admin()
+    and not public.is_studyspace_group_member(p_group_id,(select auth.uid())) then
+    raise exception 'You are not a member of this group';
+  end if;
+  return query
+  select p.id,
+    coalesce(nullif(btrim(p.preferred_name),''),nullif(btrim(p.full_name),''),'Student'),
+    coalesce(p.grade,''),
+    up.last_seen_at
+  from public.studyspace_group_members gm
+  join public.profiles p on p.id=gm.learner_id
+  left join public.studyspace_user_presence up on up.user_id=p.id
+  where gm.group_id=p_group_id and gm.membership_status='active'
+  order by p.preferred_name,p.full_name;
+end;
+$$;
 
 create function private.studyspace_leaderboard_eligible(p_learner uuid) returns boolean
 language sql stable security definer set search_path = ''
@@ -167,7 +197,8 @@ grant execute on function private.studyspace_leaderboard_eligible(uuid) to authe
 grant execute on function public.can_message_studyspace_user(uuid) to authenticated, service_role;
 grant execute on function public.is_studyspace_admin() to authenticated, service_role;
 grant execute on function public.is_studyspace_group_member(uuid,uuid) to authenticated, service_role;
-grant execute on function public.studyspace_group_peer_eligible(uuid) to authenticated, service_role;\ngrant execute on function public.get_studyspace_group_members(uuid) to authenticated, service_role;
+grant execute on function public.studyspace_group_peer_eligible(uuid) to authenticated, service_role;
+grant execute on function public.get_studyspace_group_members(uuid) to authenticated, service_role;
 
 grant select, insert, update on public.student_connections to authenticated;
 grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, status, updated_at)
@@ -175,14 +206,17 @@ grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, s
 grant select on public.profiles, public.student_leaderboard_preferences,
   public.student_xp_events, public.studyspace_annual_school_awards to authenticated;
 grant insert, update, select on public.student_leaderboard_preferences to authenticated;
-grant select on public.direct_messages, public.studyspace_group_messages, public.studyspace_group_members, public.studyspace_group_message_receipts to authenticated;\ngrant insert, update on public.studyspace_group_message_receipts to authenticated;
+grant select on public.direct_messages, public.studyspace_group_messages, public.studyspace_group_members, public.studyspace_group_message_receipts to authenticated;
+grant insert, update on public.studyspace_group_message_receipts to authenticated;
 grant select on storage.objects to authenticated;
 grant select, update on public.studyspace_notifications to authenticated;
 grant update on public.studyspace_notifications to authenticated;
 
 alter table public.student_connections enable row level security;
 alter table storage.objects enable row level security;
-alter table public.studyspace_notifications enable row level security;\nalter table public.studyspace_group_members enable row level security;\nalter table public.studyspace_group_message_receipts enable row level security;
+alter table public.studyspace_notifications enable row level security;
+alter table public.studyspace_group_members enable row level security;
+alter table public.studyspace_group_message_receipts enable row level security;
 create policy direct_message_attachments_participant_read on storage.objects
   for select to authenticated using (
     bucket_id = 'studyspace-direct-messages'

@@ -261,6 +261,33 @@ begin
 end;
 $function$;
 
+-- Presence is also a peer-discovery surface. Keep own/admin visibility, and
+-- require both eligible participants plus active shared-group membership for
+-- group-based presence visibility.
+drop policy if exists studyspace_user_presence_read on public.studyspace_user_presence;
+create policy studyspace_user_presence_read
+  on public.studyspace_user_presence
+  for select to authenticated
+  using (
+    user_id = (select auth.uid())
+    or (select public.is_studyspace_admin())
+    or (select public.can_message_studyspace_user(user_id))
+    or (
+      private.studyspace_peer_chat_eligible((select auth.uid()))
+      and private.studyspace_peer_chat_eligible(user_id)
+      and exists (
+        select 1
+        from public.studyspace_group_members mine
+        join public.studyspace_group_members theirs
+          on theirs.group_id = mine.group_id
+        where mine.learner_id = (select auth.uid())
+          and mine.membership_status = 'active'
+          and theirs.learner_id = studyspace_user_presence.user_id
+          and theirs.membership_status = 'active'
+      )
+    )
+  );
+
 -- Notifications are created by the private SECURITY DEFINER emitter. Clients
 -- should only be able to set their own read timestamp, never rewrite content,
 -- routing, owner, entity or idempotency key.

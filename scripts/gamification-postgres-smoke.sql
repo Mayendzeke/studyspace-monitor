@@ -64,7 +64,7 @@ insert into public.studyspace_game_questions (
    100,9,120,true,'Disposable QA science','General Science','States of matter','foundation','draft'),
   ('30000000-0000-4000-8000-000000000005','mental_math_sprint',
    '{"answer_type":"number","prompt":"Calculate: 15 × 4 + 7","instruction":"Enter one number."}'::jsonb,
-   100,9,120,true,'Disposable QA arithmetic','Mathematics','Multiplication and addition','developing','draft');
+   100,9,120,true,'Disposable QA arithmetic replay','Mathematics','Multiplication and addition','developing','draft');
 
 insert into public.studyspace_educator_reviewers (
   id, full_name, email, affiliation, professional_title, subjects, age_ranges, minimum_age, maximum_age,

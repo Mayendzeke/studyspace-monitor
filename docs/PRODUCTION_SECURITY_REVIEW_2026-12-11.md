@@ -1,0 +1,93 @@
+# Production Security Advisor Review — 11 December 2026
+
+**Status:** Internal technical working note. This is not a penetration test, security certification, legal opinion, or statement that the project is free of vulnerabilities.
+
+**Environment reviewed:** Supabase production project `tibcoottzstnqkfpwabk`.
+
+## Executive summary
+
+A read-only review of the current Supabase Security Advisor findings and PostgreSQL catalog was performed on 11 December 2026. No production schema, data, grants, policies, authentication settings, or application code were changed during this review.
+
+The current Security Advisor security check completed and reported these warning groups:
+
+- 77 public-schema `SECURITY DEFINER` functions executable by the `authenticated` role.
+- One extension-in-public warning for `pg_net`.
+- Leaked-password protection disabled.
+- Too few MFA methods enabled.
+
+These findings require deliberate remediation. They do not, by themselves, establish that an account or data has been compromised.
+
+## Catalog verification
+
+### SECURITY DEFINER functions
+
+The PostgreSQL catalog query found 114 `SECURITY DEFINER` functions in the public schema; 77 have an explicit EXECUTE grant to `authenticated`. The finding therefore reflects a real grant footprint, not just a stale UI label.
+
+A sample of sensitive functions was inspected, including the book answer-key access/admin functions, game-question approval, educator-reviewer verification, XP adjustment, Monitor role assignment/revocation, storage quota changes, and Monitor AI health summaries. The inspected definitions contained function-level authorization checks, including administrator/MFA checks or Founder/permission checks where relevant. The public game catalog function delegates its access check to the active-learner helper.
+
+This sample is not a complete line-by-line audit of all 77 functions. Do not bulk revoke EXECUTE or convert all functions to SECURITY INVOKER: that could break intended learner RPCs, Monitor workflows, triggers, or service operations. Equally, do not treat the presence of a guard in a sample as proof that every function is safe.
+
+**Required follow-up:**
+1. Inventory all 77 functions and identify their intended caller (learner, guardian, Monitor administrator, service role, trigger/internal).
+2. Verify every function's identity/role/ownership checks, MFA requirement for privileged actions, tenant/learner scoping, argument validation, and data returned.
+3. Revoke authenticated EXECUTE only from functions not intended for direct client invocation; retain required grants for intended RPCs.
+4. Consider moving internal-only functions to a non-exposed schema and review default privileges.
+5. Add regression tests for both permitted and denied callers before applying grant changes.
+
+### Tables with RLS enabled but no policies
+
+A catalog query identified 11 public tables with RLS enabled and no policies:
+
+- `guardian_verification_invites`
+- `guardian_verifications`
+- `learner_storage_reservations`
+- `pin_redemption_attempts`
+- `student_access_pins`
+- `student_auth_attempts`
+- `student_badge_definitions`
+- `studyspace_game_catalog`
+- `studyspace_game_sessions`
+- `studyspace_game_xp_raw_events`
+- `studyspace_game_xp_settlements`
+
+A second catalog query found no explicit `anon`, `authenticated`, or `PUBLIC` table grants for these 11 tables; grants shown were limited to the database owner and, where present, `service_role`. With RLS enabled and no policies, ordinary client roles are denied by default. This is not a reason to add broad policies. Confirm that each table is intentionally service-only/internal; only add narrowly scoped policies if a verified client use case requires them. The `studyspace_game_catalog` and `studyspace_game_sessions` tables showed owner-only explicit grants in the catalog result.
+
+The advisor's earlier affected count was higher than this direct public-table catalog query. Reconcile any additional affected objects/views or advisor scope before declaring the finding closed.
+
+### pg_net extension
+
+The extension catalog confirms `pg_net` is installed in the `public` schema. Review the Supabase-supported relocation procedure and dependencies before moving it. Do not move or drop the extension as an untested production change.
+
+## Authentication configuration
+
+The current Advisor reports:
+
+- Leaked-password protection is disabled.
+- Too few MFA methods are enabled.
+
+Recommended action: review available Supabase Auth settings and enable leaked-password protection and an additional MFA method only after confirming supported methods, account recovery implications, and successful Founder sign-in. Re-test login, recovery, MFA enrollment, and privileged Monitor access. Do not weaken the existing AAL2 requirements.
+
+## Prioritized remediation plan
+
+| Priority | Work | Release condition |
+|---|---|---|
+| P0 | Complete review of all 77 authenticated-executable SECURITY DEFINER functions | Every function has documented caller, guard, scope and grant decision; negative tests pass |
+| P0 | Verify service-only tables and all effective grants/RLS behavior | No unintended client access; intended server workflows pass |
+| P1 | Enable leaked-password protection | Founder and test-account sign-in/recovery pass |
+| P1 | Expand MFA options safely | Founder can enroll/recover and privileged AAL2 flows still pass |
+| P2 | Relocate `pg_net` if supported and dependency-safe | Extension functions, scheduled jobs and dependent Edge workflows pass |
+| P2 | Reconcile remaining Advisor findings, including views and non-public objects | Fresh Advisor run has documented outcomes |
+
+## Validation still required
+
+- Run role-specific negative and positive tests for all affected RPCs, including a normal learner, guardian, non-Founder staff member, Founder at AAL1 and Founder at AAL2.
+- Verify the private answer-key tables remain inaccessible to learners and answer-key RPCs reject non-admins.
+- Verify public game catalog access is limited to active learners.
+- Run the Student and Monitor end-to-end regression suites after any grant or function change.
+- Re-run Supabase Security Advisor after each controlled remediation.
+- Review Supabase Auth configuration in the dashboard; this read-only catalog review did not change it.
+- Review the database's full object inventory, including views, materialized views, storage policies, triggers, scheduled jobs and service-role access.
+
+## Change log
+
+- 2026-12-11: Read-only production catalog and Security Advisor review. No production changes made.

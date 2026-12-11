@@ -49,7 +49,7 @@ create or replace function public.set_studyspace_connection_pair_keys()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.requester_id is null or new.addressee_id is null then
     raise exception 'Both friend-request participants are required';
@@ -58,7 +58,7 @@ begin
   new.pair_high := greatest(new.requester_id, new.addressee_id);
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.set_studyspace_connection_pair_keys() from public, anon, authenticated;
 drop trigger if exists student_connections_pair_keys_before_insert on public.student_connections;
@@ -68,7 +68,7 @@ create trigger student_connections_pair_keys_before_insert
 
 -- Backfill any earlier client inserts that omitted or misordered pair keys.
 -- Abort safely if duplicate participant pairs already exist; do not discard requests.
-do $
+do $$
 begin
   if exists (
     select 1
@@ -79,7 +79,7 @@ begin
     raise exception 'Duplicate friend-request participant pairs need manual reconciliation before canonicalizing pair keys';
   end if;
 end;
-$;
+$$;
 
 update public.student_connections
 set pair_low = least(requester_id, addressee_id),

@@ -273,3 +273,25 @@ The production definition of `public.get_studyspace_friend_public_details(uuid[]
 **Recommended follow-up:** if the intended model is discovery-wide opt-in, retain the current behavior but document the scope in the student-facing privacy/leaderboard explanation and consider returning no row for non-visible profiles to reduce the UUID existence signal. If the intended model is friends-only, enforce accepted-connection membership in the RPC and update suggestion/search UI to avoid requesting details until a connection is accepted. In either case, add RPC tests for visible, non-visible, nonexistent, inactive and unconnected UUIDs, including a maximum-size batch.
 
 No database or application behavior was changed in this review.
+
+
+## Follow-up: Supabase Data API exposed-schema setting confirmed by owner (11 December 2026)
+
+The project owner inspected the Supabase Dashboard under Project Settings → Data API/API and reported that the exposed-schema checklist showed:
+
+- `public`: checked
+- `graphql_public`: checked
+- `private`: not checked
+
+**Assessment:** based on the Dashboard setting displayed to the owner, the `private` schema is not configured as an exposed PostgREST/Data API schema. This is a meaningful reduction in direct client reachability for `private.studyspace_peer_chat_eligible(uuid)`; it also resolves the previously open question about whether the private schema was listed as exposed in the Dashboard.
+
+**Important limits:** this is an owner-observed Dashboard configuration, not an independent API-level penetration test. It does not prove that no other access path exists (for example, privileged server-side credentials or a future configuration change), and it does not eliminate the need to keep the helper's ACL and invoker dependency understood. The authenticated EXECUTE grant remains necessary for the current SECURITY INVOKER `public.admin_add_studyspace_group_member(uuid, uuid)` call path unless that wrapper is deliberately redesigned.
+
+**Disposition:**
+- Do not add `private` to exposed schemas.
+- Do not revoke authenticated EXECUTE from the helper as a quick fix; that would break the current invoker call path.
+- Preserve `public` and `graphql_public` as currently configured; no Dashboard setting was changed during this review.
+- Record the private-schema exposure concern as mitigated by the observed Data API configuration, subject to a controlled direct-API negative test and periodic configuration review.
+- If the Exposed Schemas page presented a Save button, the owner should confirm that the displayed settings were saved. No change is required if the page was simply showing the already-saved configuration.
+
+No production database objects, grants, policies, secrets, or learner data were changed.

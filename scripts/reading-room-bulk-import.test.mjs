@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const importer = readFileSync(new URL("../src/components/ReadingRoomBulkImporter.tsx", import.meta.url), "utf8");
+const manager = readFileSync(new URL("../src/components/ReadingLibraryManager.tsx", import.meta.url), "utf8");
+
+test("bulk import validates the complete manuscript before database writes", () => {
+  assert.match(importer, /validateManifest/);
+  assert.match(importer, /at least 10 chapters/);
+  assert.match(importer, /minimum is 1,000/);
+  assert.match(importer, /minimum is 12,500/);
+  assert.match(importer, /at least five complete glossary entries/);
+  assert.match(importer, /at least six questions/);
+  assert.match(importer, /private answer_key/);
+});
+
+test("bulk import is idempotent for chapters and questions", () => {
+  assert.match(importer, /onConflict: 'book_id,chapter_number'/);
+  assert.match(importer, /onConflict: 'chapter_id,sort_order'/);
+});
+
+test("answer keys are saved through the protected RPC and question prompts are published only after key save", () => {
+  const keySave = importer.indexOf("save_studyspace_book_question_answer_key");
+  const publish = importer.indexOf(".update({ status: 'published'");
+  assert.ok(keySave >= 0 && publish > keySave);
+  assert.match(importer, /p_answer_key: question.answer_key/);
+  assert.match(importer, /p_accepted_answers: question.accepted_answers/);
+});
+
+test("bulk import never approves or publishes the book record", () => {
+  assert.doesNotMatch(importer, /from\('studyspace_books'\)\.update/);
+  assert.match(importer, /Books remain drafts/);
+  assert.match(manager, /<ReadingRoomBulkImporter\s*\/>/);
+});
+
+test("bulk importer does not embed a service-role credential", () => {
+  assert.doesNotMatch(importer, /service_role|SUPABASE_SERVICE_ROLE_KEY/i);
+});

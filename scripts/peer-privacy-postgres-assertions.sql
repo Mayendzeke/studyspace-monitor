@@ -16,7 +16,7 @@ begin
   end if;
 end $$;
 
--- Authenticated recipient can accept a legitimate request; protected fields cannot be changed.
+-- Legitimate recipient accepts the first pending request.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
 update public.student_connections set status='accepted', updated_at=now()
@@ -30,7 +30,34 @@ begin
   end if;
 end $$;
 
--- Negative tests: changing either participant or pair key must be rejected by PostgreSQL privileges.
+-- A requester cannot accept their own outgoing request; RLS must leave it pending.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+update public.student_connections set status='accepted'
+where id='10000000-0000-4000-8000-000000000002';
+reset role;
+do $$
+begin
+  if (select status from public.student_connections where id='10000000-0000-4000-8000-000000000002') <> 'pending' then
+    raise exception 'Non-recipient changed a connection response';
+  end if;
+end $$;
+
+-- The legitimate recipient can reject a pending request, including when the requester
+-- is not eligible for chat; rejection must remain available to close unwanted requests.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
+update public.student_connections set status='rejected', updated_at=now()
+where id='10000000-0000-4000-8000-000000000002';
+reset role;
+do $$
+begin
+  if (select status from public.student_connections where id='10000000-0000-4000-8000-000000000002') <> 'rejected' then
+    raise exception 'Legitimate recipient rejection failed';
+  end if;
+end $$;
+
+-- Negative tests: changing participant IDs or pair keys is rejected by PostgreSQL privileges.
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
 do $$

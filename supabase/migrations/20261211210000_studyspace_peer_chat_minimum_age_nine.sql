@@ -114,63 +114,26 @@ begin
 end;
 $function$;
 
--- Pair keys are used by the unique-pair index and must be derived from the two
--- participant IDs. INSERT privileges alone otherwise let a caller reverse or
--- randomize the keys to bypass the one-request-per-pair uniqueness rule.
-create or replace function public.set_studyspace_connection_pair_keys()
-returns trigger
-language plpgsql
-set search_path = ''
-as $$
-begin
-  if new.requester_id is null or new.addressee_id is null then
-    raise exception 'Both friend-request participants are required';
-  end if;
-  new.pair_low := least(new.requester_id, new.addressee_id);
-  new.pair_high := greatest(new.requester_id, new.addressee_id);
-  return new;
-end;
-$$;
-
-revoke all on function public.set_studyspace_connection_pair_keys() from public, anon, authenticated;
-drop trigger if exists student_connections_pair_keys_before_insert on public.student_connections;
-create trigger student_connections_pair_keys_before_insert
-  before insert on public.student_connections
-  for each row execute function public.set_studyspace_connection_pair_keys();
-
--- Backfill any earlier client inserts that omitted or misordered pair keys.
--- Abort safely if duplicate participant pairs already exist; do not discard requests.
+-- Production pair_low/pair_high are stored generated columns. PostgreSQL
+-- derives canonical values from requester_id/addressee_id; never write to them.
 do $$
+declare low_expression text; high_expression text;
 begin
-  if exists (
-    select 1
-    from public.student_connections
-    group by least(requester_id, addressee_id), greatest(requester_id, addressee_id)
-    having count(*) > 1
-  ) then
-    raise exception 'Duplicate friend-request participant pairs need manual reconciliation before canonicalizing pair keys';
-  end if;
+ select generation_expression into low_expression from information_schema.columns
+ where table_schema='public' and table_name='student_connections' and column_name='pair_low' and is_generated='ALWAYS';
+ select generation_expression into high_expression from information_schema.columns
+ where table_schema='public' and table_name='student_connections' and column_name='pair_high' and is_generated='ALWAYS';
+ if low_expression is null or lower(replace(low_expression, ' ', '')) <> 'least(requester_id,addressee_id)' then
+  raise exception 'student_connections.pair_low must be generated from LEAST(requester_id, addressee_id)';
+ end if;
+ if high_expression is null or lower(replace(high_expression, ' ', '')) <> 'greatest(requester_id,addressee_id)' then
+  raise exception 'student_connections.pair_high must be generated from GREATEST(requester_id, addressee_id)';
+ end if;
+ if not exists (select 1 from pg_indexes where schemaname='public' and tablename='student_connections' and indexname='student_connections_unique_pair') then
+  raise exception 'student_connections_unique_pair index is required';
+ end if;
 end;
 $$;
-
-update public.student_connections
-set pair_low = least(requester_id, addressee_id),
-    pair_high = greatest(requester_id, addressee_id)
-where pair_low is distinct from least(requester_id, addressee_id)
-   or pair_high is distinct from greatest(requester_id, addressee_id);
-
-alter table public.student_connections
-  alter column pair_low set not null,
-  alter column pair_high set not null;
-
-alter table public.student_connections
-  add constraint student_connections_pair_keys_match_participants
-  check (
-    pair_low is not null
-    and pair_high is not null
-    and pair_low = least(requester_id, addressee_id)
-    and pair_high = greatest(requester_id, addressee_id)
-  );
 
 -- Storage policies must apply the same authorization as the message rows.
 -- Without these checks, a participant could fetch an attachment even when

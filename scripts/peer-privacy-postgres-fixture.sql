@@ -29,8 +29,8 @@ create table public.student_connections (
   requester_id uuid not null,
   addressee_id uuid not null,
   created_at timestamptz not null default now(),
-  pair_high uuid not null,
-  pair_low uuid not null,
+  pair_low uuid generated always as (least(requester_id, addressee_id)) stored not null,
+  pair_high uuid generated always as (greatest(requester_id, addressee_id)) stored not null,
   status text not null,
   updated_at timestamptz not null default now()
 );
@@ -201,7 +201,7 @@ grant execute on function public.studyspace_group_peer_eligible(uuid) to authent
 grant execute on function public.get_studyspace_group_members(uuid) to authenticated, service_role;
 
 grant select, insert, update on public.student_connections to authenticated;
-grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, status, updated_at)
+grant update (id, requester_id, addressee_id, created_at, status, updated_at)
   on public.student_connections to authenticated;
 grant select on public.profiles, public.student_leaderboard_preferences,
   public.student_xp_events, public.studyspace_annual_school_awards to authenticated;
@@ -377,10 +377,10 @@ insert into public.studyspace_notifications(id,user_id,category,title,body,actio
 ('50000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','friend_request','A real notification','Original body','Friends','friend-request:fixture:adult1');
 
 insert into public.student_connections
-(id, requester_id, addressee_id, pair_high, pair_low, status)
+(id, requester_id, addressee_id, status)
 values
-('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000001','pending'),
-('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000002','pending');
+('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004','pending'),
+('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000004','pending');
 
 insert into public.student_leaderboard_preferences(learner_id,is_visible) values
 ('00000000-0000-4000-8000-000000000001',true),

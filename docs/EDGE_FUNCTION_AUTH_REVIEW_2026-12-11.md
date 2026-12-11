@@ -175,3 +175,25 @@ A read-only query of the Supabase unified Edge Function logs for `guardian-conse
 **Configuration boundary:** the available project tools expose deployed function source and metadata but do not expose secret values or a safe presence-only read of `APP_ORIGIN`. Therefore the configured value, its exact match to the live Student origin, and secret rotation/key handling remain unverified. Do not print or copy secret values into tickets or chat. Verify presence and correctness through the Supabase Dashboard without revealing the value.
 
 **Current disposition:** version 27 contains the v2 consent fix and the Student token-scrubbing change is merged/deployed with successful CI/Pages deployment. Remaining release gates are actual HTTP response-header inspection, configured `APP_ORIGIN` confirmation, synthetic true/false consent and invalid-token/wrong-Origin tests using isolated test data, rate-limit design/testing, and phone/tablet browser testing. No production schema, secrets, grants, Edge Function, or learner data were changed during this follow-up.
+
+
+## Follow-up: peer-chat minimum-age and adjacent privacy surfaces — 11 December 2026
+
+A separate Monitor draft PR, [#130](https://github.com/Mayendzeke/studyspace-monitor/pull/130), proposes migration `20261211210000_studyspace_peer_chat_minimum_age_nine.sql`. This is a database authorization/privacy change, not an Edge Function authentication change. It is recorded here because it affects the security boundary around learner-to-learner messaging and discovery.
+
+### Proposed controls and review evidence
+
+- The shared `private.studyspace_peer_chat_eligible(uuid)` helper adds an Eswatini-local minimum age of 9 while retaining the requirement for approved guardian consent for minors. Learner-to-admin/teacher support messaging is intentionally separate and is not disabled by this peer gate.
+- Direct/group attachment reads are aligned with message-row authorization; group roster, receipt and presence visibility require eligible peer participants and relevant membership; the friend-profile details RPC rejects an ineligible caller.
+- Friend-request pair keys are canonicalized by a BEFORE INSERT trigger and checked against participant IDs. The migration aborts if duplicate participant pairs already exist rather than silently merging or deleting requests.
+- Authenticated notification writes are narrowed so clients can update only `read_at`; notification content, identity, routing and event fields remain server-controlled.
+
+The migration is registered as the sole pending source migration in the PR branch's `applied-versions.json`; it is not recorded as remotely applied. The current reviewed PR head is `97b2b762b17d875d97ad0c70abcd0e7dbd9b7b67`.
+
+### Automated evidence
+
+At that exact PR head, GitHub Actions run `48720491230` passed both the isolated PostgreSQL 16 fixture (applying the actual prior peer-privacy migration and this proposed migration, then running authorization/RPC assertions) and the full Monitor build/regression/Edge Function type-check workflow. The PR deploy job was skipped as expected. Separate regression and Google integration runs `48720490991` and `48720490993` also succeeded. The migration-ledger source test passed on main in push run `48704703530` after the preceding ledger reconciliation.
+
+### Disposition and remaining gates
+
+This is a final source review and synthetic CI evidence only. PR #130 remains draft and unmerged; no production migration, grant, policy, function, Edge Function or learner record was changed by it. Before rollout, merge only after owner approval, apply the migration through the controlled Supabase migration process, then run read-only production catalog/ACL/policy assertions. Synthetic CI is not a substitute for real-device or real-user testing. Preserve the support-messaging exception and recheck client update paths if the migration changes.

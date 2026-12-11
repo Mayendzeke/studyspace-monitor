@@ -102,6 +102,7 @@ test("migration files use applied Supabase versions and retain every applied mig
   ], "Record actual hosted versions, including timestamp-mapped source migrations.");
   const mappings = ledger.remoteVersionMappings ?? {};
   assert.ok(Object.keys(mappings).length > 0, "The migration ledger must retain source-to-remote mappings.");
+  assert.equal(new Set(Object.values(mappings)).size, Object.keys(mappings).length, "Each source migration must map to a unique remote version.");
   for (const [sourceVersion, remoteVersion] of Object.entries(mappings)) {
     assert.ok(ledger.versions.includes(sourceVersion), "Mapped source version is missing from applied versions: " + sourceVersion);
     assert.ok(remoteApplied.includes(remoteVersion), "Mapped remote version is missing from remoteApplied: " + remoteVersion);

@@ -140,4 +140,94 @@ begin
 end $$;
 reset role;
 
+
+-- Central peer eligibility enforces age 9+ even when a guardian record exists.
+do $
+begin
+  if not private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000001') then
+    raise exception 'Adult learner should be peer eligible';
+  end if;
+  if not private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000002') then
+    raise exception 'Guardian-approved 9+ minor should be peer eligible';
+  end if;
+  if private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000003') then
+    raise exception 'Under-9 learner with guardian approval must remain ineligible';
+  end if;
+  if not private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000006') then
+    raise exception 'Learner exactly age 9 with guardian approval should be eligible';
+  end if;
+  if private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000007') then
+    raise exception 'Learner with missing date of birth must remain ineligible';
+  end if;
+  if private.studyspace_peer_chat_eligible('00000000-0000-4000-8000-000000000008') then
+    raise exception 'Minor without verified guardian approval must remain ineligible';
+  end if;
+end $;
+
+-- Friend requests cannot bypass the age gate by using a known UUID.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+begin
+  begin
+    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    values ('10000000-0000-4000-8000-000000000003',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000003',
+      '00000000-0000-4000-8000-000000000003',
+      '00000000-0000-4000-8000-000000000001','pending');
+    raise exception 'Adult unexpectedly sent a request to an under-9 learner';
+  exception when insufficient_privilege then null;
+  end;
+  insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+  values ('10000000-0000-4000-8000-000000000004',
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000006',
+    '00000000-0000-4000-8000-000000000006',
+    '00000000-0000-4000-8000-000000000001','pending');
+  begin
+    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    values ('10000000-0000-4000-8000-000000000005',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000008',
+      '00000000-0000-4000-8000-000000000008',
+      '00000000-0000-4000-8000-000000000001','pending');
+    raise exception 'Adult unexpectedly sent a request to an unconsented minor';
+  exception when insufficient_privilege then null;
+  end;
+end $;
+reset role;
+
+-- An under-9 requester cannot send a request even when the target is eligible.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+do $
+begin
+  begin
+    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    values ('10000000-0000-4000-8000-000000000006',
+      '00000000-0000-4000-8000-000000000003',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000003','pending');
+    raise exception 'Under-9 learner unexpectedly sent a friend request';
+  exception when insufficient_privilege then null;
+  end;
+end $;
+reset role;
+
+do $
+begin
+  if not exists (select 1 from public.student_connections where id='10000000-0000-4000-8000-000000000004' and status='pending') then
+    raise exception 'Exactly-9 guardian-approved learner request was not stored';
+  end if;
+  if exists (select 1 from public.student_connections where id in (
+    '10000000-0000-4000-8000-000000000003',
+    '10000000-0000-4000-8000-000000000005',
+    '10000000-0000-4000-8000-000000000006'
+  )) then
+    raise exception 'A prohibited age/consent friend request was stored';
+  end if;
+end $;
+
 select 'peer privacy PostgreSQL integration assertions passed' as result;

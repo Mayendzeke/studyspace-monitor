@@ -371,6 +371,8 @@ begin
   select count(*) into n from public.studyspace_group_members
     where group_id='40000000-0000-4000-8000-000000000001';
   if n <> 1 then raise exception 'Under-9 learner can see other group members'; end if;
+  select count(*) into n from public.studyspace_user_presence;
+  if n <> 1 then raise exception 'Under-9 learner can see other learners presence'; end if;
   select count(*) into n from public.studyspace_group_message_receipts
     where learner_id <> (select auth.uid());
   if n <> 0 then raise exception 'Under-9 learner can see other learners message receipts'; end if;
@@ -385,7 +387,16 @@ begin
       and learner_id='00000000-0000-4000-8000-000000000003';
 end $$;
 reset role;
-do $$
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+declare n integer;
+begin
+  select count(*) into n from public.studyspace_user_presence;
+  if n <> 2 then raise exception 'Eligible group member should see self and eligible peers presence, got %', n; end if;
+end $;
+reset role;
+do $
 begin
   if (select read_at from public.studyspace_group_message_receipts
       where message_id='30000000-0000-4000-8000-000000000001'

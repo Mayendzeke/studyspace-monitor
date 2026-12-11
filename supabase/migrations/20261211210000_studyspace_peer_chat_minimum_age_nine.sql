@@ -163,7 +163,8 @@ create policy studyspace_group_members_view
     learner_id = (select auth.uid())
     or (select public.is_studyspace_admin())
     or (
-      public.is_studyspace_group_member(group_id, (select auth.uid()))
+      private.studyspace_peer_chat_eligible((select auth.uid()))
+      and public.is_studyspace_group_member(group_id, (select auth.uid()))
       and private.studyspace_peer_chat_eligible(learner_id)
     )
   );
@@ -189,12 +190,14 @@ create policy studyspace_group_receipts_view
     learner_id = (select auth.uid())
     or (select public.is_studyspace_admin())
     or (
-      private.studyspace_peer_chat_eligible(learner_id)
+      private.studyspace_peer_chat_eligible((select auth.uid()))
+      and private.studyspace_peer_chat_eligible(learner_id)
       and exists (
         select 1
         from public.studyspace_group_messages gm
         where gm.id = studyspace_group_message_receipts.message_id
           and gm.sender_id = (select auth.uid())
+          and public.is_studyspace_group_member(gm.group_id, (select auth.uid()))
       )
     )
   );

@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
-type Area = "maths" | "physics" | "chemistry" | "biology";
+type Area = "maths" | "physics" | "chemistry" | "biology" | "environment" | "geography" | "business" | "accounting" | "computing" | "agriculture" | "engineering" | "languages" | "hospitality" | "design";
 type LabWork = {
   learner_id: string; lab_area: Area; activity_key: string; title: string;
   live_state: Record<string,any>; result: Record<string,any>; status: string;
@@ -31,6 +31,16 @@ const areas: {key:Area;label:string;icon:typeof FlaskConical;color:string}[]=[
   {key:"physics",label:"Physics",icon:Atom,color:"#3f87be"},
   {key:"chemistry",label:"Chemistry",icon:FlaskConical,color:"#269777"},
   {key:"biology",label:"Biology",icon:BookOpen,color:"#b17a39"},
+  {key:"environment",label:"Environmental Science",icon:Activity,color:"#269777"},
+  {key:"geography",label:"Geography",icon:Activity,color:"#269c9a"},
+  {key:"business",label:"Business & Economics",icon:ClipboardCheck,color:"#b17a39"},
+  {key:"accounting",label:"Accounting",icon:ClipboardCheck,color:"#269777"},
+  {key:"computing",label:"ICT & Computer Science",icon:Activity,color:"#5269b7"},
+  {key:"agriculture",label:"Agriculture",icon:BookOpen,color:"#4c8c52"},
+  {key:"engineering",label:"Design & Technology",icon:Atom,color:"#bd7335"},
+  {key:"languages",label:"Languages",icon:BookOpen,color:"#a75a91"},
+  {key:"hospitality",label:"Hospitality & Tourism",icon:BookOpen,color:"#b17a39"},
+  {key:"design",label:"Art & Design",icon:Activity,color:"#a75a91"},
 ];
 const defaultControls:Control[]=areas.map(item=>({lab_area:item.key,enabled:true,student_message:""}));
 const displayName=(learner?:Learner)=>learner?.preferred_name||learner?.full_name||"Student";
@@ -219,7 +229,7 @@ export default function LabsManagementPage(){
     {tab==="Live work"&&<section className="monitor-labs-panel"><div className="monitor-labs-panel-head"><div><span className="eyebrow">REAL-TIME OVERSIGHT</span><h2>Student lab notebooks</h2><p>Work state and results sync from the student app.</p></div><button type="button" className="secondary-button" onClick={()=>void refresh()} disabled={refreshing}><RefreshCw size={14}/> Refresh</button></div>
       <div className="monitor-labs-filters"><label><Search size={15}/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search students or activities…"/></label><select value={areaFilter} onChange={event=>setAreaFilter(event.target.value as "all"|Area)}><option value="all">All lab areas</option>{areas.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select><select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="submitted">Submitted</option></select></div>
       <WorkTable rows={filteredWork} learnerById={learnerById} onReview={row=>{setReviewing(row);setReviewScore(row.score==null?"":String(row.score));setReviewFeedback(row.feedback||"");}}/>
-      {!loading&&!filteredWork.length&&<div className="monitor-labs-empty"><Activity size={22}/><strong>No lab records match these filters.</strong><p>Student activity will appear here as learners use the Maths and Science Labs.</p></div>}
+      {!loading&&!filteredWork.length&&<div className="monitor-labs-empty"><Activity size={22}/><strong>No lab records match these filters.</strong><p>Student activity will appear here as learners use their registered subject Labs.</p></div>}
     </section>}
 
     {tab==="Assignments"&&<section className="monitor-labs-panel"><div className="monitor-labs-panel-head"><div><span className="eyebrow">TEACHER WORKFLOW</span><h2>Assigned practicals</h2><p>Assign a task to an individual learner and track the submitted work from Live work.</p></div><button type="button" className="primary-button" onClick={()=>setAssignOpen(value=>!value)}><Plus size={15}/> New practical</button></div>

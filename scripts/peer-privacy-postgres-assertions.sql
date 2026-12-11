@@ -108,7 +108,7 @@ begin
                  where learner_id='00000000-0000-4000-8000-000000000005' and is_visible) then
     raise exception 'Guardian-consented minor could not enable leaderboard visibility';
   end if;
-end $;
+end $;;
 
 -- Friend details reveal only visible and eligible profiles; hidden and under-age rows are absent.
 set role authenticated;

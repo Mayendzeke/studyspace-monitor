@@ -106,6 +106,112 @@ create policy studyspace_group_attachment_read
     )
   );
 
+
+-- Do not expose ineligible learner identities or presence through group rosters
+-- and receipt lists after the shared peer-chat gate is applied.
+drop policy if exists studyspace_group_members_view on public.studyspace_group_members;
+create policy studyspace_group_members_view
+  on public.studyspace_group_members
+  for select to authenticated
+  using (
+    learner_id = (select auth.uid())
+    or (select public.is_studyspace_admin())
+    or (
+      public.is_studyspace_group_member(group_id, (select auth.uid()))
+      and private.studyspace_peer_chat_eligible(learner_id)
+    )
+  );
+
+drop policy if exists studyspace_group_receipts_update on public.studyspace_group_message_receipts;
+create policy studyspace_group_receipts_update
+  on public.studyspace_group_message_receipts
+  for update to authenticated
+  using (
+    learner_id = (select auth.uid())
+    and private.studyspace_peer_chat_eligible((select auth.uid()))
+  )
+  with check (
+    learner_id = (select auth.uid())
+    and private.studyspace_peer_chat_eligible((select auth.uid()))
+  );
+
+drop policy if exists studyspace_group_receipts_view on public.studyspace_group_message_receipts;
+create policy studyspace_group_receipts_view
+  on public.studyspace_group_message_receipts
+  for select to authenticated
+  using (
+    learner_id = (select auth.uid())
+    or (select public.is_studyspace_admin())
+    or (
+      private.studyspace_peer_chat_eligible(learner_id)
+      and exists (
+        select 1
+        from public.studyspace_group_messages gm
+        where gm.id = studyspace_group_message_receipts.message_id
+          and gm.sender_id = (select auth.uid())
+      )
+    )
+  );
+
+drop policy if exists studyspace_group_receipts_write on public.studyspace_group_message_receipts;
+create policy studyspace_group_receipts_write
+  on public.studyspace_group_message_receipts
+  for insert to authenticated
+  with check (
+    learner_id = (select auth.uid())
+    and private.studyspace_peer_chat_eligible((select auth.uid()))
+    and exists (
+      select 1
+      from public.studyspace_group_messages gm
+      where gm.id = studyspace_group_message_receipts.message_id
+        and gm.sender_id <> (select auth.uid())
+        and (
+          (select public.is_studyspace_admin())
+          or public.is_studyspace_group_member(gm.group_id, (select auth.uid()))
+        )
+    )
+  );
+
+create or replace function public.get_studyspace_group_members(p_group_id uuid)
+returns table (
+  user_id uuid,
+  display_name text,
+  grade text,
+  last_seen_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = 'public', 'pg_temp'
+as $function$
+begin
+  if not public.is_studyspace_admin()
+    and (
+      not private.studyspace_peer_chat_eligible((select auth.uid()))
+      or not public.is_studyspace_group_member(p_group_id, (select auth.uid()))
+    ) then
+    raise exception 'You are not an eligible member of this group';
+  end if;
+
+  return query
+  select
+    p.id,
+    coalesce(nullif(btrim(p.preferred_name), ''), nullif(btrim(p.full_name), ''), 'Student'),
+    coalesce(p.grade, ''),
+    up.last_seen_at
+  from public.studyspace_group_members gm
+  join public.profiles p on p.id = gm.learner_id
+  left join public.studyspace_user_presence up on up.user_id = p.id
+  where gm.group_id = p_group_id
+    and gm.membership_status = 'active'
+    and (
+      (select public.is_studyspace_admin())
+      or private.studyspace_peer_chat_eligible(p.id)
+    )
+  order by p.preferred_name, p.full_name;
+end;
+$function$;
+
 -- Notifications are created by the private SECURITY DEFINER emitter. Clients
 -- should only be able to set their own read timestamp, never rewrite content,
 -- routing, owner, entity or idempotency key.

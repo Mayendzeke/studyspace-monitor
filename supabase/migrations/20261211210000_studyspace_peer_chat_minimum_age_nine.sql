@@ -42,4 +42,65 @@ as $function$
   );
 $function$;
 
+-- Storage policies must apply the same authorization as the message rows.
+-- Without these checks, a participant could fetch an attachment even when
+-- the direct-message or group-message SELECT policy no longer permits the row.
+drop policy if exists direct_message_attachments_participant_read on storage.objects;
+create policy direct_message_attachments_participant_read
+  on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'studyspace-direct-messages'
+    and (
+      (
+        split_part(name, '/', 1) = (select auth.uid())::text
+        and (select public.is_active_studyspace_learner())
+      )
+      or exists (
+        select 1
+        from public.direct_messages m
+        where m.attachment_path = objects.name
+          and (
+            (
+              m.sender_id = (select auth.uid())
+              and (select public.can_message_studyspace_user(m.recipient_id))
+            )
+            or (
+              m.recipient_id = (select auth.uid())
+              and (select public.can_message_studyspace_user(m.sender_id))
+            )
+          )
+      )
+    )
+  );
+
+drop policy if exists studyspace_group_attachment_read on storage.objects;
+create policy studyspace_group_attachment_read
+  on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'studyspace-direct-messages'
+    and exists (
+      select 1
+      from public.studyspace_group_messages gm
+      where gm.attachment_path = objects.name
+        and (
+          (select public.is_studyspace_admin())
+          or (
+            public.is_studyspace_group_member(gm.group_id, (select auth.uid()))
+            and public.studyspace_group_peer_eligible((select auth.uid()))
+          )
+        )
+    )
+  );
+
+-- Notifications are created by the private SECURITY DEFINER emitter. Clients
+-- should only be able to set their own read timestamp, never rewrite content,
+-- routing, owner, entity or idempotency key.
+revoke update on table public.studyspace_notifications from authenticated;
+revoke update (
+  id, user_id, category, title, body, action_page, entity_id, event_key, created_at, read_at
+) on table public.studyspace_notifications from authenticated;
+grant update (read_at) on table public.studyspace_notifications to authenticated;
+
 commit;

@@ -78,7 +78,7 @@ After the assembly, a younger learner asked whether the river would ever become 
 She returned to the classroom and opened the notebook to a fresh page. At the top she wrote: The next rainy season.
 
 There was space beneath the heading for dates, careful measurements and questions that had not yet been asked. The river had not given them a final answer. It had given them a reason to keep learning together.$chapter6$,
-  1195,
+  1225,
   '[{"term":"turbidity","definition":"A measure of how cloudy water is because of suspended particles."},{"term":"catchment","definition":"An area of land where rainfall drains towards a shared stream, river or other water body."},{"term":"evidence","definition":"Information used to support or assess a conclusion."}]'::jsonb,
   1,
   now(),

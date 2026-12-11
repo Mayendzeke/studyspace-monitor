@@ -304,8 +304,16 @@ begin
 end $$;;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-update public.studyspace_notifications set read_at=now()
-where id='50000000-0000-4000-8000-000000000001';
+do $
+declare affected integer;
+begin
+  update public.studyspace_notifications set read_at=now()
+  where id='50000000-0000-4000-8000-000000000001';
+  get diagnostics affected = row_count;
+  if affected <> 1 then
+    raise exception 'Expected to update exactly one own notification read timestamp; updated %', affected;
+  end if;
+end $;
 do $$
 begin
   begin
@@ -317,10 +325,16 @@ begin
 end $$;;
 reset role;
 do $$
+declare v_title text; v_read_at timestamptz;
 begin
-  if (select title from public.studyspace_notifications where id='50000000-0000-4000-8000-000000000001') <> 'A real notification'
-     or (select read_at from public.studyspace_notifications where id='50000000-0000-4000-8000-000000000001') is null then
-    raise exception 'Notification read-state/content integrity assertion failed';
+  select title, read_at into v_title, v_read_at
+  from public.studyspace_notifications
+  where id='50000000-0000-4000-8000-000000000001';
+  if v_title is distinct from 'A real notification' then
+    raise exception 'Notification title changed unexpectedly: %', v_title;
+  end if;
+  if v_read_at is null then
+    raise exception 'Notification read_at remained null after permitted update';
   end if;
 end $$;;
 

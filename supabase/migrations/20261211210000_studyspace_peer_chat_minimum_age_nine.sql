@@ -364,6 +364,12 @@ create policy studyspace_user_presence_read
 -- should only be able to set their own read timestamp, never rewrite content,
 -- routing, owner, entity or idempotency key.
 revoke insert, update, delete on table public.studyspace_notifications from authenticated;
+-- Existing column-level INSERT grants survive a table-level REVOKE, so revoke
+-- INSERT explicitly for every column as well. Preserve SELECT and the
+-- narrowly-scoped read_at UPDATE grant required by the Student app.
+revoke insert (
+  id, user_id, category, title, body, action_page, entity_id, event_key, created_at, read_at
+) on table public.studyspace_notifications from authenticated;
 revoke update (
   id, user_id, category, title, body, action_page, entity_id, event_key, created_at, read_at
 ) on table public.studyspace_notifications from authenticated;

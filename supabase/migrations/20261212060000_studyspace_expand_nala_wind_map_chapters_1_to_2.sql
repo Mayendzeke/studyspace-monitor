@@ -31,7 +31,7 @@ word_count=cardinality(regexp_split_to_array(trim(c.body),E'\\s+')),
 glossary='[{"term":"wind direction","definition":"The direction from which the wind is blowing."},{"term":"compass rose","definition":"A symbol on a map showing the main directions."},{"term":"observation","definition":"Information gathered by noticing and recording what happens."}]'::jsonb,
 updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='nala-and-the-wind-map' and c.chapter_number=1;
+where c.book_id=b.id and b.slug='nala-and-the-wind-map' and b.status='draft' and c.chapter_number=1;
 
 update public.studyspace_book_chapters c
 set body=$nala2$For seven afternoons, Nala drew one arrow in her notebook.
@@ -65,9 +65,9 @@ word_count=cardinality(regexp_split_to_array(trim(c.body),E'\\s+')),
 glossary='[{"term":"pattern","definition":"A repeated or noticeable arrangement in observations."},{"term":"wind speed","definition":"How fast air is moving."},{"term":"data","definition":"Recorded facts or observations used for comparison and study."},{"term":"forecast","definition":"An informed estimate of future weather conditions."}]'::jsonb,
 updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='nala-and-the-wind-map' and c.chapter_number=2;
+where c.book_id=b.id and b.slug='nala-and-the-wind-map' and b.status='draft' and c.chapter_number=2;
 
 update public.studyspace_book_chapters c
 set word_count=cardinality(regexp_split_to_array(trim(c.body),E'\\s+'))
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='nala-and-the-wind-map' and c.chapter_number in (1,2);
+where c.book_id=b.id and b.slug='nala-and-the-wind-map' and b.status='draft' and c.chapter_number in (1,2);

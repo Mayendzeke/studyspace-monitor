@@ -471,6 +471,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d studyspace_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261211190000_studyspace_peer_privacy_and_connection_integrity.sql
+      - name: Apply peer-chat minimum-age migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d studyspace_test -v ON_ERROR_STOP=1 -f supabase/migrations/20261211210000_studyspace_peer_chat_minimum_age_nine.sql
       - name: Run authorization and RPC assertions
         env:
           PGPASSWORD: postgres

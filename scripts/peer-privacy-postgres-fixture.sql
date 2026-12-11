@@ -206,7 +206,7 @@ grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, s
 grant select on public.profiles, public.student_leaderboard_preferences,
   public.student_xp_events, public.studyspace_annual_school_awards to authenticated;
 grant insert, update, select on public.student_leaderboard_preferences to authenticated;
-grant select on public.direct_messages, public.studyspace_group_messages, public.studyspace_group_members, public.studyspace_group_message_receipts to authenticated;
+grant select on public.direct_messages, public.studyspace_group_messages, public.studyspace_group_members, public.studyspace_group_message_receipts, public.studyspace_user_presence to authenticated;
 grant insert, update on public.studyspace_group_message_receipts to authenticated;
 grant select on storage.objects to authenticated;
 grant select, update on public.studyspace_notifications to authenticated;

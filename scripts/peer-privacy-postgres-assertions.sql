@@ -1,0 +1,143 @@
+\set ON_ERROR_STOP on
+-- Column-level privilege boundary: only response fields remain writable.
+do $$
+begin
+  if has_column_privilege('authenticated','public.student_connections','requester_id','UPDATE')
+     or has_column_privilege('authenticated','public.student_connections','addressee_id','UPDATE')
+     or has_column_privilege('authenticated','public.student_connections','pair_high','UPDATE')
+     or has_column_privilege('authenticated','public.student_connections','pair_low','UPDATE')
+     or has_column_privilege('authenticated','public.student_connections','id','UPDATE')
+     or has_column_privilege('authenticated','public.student_connections','created_at','UPDATE') then
+    raise exception 'Protected student_connections identity/pair columns remain writable';
+  end if;
+  if not has_column_privilege('authenticated','public.student_connections','status','UPDATE')
+     or not has_column_privilege('authenticated','public.student_connections','updated_at','UPDATE') then
+    raise exception 'Response fields are not writable';
+  end if;
+end $$;
+
+-- Legitimate recipient accepts the first pending request.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
+update public.student_connections set status='accepted', updated_at=now()
+where id='10000000-0000-4000-8000-000000000001';
+reset role;
+
+do $$
+begin
+  if (select status from public.student_connections where id='10000000-0000-4000-8000-000000000001') <> 'accepted' then
+    raise exception 'Legitimate recipient acceptance failed';
+  end if;
+end $$;
+
+-- A requester cannot accept their own outgoing request; RLS must leave it pending.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+update public.student_connections set status='accepted'
+where id='10000000-0000-4000-8000-000000000002';
+reset role;
+do $$
+begin
+  if (select status from public.student_connections where id='10000000-0000-4000-8000-000000000002') <> 'pending' then
+    raise exception 'Non-recipient changed a connection response';
+  end if;
+end $$;
+
+-- The legitimate recipient can reject a pending request, including when the requester
+-- is not eligible for chat; rejection must remain available to close unwanted requests.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
+update public.student_connections set status='rejected', updated_at=now()
+where id='10000000-0000-4000-8000-000000000002';
+reset role;
+do $$
+begin
+  if (select status from public.student_connections where id='10000000-0000-4000-8000-000000000002') <> 'rejected' then
+    raise exception 'Legitimate recipient rejection failed';
+  end if;
+end $$;
+
+-- Negative tests: changing participant IDs or pair keys is rejected by PostgreSQL privileges.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000004',false);
+do $$
+begin
+  begin
+    update public.student_connections set requester_id='00000000-0000-4000-8000-000000000004'
+    where id='10000000-0000-4000-8000-000000000001';
+    raise exception 'requester_id mutation unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.student_connections set pair_high='00000000-0000-4000-8000-000000000001'
+    where id='10000000-0000-4000-8000-000000000001';
+    raise exception 'pair_high mutation unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.student_connections set pair_low='00000000-0000-4000-8000-000000000004'
+    where id='10000000-0000-4000-8000-000000000001';
+    raise exception 'pair_low mutation unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+
+-- Adult can enable visibility; minor without separate consent cannot; withdrawal always works.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+select public.set_studyspace_leaderboard_visibility(true);
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $$
+begin
+  begin
+    perform public.set_studyspace_leaderboard_visibility(true);
+    raise exception 'Unconsented minor unexpectedly enabled leaderboard visibility';
+  exception when raise_exception then
+    if sqlerrm = 'Unconsented minor unexpectedly enabled leaderboard visibility' then raise; end if;
+  end;
+end $$;
+select public.set_studyspace_leaderboard_visibility(false);
+-- A minor with separately recorded guardian leaderboard consent can enable visibility.
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000005',false);
+select public.set_studyspace_leaderboard_visibility(true);
+reset role;
+do $$
+begin
+  if not exists (select 1 from public.student_leaderboard_preferences
+                 where learner_id='00000000-0000-4000-8000-000000000005' and is_visible) then
+    raise exception 'Guardian-consented minor could not enable leaderboard visibility';
+  end if;
+end $$;
+
+-- Friend details reveal only visible and eligible profiles; hidden and under-age rows are absent.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.get_studyspace_friend_public_details(array[
+    '00000000-0000-4000-8000-000000000004'::uuid,
+    '00000000-0000-4000-8000-000000000002'::uuid,
+    '00000000-0000-4000-8000-000000000003'::uuid
+  ]);
+  if n <> 1 then raise exception 'Friend details should return exactly one opted-in eligible adult; got %', n; end if;
+end $$;
+
+-- Peer search returns eligible 9+ targets, excludes under-9 and excludes under-9 caller.
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.search_studyspace_learners('Adult');
+  if n <> 1 then raise exception 'Expected one other eligible adult search result, got %', n; end if;
+end $$;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+do $$
+declare n integer;
+begin
+  select count(*) into n from public.search_studyspace_learners('Adult');
+  if n <> 0 then raise exception 'Under-9 caller unexpectedly received peer search results'; end if;
+end $$;
+reset role;
+
+select 'peer privacy PostgreSQL integration assertions passed' as result;

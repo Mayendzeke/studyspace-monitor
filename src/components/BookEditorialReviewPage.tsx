@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { BookOpenCheck, RefreshCw, ShieldCheck, ClipboardCheck, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { RefreshCw, ShieldCheck, ClipboardCheck, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './book-editorial-review.css'
 

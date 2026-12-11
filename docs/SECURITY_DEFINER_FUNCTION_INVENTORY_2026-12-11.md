@@ -295,3 +295,20 @@ The project owner inspected the Supabase Dashboard under Project Settings → Da
 - If the Exposed Schemas page presented a Save button, the owner should confirm that the displayed settings were saved. No change is required if the page was simply showing the already-saved configuration.
 
 No production database objects, grants, policies, secrets, or learner data were changed.
+
+
+## Follow-up: direct table ACL check for the 15 RLS-without-policy findings (11 December 2026)
+
+A read-only production catalog/privilege query checked direct table privileges on all 15 tables reported by Security Advisor as RLS-enabled with no policies. The check covered SELECT, INSERT, UPDATE and DELETE for `anon`, `authenticated` and `service_role`.
+
+**Observed results**
+- For all 15 tables, `anon` has no direct SELECT, INSERT, UPDATE or DELETE privilege.
+- For all 15 tables, `authenticated` has no direct SELECT, INSERT, UPDATE or DELETE privilege.
+- The four `private` tables (book answer keys, game answer keys, game-bank retirement state, and gamification rate limits) have no direct SELECT/INSERT/UPDATE/DELETE privilege for any of those three roles.
+- Among the 11 `public` tables, `service_role` has SELECT on guardian invite/verification records, learner storage reservations, PIN redemption attempts, student access PINs, student authentication attempts, student badge definitions, and game XP raw-event/settlement tables. It does not have those four checked privileges on the public game catalog or game sessions tables in this query.
+
+**Assessment:** the Advisor's "RLS enabled, no policy" findings are not, by themselves, evidence that anonymous or authenticated clients can read or write these tables. The direct ACL check found no SELECT/INSERT/UPDATE/DELETE grants to `anon` or `authenticated` on any of the 15 tables. The private answer-key/rate-limit tables also had no direct grants to `service_role` in the checked privilege set; privileged access may occur through controlled owner/definer routines and must be assessed at those callsites.
+
+**Limits:** this query did not test TRUNCATE, REFERENCES, TRIGGER, schema USAGE, object ownership, inherited role membership, storage/API routes, or every function-mediated path. It is a database privilege snapshot, not a live API test or complete RLS certification. Re-run after migrations and verify the intended service-role paths before changing grants or policies.
+
+**Disposition:** do not add broad RLS policies merely to silence the Advisor. First preserve the no-client-grant boundary, map each intended service/definer access path, and add policies only where a real direct client use case is established. No grants, policies or table data were changed.

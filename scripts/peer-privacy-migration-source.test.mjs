@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(
+  "supabase/migrations/20261211190000_studyspace_peer_privacy_and_connection_integrity.sql",
+  "utf8",
+);
+
+test("peer connection UPDATE grants protect participant identity and pair keys", () => {
+  assert.match(
+    migration,
+    /revoke\s+update\s*\(\s*id\s*,\s*requester_id\s*,\s*addressee_id\s*,\s*created_at\s*,\s*pair_high\s*,\s*pair_low\s*\)\s+on\s+table\s+public\.student_connections\s+from\s+authenticated/i,
+  );
+  assert.match(
+    migration,
+    /grant\s+update\s*\(\s*status\s*,\s*updated_at\s*\)\s+on\s+table\s+public\.student_connections\s+to\s+authenticated/i,
+  );
+});
+
+test("only the pending recipient can respond and accepted requests require both peers eligible", () => {
+  assert.match(migration, /addressee_id\s*=\s*\(select\s+auth\.uid\(\)\)[\s\S]*?status\s*=\s*'pending'/i);
+  assert.match(migration, /status\s+in\s*\('accepted',\s*'rejected'\)/i);
+  assert.match(migration, /status\s*=\s*'rejected'[\s\S]*?private\.studyspace_peer_chat_eligible\(requester_id\)/i);
+});
+
+test("leaderboard visibility cannot be enabled without separate eligibility", () => {
+  assert.match(migration, /if\s+v_visible\s+and\s+not\s+private\.studyspace_leaderboard_eligible\(v_user\)\s+then/i);
+  assert.match(migration, /coalesce\(p_is_visible,\s*false\)/i);
+});
+
+test("friend public details are limited to visible eligible learners and bounded batches", () => {
+  assert.match(migration, /cardinality\(p_learner_ids\)\s*>\s*24/i);
+  assert.match(migration, /pref\.is_visible\s+is\s+true/i);
+  assert.match(migration, /private\.studyspace_leaderboard_eligible\(p\.id\)/i);
+  assert.match(migration, /p\.id\s*<>\s*\(select\s+auth\.uid\(\)\)/i);
+});
+
+test("peer search requires an eligible caller and filters ineligible targets", () => {
+  assert.match(migration, /if\s+not\s+private\.studyspace_peer_chat_eligible\(auth\.uid\(\)\)\s+then/i);
+  assert.match(migration, /and\s+private\.studyspace_peer_chat_eligible\(p\.id\)/i);
+  assert.match(migration, /limit\s+15/i);
+});

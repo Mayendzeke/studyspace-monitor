@@ -39,5 +39,5 @@ test("bulk importer does not embed a service-role credential", () => {
 });
 
 test("story word counting uses whitespace boundaries rather than literal backslash characters", () => {
-  assert.match(importer, /split\(\\s\+\)/);
+  assert.ok(importer.includes("split(/\s+/)"));
 });

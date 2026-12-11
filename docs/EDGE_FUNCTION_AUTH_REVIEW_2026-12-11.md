@@ -88,3 +88,10 @@ The current Student `main` source was inspected at `src/components/GuardianConse
 - The app's global HTML loads Google Fonts from `fonts.googleapis.com` / `fonts.gstatic.com`. This is not a script, but it is a third-party network request on the guardian route unless blocked by runtime policy. Confirm whether that disclosure is acceptable and whether self-hosting the fonts is feasible.
 
 **Required fix before using the online guardian route for production consent:** remove the bearer token from the visible URL immediately after reading it while retaining it only in component memory for the request; set a strict `Referrer-Policy: no-referrer` response header for the Student app (or at minimum the guardian route); ensure no analytics or other third-party code receives the token; wire `leaderboardConsent` through to the v2 RPC and persist the exact boolean plus timestamp/audit event; add synthetic tests for true and false consent and for token removal. No code or production settings were changed during this review.
+
+
+### Repository-to-production deployment drift confirmed
+
+A separate read of Monitor repository `main` at `supabase/functions/guardian-consent/index.ts` confirms that the repository source already parses `leaderboardConsent` and invokes `submit_studyspace_guardian_link_consent_v2` with `p_leaderboard_consent`. The live Supabase deployment remains at version 26, whose retrieved source invokes the base RPC and does not pass that value.
+
+**Disposition:** the immediate code correction is already present in repository `main`; do not duplicate it in another code branch. The remaining action is a controlled deployment of the current repository source to Supabase, followed by a live synthetic-consent verification proving both true and false choices are stored with the separate consent timestamp/audit event. This deployment has not been performed in this review.

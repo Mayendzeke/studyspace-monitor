@@ -371,6 +371,9 @@ begin
   select count(*) into n from public.studyspace_group_members
     where group_id='40000000-0000-4000-8000-000000000001';
   if n <> 1 then raise exception 'Under-9 learner can see other group members'; end if;
+  select count(*) into n from public.studyspace_group_message_receipts
+    where learner_id <> (select auth.uid());
+  if n <> 0 then raise exception 'Under-9 learner can see other learners message receipts'; end if;
   begin
     insert into public.studyspace_group_message_receipts(message_id,learner_id)
     values ('30000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003');

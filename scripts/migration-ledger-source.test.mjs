@@ -80,8 +80,8 @@ test("migration files use applied Supabase versions and retain every applied mig
   }
   const expected = [...ledger.versions, ...pendingVersions, ...remoteAppliedVersions].sort();
   assert.deepEqual(versions.slice().sort(), expected, "Checked-in migration files must match the source-applied ledger plus explicitly reviewed pending migrations.");
-  assert.ok(remoteAppliedVersions.every((version) => version > latestRecordedVersion), "Remote-applied source mappings must follow the checked-in source ledger.");
   const latestRecordedVersion = [...ledger.versions].sort().at(-1);
+  assert.ok(remoteAppliedVersions.every((version) => version > latestRecordedVersion), "Remote-applied source mappings must follow the checked-in source ledger.");
   assert.equal(latestRecordedVersion, "20261211112153", "Migration source ledger must match the latest applied production migration.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest applied production version.");
   assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version)), "Pending migrations must not be recorded as applied.");

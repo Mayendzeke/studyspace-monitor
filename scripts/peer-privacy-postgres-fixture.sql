@@ -40,6 +40,7 @@ create table public.guardian_verifications (
   consent_given boolean not null,
   verified_at timestamptz
 );
+create unique index student_connections_unique_pair on public.student_connections(pair_low,pair_high);
 create table public.direct_messages (
   id uuid primary key,
   sender_id uuid not null,

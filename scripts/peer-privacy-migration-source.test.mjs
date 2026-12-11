@@ -55,7 +55,7 @@ test("shared peer-chat eligibility enforces Eswatini-local age 9+ and guardian a
   assert.match(ageGateMigration, /security\s+definer/i);
   assert.match(ageGateMigration, /set\s+search_path\s*=\s*''/i);
   assert.match(ageGateMigration, /timezone\('Africa\/Mbabane',\s*pg_catalog\.now\(\)\)::date/i);
-  assert.match(ageGateMigration, /extract\(\s*year\s+from\s+pg_catalog\.age\([\s\S]*?\)\s*\)\s*>=\s*9/i);
+  assert.match(ageGateMigration, /extract\([\s\S]*?pg_catalog\.age\([\s\S]*?p\.date_of_birth\s*\)\s*\)\s*>=\s*9/i);
   assert.match(ageGateMigration, /approval_status\s*=\s*'approved'/i);
   assert.match(ageGateMigration, /consent_given\s*=\s*true/i);
   assert.match(ageGateMigration, /verified_at\s+is\s+not\s+null/i);

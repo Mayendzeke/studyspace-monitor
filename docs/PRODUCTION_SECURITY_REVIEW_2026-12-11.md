@@ -36,7 +36,7 @@ This sample is not a complete line-by-line audit of all 77 functions. Do not bul
 
 ### Tables with RLS enabled but no policies
 
-A catalog query identified 11 public tables with RLS enabled and no policies:
+A follow-up catalog query across the `public` and `private` application schemas identified 15 tables with RLS enabled and no policies: 11 in `public` and four in `private`. The original 11-table list below is the public-schema subset:
 
 - `guardian_verification_invites`
 - `guardian_verifications`
@@ -52,7 +52,18 @@ A catalog query identified 11 public tables with RLS enabled and no policies:
 
 A second catalog query found no explicit `anon`, `authenticated`, or `PUBLIC` table grants for these 11 tables; grants shown were limited to the database owner and, where present, `service_role`. With RLS enabled and no policies, ordinary client roles are denied by default. This is not a reason to add broad policies. Confirm that each table is intentionally service-only/internal; only add narrowly scoped policies if a verified client use case requires them. The `studyspace_game_catalog` and `studyspace_game_sessions` tables showed owner-only explicit grants in the catalog result.
 
-The advisor's earlier affected count was higher than this direct public-table catalog query. Reconcile any additional affected objects/views or advisor scope before declaring the finding closed.
+Four additional tables in the `private` schema were identified:
+
+- `studyspace_book_question_answer_keys`
+- `studyspace_game_answer_keys`
+- `studyspace_game_bank_retirement_state`
+- `studyspace_gamification_rate_limits`
+
+A privilege check found no `anon` schema USAGE on `private`, no `anon` or `authenticated` SELECT/INSERT table privilege on any of these 15 tables, and no service-role SELECT privilege on the four private tables. `authenticated` does have `USAGE` on the `private` schema, but that alone does not grant table access. For the 11 public tables, `anon` and `authenticated` have no SELECT/INSERT privileges; `service_role` has table privileges on nine, while the game catalog and game sessions showed owner-only explicit grants. The four private tables showed owner-only explicit table grants.
+
+These catalog facts are reassuring for direct table access but do not prove that all API exposure, views, RPCs, triggers, or SECURITY DEFINER functions are safe. Confirm whether `private` is included in Supabase's exposed schemas setting; it should not be exposed unless there is a documented requirement. Continue reviewing privileged functions that access these tables and test the answer-key RPC boundary with learner and administrator sessions.
+
+The Advisor's affected count and the direct catalog query now reconcile to 15 tables across both schemas. Reconcile any additional affected views or non-table objects separately before declaring the broader Advisor finding closed.
 
 ### pg_net extension
 

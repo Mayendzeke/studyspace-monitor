@@ -45,6 +45,7 @@ function validateManifest(value: unknown): { manifest?: ImportManifest; errors: 
     let totalWords = 0
     const chapterNumbers = new Set<number>()
     for (const chapter of book.chapters) {
+      if (!isObject(chapter)) { errors.push(book.slug + ': invalid chapter entry.'); continue }
       const label = book.slug + ' chapter ' + chapter.chapter_number
       if (!Number.isInteger(chapter.chapter_number) || chapter.chapter_number < 1 || chapterNumbers.has(chapter.chapter_number)) errors.push(label + ': chapter numbers must be unique positive integers.')
       chapterNumbers.add(chapter.chapter_number)
@@ -52,14 +53,17 @@ function validateManifest(value: unknown): { manifest?: ImportManifest; errors: 
       const words = countWords(chapter.body)
       totalWords += words
       if (words < 1000) errors.push(label + ': only ' + words + ' story words; minimum is 1,000.')
-      if (!Array.isArray(chapter.glossary) || chapter.glossary.length < 5 || chapter.glossary.some(item => !item?.term?.trim() || !item?.definition?.trim())) errors.push(label + ': at least five complete glossary entries are required.')
+      if (!Array.isArray(chapter.glossary) || chapter.glossary.length < 5 || chapter.glossary.some(item => !isObject(item) || typeof item.term !== 'string' || !item.term.trim() || typeof item.definition !== 'string' || !item.definition.trim())) errors.push(label + ': at least five complete glossary entries are required.')
       if (!Array.isArray(chapter.questions) || chapter.questions.length < 6) { errors.push(label + ': at least six questions are required.'); continue }
       const sortOrders = new Set<number>()
       for (const question of chapter.questions) {
-        if (!question.prompt?.trim() || !Number.isInteger(question.sort_order) || question.sort_order < 0 || sortOrders.has(question.sort_order)) errors.push(label + ': questions need prompts and unique non-negative sort_order values.')
+        if (!isObject(question)) { errors.push(label + ': invalid question entry.'); continue }
+        if (typeof question.prompt !== 'string' || !question.prompt.trim() || !Number.isInteger(question.sort_order) || question.sort_order < 0 || sortOrders.has(question.sort_order)) errors.push(label + ': questions need prompts and unique non-negative sort_order values.')
         sortOrders.add(question.sort_order)
         if (question.answer_key === undefined || question.answer_key === null) errors.push(label + ': question "' + (question.prompt || 'untitled') + '" has no private answer_key.')
         if (!['multiple_choice','short_answer','true_false','fill_blank','matching'].includes(question.question_type)) errors.push(label + ': unsupported question type.')
+        if (!['easy','medium','hard'].includes(question.difficulty)) errors.push(label + ': unsupported question difficulty.')
+        if (question.language !== undefined && !['English','siSwati'].includes(question.language)) errors.push(label + ': unsupported question language.')
         if (!['literal','inferential','vocabulary','critical_thinking','grammar','sequence'].includes(question.skill)) errors.push(label + ': unsupported question skill.')
         if (question.question_type === 'multiple_choice' && (!Array.isArray(question.options) || question.options.length < 2)) errors.push(label + ': multiple-choice question needs at least two options.')
         if (question.accepted_answers !== undefined && !Array.isArray(question.accepted_answers)) errors.push(label + ': accepted_answers must be an array.')

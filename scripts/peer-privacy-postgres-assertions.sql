@@ -230,4 +230,77 @@ begin
   end if;
 end $;
 
+
+-- Message attachment storage must follow the same participant and peer-eligibility gates.
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
+do $
+declare n integer;
+begin
+  select count(*) into n from storage.objects where name='adult1/dm-eligible.pdf';
+  if n <> 1 then raise exception 'Eligible direct-message recipient could not read attachment'; end if;
+end $;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000003',false);
+do $
+declare n integer;
+begin
+  select count(*) into n from storage.objects where name='adult1/dm-under9.pdf';
+  if n <> 0 then raise exception 'Under-9 learner could read a direct-message attachment'; end if;
+  select count(*) into n from storage.objects where name='groups/group1/child.pdf';
+  if n <> 0 then raise exception 'Under-9 learner could read a group-chat attachment'; end if;
+end $;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+do $
+declare n integer;
+begin
+  select count(*) into n from storage.objects where name='groups/group1/adult1.pdf';
+  if n <> 1 then raise exception 'Eligible group member could not read group attachment'; end if;
+  select count(*) into n from storage.objects where name='adult1/orphaned-own-upload.pdf';
+  if n <> 1 then raise exception 'Active learner cannot read their own uploaded attachment'; end if;
+end $;
+reset role;
+
+-- Notifications are server-authored; authenticated users may update read_at only.
+do $
+begin
+  if has_table_privilege('authenticated','public.studyspace_notifications','UPDATE') then
+    raise exception 'Authenticated still has table-level notification UPDATE';
+  end if;
+  if not has_column_privilege('authenticated','public.studyspace_notifications','read_at','UPDATE') then
+    raise exception 'Authenticated cannot mark their own notification as read';
+  end if;
+  if has_column_privilege('authenticated','public.studyspace_notifications','title','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','body','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','user_id','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','event_key','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','category','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','action_page','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','entity_id','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','created_at','UPDATE')
+     or has_column_privilege('authenticated','public.studyspace_notifications','id','UPDATE') then
+    raise exception 'Authenticated can still rewrite protected notification fields';
+  end if;
+end $;
+set role authenticated;
+select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+update public.studyspace_notifications set read_at=now()
+where id='50000000-0000-4000-8000-000000000001';
+do $
+begin
+  begin
+    update public.studyspace_notifications set title='Forged notification'
+    where id='50000000-0000-4000-8000-000000000001';
+    raise exception 'Notification title unexpectedly remained writable';
+  exception when insufficient_privilege then null;
+  end;
+end $;
+reset role;
+do $
+begin
+  if (select title from public.studyspace_notifications where id='50000000-0000-4000-8000-000000000001') <> 'A real notification'
+     or (select read_at from public.studyspace_notifications where id='50000000-0000-4000-8000-000000000001') is null then
+    raise exception 'Notification read-state/content integrity assertion failed';
+  end if;
+end $;
+
 select 'peer privacy PostgreSQL integration assertions passed' as result;

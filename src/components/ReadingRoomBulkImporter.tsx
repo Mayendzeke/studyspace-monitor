@@ -24,7 +24,7 @@ type ImportChapter = {
 type ImportBook = { slug: string; chapters: ImportChapter[] }
 type ImportManifest = { format: 'studyspace-reading-room-v1'; books: ImportBook[] }
 
-const countWords = (value: string) => value.trim() ? value.trim().split(/\\s+/).length : 0
+const countWords = (value: string) => value.trim() ? value.trim().split(/\s+/).length : 0
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
 function validateManifest(value: unknown): { manifest?: ImportManifest; errors: string[] } {

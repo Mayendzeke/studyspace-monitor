@@ -122,7 +122,7 @@ values
 insert into public.profiles
 (id, role, account_status, date_of_birth, preferred_name, full_name, student_id, institution, institution_type, education_level, grade, curriculum, country)
 values
-('00000000-0000-4000-8000-000000000006','learner','active',(current_date - interval '9 years')::date,'Exactly Nine','Exactly Nine','SS006','School F','school','primary','Grade 4','Eswatini','Eswatini');
+('00000000-0000-4000-8000-000000000006','learner','active',(timezone('Africa/Mbabane', now())::date - interval '9 years')::date,'Exactly Nine','Exactly Nine','SS006','School F','school','primary','Grade 4','Eswatini','Eswatini');
 
 insert into public.guardian_verifications(learner_id,approval_status,consent_given,verified_at) values
 ('00000000-0000-4000-8000-000000000002','approved',true,now()),

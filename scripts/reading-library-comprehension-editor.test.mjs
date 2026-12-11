@@ -21,3 +21,8 @@ test("siSwati publication is blocked until independent language review is approv
   assert.match(editor, /language_review_status/);
   assert.match(editor, /independent language review before publication/);
 });
+
+test("selecting an existing chapter opens its private answer-key question manager", () => {
+  assert.match(editor, /setSelectedQuestionChapterId\(chapter\.id \|\| ''\)/);
+  assert.match(editor, /BookChapterQuestionsManager chapterId=\{selectedQuestionChapterId\}/);
+});

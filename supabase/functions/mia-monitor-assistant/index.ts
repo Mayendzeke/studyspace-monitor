@@ -473,16 +473,25 @@ Deno.serve(async (request: Request) => {
         .select("chapter_number,title,body").eq("book_id", bookId).order("chapter_number", { ascending: true });
       if (chapterError) return json(503, { error: "The existing manuscript chapters could not be checked." });
       const existing = previousChapters ?? [];
-      const nextChapterNumber = existing.length ? Math.max(...existing.map((row: { chapter_number: number }) => row.chapter_number)) + 1 : 1;
-      const requestedChapterNumber = Number(body.chapterNumber ?? nextChapterNumber);
+      const countWords = (value: unknown) => String(value || "").trim().split(/\s+/).filter(Boolean).length;
+      const firstShortChapter = existing.find((row: { chapter_number: number; body: string }) => countWords(row.body) < 1000);
+      const nextAvailableChapterNumber = existing.length ? Math.max(...existing.map((row: { chapter_number: number }) => row.chapter_number)) + 1 : 1;
+      const requestedChapterNumber = Number(body.chapterNumber ?? firstShortChapter?.chapter_number ?? nextAvailableChapterNumber);
       if (!Number.isInteger(requestedChapterNumber) || requestedChapterNumber < 1 || requestedChapterNumber > 300) return json(400, { error: "The chapter number must be between 1 and 300." });
-      if (requestedChapterNumber !== nextChapterNumber) return json(409, { error: "Generate chapters in sequence. The next available chapter is " + nextChapterNumber + "." });
+      const existingTarget = existing.find((row: { chapter_number: number }) => row.chapter_number === requestedChapterNumber);
+      const isRevision = Boolean(existingTarget && countWords(existingTarget.body) < 1000);
+      if (existingTarget && !isRevision) return json(409, { error: "This chapter already meets the 1,000-word minimum. Select a short chapter or generate the next chapter." });
+      if (!existingTarget && requestedChapterNumber !== nextAvailableChapterNumber) return json(409, { error: "Generate chapters in sequence. The next available chapter is " + nextAvailableChapterNumber + "." });
       const readingLength = String(book.reading_length);
       const targetWords = readingLength === "long" ? 1300 : 1000;
       const plannedChapters = readingLength === "long" ? 20 : readingLength === "medium" ? 15 : 13;
-      const previousContext = existing.slice(-3).map((row: { chapter_number: number; title: string; body: string }) =>
+      const previousContext = existing.filter((row: { chapter_number: number }) => row.chapter_number < requestedChapterNumber).slice(-3).map((row: { chapter_number: number; title: string; body: string }) =>
         "Chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(-1100)
       ).join("\n\n");
+      const futureContext = isRevision ? existing.filter((row: { chapter_number: number }) => row.chapter_number > requestedChapterNumber).slice(0, 2).map((row: { chapter_number: number; title: string; body: string }) =>
+        "Later chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(0, 900)
+      ).join("\n\n") : "";
+      const revisionSource = isRevision && existingTarget ? String(existingTarget.body || "") : "";
       const language = String(book.language);
       const systemPrompt = [
         "You are the senior original-fiction editor for Study Space, an education library in Eswatini.",
@@ -495,7 +504,7 @@ Deno.serve(async (request: Request) => {
         "The glossary must contain 5 to 8 useful terms. For siSwati manuscripts, include concise English translations; for English manuscripts, include concise siSwati translations."
       ].join(" ");
       const prompt = [
-        "Prepare the next chapter of this Study Space manuscript.",
+        isRevision ? "Expand and rewrite this existing short chapter of the Study Space manuscript. Preserve its core characters, events, conflict, resolution, setting and learning lesson. Use the source draft as an outline, not as text to pad. Do not contradict later chapters." : "Prepare the next chapter of this Study Space manuscript.",
         "Title: " + book.title,
         "Author credit: " + (book.author || "Study Space Editorial"),
         "Genre: " + book.genre,
@@ -507,7 +516,9 @@ Deno.serve(async (request: Request) => {
         "Target chapter length: approximately " + targetWords + " words. The chapter must never be shorter than 1,000 words; continue writing before returning JSON if needed.",
         "Synopsis: " + book.synopsis,
         "Learning outcomes: " + book.learning_outcomes.join("; "),
-        previousContext ? "Continuity context from the previous chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting, and central story question.",
+        previousContext ? "Continuity context from earlier chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting, and central story question.",
+        revisionSource ? "Existing short chapter to expand (preserve the story events and ending):\n" + revisionSource.slice(0, 7000) : "",
+        futureContext ? "Continuity in later chapters that must remain consistent:\n" + futureContext : "",
         "Return JSON with exactly these top-level keys: chapter_title, chapter_body, glossary, comprehension_questions, continuity_summary.",
         "glossary: array of 5–8 objects with term, definition, example, translation.",
         "comprehension_questions: exactly 6 objects. Use question_type from multiple_choice, short_answer, true_false, fill_blank, matching. Use skill from literal, inferential, vocabulary, critical_thinking, grammar, sequence. Each object must include question_type, prompt, options (array), language, skill, difficulty (easy/medium/hard), answer_key (JSON string/array/object), accepted_answers (array), explanation. Include at least two literal, two inferential, one vocabulary, and one critical-thinking question. For multiple_choice use 4 distinct options and set answer_key to the exact correct option. For true_false use two language-appropriate options. For short_answer/fill_blank provide accepted_answers.",
@@ -579,7 +590,7 @@ Deno.serve(async (request: Request) => {
       const audit = await admin.from("audit_events").insert({
         actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
         target_type: "studyspace_book", target_id: bookId,
-        details: { chapter_number: requestedChapterNumber, language, word_count: wordCount, glossary_count: glossary.length, question_count: rawQuestions.length, fallback_used: generated.fallbackUsed },
+        details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: wordCount, glossary_count: glossary.length, question_count: rawQuestions.length, fallback_used: generated.fallbackUsed },
       });
       if (audit.error) return json(503, { error: "The generation audit could not be recorded. Nothing was saved." });
       const questions = rawQuestions.map((item: Record<string, unknown>) => ({
@@ -590,7 +601,7 @@ Deno.serve(async (request: Request) => {
         explanation: String(item.explanation || "").slice(0, 2000),
       }));
       return json(200, {
-        success: true, bookId, chapterNumber: requestedChapterNumber,
+        success: true, bookId, chapterNumber: requestedChapterNumber, isRevision,
         chapter: { title: chapterTitle, body: chapterBody, word_count: wordCount, estimated_read_minutes: Math.max(1, Math.ceil(wordCount / 200)), glossary },
         questions, continuity_summary: String(manuscript.continuity_summary || "").slice(0, 1200),
         languageReviewRequired: language === "siSwati",

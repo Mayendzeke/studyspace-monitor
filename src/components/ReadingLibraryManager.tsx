@@ -137,13 +137,34 @@ export default function ReadingLibraryManager() {
     }
     setBusy(true); setError(''); setNotice('')
     try {
+      const shortChapterToExpand = chapters.find(chapter => countWords(chapter.body) < 1000)
       const { data, error: generationError } = await supabase.functions.invoke('mia-monitor-assistant', {
-        body: { action: 'prepare_story_chapter', bookId: activeId },
+        body: { action: 'prepare_story_chapter', bookId: activeId, ...(shortChapterToExpand ? { chapterNumber: shortChapterToExpand.chapter_number } : {}) },
       })
       if (generationError) throw generationError
       if (!data?.success || !data?.chapter || !Array.isArray(data.questions)) throw new Error(data?.error || 'The story generator returned incomplete content.')
       const chapterNumberToSave = Number(data.chapterNumber)
       const chapter = data.chapter as { title: string; body: string; word_count: number; glossary: GlossaryItem[] }
+      if (data.isRevision && shortChapterToExpand?.id) {
+        const previousMinutes = Math.max(1, Math.ceil(countWords(shortChapterToExpand.body) / 200))
+        const revisedMinutes = Math.max(1, Math.ceil(chapter.word_count / 200))
+        const { error: revisionError } = await supabase.from('studyspace_book_chapters').update({
+          title: chapter.title, body: chapter.body, word_count: chapter.word_count,
+          version: (shortChapterToExpand.version || 1) + 1, glossary: chapter.glossary,
+        }).eq('id', shortChapterToExpand.id)
+        if (revisionError) throw new Error(revisionError.message)
+        const { error: bookUpdateError } = await supabase.from('studyspace_books').update({
+          estimated_read_minutes: Math.max(1, activeBook.estimated_read_minutes - previousMinutes + revisedMinutes),
+          updated_at: new Date().toISOString(),
+        }).eq('id', activeId)
+        if (bookUpdateError) throw bookUpdateError
+        await loadBooks(activeId)
+        setSelectedQuestionChapterId(shortChapterToExpand.id)
+        setChapterNumber(shortChapterToExpand.chapter_number)
+        setChapterTitle(chapter.title); setChapterBody(chapter.body); setGlossaryText((chapter.glossary || []).map(item => item.term + ' | ' + item.definition).join('\\n'))
+        setNotice('Chapter ' + shortChapterToExpand.chapter_number + ' expanded to ' + chapter.word_count.toLocaleString() + ' words. Its existing six comprehension questions remain attached; review them for alignment.')
+        return
+      }
       const { data: chapterRow, error: chapterError } = await supabase.from('studyspace_book_chapters').insert({
         book_id: activeId, chapter_number: chapterNumberToSave, title: chapter.title, body: chapter.body,
         word_count: chapter.word_count, version: 1, glossary: chapter.glossary,
@@ -360,7 +381,7 @@ export default function ReadingLibraryManager() {
           {draft.language==='siSwati'&&<div className="studio-field studio-field-wide"><strong>Independent siSwati review required</strong><p className="page-subtitle">This manuscript remains unpublished until its language review is recorded as approved. Current status: {draft.language_review_status.replace('_',' ')}.</p><label className="studio-field">Reviewer name<input value={draft.language_reviewer_name || ''} onChange={e=>update('language_reviewer_name',e.target.value)} maxLength={120}/></label><label className="studio-field">Language review notes<textarea rows={2} value={draft.language_review_notes} onChange={e=>update('language_review_notes',e.target.value)} maxLength={3000}/></label><button type="button" className="secondary-button" onClick={()=>void approveLanguageReview()} disabled={busy || !String(draft.language_reviewer_name || '').trim()}><Check size={15}/> Record language review approval</button></div>}
         </div>
         <div className="studio-actions"><button className="primary-button" onClick={()=>void saveBook()} disabled={busy}><Save size={15}/>{busy?'Saving…':'Save manuscript details'}</button></div>
-        {activeBook && <><div className="settings-divider"/><div className="panel-heading"><div><h2>Chapters</h2><p>{chapters.length} / {activeBook.reading_length === 'long' ? 20 : activeBook.reading_length === 'medium' ? 15 : 13} planned chapters · {chapters.reduce((sum, chapter) => sum + countWords(chapter.body), 0).toLocaleString()} / 12,500 words · Manuscript v{activeBook.version}</p><p className="page-subtitle">{chapters.some(chapter => countWords(chapter.body) < 1000) ? 'Expand every chapter to at least 1,000 words before review.' : 'All saved chapters meet the minimum chapter length.'} Publication requires 50+ reader pages and editorial approval.</p></div><button type="button" className="secondary-button" onClick={()=>void generateChapter()} disabled={busy || generatingStory || activeBook.status !== "draft"}><Sparkles size={15}/> Generate next chapter</button><button type="button" className="secondary-button" onClick={startNewChapter} aria-label="Add a new chapter"><Plus size={15}/> New chapter</button></div>
+        {activeBook && <><div className="settings-divider"/><div className="panel-heading"><div><h2>Chapters</h2><p>{chapters.length} / {activeBook.reading_length === 'long' ? 20 : activeBook.reading_length === 'medium' ? 15 : 13} planned chapters · {chapters.reduce((sum, chapter) => sum + countWords(chapter.body), 0).toLocaleString()} / 12,500 words · Manuscript v{activeBook.version}</p><p className="page-subtitle">{chapters.some(chapter => countWords(chapter.body) < 1000) ? 'Expand every chapter to at least 1,000 words before review.' : 'All saved chapters meet the minimum chapter length.'} Publication requires 50+ reader pages and editorial approval.</p></div><button type="button" className="secondary-button" onClick={()=>void generateChapter()} disabled={busy || generatingStory || activeBook.status !== "draft"}><Sparkles size={15}/>{chapters.some(chapter => countWords(chapter.body) < 1000) ? 'Expand next short chapter' : 'Generate next chapter'}</button><button type="button" className="secondary-button" onClick={startNewChapter} aria-label="Add a new chapter"><Plus size={15}/> New chapter</button></div>
           <div className="studio-form-grid"><label className="studio-field">Chapter number<input type="number" min="1" max="300" value={chapterNumber} onChange={e=>setChapterNumber(Number(e.target.value))}/></label><label className="studio-field">Chapter title<input value={chapterTitle} onChange={e=>setChapterTitle(e.target.value)} maxLength={180}/></label><label className="studio-field studio-field-wide">Chapter manuscript<textarea rows={14} value={chapterBody} onChange={e=>setChapterBody(e.target.value)} placeholder="Write the complete chapter here. Keep the narrative original, coherent and age-appropriate."/></label><label className="studio-field studio-field-wide">Chapter glossary (one entry per line: word | meaning)<textarea rows={4} value={glossaryText} onChange={e=>setGlossaryText(e.target.value)} placeholder={"resilient | able to recover after difficulty\nconserve | use carefully and avoid waste"}/></label></div>
           <div className="studio-actions"><button className="primary-button" onClick={()=>void saveChapter()} disabled={busy}><Save size={15}/> Save chapter · {countWords(chapterBody)} words</button></div>
           <div className="saved-draft-list">{chapters.map(chapter=><button type="button" className="saved-draft" key={chapter.chapter_number} onClick={()=>{setChapterNumber(chapter.chapter_number);setSelectedQuestionChapterId(chapter.id || '');setChapterTitle(chapter.title);setChapterBody(chapter.body);setGlossaryText((chapter.glossary||[]).map(item=>item.term+' | '+item.definition).join('\n'));setQuestionPrompt('');setQuestionOptionsText('');setQuestionAnswer('');setQuestionExplanation('')}}><div><strong>Chapter {chapter.chapter_number}: {chapter.title}</strong><small>{chapter.word_count} words · v{chapter.version||1}</small></div><Eye size={15}/></button>)}</div>

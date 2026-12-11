@@ -127,3 +127,14 @@ test("group-based presence visibility requires eligible viewer and target", () =
   assert.match(presence, /private\.studyspace_peer_chat_eligible\(user_id\)/i);
   assert.match(presence, /public\.can_message_studyspace_user\(user_id\)/i);
 });
+
+
+test("public friend profile details require an eligible caller", () => {
+  const profileDetails = ageGateMigration.slice(
+    ageGateMigration.indexOf("create or replace function public.get_studyspace_friend_public_details"),
+    ageGateMigration.indexOf("-- Pair keys are used by the unique-pair index"),
+  );
+  assert.match(profileDetails, /if not private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\) then\s+return;/i);
+  assert.match(profileDetails, /pref\.is_visible is true/i);
+  assert.match(profileDetails, /private\.studyspace_leaderboard_eligible\(p\.id\)/i);
+});

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync(new URL("../supabase/migrations/20261208195000_studyspace_first_original_literature_batch.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase/migrations/20261208140035_studyspace_first_original_literature_batch.sql", import.meta.url), "utf8");
 
 test("the first original literature batch contains four age-banded English works", () => {
   for (const slug of ["the-river-remembers","the-lantern-ledger","tiko-and-the-rain-drum","nala-and-the-wind-map"]) {

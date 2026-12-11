@@ -8,11 +8,11 @@ const expected = ["maths","physics","chemistry","biology","environment","geograp
 test("Monitor offers every Student Lab area for assignments, live work and controls", () => {
   for (const area of expected) assert.ok(page.includes('key:"' + area + '"'), "missing Monitor area " + area);
   assert.match(page, /type Area = .*"environment".*"design"/);
-  assert.match(page, /const defaultControls:Control\\[\\]=areas\\.map/);
+  assert.ok(page.includes("const defaultControls:Control[]=areas.map"));
 });
 
 test("Monitor filters and labels all areas through the same shared area registry", () => {
-  assert.match(page, /areaFilter==="all"\\|\\|item\\.lab_area===areaFilter/);
-  assert.match(page, /areas\\.find\\(item=>item\\.key===area\\)/);
-  assert.match(page, /lab_area:assignArea/);
+  assert.ok(page.includes('areaFilter==="all"||item.lab_area===areaFilter'));
+  assert.ok(page.includes("areas.find(item=>item.key===area)"));
+  assert.ok(page.includes("lab_area:assignArea"));
 });

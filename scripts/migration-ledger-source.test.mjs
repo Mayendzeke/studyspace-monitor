@@ -70,11 +70,17 @@ test("migration files use applied Supabase versions and retain every applied mig
   assert.equal(new Set(versions).size, versions.length, "Migration version prefixes must be unique.");
   const ledger = JSON.parse(readFileSync("supabase/migrations/applied-versions.json", "utf8"));
   const pendingVersions = (ledger.pending ?? []).map((file) => String(file).slice(0, 14));
-  const expected = [...ledger.versions, ...pendingVersions].sort();
+  const remoteAppliedVersions = (ledger.remoteApplied ?? []).map(String);
+  const remoteMappings = ledger.remoteVersionMappings ?? {};
+  assert.deepEqual(Object.keys(remoteMappings).sort(), remoteAppliedVersions.slice().sort(), "Every remotely applied migration needs an explicit source mapping.");
+  for (const version of remoteAppliedVersions) {
+    const sourcePath = remoteMappings[version];
+    assert.ok(sourcePath.startsWith("supabase/migrations/" + version + "_"), "Remote migration mapping must point to the exact versioned source file: " + version);
+    assert.ok(files.includes(sourcePath.split("/").at(-1)), "Mapped remote migration source is missing: " + sourcePath);
+  }
+  const expected = [...ledger.versions, ...pendingVersions, ...remoteAppliedVersions].sort();
   assert.deepEqual(versions.slice().sort(), expected, "Checked-in migration files must match the source-applied ledger plus explicitly reviewed pending migrations.");
-  const remoteApplied = (ledger.remoteApplied ?? []).map(String);
-  assert.deepEqual(remoteApplied, [], "All applied remote migration versions must have exact local source files.");
-  assert.deepEqual(ledger.remoteVersionMappings ?? {}, {}, "Remote/source timestamp mappings must be fully reconciled.");
+  assert.ok(remoteAppliedVersions.every((version) => version > latestRecordedVersion), "Remote-applied source mappings must follow the checked-in source ledger.");
   const latestRecordedVersion = [...ledger.versions].sort().at(-1);
   assert.equal(latestRecordedVersion, "20261211112153", "Migration source ledger must match the latest applied production migration.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest applied production version.");

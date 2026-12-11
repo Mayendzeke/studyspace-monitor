@@ -37,3 +37,7 @@ test("bulk import never approves or publishes the book record", () => {
 test("bulk importer does not embed a service-role credential", () => {
   assert.doesNotMatch(importer, /service_role|SUPABASE_SERVICE_ROLE_KEY/i);
 });
+
+test("story word counting uses whitespace boundaries rather than literal backslash characters", () => {
+  assert.match(importer, /split\(\\s\+\)/);
+});

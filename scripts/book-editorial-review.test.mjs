@@ -9,7 +9,7 @@ test("book editorial review records require a verified educator, MFA Founder and
   assert.match(sql, /create table if not exists public\.studyspace_book_editorial_reviews/i);
   assert.match(sql, /alter table public\.studyspace_book_editorial_reviews enable row level security/i);
   assert.match(sql, /role\s*=\s*'admin'/i);
-  assert.match(sql, /auth\.jwt\(\)\s*->>\s*'aal'\s*=\s*'aal2'/i);
+  assert.match(sql, /auth\.jwt\(\)\s*->>\s*'aal'\)\s*=\s*'aal2'/i);
   assert.match(sql, /v_reviewer\.status\s*<>\s*'verified'/i);
   assert.match(sql, /evidence_reference/i);
   assert.match(sql, /review_scope in \('manuscript','assessment'\)/i);

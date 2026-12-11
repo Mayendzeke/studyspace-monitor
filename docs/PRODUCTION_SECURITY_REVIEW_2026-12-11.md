@@ -146,3 +146,23 @@ The Supabase documentation search confirmed the Data API exposure model: a schem
 5. If `private` is exposed, perform controlled authenticated and unauthenticated API denial tests before deciding on any schema/grant change. If it is not exposed, record that as a compensating boundary, while still retaining least-privilege grants.
 
 No production configuration, schema exposure, grants, MFA settings or learner data were changed in this follow-up.
+
+
+## Fresh production security snapshot — 11 December 2026
+
+A new read-only Supabase check was performed after the guardian-consent v27 deployment.
+
+- Project `studyspace-core` reports `ACTIVE_HEALTHY`; database engine is PostgreSQL 17.11; region remains `eu-west-1`.
+- The current Security Issues check reports `complete`.
+- At warning severity, the current grouped findings are:
+  - 77 authenticated-executable public `SECURITY DEFINER` functions;
+  - one `pg_net` extension in `public`;
+  - leaked-password protection disabled;
+  - insufficient MFA options.
+- The 15 RLS-enabled/no-policy tables are informational and were not included in this warning-severity query. The separate direct ACL review remains the evidence for their lack of direct anon/authenticated table privileges.
+- Live Edge Function inventory contains 26 active functions. Seven have `verify_jwt=false`: `process-homework-fallbacks`, `mia-assistant`, `generate-homework`, `complete-google-student-registration`, `enrol-learner`, `student-sign-in`, and `guardian-consent`. These are not automatically vulnerabilities: each requires its documented handler-level identity, eligibility, password, invite-token or cron-token gate and runtime tests. The remaining listed functions have `verify_jwt=true`.
+- `guardian-consent` is confirmed at ACTIVE version 27, with the v2 guardian-consent RPC invocation verified separately.
+
+**Interpretation:** this is a point-in-time dashboard/API snapshot. It does not demonstrate a breach, does not certify all 26 Edge Functions, and does not replace role-specific tests. Do not revoke EXECUTE from the 77 SECURITY DEFINER functions in bulk: several are intended application RPCs with internal authorization gates. Continue function-by-function review and controlled regression testing.
+
+No production configuration, schema, grant, function, MFA setting, or learner data was changed during this snapshot.

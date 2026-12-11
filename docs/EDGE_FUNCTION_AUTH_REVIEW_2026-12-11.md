@@ -1,0 +1,53 @@
+# Edge Function Authentication Configuration Review — 11 December 2026
+
+**Status:** Internal static review of live deployed Edge Function metadata and source. Not a penetration test or security certification.
+
+**Environment:** Supabase production project `tibcoottzstnqkfpwabk`.
+
+## Scope and result
+
+The live Edge Function inventory was inspected. Seven active functions currently have platform-level `verify_jwt=false`. This setting means the Supabase gateway does not perform its normal JWT verification before invoking the handler. It does **not** by itself prove that a function is publicly usable: each handler must implement its own authentication or a deliberately designed one-time/secret-token flow.
+
+The seven functions and the source-level controls observed in the deployed versions are listed below. The review did not change any function, secret, setting, or production data.
+
+| Function | Live version | Handler control observed | Static-review disposition |
+|---|---:|---|---|
+| `generate-homework` | 26 | Requires Bearer token; validates with `auth.getUser`; requires AAL2; checks active admin profile; restricts origin; validates request fields and rejects personal identifiers in generation instructions. | Privileged administrator endpoint with explicit handler authentication. Runtime negative tests still required. |
+| `mia-assistant` | 78 | Requires Bearer token; validates with `auth.getUser`; checks active learner profile, date of birth/age threshold, current terms version, subscription or trial, and password-change state; restricts origin. | Learner endpoint with explicit handler authentication and eligibility gates. Runtime negative tests still required. |
+| `enrol-learner` | 43 | Public registration flow; requires configured service credentials, allowed application origin, password length 10–128, terms acceptance, capacity check and per-source rate limit; creates a pending/active learner through the controlled completion RPC. | Intentionally unauthenticated registration flow. Test abuse controls, duplicate attempts, age/guardian branching and rollback. Origin checks are not an authentication boundary. |
+| `process-homework-fallbacks` | 11 | Requires `x-studyspace-cron-token` of sufficient length and validates it through `verify_studyspace_homework_cron_token` before loading/claiming pending jobs. | Internal scheduled-worker endpoint using a dedicated secret-token gate. Verify secret rotation, storage, schedule configuration and replay/rate controls. |
+| `complete-google-student-registration` | 4 | Requires Bearer token; validates it with `auth.getUser`; requires a verified Google email; checks that the account is a pending learner without a Student ID; applies registration rate/capacity controls before completing enrolment. | Google-authenticated onboarding endpoint. Runtime negative tests still required. |
+| `guardian-consent` | 26 | Uses application-origin restriction and action-specific controls: `issue_invite` verifies Student ID/password and pending guardian status; invite access uses a high-entropy 32-byte token whose hash is stored; token is checked for expiry/revocation/redemption; consent submission uses the invite token and controlled verification RPC. | Deliberately tokenised guardian-consent flow. Test guessing resistance, expiry, one-time redemption, revocation and consent-record integrity. |
+| `student-sign-in` | 23 | Public sign-in flow; requires application origin, validates Student ID format, rate-limits by identifier/source, checks active learner status, then authenticates the password through Supabase Auth and returns the session only when user ID matches the profile. | Intentionally unauthenticated sign-in endpoint. Test rate-limit effectiveness, account enumeration, timing, lockout and session handling. |
+
+## Important interpretation
+
+- `verify_jwt=false` is a gateway configuration fact, not a finding that all seven functions lack authentication.
+- CORS/application-origin checks are useful browser controls but do not prevent non-browser callers from sending requests. They must not be counted as authentication.
+- The static review found explicit handler-level identity, MFA, eligibility, password, invite-token or cron-token checks as described above. This does not prove that every branch is correct under adversarial runtime conditions.
+- Do not simply switch `verify_jwt=true` on every function: public registration, password sign-in, and guardian invitation redemption are intentionally pre-session flows. A blanket change would break these user journeys.
+- Conversely, do not leave the internal cron endpoint dependent on an undocumented or unrotated secret. Verify the scheduler, secret lifecycle, token-verification RPC permissions, and operational alerting.
+
+## Required runtime tests
+
+1. `generate-homework`: no token, malformed token, expired token, learner token, inactive admin, admin at AAL1, admin at AAL2, disallowed origin, personal identifiers in instructions, oversized/invalid request.
+2. `mia-assistant`: no token, invalid/expired token, non-learner, inactive learner, under-age/malformed DOB, outdated terms, expired trial/subscription, password-change-required account, disallowed origin.
+3. `enrol-learner`: no origin, foreign origin, malformed body, weak password, missing terms acceptance, repeated source attempts, capacity reached, under-18 guardian route, database/RPC failure and rollback.
+4. `process-homework-fallbacks`: missing/short/wrong cron token, expired/rotated token, replay, concurrent invocations, empty queue, claim race, provider failure and bounded processing.
+5. `complete-google-student-registration`: no/invalid token, unverified email, non-pending profile, existing Student ID, rate limit, capacity limit, concurrent completion and guardian-required branch.
+6. `guardian-consent`: invalid/expired/revoked/redeemed token, repeated issue-invite attempt, wrong Student ID/password, adult account, altered consent payload, concurrent redemption, and verification rejection.
+7. `student-sign-in`: malformed Student ID, wrong password, unknown ID, inactive/pending-guardian account, rate-limit boundaries, concurrent attempts and token/session validation.
+
+Record results using synthetic test accounts only. Do not use real learner records for negative testing.
+
+## Follow-up
+
+- Confirm every deployed function's gateway setting against the repository deployment configuration so future deployments do not silently change the setting.
+- Confirm the cron caller and token verification RPC are restricted to the intended worker.
+- Review rate-limit table retention and cleanup, and ensure error responses do not disclose account existence unnecessarily.
+- Add automated tests for the public/tokenised flows and preserve the intentional pre-session user journeys.
+- Re-run the Supabase Security Advisor after any controlled change.
+
+## Disposition
+
+No production changes were made. This is a source-level control review only; no external penetration test, live attacker simulation, or role-based runtime test was performed.

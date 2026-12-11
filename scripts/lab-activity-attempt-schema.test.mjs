@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261211010000_studyspace_lab_activity_attempt_fields.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261211030000_studyspace_lab_activity_attempt_fields.sql", import.meta.url), "utf8");
 
 test("activity attempts extend the existing Lab practice table without replacing it", () => {
   assert.match(migration, /alter table public\.lab_practice_attempts/);

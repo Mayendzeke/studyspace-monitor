@@ -553,3 +553,23 @@ Validation:
 - Production was not changed. The currently observed column-level grants remain until PR #130 is explicitly approved, merged and its migration applied.
 
 Scope limitation: the PostgreSQL fixture is synthetic and does not replace post-application production ACL inspection or authenticated-session authorization tests.
+
+
+## Production deployment: peer-chat age floor and notification ACL — 11 December 2026
+
+Monitor PR #130 was merged, followed by correction PR #134 after the first controlled migration attempt was rejected because production's `student_connections.pair_low` and `pair_high` are stored generated columns. PostgreSQL rolled back that rejected transaction; it made no partial production changes.
+
+PR #134 changed the migration to assert the existing generated expressions (`LEAST(requester_id, addressee_id)` and `GREATEST(requester_id, addressee_id)`) and the existing unique-pair index, without trying to write to generated columns or add a redundant trigger/constraint. The synthetic PostgreSQL fixture was updated to model generated columns.
+
+The corrected migration was then applied successfully. Supabase recorded hosted version `20261211061243` for source migration `20261211210000`. Production catalog verification confirmed:
+- `private.studyspace_peer_chat_eligible(uuid)` is SECURITY DEFINER with an empty fixed search_path and includes the Eswatini-local-date age >= 9 predicate; adults (18+) or minors with approved guardian consent are eligible.
+- Anonymous EXECUTE is denied; authenticated and service-role EXECUTE remain available.
+- `pair_low` and `pair_high` remain stored generated columns with the expected LEAST/GREATEST expressions; `student_connections_unique_pair` remains present.
+- Authenticated notification INSERT and DELETE are denied, including column-level INSERT; UPDATE on `read_at` is allowed, while UPDATE on protected content fields is denied.
+- Expected group roster, group receipt, presence and attachment-read policies are installed.
+
+The Monitor deployment for the corrected migration commit succeeded, including the full regression suite, Deno Edge Function type-checks, synthetic PostgreSQL integration and Pages deployment.
+
+A subsequent ledger-only commit added hosted version `20261211061243` to `remoteApplied` and its source mapping. Its first CI run failed only because `scripts/migration-ledger-source.test.mjs` had not yet included the new hosted timestamp in its expected list. The test was corrected in commit `3b48c33b075bf1e7298f6f0ff9b20aff343c6fe0`. A workflow for that final test-only commit was not visible at the time of this documentation update; do not claim that last test correction has passed CI.
+
+**Limitations:** These are production catalog/ACL checks plus synthetic integration evidence. They are not real authenticated learner-session tests, real-device tests, or a full security certification. In particular, learner-to-admin support messaging and age-eligible direct/group messaging still require isolated test-account validation.

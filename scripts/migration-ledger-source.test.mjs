@@ -99,6 +99,7 @@ test("migration files use applied Supabase versions and retain every applied mig
     "20261210173143",
     "20261210174904",
     "20261210181637",
+    "20261211031639",
   ], "Record actual hosted versions, including timestamp-mapped source migrations.");
   const mappings = ledger.remoteVersionMappings ?? {};
   assert.equal(Object.keys(mappings).length, 19, "Every timestamp-mapped migration must have a source-to-remote mapping.");

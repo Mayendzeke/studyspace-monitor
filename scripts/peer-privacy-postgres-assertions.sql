@@ -142,23 +142,16 @@ reset role;
 
 
 
--- A caller cannot reverse or randomize pair keys to bypass the unique pair index.
-set role authenticated;
-select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
+-- PostgreSQL generated columns enforce canonical pair keys independently of client input.
 do $$
 begin
-  begin
-    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
-    values ('10000000-0000-4000-8000-000000000007',
-      '00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-000000000004',
-      '00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-000000000004','pending');
-    raise exception 'Reversed pair keys unexpectedly passed the canonical pair constraint';
-  exception when unique_violation then null;
-  end;
-end $$;;
-reset role;
+ if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_connections' and column_name='pair_low' and is_generated='ALWAYS' and lower(regexp_replace(generation_expression, '\\s+', '', 'g'))='least(requester_id,addressee_id)') then
+  raise exception 'pair_low is not the expected generated column';
+ end if;
+ if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_connections' and column_name='pair_high' and is_generated='ALWAYS' and lower(regexp_replace(generation_expression, '\\s+', '', 'g'))='greatest(requester_id,addressee_id)') then
+  raise exception 'pair_high is not the expected generated column';
+ end if;
+end $$;
 
 -- Central peer eligibility enforces age 9+ even when a guardian record exists.
 do $$
@@ -189,7 +182,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001'
 do $$
 begin
   begin
-    insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+    insert into public.student_connections(id,requester_id,addressee_id,status)
     values ('10000000-0000-4000-8000-000000000003',
       '00000000-0000-4000-8000-000000000001',
       '00000000-0000-4000-8000-000000000003',

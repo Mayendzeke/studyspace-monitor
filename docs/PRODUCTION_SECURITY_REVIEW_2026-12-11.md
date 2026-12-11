@@ -61,9 +61,22 @@ Four additional tables in the `private` schema were identified:
 
 A privilege check found no `anon` schema USAGE on `private`, no `anon` or `authenticated` SELECT/INSERT table privilege on any of these 15 tables, and no service-role SELECT privilege on the four private tables. `authenticated` does have `USAGE` on the `private` schema, but that alone does not grant table access. For the 11 public tables, `anon` and `authenticated` have no SELECT/INSERT privileges; `service_role` has table privileges on nine, while the game catalog and game sessions showed owner-only explicit grants. The four private tables showed owner-only explicit table grants.
 
-These catalog facts are reassuring for direct table access but do not prove that all API exposure, views, RPCs, triggers, or SECURITY DEFINER functions are safe. Confirm whether `private` is included in Supabase's exposed schemas setting; it should not be exposed unless there is a documented requirement. Continue reviewing privileged functions that access these tables and test the answer-key RPC boundary with learner and administrator sessions.
+These catalog facts are reassuring for direct table access but do not prove that all API exposure, views, RPCs, triggers, or SECURITY DEFINER functions are safe. Continue reviewing privileged functions that access these tables and test the answer-key RPC boundary with learner and administrator sessions.
 
 The Advisor's affected count and the direct catalog query now reconcile to 15 tables across both schemas. Reconcile any additional affected views or non-table objects separately before declaring the broader Advisor finding closed.
+
+### PostgREST schema exposure and private-schema RPCs
+
+A read-only database check on 11 December queried `current_setting('pgrst.db_schemas', true)`; it returned `NULL`. This SQL-session result does **not** reveal the effective Supabase API exposed-schemas setting, so the exposure status of `private` remains unverified. The Supabase project metadata tool returned project identity, region and health only; it did not expose the API configuration. Confirm the exposed schemas in the Supabase Dashboard's API settings before treating `private` as unreachable through PostgREST.
+
+The live catalog shows:
+- `anon` has no `USAGE` on schema `private`.
+- `authenticated` does have `USAGE` on schema `private`.
+- Three private trigger-returning functions have EXECUTE available to `anon` and `authenticated`: `award_studyspace_profile_xp()`, `award_studyspace_session_xp()`, `guard_studyspace_book_length()`, and `require_book_question_answer_key_before_publish()`. All four return PostgreSQL `trigger`, so they are trigger handlers, not ordinary callable RPCs.
+- The only ordinary private-schema function with authenticated EXECUTE in this catalog result is `studyspace_peer_chat_eligible(uuid)`; it returns a boolean. Its intended client exposure and access checks should be confirmed.
+- Other private functions inspected in this query had no EXECUTE for `anon` or `authenticated`.
+
+This narrows the exposure question but does not close it: a schema must be exposed by PostgREST as well as accessible to the role for an API call to succeed. Do not change grants based solely on this catalog output. Confirm the Dashboard setting and test an unauthenticated and authenticated request against the API boundary in a controlled test account before changing any privileges.
 
 ### pg_net extension
 
@@ -84,6 +97,7 @@ Recommended action: review available Supabase Auth settings and enable leaked-pa
 |---|---|---|
 | P0 | Complete review of all 77 authenticated-executable SECURITY DEFINER functions | Every function has documented caller, guard, scope and grant decision; negative tests pass |
 | P0 | Verify service-only tables and all effective grants/RLS behavior | No unintended client access; intended server workflows pass |
+| P0 | Confirm exposed API schemas, especially `private` | Dashboard setting recorded; controlled API tests confirm expected denial/allow behavior |
 | P1 | Enable leaked-password protection | Founder and test-account sign-in/recovery pass |
 | P1 | Expand MFA options safely | Founder can enroll/recover and privileged AAL2 flows still pass |
 | P2 | Relocate `pg_net` if supported and dependency-safe | Extension functions, scheduled jobs and dependent Edge workflows pass |
@@ -94,6 +108,8 @@ Recommended action: review available Supabase Auth settings and enable leaked-pa
 - Run role-specific negative and positive tests for all affected RPCs, including a normal learner, guardian, non-Founder staff member, Founder at AAL1 and Founder at AAL2.
 - Verify the private answer-key tables remain inaccessible to learners and answer-key RPCs reject non-admins.
 - Verify public game catalog access is limited to active learners.
+- Confirm `private` is not in the exposed PostgREST schema list unless a documented need is established.
+- Test `studyspace_peer_chat_eligible(uuid)` through its intended call path and confirm whether it should be exposed at all.
 - Run the Student and Monitor end-to-end regression suites after any grant or function change.
 - Re-run Supabase Security Advisor after each controlled remediation.
 - Review Supabase Auth configuration in the dashboard; this read-only catalog review did not change it.
@@ -102,3 +118,4 @@ Recommended action: review available Supabase Auth settings and enable leaked-pa
 ## Change log
 
 - 2026-12-11: Read-only production catalog and Security Advisor review. No production changes made.
+- 2026-12-11: Added PostgREST configuration limitation and private-schema function/trigger EXECUTE inventory. No production changes made.

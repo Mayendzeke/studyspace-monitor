@@ -304,7 +304,7 @@ begin
 end $$;;
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
-do $
+do $$
 declare affected integer;
 begin
   update public.studyspace_notifications set read_at=now()
@@ -313,7 +313,7 @@ begin
   if affected <> 1 then
     raise exception 'Expected to update exactly one own notification read timestamp; updated %', affected;
   end if;
-end $;
+end $$;;
 do $$
 begin
   begin

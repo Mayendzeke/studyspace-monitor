@@ -239,7 +239,8 @@
     "20261210181637"
   ],
   "pending": [
-    "20261211010000_studyspace_lab_activity_attempt_fields.sql"
+    "20261211010000_studyspace_lab_activity_attempt_fields.sql",
+    "20261211020000_studyspace_expand_teacher_lab_areas.sql"
   ],
   "remoteVersionMappings": {
     "20261208120000": "20261208121649",

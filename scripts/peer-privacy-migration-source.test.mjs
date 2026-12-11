@@ -60,3 +60,18 @@ test("shared peer-chat eligibility enforces Eswatini-local age 9+ and guardian a
   assert.match(ageGateMigration, /consent_given\s*=\s*true/i);
   assert.match(ageGateMigration, /verified_at\s+is\s+not\s+null/i);
 });
+
+
+test("message attachment storage reads require the same live participant authorization", () => {
+  assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+direct_message_attachments_participant_read\s+on\s+storage\.objects/i);
+  assert.match(ageGateMigration, /public\.can_message_studyspace_user\(m\.recipient_id\)/i);
+  assert.match(ageGateMigration, /public\.can_message_studyspace_user\(m\.sender_id\)/i);
+  assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_attachment_read\s+on\s+storage\.objects/i);
+  assert.match(ageGateMigration, /public\.studyspace_group_peer_eligible\(\(select auth\.uid\(\)\)\)/i);
+});
+
+test("notification content and idempotency fields are immutable to authenticated clients", () => {
+  assert.match(ageGateMigration, /revoke\s+update\s+on\s+table\s+public\.studyspace_notifications\s+from\s+authenticated/i);
+  assert.match(ageGateMigration, /revoke\s+update\s*\([\s\S]*?event_key[\s\S]*?read_at\s*\)\s+on\s+table\s+public\.studyspace_notifications\s+from\s+authenticated/i);
+  assert.match(ageGateMigration, /grant\s+update\s*\(\s*read_at\s*\)\s+on\s+table\s+public\.studyspace_notifications\s+to\s+authenticated/i);
+});

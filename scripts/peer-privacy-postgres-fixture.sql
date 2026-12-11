@@ -109,13 +109,16 @@ values
 ('00000000-0000-4000-8000-000000000001','learner','active','1990-01-01','Adult A','Adult A','SS001','School A','school','secondary','Form 4','Eswatini','Eswatini'),
 ('00000000-0000-4000-8000-000000000002','learner','active','2010-01-01','Minor B','Minor B','SS002','School B','school','primary','Grade 6','Eswatini','Eswatini'),
 ('00000000-0000-4000-8000-000000000003','learner','active','2020-01-01','Child C','Child C','SS003','School C','school','primary','Grade 1','Eswatini','Eswatini'),
-('00000000-0000-4000-8000-000000000004','learner','active','1992-01-01','Adult D','Adult D','SS004','School D','school','secondary','Form 5','Eswatini','Eswatini');
+('00000000-0000-4000-8000-000000000004','learner','active','1992-01-01','Adult D','Adult D','SS004','School D','school','secondary','Form 5','Eswatini','Eswatini'),
+('00000000-0000-4000-8000-000000000005','learner','active','2011-01-01','Minor E','Minor E','SS005','School E','school','secondary','Form 2','Eswatini','Eswatini');
 
 insert into private.learner_test_eligibility values
 ('00000000-0000-4000-8000-000000000001',true,true,true),
 ('00000000-0000-4000-8000-000000000002',true,true,false),
 ('00000000-0000-4000-8000-000000000003',true,true,true),
-('00000000-0000-4000-8000-000000000004',true,true,true);
+('00000000-0000-4000-8000-000000000004',true,true,true),
+-- Deterministic fixture flag represents verified guardian approval + separate leaderboard consent.
+('00000000-0000-4000-8000-000000000005',true,true,true);
 
 insert into public.student_connections
 (id, requester_id, addressee_id, pair_high, pair_low, status)

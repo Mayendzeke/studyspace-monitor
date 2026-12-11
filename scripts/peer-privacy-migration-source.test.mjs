@@ -83,3 +83,15 @@ test("friend-request pair keys must canonically match participant IDs", () => {
   assert.match(ageGateMigration, /pair_high\s*=\s*greatest\(requester_id,\s*addressee_id\)/i);
   assert.match(ageGateMigration, /validate\s+constraint\s+student_connections_pair_keys_match_participants/i);
 });
+
+
+test("group rosters and message receipts exclude peers who fail the shared eligibility gate", () => {
+  assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_members_view/i);
+  assert.match(ageGateMigration, /private\.studyspace_peer_chat_eligible\(learner_id\)/i);
+  assert.match(ageGateMigration, /create\s+or\s+replace\s+function\s+public\.get_studyspace_group_members/i);
+  assert.match(ageGateMigration, /private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\)/i);
+  assert.match(ageGateMigration, /private\.studyspace_peer_chat_eligible\(p\.id\)/i);
+  assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_receipts_view/i);
+  assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_receipts_write/i);
+  assert.match(ageGateMigration, /drop\s+policy\s+if\s+exists\s+studyspace_group_receipts_update/i);
+});

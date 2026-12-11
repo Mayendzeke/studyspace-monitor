@@ -517,3 +517,14 @@ The risk is confirmed by comparing the live policy, UPDATE grants, and trigger d
 ### Disposition
 
 **Critical pre-launch blocker.** This is an authorization-integrity flaw in a child/learner social feature. Do not treat the peer-chat eligibility checks as sufficient while a recipient can mutate the identity of the pending requester. No production policy, grant, trigger, connection row, message or notification was changed.
+
+
+## Follow-up: peer-chat age floor and discovery-surface consistency — 11 December 2026
+
+Monitor draft PR [#130](https://github.com/Mayendzeke/studyspace-monitor/pull/130), current reviewed head `97b2b762b17d875d97ad0c70abcd0e7dbd9b7b67`, proposes migration `20261211210000_studyspace_peer_chat_minimum_age_nine.sql`. The change centralizes a minimum age of 9 for peer-to-peer eligibility while preserving approved guardian consent for minors. It does not intend to block learner-to-admin/teacher support messaging.
+
+The migration also aligns adjacent authorization surfaces: direct/group attachment reads follow message authorization; group roster, receipt and presence reads require eligible peer participants and relevant membership; the friend-public-details RPC requires an eligible caller; friend-request pair keys are derived from participant IDs and protected by a CHECK constraint; authenticated notification clients can update only `read_at`, leaving content and routing server-controlled.
+
+The migration ledger on the PR branch lists this file as pending only. It is not remotely applied. GitHub Actions run `48720491230` passed the isolated PostgreSQL 16 fixture applying the actual prior peer-privacy migration and this proposed migration, followed by authorization/RPC assertions; the full regression/build/Edge Function type-check job also passed. The PR deploy job was correctly skipped. Runs `48720490991` and `48720490993` passed the additional regression and Google integration workflows. The main-branch ledger test passed in push run `48704703530`.
+
+**Disposition:** source review found no blocking issue in this pass, but this is not a production security certification. PR #130 remains draft/unmerged and no production database object or learner record was changed by it. After explicit owner approval and merge, apply the migration in a controlled release and verify live grants, policies, trigger behavior and helper execution. Retain synthetic-only evidence as such; do not describe it as real learner/device testing.

@@ -257,7 +257,7 @@ insert into storage.objects(bucket_id,name) values
 ('studyspace-direct-messages','adult1/dm-under9.pdf'),
 ('studyspace-direct-messages','groups/group1/adult1.pdf'),
 ('studyspace-direct-messages','groups/group1/child.pdf'),
-('studyspace-direct-messages','adult1/orphaned-own-upload.pdf');
+('studyspace-direct-messages','00000000-0000-4000-8000-000000000001/orphaned-own-upload.pdf');
 insert into public.studyspace_notifications(id,user_id,category,title,body,action_page,event_key) values
 ('50000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','friend_request','A real notification','Original body','Friends','friend-request:fixture:adult1');
 

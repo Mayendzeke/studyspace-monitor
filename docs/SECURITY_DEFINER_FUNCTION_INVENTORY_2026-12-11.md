@@ -312,3 +312,19 @@ A read-only production catalog/privilege query checked direct table privileges o
 **Limits:** this query did not test TRUNCATE, REFERENCES, TRIGGER, schema USAGE, object ownership, inherited role membership, storage/API routes, or every function-mediated path. It is a database privilege snapshot, not a live API test or complete RLS certification. Re-run after migrations and verify the intended service-role paths before changing grants or policies.
 
 **Disposition:** do not add broad RLS policies merely to silence the Advisor. First preserve the no-client-grant boundary, map each intended service/definer access path, and add policies only where a real direct client use case is established. No grants, policies or table data were changed.
+
+
+## Follow-up: SECURITY DEFINER search_path schema-creation boundary (11 December 2026)
+
+A read-only production catalog query inspected schema privileges relevant to the SECURITY DEFINER functions whose fixed `search_path` includes `public`, `private`, `auth`, `extensions` or `vault`.
+
+**Observed schema privileges**
+- `anon` and `authenticated` have no CREATE privilege on `public`, `private`, `auth`, `extensions` or `vault`.
+- `service_role` also has no CREATE privilege on those schemas.
+- `anon` and `authenticated` have USAGE on `public`, `auth` and `extensions`; `authenticated` has USAGE on `private`, while `anon` does not.
+- Neither `anon` nor `authenticated` has USAGE on `vault`.
+- Schema owners observed: `public` is owned by `pg_database_owner`; `private` by `postgres`; `auth` and `vault` by `supabase_admin`; `extensions` by `postgres`.
+
+**Assessment:** the current schema ACL snapshot does not allow ordinary anonymous or authenticated clients to create objects in the application schemas used by these fixed SECURITY DEFINER search paths. This reduces the risk of an untrusted client planting shadow objects in those schemas. It supports retaining the current fixed search paths pending function-by-function review rather than making broad search_path changes.
+
+**Limits:** this is a point-in-time privilege check. It does not review every referenced object, ownership chain, extension function, trigger call path, temporary-object behavior, or future grant/migration. Some functions deliberately use `pg_catalog`, an empty search path, or additional trusted schemas; those still require code-level review. No schema grants, function definitions, or database objects were changed.

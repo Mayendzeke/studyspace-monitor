@@ -114,7 +114,7 @@ test("every Edge Function has checked-in source and explicit JWT configuration",
 
 
 test("Reading Room gives active learners all published books without age or education-level visibility gates", () => {
-  const sql = readFileSync("supabase/migrations/20261210190000_studyspace_reading_library_all_ages.sql", "utf8");
+  const sql = readFileSync("supabase/migrations/20261210173143_studyspace_reading_library_all_ages.sql", "utf8");
   assert.match(sql, /status\s*=\s*'published'/i);
   assert.match(sql, /is_active_studyspace_learner\(\)/i);
   assert.match(sql, /to\s+authenticated/i);

@@ -116,3 +116,14 @@ test("group roster and receipt reads require an eligible viewer", () => {
   assert.match(receipts, /private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\)/i);
   assert.match(receipts, /public\.is_studyspace_group_member\(gm\.group_id,\s*\(select auth\.uid\(\)\)\)/i);
 });
+
+
+test("group-based presence visibility requires eligible viewer and target", () => {
+  const presence = ageGateMigration.slice(
+    ageGateMigration.indexOf("create policy studyspace_user_presence_read"),
+    ageGateMigration.indexOf("-- Notifications are created by the private SECURITY DEFINER emitter"),
+  );
+  assert.match(presence, /private\.studyspace_peer_chat_eligible\(\(select auth\.uid\(\)\)\)/i);
+  assert.match(presence, /private\.studyspace_peer_chat_eligible\(user_id\)/i);
+  assert.match(presence, /public\.can_message_studyspace_user\(user_id\)/i);
+});

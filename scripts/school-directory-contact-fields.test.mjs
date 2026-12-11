@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync("supabase/migrations/20261208125000_studyspace_institution_contact_fields.sql", "utf8").toLowerCase();
+const migration = readFileSync("supabase/migrations/20261208121654_studyspace_institution_contact_fields.sql", "utf8").toLowerCase();
 const manager = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 
 test("school directory contact fields are additive and nullable", () => {

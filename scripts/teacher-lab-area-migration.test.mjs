@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../supabase/migrations/20261211020000_studyspace_expand_teacher_lab_areas.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261211030100_studyspace_expand_teacher_lab_areas.sql", import.meta.url), "utf8");
 const expected = ["maths","physics","chemistry","biology","environment","geography","business","accounting","computing","agriculture","engineering","languages","hospitality","design"];
 
 test("teacher practical tables and lab controls accept every Student Lab area", () => {

@@ -483,3 +483,37 @@ This is materially different from `get_studyspace_friend_suggestions`, which ret
 - Verify that this restriction aligns with the intended Study Space friend-discovery product policy before release; the conservative default is that a learner must be peer-eligible to be discoverable in peer search.
 
 No production RPC, profile, guardian record, permission or learner data was changed. This is an additional high-priority privacy gate to resolve alongside the leaderboard consent issue.
+
+
+## Critical follow-up: accepted friend-connection forgery via mutable requester_id — 11 December 2026
+
+### Production policy and privilege facts
+
+The live `public.student_connections` table has RLS enabled. The authenticated UPDATE policy is:
+
+- `USING`: the current row has `addressee_id = auth.uid()` and `status = 'pending'`.
+- `WITH CHECK`: the resulting row has `addressee_id = auth.uid()`, status is `accepted` or `rejected`, and for acceptance both the caller and resulting `requester_id` pass `private.studyspace_peer_chat_eligible`.
+
+The policy does not require the resulting `requester_id` to equal the original row's `requester_id`. Production grants give `authenticated` table-level UPDATE and column-level UPDATE on `requester_id`, `addressee_id`, and `status` (as well as other table columns).
+
+The only relevant trigger is an AFTER INSERT OR UPDATE OF status notification trigger. On acceptance it sends a notification to `NEW.requester_id`, stating that `NEW.addressee_id` accepted the request. It does not verify that the requester ID is unchanged.
+
+### Impact
+
+A recipient of a legitimate pending request can submit an UPDATE that changes `requester_id` to a different eligible learner while setting the status to `accepted`. The existing WITH CHECK evaluates the changed requester ID, not the original requester ID. If the row satisfies the remaining constraints, it can become an accepted connection between the recipient and a learner who never sent or accepted that request. The notification trigger then sends an acceptance notification to the substituted requester.
+
+This can forge a friendship and, because the direct-message authorization function allows messaging across accepted connections when both parties pass peer eligibility, can potentially create an unauthorized peer-messaging relationship. The direct-message RLS policies themselves call `can_message_studyspace_user`; the weak point is the mutable identity on the connection row that this authorization function trusts.
+
+The risk is confirmed by comparing the live policy, UPDATE grants, and trigger definition. No exploit request was issued and no learner row was modified.
+
+### Required remediation before peer messaging is enabled
+
+1. Remove table-level UPDATE from `authenticated` on `student_connections`, then grant UPDATE only on the response field(s) actually needed by the client (currently `status`, and `updated_at` only if the client still writes it). Do not grant UPDATE on `requester_id`, `addressee_id`, pair-key columns, or other identity/creation fields.
+2. Prefer a narrow SECURITY DEFINER response RPC that accepts only the connection UUID and accept/reject decision, verifies `auth.uid() = addressee_id` and pending status, rechecks both peer-eligibility predicates on acceptance, changes only status, and emits the notification transactionally. If using an RPC, revoke direct UPDATE from authenticated clients rather than leaving both paths open.
+3. Preserve INSERT policy checks requiring the caller as requester, pending status, and peer eligibility for both participants.
+4. Add regression tests for normal accept/reject, altered requester ID, altered addressee ID, identity-field updates, non-recipient response, already-responded request, ineligible caller/target, and notification recipient integrity. Verify a forged relationship cannot authorize direct messages.
+5. Review all app and Monitor code paths that update `student_connections` before removing broad UPDATE rights; the Student UI currently updates status and `updated_at` only.
+
+### Disposition
+
+**Critical pre-launch blocker.** This is an authorization-integrity flaw in a child/learner social feature. Do not treat the peer-chat eligibility checks as sufficient while a recipient can mutate the identity of the pending requester. No production policy, grant, trigger, connection row, message or notification was changed.

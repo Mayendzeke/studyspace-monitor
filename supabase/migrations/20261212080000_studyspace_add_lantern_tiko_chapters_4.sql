@@ -40,7 +40,7 @@ At school, she explained why she had tested one change at a time. Her teacher as
 
 That evening, she wrote a new sentence at the top of the page: Do not promise what you have not tested. The next batch would wait until she had enough evidence to make a fair decision.$body$),E'\\s+')),'[{"term":"prototype","definition":"An early version of a product made to test an idea."},{"term":"reliability","definition":"The ability of something to work as expected over time."},{"term":"quality check","definition":"A planned inspection to see whether a product meets agreed requirements."}]'::jsonb,1,now(),now()
 from public.studyspace_books b
-where b.slug='the-lantern-ledger'
+where b.status='draft' and b.slug='the-lantern-ledger'
 and not exists (select 1 from public.studyspace_book_chapters c where c.book_id=b.id and c.chapter_number=4);
 
 insert into public.studyspace_book_chapters (book_id,chapter_number,title,body,word_count,glossary,version,created_at,updated_at)
@@ -90,7 +90,7 @@ Lindiwe was glad she had kept a reserve. She had not needed to spend it, and tha
 
 At the bottom of the page she wrote: A careful plan can change when the facts change. The numbers help us choose what to do next.$body$),E'\\s+')),'[{"term":"reserve","definition":"Money kept aside for a future need or unexpected cost."},{"term":"cash flow","definition":"The movement of money into and out of a project or business."},{"term":"contingency","definition":"A possible event that someone prepares for in advance."}]'::jsonb,1,now(),now()
 from public.studyspace_books b
-where b.slug='the-lantern-ledger'
+where b.status='draft' and b.slug='the-lantern-ledger'
 and not exists (select 1 from public.studyspace_book_chapters c where c.book_id=b.id and c.chapter_number=5);
 
 insert into public.studyspace_book_chapters (book_id,chapter_number,title,body,word_count,glossary,version,created_at,updated_at)
@@ -136,7 +136,7 @@ At the end of the week, Tiko added a note to the chart: A good record tells what
 
 The old drum tapped softly in the breeze. Tiko no longer tried to guess the weather from its sound. He had learned to listen, observe and check.$body$),E'\\s+')),'[{"term":"estimate","definition":"A reasonable judgement of an amount based on available information."},{"term":"comparison","definition":"Looking at two or more observations to notice similarities or differences."},{"term":"record","definition":"A stored account of what was observed or done."}]'::jsonb,1,now(),now()
 from public.studyspace_books b
-where b.slug='tiko-and-the-rain-drum'
+where b.status='draft' and b.slug='tiko-and-the-rain-drum'
 and not exists (select 1 from public.studyspace_book_chapters c where c.book_id=b.id and c.chapter_number=3);
 
 insert into public.studyspace_book_chapters (book_id,chapter_number,title,body,word_count,glossary,version,created_at,updated_at)
@@ -178,5 +178,5 @@ At the end of the lesson, Tiko looked at the seedlings. They were small, but the
 
 He wrote a new line beneath the water chart: Save water, protect the soil and give each seed a fair chance to grow.$body$),E'\\s+')),'[{"term":"mulch","definition":"A layer of material placed on soil to help protect it and reduce water loss."},{"term":"germination","definition":"The process by which a seed begins to grow."},{"term":"rotation","definition":"A planned change in the use or position of something over time."}]'::jsonb,1,now(),now()
 from public.studyspace_books b
-where b.slug='tiko-and-the-rain-drum'
+where b.status='draft' and b.slug='tiko-and-the-rain-drum'
 and not exists (select 1 from public.studyspace_book_chapters c where c.book_id=b.id and c.chapter_number=4);

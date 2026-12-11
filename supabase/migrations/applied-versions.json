@@ -221,7 +221,13 @@
     "20261211031639",
     "20261211061243",
     "20261211084306",
-    "20261211112153"
+    "20261211112153",
+    "20261212040000",
+    "20261212050000",
+    "20261212060000",
+    "20261212070000",
+    "20261212080000",
+    "20261212090000"
   ],
   "pending": [
     "20261211220000_studyspace_river_remembers_chapter_6.sql",
@@ -229,12 +235,6 @@
     "20261212010000_studyspace_river_remembers_chapter_8.sql",
     "20261212020000_studyspace_game_question_rotation.sql",
     "20261212030000_studyspace_lab_activity_attempt_fields.sql",
-    "20261212030100_studyspace_expand_teacher_lab_areas.sql",
-    "20261212040000_studyspace_expand_river_remembers_chapters_1_to_3.sql",
-    "20261212050000_studyspace_expand_river_remembers_chapters_4_to_5.sql",
-    "20261212060000_studyspace_expand_nala_wind_map_chapters_1_to_2.sql",
-    "20261212070000_studyspace_expand_lantern_ledger_and_tiko_chapters.sql",
-    "20261212080000_studyspace_add_lantern_tiko_chapters_4.sql",
-    "20261212090000_studyspace_add_nala_chapter_3_and_river_chapter_9.sql"
+    "20261212030100_studyspace_expand_teacher_lab_areas.sql"
   ]
 }

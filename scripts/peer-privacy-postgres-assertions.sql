@@ -263,8 +263,10 @@ reset role;
 -- Notifications are server-authored; authenticated users may update read_at only.
 do $$
 begin
-  if has_table_privilege('authenticated','public.studyspace_notifications','UPDATE')\n     or has_table_privilege('authenticated','public.studyspace_notifications','INSERT')\n     or has_table_privilege('authenticated','public.studyspace_notifications','DELETE') then
-    raise exception 'Authenticated still has table-level notification UPDATE';
+  if has_table_privilege('authenticated','public.studyspace_notifications','UPDATE')
+     or has_table_privilege('authenticated','public.studyspace_notifications','INSERT')
+     or has_table_privilege('authenticated','public.studyspace_notifications','DELETE') then
+    raise exception 'Authenticated retains notification INSERT, UPDATE or DELETE table privileges';
   end if;
   if not has_column_privilege('authenticated','public.studyspace_notifications','read_at','UPDATE') then
     raise exception 'Authenticated cannot mark their own notification as read';

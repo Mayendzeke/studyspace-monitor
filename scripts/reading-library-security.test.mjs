@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261208120000_studyspace_original_reading_library.sql", "utf8").toLowerCase();
+const sql = readFileSync("supabase/migrations/20261208121649_studyspace_original_reading_library.sql", "utf8").toLowerCase();
 
 test("original reading library tables are RLS protected", () => {
   for (const table of ["studyspace_books", "studyspace_book_chapters", "studyspace_book_progress", "studyspace_book_audit"]) {

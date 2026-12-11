@@ -18,7 +18,7 @@ Musa asked whether a missing observation should be shown as zero. Mrs Dlamini ex
 
 The class reviewed the template once more and made space for the name of the responsible adult who accompanied them, without recording private contact details. The final version was clear enough for another class to use, and flexible enough to record when a visit had to be cancelled for safety.$addition$,
 version=version+1,updated_at=now()
-where book_id=(select id from public.studyspace_books where slug='the-river-remembers')
+where book_id=(select id from public.studyspace_books where slug='the-river-remembers' and status='draft')
 and chapter_number=1
 and position('On Friday, Mrs Dlamini asked Thandeka' in body)=0;
 
@@ -36,7 +36,7 @@ join (values
 (8,'[{"term":"catchment boundary","definition":"The dividing line separating neighbouring areas that drain towards different outlets."},{"term":"tributary","definition":"A smaller stream or river that flows into a larger one."}]'::jsonb),
 (9,'[{"term":"limitation","definition":"A condition that restricts what information or a method can establish."}]'::jsonb)
 ) as additions(chapter_number,terms) on true
-where c.book_id=b.id and b.slug='the-river-remembers'
+where c.book_id=b.id and b.slug='the-river-remembers' and b.status='draft'
 and c.chapter_number=additions.chapter_number
 and jsonb_array_length(c.glossary)<5;
 

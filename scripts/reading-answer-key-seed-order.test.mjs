@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync(new URL("../supabase/migrations/20261208200000_repair_reading_question_answer_key_seed.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../supabase/migrations/20261208140412_repair_reading_question_answer_key_seed.sql", import.meta.url), "utf8");
 
 test("question rows are inserted before private answer keys in a later SQL statement", () => {
   const promptInsert = sql.indexOf("INSERT INTO public.studyspace_book_chapter_questions");

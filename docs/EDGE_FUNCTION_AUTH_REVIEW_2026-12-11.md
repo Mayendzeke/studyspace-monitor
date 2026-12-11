@@ -76,3 +76,15 @@ The live source for `guardian-consent` (version 26, `verify_jwt=false`) and `man
 ### Disposition
 
 No live Edge Function, database function, grant, secret, policy, learner account or guardian record was changed. Priority next steps are (a) verify URL-token scrubbing and page security headers on the Student consent route, (b) establish whether the form presents a separate leaderboard consent control, (c) decide and test guardian-specific Monitor permissions, and (d) run synthetic negative tests for expiry, revocation, replay, concurrency, and throttling.
+
+
+## Student guardian-page source cross-check (11 December 2026)
+
+The current Student `main` source was inspected at `src/components/GuardianConsentPage.tsx` and `index.html`.
+
+- **Token URL cleanup is not implemented in the inspected component.** It reads `guardian_consent` from `window.location.search` with `useMemo`, but does not call `history.replaceState` or otherwise remove the token from the address bar after capture.
+- The inspected `index.html` has no `Referrer-Policy` meta tag or equivalent header visible in the source. Production hosting headers were not independently inspected, so the absence of a page-level meta tag is confirmed but an overriding HTTP header remains unverified.
+- The guardian page displays both testimonial-marketing and leaderboard consent checkboxes and sends both booleans to the Edge Function. The Edge Function consumes the testimonial value but ignores `leaderboardConsent`, confirming the consent-recording mismatch above.
+- The app's global HTML loads Google Fonts from `fonts.googleapis.com` / `fonts.gstatic.com`. This is not a script, but it is a third-party network request on the guardian route unless blocked by runtime policy. Confirm whether that disclosure is acceptable and whether self-hosting the fonts is feasible.
+
+**Required fix before using the online guardian route for production consent:** remove the bearer token from the visible URL immediately after reading it while retaining it only in component memory for the request; set a strict `Referrer-Policy: no-referrer` response header for the Student app (or at minimum the guardian route); ensure no analytics or other third-party code receives the token; wire `leaderboardConsent` through to the v2 RPC and persist the exact boolean plus timestamp/audit event; add synthetic tests for true and false consent and for token removal. No code or production settings were changed during this review.

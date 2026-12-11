@@ -35,7 +35,7 @@ Thandeka smiled. The meeting had not solved the mystery. It had made the next st
   glossary = '[{"term":"runoff","definition":"Water that flows over the land surface after rain or other input."},{"term":"ground cover","definition":"Plants or other protective material covering soil and helping reduce erosion."},{"term":"responsible","definition":"Acting carefully and considering the effects of your choices."},{"term":"contamination","definition":"The presence of a substance or organism that makes something unsafe or unsuitable."}]'::jsonb,
   updated_at = now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-river-remembers' and c.chapter_number=4;
+where c.book_id=b.id and b.slug='the-river-remembers' and b.status='draft' and c.chapter_number=4;
 
 update public.studyspace_book_chapters c
 set
@@ -82,9 +82,9 @@ Thandeka opened her notebook and wrote one final sentence for the page:
 A river remembers what a community does beside it.$chapter5$,
   updated_at=now()
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-river-remembers' and c.chapter_number=5;
+where c.book_id=b.id and b.slug='the-river-remembers' and b.status='draft' and c.chapter_number=5;
 
 update public.studyspace_book_chapters c
 set word_count=cardinality(regexp_split_to_array(trim(c.body), E'\\s+'))
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-river-remembers' and c.chapter_number in (4,5);
+where c.book_id=b.id and b.slug='the-river-remembers' and b.status='draft' and c.chapter_number in (4,5);

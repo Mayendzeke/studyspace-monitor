@@ -142,3 +142,13 @@ test("River Remembers opening chapter expansion preserves draft state and recalc
   assert.doesNotMatch(sql, /update\s+public\.studyspace_books/i);
   assert.doesNotMatch(sql, /status\s*=\s*'published'/i);
 });
+
+
+test("River Remembers middle chapter expansion remains a draft-only content update", () => {
+  const sql = readFileSync("supabase/migrations/20261212050000_studyspace_expand_river_remembers_chapters_4_to_5.sql", "utf8");
+  assert.match(sql, /b\.slug\s*=\s*'the-river-remembers'/i);
+  for (const chapter of [4, 5]) assert.match(sql, new RegExp("chapter_number\\s*=\\s*" + chapter));
+  assert.match(sql, /word_count=cardinality\(regexp_split_to_array\(trim\(c\.body\)/i);
+  assert.doesNotMatch(sql, /update\s+public\.studyspace_books/i);
+  assert.doesNotMatch(sql, /status\s*=\s*'published'/i);
+});

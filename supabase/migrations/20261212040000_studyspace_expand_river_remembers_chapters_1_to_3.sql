@@ -49,7 +49,7 @@ For the first time, the muddy river seemed less like a mystery that needed a qui
   glossary = '[{"term":"observation","example":"The water looked cloudy.","definition":"Something noticed directly using the senses or a measuring tool."},{"term":"conclusion","example":"The class waited for more evidence before choosing an explanation.","definition":"A judgement reached after considering information and evidence."},{"term":"hypothesis","definition":"A possible explanation that can be investigated and tested."}]'::jsonb,
   updated_at = now()
 from public.studyspace_books b
-where c.book_id = b.id and b.slug = 'the-river-remembers' and c.chapter_number = 1;
+where c.book_id = b.id and b.slug = 'the-river-remembers' and b.status = 'draft' and c.chapter_number = 1;
 
 update public.studyspace_book_chapters c
 set
@@ -100,7 +100,7 @@ By the end of the lesson, the class had a possible explanation and a better meth
   glossary = '[{"term":"turbidity","definition":"The cloudiness of a liquid caused by tiny particles suspended in it."},{"term":"erosion","definition":"The wearing away and movement of soil or rock by water, wind or other forces."},{"term":"drainage","definition":"The movement or removal of excess water from an area."},{"term":"runoff","definition":"Water that flows over the land surface after rain or other input."}]'::jsonb,
   updated_at = now()
 from public.studyspace_books b
-where c.book_id = b.id and b.slug = 'the-river-remembers' and c.chapter_number = 2;
+where c.book_id = b.id and b.slug = 'the-river-remembers' and b.status = 'draft' and c.chapter_number = 2;
 
 update public.studyspace_book_chapters c
 set
@@ -137,7 +137,7 @@ At the end of the visit, Thandeka looked back at the hillside. It was no longer 
   glossary = '[{"term":"model","definition":"A simplified representation used to explore or explain how something may work."},{"term":"root system","definition":"The network of roots that anchors a plant and absorbs water and nutrients."},{"term":"evidence","definition":"Information used to support or challenge an explanation."},{"term":"ground cover","definition":"Plants or other protective material covering soil and helping reduce erosion."}]'::jsonb,
   updated_at = now()
 from public.studyspace_books b
-where c.book_id = b.id and b.slug = 'the-river-remembers' and c.chapter_number = 3;
+where c.book_id = b.id and b.slug = 'the-river-remembers' and b.status = 'draft' and c.chapter_number = 3;
 
 -- Guardrail: the manuscript remains a visible draft, not a publication.
 
@@ -145,4 +145,4 @@ where c.book_id = b.id and b.slug = 'the-river-remembers' and c.chapter_number =
 update public.studyspace_book_chapters c
 set word_count = cardinality(regexp_split_to_array(trim(c.body), E'\\s+'))
 from public.studyspace_books b
-where c.book_id=b.id and b.slug='the-river-remembers' and c.chapter_number in (1,2,3);
+where c.book_id=b.id and b.slug='the-river-remembers' and b.status='draft' and c.chapter_number in (1,2,3);

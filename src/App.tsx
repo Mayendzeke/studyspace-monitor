@@ -1,6 +1,7 @@
 import ContentStudio from './components/ContentStudio'
 import MonitorDocumentsPage from './components/MonitorDocumentsPage'
 import ReadingLibraryManager from './components/ReadingLibraryManager'
+import BookEditorialReviewPage from './components/BookEditorialReviewPage'
 import AnnualSchoolAwardsManager from './components/AnnualSchoolAwardsManager'
 import GameContentGovernancePage from './components/GameContentGovernancePage'
 import AccessControlPage from './components/AccessControlPage'
@@ -42,7 +43,7 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Settings'
+type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Book Editorial Review' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -58,6 +59,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Labs', icon: FlaskConical },
   { label: 'Content Studio', icon: PenTool },
   { label: 'Reading Library', icon: BookOpen },
+  { label: 'Book Editorial Review', icon: ShieldCheck },
   { label: 'Annual Awards', icon: Award },
   { label: 'Game Content', icon: ClipboardList },
   { label: 'Education directory', icon: Building2 },
@@ -77,7 +79,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"COMMAND",labels:["Overview","Operations Center","Today's Session","Access control"]},
   {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
-  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Annual Awards","Game Content","MIΛ"]},
+  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Book Editorial Review","Annual Awards","Game Content","MIΛ"]},
   {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
   {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
@@ -610,6 +612,7 @@ function App() {
           {isFounder && page === 'MIΛ' && <MiaStudio />}
           {isFounder && page === 'Content Studio' && <ContentStudio />}
           {isFounder && page === 'Reading Library' && <ReadingLibraryManager />}
+          {isFounder && page === 'Book Editorial Review' && <BookEditorialReviewPage />}
           {isFounder && page === 'Annual Awards' && <AnnualSchoolAwardsManager />}
           {isFounder && page === 'Game Content' && <GameContentGovernancePage />}
           {isFounder && page === 'Learning materials' && <LearningMaterialReviewQueue />}

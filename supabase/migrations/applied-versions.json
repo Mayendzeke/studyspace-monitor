@@ -233,6 +233,7 @@
     "20261212030000_studyspace_lab_activity_attempt_fields.sql",
     "20261212030100_studyspace_expand_teacher_lab_areas.sql",
     "20261212040000_studyspace_expand_river_remembers_chapters_1_to_3.sql",
+    "20261212040100_studyspace_book_editorial_review_records.sql",
     "20261212050000_studyspace_expand_river_remembers_chapters_4_to_5.sql",
     "20261212060000_studyspace_expand_nala_wind_map_chapters_1_to_2.sql",
     "20261212070000_studyspace_expand_lantern_ledger_and_tiko_chapters.sql",
@@ -240,5 +241,11 @@
     "20261212090000_studyspace_add_nala_chapter_3_and_river_chapter_9.sql",
     "20261212100000_studyspace_add_lantern_chapter_6_and_tiko_chapter_5.sql",
     "20261212110000_studyspace_add_nala_chapter_4_and_river_chapter_10.sql"
-  ]
+  ],
+  "remoteApplied": [
+    "20261211204122"
+  ],
+  "remoteVersionMappings": {
+    "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql"
+  }
 }

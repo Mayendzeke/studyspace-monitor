@@ -29,8 +29,8 @@ create table public.student_connections (
   requester_id uuid not null,
   addressee_id uuid not null,
   created_at timestamptz not null default now(),
-  pair_high uuid not null,
-  pair_low uuid not null,
+  pair_low uuid generated always as (least(requester_id, addressee_id)) stored not null,
+  pair_high uuid generated always as (greatest(requester_id, addressee_id)) stored not null,
   status text not null,
   updated_at timestamptz not null default now()
 );
@@ -201,7 +201,7 @@ grant execute on function public.studyspace_group_peer_eligible(uuid) to authent
 grant execute on function public.get_studyspace_group_members(uuid) to authenticated, service_role;
 
 grant select, insert, update on public.student_connections to authenticated;
-grant update (id, requester_id, addressee_id, created_at, pair_high, pair_low, status, updated_at)
+grant update (id, requester_id, addressee_id, created_at, status, updated_at)
   on public.student_connections to authenticated;
 grant select on public.profiles, public.student_leaderboard_preferences,
   public.student_xp_events, public.studyspace_annual_school_awards to authenticated;

@@ -181,3 +181,46 @@ Static catalog inspection cannot prove runtime behavior. Before any grant reduct
 - The catalog confirms no anon/PUBLIC EXECUTE on these 77 functions and fixed function-level search_path settings on all 77.
 - The remaining Security Advisor finding must be addressed by documenting intended callers and reducing grants only where a function is not intended for direct authenticated RPC use.
 - The friend-public-details audience question remains open for product/privacy confirmation.
+
+
+## Follow-up: private peer-eligibility helper and client-facing call paths
+
+A second live-catalog pass traced every database function body that references `private.studyspace_peer_chat_eligible(uuid)`. The helper is used internally by these public `SECURITY DEFINER` functions:
+
+- `can_message_studyspace_user(uuid)`: permits peer messaging only when both learners are eligible and an accepted connection exists; admin/learner-to-admin paths are separately handled.
+- `get_studyspace_message_contacts()`: returns staff contacts to active learners and accepted peer contacts only when both parties meet the eligibility rule.
+- `studyspace_group_peer_eligible(uuid)`: limits a learner's own eligibility check to their own UUID (or an admin check).
+- `invite_studyspace_group_member(uuid, uuid)`: validates the invitee and, for non-admin inviters, the inviter before allowing group invitations.
+- `admin_add_studyspace_group_member(uuid, uuid)`: requires the Monitor admin check and validates the learner before adding them.
+- `get_studyspace_friend_overview()` and `get_studyspace_friend_suggestions(integer)`: require an active learner and use eligibility checks when returning peer connections/suggestions.
+- `search_studyspace_learners(text)`: returns a `can_invite` result derived from both parties' eligibility.
+- `sync_studyspace_classroom_members_for_learner(uuid)` and `sync_studyspace_auto_groups_for_learner(uuid)`: use eligibility as part of automatic group membership maintenance.
+- `notify_studyspace_group_message()`: sends group notifications only to active, eligible group members.
+
+The helper itself only returns a boolean for a supplied learner UUID, based on active learner status and either age 18+ or verified guardian consent. It returns no profile fields. Nevertheless, direct execution by a learner would allow probing the eligibility state of arbitrary learner UUIDs. The reviewed Student frontend callsites use the public wrappers (friends overview/suggestions/search and group/message flows); no direct frontend call to the private helper was found in the inspected Student and Monitor source paths. This is a privacy-minimization issue even though the result is only a boolean.
+
+**Recommended controlled remediation:** revoke direct `EXECUTE` on `private.studyspace_peer_chat_eligible(uuid)` from `anon` and `authenticated`, retaining owner execution so the public `SECURITY DEFINER` wrappers can continue calling it. Before production rollout, create a migration on a fresh branch, test all listed wrappers with learner, guardian-pending, verified-guardian, adult learner and Monitor admin sessions, and verify direct PostgREST/RPC invocation is denied for anon and authenticated roles. Do not revoke privileges from the function owner or alter the wrapper logic. Confirm whether any deployed Edge Function calls the private helper directly before applying the migration.
+
+## Follow-up: client callsite spot checks
+
+The following current default-branch client callsites were inspected as examples of direct RPC consumers:
+
+**Student app**
+- `src/components/StudentFriendsPage.tsx`: calls `get_studyspace_friend_public_details`, `get_studyspace_friend_overview`, `get_studyspace_friend_suggestions`, `set_studyspace_leaderboard_visibility`, and `search_studyspace_learners`.
+- `src/components/StudentGamesPage.tsx`: calls `get_studyspace_game_catalog_with_availability`, `start_studyspace_game`, and `guess_studyspace_game_letter`.
+- `src/components/ReadingLibrary.tsx`: calls `submit_studyspace_book_answer`.
+- The inspected Student callsites do not invoke the private peer-eligibility helper or the private answer-key functions directly.
+
+**Monitor app**
+- `src/App.tsx`: uses `main_has_active_monitor_role`, `main_is_founder`, `main_has_permission`, and `monitor_capture_client_telemetry` for access and telemetry.
+- `src/components/ReadingLibraryManager.tsx`: calls `save_studyspace_book_question_answer_key` when storing private book answer keys.
+- `src/components/GameContentGovernancePage.tsx`: calls `save_studyspace_game_answer_key`, reviewer verification, review submission, approval, review outcome and retirement RPCs. It writes question/review metadata through the authenticated client; answer keys are sent separately to the private-key RPCs.
+- `src/components/MonitorDocumentsPage.tsx`: no direct RPC call was found in the inspected component; its document query path is separate.
+
+These are targeted callsite checks, not a complete repository-wide mapping of every RPC. A full grant decision still requires the complete function inventory, generated type/callsite reconciliation, and runtime role tests.
+
+## Updated disposition
+
+- The private peer-eligibility helper is an internal policy primitive, not a documented frontend RPC. Direct authenticated EXECUTE is unnecessary for the inspected call paths and should be removed through a tested migration.
+- The public wrapper functions remain the supported boundary; their existing accepted-connection and role checks must be preserved.
+- No production grants, policies, database objects or learner data were changed during this follow-up.

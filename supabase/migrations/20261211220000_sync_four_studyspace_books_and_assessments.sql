@@ -2126,4 +2126,3 @@ where not exists (
 
 drop table _ss_book_questions_sync;
 drop table _ss_book_chapters_sync;
-commit;

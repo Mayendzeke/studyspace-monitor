@@ -75,3 +75,11 @@ test("notification content and idempotency fields are immutable to authenticated
   assert.match(ageGateMigration, /revoke\s+update\s*\([\s\S]*?event_key[\s\S]*?read_at\s*\)\s+on\s+table\s+public\.studyspace_notifications\s+from\s+authenticated/i);
   assert.match(ageGateMigration, /grant\s+update\s*\(\s*read_at\s*\)\s+on\s+table\s+public\.studyspace_notifications\s+to\s+authenticated/i);
 });
+
+
+test("friend-request pair keys must canonically match participant IDs", () => {
+  assert.match(ageGateMigration, /add\s+constraint\s+student_connections_pair_keys_match_participants/i);
+  assert.match(ageGateMigration, /pair_low\s*=\s*least\(requester_id,\s*addressee_id\)/i);
+  assert.match(ageGateMigration, /pair_high\s*=\s*greatest\(requester_id,\s*addressee_id\)/i);
+  assert.match(ageGateMigration, /validate\s+constraint\s+student_connections_pair_keys_match_participants/i);
+});

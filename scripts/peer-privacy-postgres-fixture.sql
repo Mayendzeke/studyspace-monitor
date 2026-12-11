@@ -1,4 +1,6 @@
 \set ON_ERROR_STOP on
+-- Synthetic PostgreSQL 16 fixture only. Eligibility helpers below are deterministic
+-- test doubles; production helper bodies and the full Supabase schema are not loaded.
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -118,7 +120,8 @@ insert into private.learner_test_eligibility values
 insert into public.student_connections
 (id, requester_id, addressee_id, pair_high, pair_low, status)
 values
-('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000001','pending');
+('10000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000001','pending'),
+('10000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000002','pending');
 
 insert into public.student_leaderboard_preferences(learner_id,is_visible) values
 ('00000000-0000-4000-8000-000000000001',true),

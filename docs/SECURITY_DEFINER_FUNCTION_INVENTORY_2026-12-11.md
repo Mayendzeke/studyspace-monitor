@@ -427,3 +427,39 @@ Before deployment, inspect the payment-sync trigger guard and all other write pa
 ### Payment-sync trigger compatibility check
 
 The live definition of `monitor_sync_verified_subscription_payment()` was inspected after the above review. It immediately returns unless `NEW.event_type = 'learner_subscription_activated'`. The proposed `staff_role_assigned`, `staff_role_updated`, and `staff_role_revoked` event names therefore do not enter its payment validation or finance-entry path. This removes the previously noted trigger-compatibility uncertainty for those exact event names. The SOC bridge still receives them through its existing AFTER INSERT trigger. No trigger or event row was changed.
+
+
+## Follow-up: learner leaderboard consent enforcement gap — 11 December 2026
+
+### Live definitions inspected
+
+Three production functions were compared:
+
+1. `private.studyspace_leaderboard_eligible(uuid)` requires an active learner, date of birth, accepted supported terms, an active subscription or trial, and either age 18+ or an approved guardian verification with both `leaderboard_consent_given = true` and a recorded timestamp.
+2. `public.get_studyspace_leaderboard()` applies that helper to both the requesting learner and every learner included in the ranked results. It also calls the gamification read rate limiter.
+3. `public.set_studyspace_leaderboard_visibility(boolean)` checks only that the caller is an active learner. When `true`, it writes `is_visible=true` without calling `private.studyspace_leaderboard_eligible(auth.uid())`. Setting false is permitted and should remain available as a privacy-off action.
+
+A separate function, `public.get_studyspace_friend_public_details(uuid[])`, checks only that the caller is an active learner and caps requests at 24 UUIDs. It does not check leaderboard eligibility for the caller or target learners. For any supplied active learner UUID, it returns the learner UUID and `is_visible` value; if visibility is true it additionally returns institution type, avatar storage path, XP total and award metadata. It does not require an accepted friend connection. The Student Friends UI calls it for suggestions, search results and connection rows, then creates signed avatar URLs when a returned row is visible.
+
+### Security and privacy assessment
+
+This is a confirmed consistency gap, not a hypothetical concern:
+- A minor who has not obtained the separately recorded guardian leaderboard consent can call the visibility setter with `true`.
+- The main leaderboard query will still exclude that learner because it applies `studyspace_leaderboard_eligible`.
+- However, another active learner can call `get_studyspace_friend_public_details` with that learner's UUID and receive the opted-in profile details because the details RPC does not apply the eligibility helper to its targets.
+- The details RPC also returns `learner_id` with `is_visible=false` for active learners who have not opted in. That makes the RPC a UUID-based active-profile existence oracle. UUIDs are high entropy, but the UI already receives UUIDs through search/suggestion/connection workflows; the function should not disclose unnecessary negative rows.
+- The caller need not itself satisfy the separate leaderboard eligibility helper to invoke this details RPC.
+
+The current Student UI wording says that turning visibility on makes the profile picture, school details, XP and awards visible to other learners and on the public leaderboard. The separate guardian consent field is therefore material to this feature, not merely a leaderboard display preference.
+
+### Recommended corrective contract — not applied
+
+1. In `set_studyspace_leaderboard_visibility(true)`, require `private.studyspace_leaderboard_eligible(auth.uid())`; reject enablement with a clear consent/eligibility error if false. Keep `false` always available to let a learner withdraw visibility.
+2. In `get_studyspace_friend_public_details`, filter target profiles through `private.studyspace_leaderboard_eligible(p.id)` as defense in depth, in addition to requiring `pref.is_visible=true`. Return no row for hidden, ineligible, inactive or nonexistent UUIDs, so the RPC does not reveal negative profile-existence information.
+3. Decide explicitly whether a viewer who is not leaderboard-eligible may nevertheless see another learner's public details on Friends. The strict privacy-consistent default is to require `private.studyspace_leaderboard_eligible(auth.uid())` in this RPC too; if product requirements intend all active learners to see opted-in public cards, document that distinction and retain the target eligibility check.
+4. Add regression tests: adult enable succeeds; minor without guardian leaderboard consent cannot enable; minor with approved guardian leaderboard consent can enable; turning visibility off always succeeds; ineligible target returns no row even if a stale preference is true; non-visible target returns no row; arbitrary UUID batches reveal neither hidden profile existence nor details; expired trial/subscription is handled according to the helper; leaderboard query and friend details remain consistent.
+5. Review the Student Friends UI's privacy text and error handling so an eligibility rejection explains that separate guardian leaderboard consent is required, without exposing guardian records.
+
+### Deployment disposition
+
+No learner preference, guardian record, profile, function, grant or policy was changed. No production RPC was called with a live learner identity. Treat this as a high-priority pre-publication privacy/security blocker for the leaderboard feature until the setter and details RPC are corrected and tested.

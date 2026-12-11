@@ -162,3 +162,15 @@ test("Nala and the Wind Map chapter expansion preserves draft status and updates
  assert.doesNotMatch(sql,/update\s+public\.studyspace_books/i);
  assert.doesNotMatch(sql,/status\s*=\s*'published'/i);
 });
+
+
+test("Lantern Ledger and Tiko chapter expansion updates only existing draft chapter text", () => {
+ const sql=readFileSync("supabase/migrations/20261212070000_studyspace_expand_lantern_ledger_and_tiko_chapters.sql","utf8");
+ assert.match(sql,/b\.slug\s*=\s*'the-lantern-ledger'/i);
+ assert.match(sql,/b\.slug\s*=\s*'tiko-and-the-rain-drum'/i);
+ for(const chapter of [1,2,3]) assert.match(sql,new RegExp("chapter_number\\s*=\\s*"+chapter));
+ assert.match(sql,/word_count=cardinality\(regexp_split_to_array\(trim\(/i);
+ assert.doesNotMatch(sql,/update\s+public\.studyspace_books/i);
+ assert.doesNotMatch(sql,/status\s*=\s*'published'/i);
+ assert.doesNotMatch(sql,/delete\s+from\s+public\.studyspace_book_chapters/i);
+});

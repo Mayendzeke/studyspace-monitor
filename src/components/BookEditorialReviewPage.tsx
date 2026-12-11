@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { BookOpenCheck, RefreshCw, ShieldCheck, ClipboardCheck, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './book-editorial-review.css'
@@ -17,7 +18,7 @@ const assessmentCriteria = [
   ['distractor_quality','Multiple-choice distractor quality'],['accepted_answers','Short-answer accepted responses'],
   ['difficulty_fit','Skill and difficulty fit'],['explanations','Explanation quality'],
 ] as const
-const inputStyle:React.CSSProperties={width:'100%',padding:'11px 12px',borderRadius:11,border:'1px solid var(--border,#d7dce5)',background:'var(--surface,#fff)',color:'var(--text,#172033)',font:'inherit'}
+const inputStyle:CSSProperties={width:'100%',padding:'11px 12px',borderRadius:11,border:'1px solid var(--border,#d7dce5)',background:'var(--surface,#fff)',color:'var(--text,#172033)',font:'inherit'}
 const buttonStyle:React.CSSProperties={border:0,borderRadius:11,padding:'11px 15px',fontWeight:750,cursor:'pointer',background:'var(--accent,#2457d6)',color:'#fff',display:'inline-flex',alignItems:'center',gap:8}
 
 export default function BookEditorialReviewPage(){

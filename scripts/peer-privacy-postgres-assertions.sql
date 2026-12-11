@@ -155,7 +155,7 @@ begin
       '00000000-0000-4000-8000-000000000001',
       '00000000-0000-4000-8000-000000000004','pending');
     raise exception 'Reversed pair keys unexpectedly passed the canonical pair constraint';
-  exception when check_violation then null;
+  exception when unique_violation then null;
   end;
 end $$;;
 reset role;
@@ -198,12 +198,10 @@ begin
     raise exception 'Adult unexpectedly sent a request to an under-9 learner';
   exception when insufficient_privilege then null;
   end;
-  insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
+  insert into public.student_connections(id,requester_id,addressee_id,status)
   values ('10000000-0000-4000-8000-000000000004',
     '00000000-0000-4000-8000-000000000001',
-    '00000000-0000-4000-8000-000000000006',
-    '00000000-0000-4000-8000-000000000006',
-    '00000000-0000-4000-8000-000000000001','pending');
+    '00000000-0000-4000-8000-000000000006','pending');
   begin
     insert into public.student_connections(id,requester_id,addressee_id,pair_high,pair_low,status)
     values ('10000000-0000-4000-8000-000000000005',
@@ -237,8 +235,14 @@ reset role;
 
 do $$
 begin
-  if not exists (select 1 from public.student_connections where id='10000000-0000-4000-8000-000000000004' and status='pending') then
-    raise exception 'Exactly-9 guardian-approved learner request was not stored';
+  if not exists (
+    select 1 from public.student_connections
+    where id='10000000-0000-4000-8000-000000000004'
+      and status='pending'
+      and pair_low='00000000-0000-4000-8000-000000000001'
+      and pair_high='00000000-0000-4000-8000-000000000006'
+  ) then
+    raise exception 'Exactly-9 request without client pair keys was not stored canonically';
   end if;
   if exists (select 1 from public.student_connections where id in (
     '10000000-0000-4000-8000-000000000003',

@@ -43,3 +43,20 @@ test("peer search requires an eligible caller and filters ineligible targets", (
   assert.match(migration, /extract\(year from age\(timezone\('Africa\/Mbabane', now\(\)\)::date, p\.date_of_birth\)\) >= 9/i);
   assert.match(migration, /limit\s+15/i);
 });
+
+
+const ageGateMigration = readFileSync(
+  "supabase/migrations/20261211210000_studyspace_peer_chat_minimum_age_nine.sql",
+  "utf8",
+);
+
+test("shared peer-chat eligibility enforces Eswatini-local age 9+ and guardian approval", () => {
+  assert.match(ageGateMigration, /create\s+or\s+replace\s+function\s+private\.studyspace_peer_chat_eligible\(p_learner\s+uuid\)/i);
+  assert.match(ageGateMigration, /security\s+definer/i);
+  assert.match(ageGateMigration, /set\s+search_path\s*=\s*''/i);
+  assert.match(ageGateMigration, /timezone\('Africa\/Mbabane',\s*pg_catalog\.now\(\)\)::date/i);
+  assert.match(ageGateMigration, /extract\(\s*year\s+from\s+pg_catalog\.age\([\s\S]*?\)\s*\)\s*>=\s*9/i);
+  assert.match(ageGateMigration, /approval_status\s*=\s*'approved'/i);
+  assert.match(ageGateMigration, /consent_given\s*=\s*true/i);
+  assert.match(ageGateMigration, /verified_at\s+is\s+not\s+null/i);
+});

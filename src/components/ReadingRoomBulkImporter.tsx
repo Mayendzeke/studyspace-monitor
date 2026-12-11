@@ -54,7 +54,7 @@ function validateManifest(value: unknown): { manifest?: ImportManifest; errors: 
       totalWords += words
       if (words < 1000) errors.push(label + ': only ' + words + ' story words; minimum is 1,000.')
       if (!Array.isArray(chapter.glossary) || chapter.glossary.length < 5 || chapter.glossary.some(item => !isObject(item) || typeof item.term !== 'string' || !item.term.trim() || typeof item.definition !== 'string' || !item.definition.trim())) errors.push(label + ': at least five complete glossary entries are required.')
-      if (!Array.isArray(chapter.questions) || chapter.questions.length < 6) { errors.push(label + ': at least six questions are required.'); continue }
+      if (!Array.isArray(chapter.questions) || chapter.questions.length !== 6) { errors.push(label + ': exactly six questions are required for the publication gate.'); continue }
       const sortOrders = new Set<number>()
       for (const question of chapter.questions) {
         if (!isObject(question)) { errors.push(label + ': invalid question entry.'); continue }

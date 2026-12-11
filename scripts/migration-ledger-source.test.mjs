@@ -45,6 +45,7 @@ const required = [
   "20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql",
   "20261125131811_study_material_generation_packs.sql",
   "20261125131816_practice_assessment_requests.sql",
+  "20261211084306_lock_down_homework_cron_tokens.sql",
 ];
 
 const superseded = [
@@ -75,7 +76,7 @@ test("migration files use applied Supabase versions and retain every applied mig
   assert.deepEqual(remoteApplied, [], "All applied remote migration versions must have exact local source files.");
   assert.deepEqual(ledger.remoteVersionMappings ?? {}, {}, "Remote/source timestamp mappings must be fully reconciled.");
   const latestRecordedVersion = [...ledger.versions].sort().at(-1);
-  assert.equal(latestRecordedVersion, "20261211061243", "Migration source ledger must match the latest applied production migration.");
+  assert.equal(latestRecordedVersion, "20261211084306", "Migration source ledger must match the latest applied production migration.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest applied production version.");
   assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version)), "Pending migrations must not be recorded as applied.");
 });

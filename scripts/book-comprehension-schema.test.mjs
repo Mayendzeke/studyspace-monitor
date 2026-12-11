@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync("supabase/migrations/20261208190000_studyspace_book_comprehension_engine.sql", "utf8");
+const sql = readFileSync("supabase/migrations/20261208130459_studyspace_book_comprehension_engine.sql", "utf8");
 
 test("public comprehension prompts do not contain answer keys", () => {
   const publicTable = sql.split("create table public.studyspace_book_chapter_questions")[1].split("create index")[0];

@@ -164,10 +164,13 @@ try {
   [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
 }
 $env:STORAGE_RESTORE_DIR = (Resolve-Path .\storage-restore\storage).Path
-node .\restore-storage.mjs
-Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY
-Remove-Item Env:SUPABASE_URL
-Remove-Item Env:STORAGE_RESTORE_DIR
+try {
+  node .\restore-storage.mjs
+} finally {
+  Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY -ErrorAction SilentlyContinue
+  Remove-Item Env:SUPABASE_URL -ErrorAction SilentlyContinue
+  Remove-Item Env:STORAGE_RESTORE_DIR -ErrorAction SilentlyContinue
+}
 ```
 
 Run this from a folder containing the downloaded `restore-storage.mjs` file. It creates missing buckets, uploads the backed-up objects, and verifies object counts against the manifest. It does not accept the production project URL.

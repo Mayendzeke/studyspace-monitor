@@ -1,26 +1,26 @@
 # Study Space encrypted backup and recovery runbook
 
-This runbook covers the scheduled encrypted PostgreSQL and Supabase Storage backups in **Study Space Monitor**, including recovery into a separate Supabase project.
+This runbook covers scheduled encrypted PostgreSQL, Auth, Vault, and Supabase Storage backups in **Study Space Monitor**, including recovery into a separate Supabase project.
 
 ## Current operating model
 
 - The workflow runs daily at 02:30 UTC and can also be started manually from GitHub Actions.
-- The database is exported with the Supabase CLI into separate roles, schema, data, and migration-history SQL files. This is the supported Supabase-to-Supabase logical restore format.
+- The database is exported with the Supabase CLI into roles, schema, data, and migration-history SQL files.
+- Supabase-managed Auth tables are handled separately: user records and provider identities are exported; live sessions and temporary authentication tokens are intentionally excluded.
+- Vault secrets are exported in decrypted form only into the temporary runner workspace, converted into `vault.create_secret()` statements, and then encrypted in the age archive. Recovery re-encrypts them with the destination project's own Vault key.
 - Every Supabase Storage bucket and object is exported separately.
 - Database and Storage archives are encrypted with **age** before publication.
 - Encrypted backup parts, a metadata manifest, and a separate `SHA256SUMS` file are published as a GitHub Release. The workflow retains the latest seven backup releases.
 - Supabase CLI is pinned to **2.122.1** and age to **1.4.0**.
 - The age **private identity must remain offline**. Only the matching public recipient is stored in GitHub.
 
-**Important format distinction:** releases created by the earlier workflow (before the Supabase-compatible dump update) contain a raw PostgreSQL custom-format dump. The revised recovery procedure in this document applies to releases whose manifest says `database_format=supabase_cli_sql_archive_encrypted_age`. Do not treat an older release as a verified managed-Supabase restore point.
+**Important format distinction:** releases created by the earlier workflow contain a raw PostgreSQL custom-format dump. The revised recovery procedure applies only to releases whose manifest says `database_format=supabase_cli_sql_auth_vault_archive_encrypted_age`. Do not treat an older release as a verified managed-Supabase restore point.
 
 ## Required GitHub Actions configuration
 
 Open **Settings → Secrets and variables → Actions** in the Study Space Monitor repository:
 
 https://github.com/Mayendzeke/studyspace-monitor/settings/secrets/actions
-
-The repository variable and secrets are:
 
 | Name | Type | Value |
 |---|---|---|
@@ -41,7 +41,7 @@ In production Supabase, open **Project Settings → API Keys** and copy the serv
 
 ### Age encryption identity
 
-The workflow pins **age v1.4.0**. The private identity is already stored locally by the operator at:
+The workflow pins **age v1.4.0**. The private identity is stored locally at:
 
 `%USERPROFILE%\StudySpaceBackup\studyspace-backup-identity.txt`
 
@@ -51,18 +51,22 @@ Keep it offline in a secure location, with a second protected copy stored separa
 
 1. Open the repository's Actions tab and select **Study Space Database Backup**.
 2. Select **Run workflow** on `main`.
-3. Confirm the job passes credential validation, the five Supabase CLI database exports, Storage export, encryption, and release publication.
+3. Confirm the job passes credential validation, the five Supabase CLI database exports, Auth/Vault export, Storage export, encryption, and release publication.
 4. Open the generated `studyspace-backup-YYYYMMDDTHHMMSSZ` release.
 5. Confirm it contains database `.age` parts, Storage `.age` parts, a `.manifest.txt`, and a `.SHA256SUMS` file.
-6. Download all encrypted assets and both verification files to a trusted local folder. Keep a separate off-site copy.
+6. The metadata manifest records Auth user, Auth identity, and Vault secret counts. Download all encrypted assets and both verification files to a trusted local folder. Keep a separate off-site copy.
+
+## Isolated restore target
+
+**Never point these restore commands at production.** The current drill target is the separate project `ndzdyjlufxlnkdktgntr`, named **Study Space Restore Test**. Before connecting, verify the project reference in the URL and confirm you are on that project's **Connect** panel.
+
+The target project has been checked and is currently empty: no public tables, no migration records, no Auth users, and no Storage objects. Its Auth table columns match the production Auth table columns for `auth.users` and `auth.identities`.
 
 ## Isolated database restore (Windows PowerShell)
 
-**Never point these restore commands at production.** The current restore drill target is the separate project `ndzdyjlufxlnkdktgntr` named **Study Space Restore Test**. Before connecting, verify the project reference in the URL and confirm you are on that test project's **Connect** panel.
+### 1. Verify downloaded encrypted parts
 
-### 1. Verify the downloaded encrypted parts
-
-Open PowerShell in the folder containing the downloaded release assets. Run:
+Open PowerShell in the folder containing the downloaded release assets:
 
 ```powershell
 Get-Content .\studyspace-*.SHA256SUMS
@@ -79,7 +83,7 @@ Do not continue if any hash differs or any part is missing.
 
 ### 2. Reassemble parts
 
-For a single `part-00.age` file, copy it to a simpler name:
+For a single `part-00.age` file:
 
 ```powershell
 Copy-Item .\studyspace-db-*.part-00.age .\studyspace-db-combined.age
@@ -113,23 +117,23 @@ tar -xzf .\studyspace-db.tar.gz -C .\db-restore
 Get-ChildItem .\db-restore
 ```
 
-The archive must contain `roles.sql`, `schema.sql`, `data.sql`, `history_schema.sql`, and `history_data.sql`. If any file is missing or empty, stop.
+The archive must contain `roles.sql`, `schema.sql`, `data.sql`, `history_schema.sql`, `history_data.sql`, and `auth_and_vault.sql`. The `auth_and_vault.sql` file contains password hashes and decrypted Vault secret values represented as SQL statements. Keep this extracted file private; never upload it or print its contents.
 
-### 5. Connect only to the isolated test database
+### 5. Restore to the isolated test database
 
 In the **Study Space Restore Test** dashboard, open **Connect → Session pooler**. Copy its connection URI locally. It must contain project reference `ndzdyjlufxlnkdktgntr`, use port 5432, and target database `postgres`. Do not share the URI or password.
 
-For safety, enter the test project's password when prompted by `psql`; do not put it in a command saved in shell history. Use the exact pooler host and username supplied by that project's dashboard.
+Install PostgreSQL client tools if `psql` is not available. Confirm with `psql --version`. Use the exact pooler host and username supplied by the test project's dashboard. Leave the password out of the URI so `psql` prompts for it.
 
-Run the database restore from PowerShell, replacing only the pooler hostname with the value copied from the test project's Connect panel:
+Run the main restore from PowerShell, replacing only `YOUR-TEST-POOLER-HOST` with the host copied from the test project's Connect panel:
 
 ```powershell
-psql --single-transaction --variable ON_ERROR_STOP=1 --file .\db-restore\roles.sql --file .\db-restore\schema.sql --command "SET session_replication_role = replica" --file .\db-restore\data.sql --dbname "postgresql://postgres.ndzdyjlufxlnkdktgntr@YOUR-TEST-POOLER-HOST:5432/postgres"
+psql --single-transaction --variable ON_ERROR_STOP=1 --file .\db-restore\roles.sql --file .\db-restore\schema.sql --command "SET session_replication_role = replica" --file .\db-restore\auth_and_vault.sql --file .\db-restore\data.sql --dbname "postgresql://postgres.ndzdyjlufxlnkdktgntr@YOUR-TEST-POOLER-HOST:5432/postgres"
 ```
 
-When prompted, enter the **test project's** database password. Do not use the production URI. If the command fails, stop and preserve the complete error output; do not repeatedly rerun a partially completed restore.
+When prompted, enter the **test project's** database password. Do not use the production URI. The command restores Auth users and identities before application data, then recreates Vault secrets using the test project's own encryption key. If it fails, stop and preserve the complete error output; do not repeatedly rerun a partially completed restore.
 
-Restore migration history separately after the main database restore succeeds:
+Restore migration history separately after the main restore succeeds:
 
 ```powershell
 psql --single-transaction --variable ON_ERROR_STOP=1 --file .\db-restore\history_schema.sql --file .\db-restore\history_data.sql --dbname "postgresql://postgres.ndzdyjlufxlnkdktgntr@YOUR-TEST-POOLER-HOST:5432/postgres"
@@ -137,35 +141,60 @@ psql --single-transaction --variable ON_ERROR_STOP=1 --file .\db-restore\history
 
 ### 6. Restore Storage objects
 
-Extract the Storage archive into its own folder:
+Extract the Storage archive:
 
 ```powershell
 New-Item -ItemType Directory -Force .\storage-restore | Out-Null
 tar -xzf .\studyspace-storage.tar.gz -C .\storage-restore
 ```
 
-The extracted `storage\storage-manifest.json` records bucket settings and object paths. The database restore brings back Storage metadata; the actual binary objects must also be uploaded to the matching buckets in the test project. Use only the test project's URL and server-side key for that upload. Never use production credentials for this drill. Verify every bucket and object count against the manifest.
+The manifest will be at `.\storage-restore\storage\storage-manifest.json`.
+
+Download `scripts/restore-storage.mjs` from the merged Study Space Monitor repository. This script is deliberately hard-locked to the isolated project reference `ndzdyjlufxlnkdktgntr` and refuses other project URLs.
+
+Set the target URL and enter the **test project's** server-side key through a masked PowerShell prompt:
+
+```powershell
+$env:SUPABASE_URL = "https://ndzdyjlufxlnkdktgntr.supabase.co"
+$secureKey = Read-Host "Test project's service_role key" -AsSecureString
+$keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
+try {
+  $env:SUPABASE_SERVICE_ROLE_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
+} finally {
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPointer)
+}
+$env:STORAGE_RESTORE_DIR = (Resolve-Path .\storage-restore\storage).Path
+node .\restore-storage.mjs
+Remove-Item Env:SUPABASE_SERVICE_ROLE_KEY
+Remove-Item Env:SUPABASE_URL
+Remove-Item Env:STORAGE_RESTORE_DIR
+```
+
+Run this from a folder containing the downloaded `restore-storage.mjs` file. It creates missing buckets, uploads the backed-up objects, and verifies object counts against the manifest. It does not accept the production project URL.
 
 ### 7. Verify the restored project
 
 Verify, at minimum:
 
-- Expected application tables, columns, indexes, and foreign keys exist.
-- Row counts for key Study Space tables match the source snapshot.
-- Auth user records and relevant policies are present (do not expose user records in reports).
+- Application tables, columns, indexes, and foreign keys exist.
+- Key Study Space table row counts match the source snapshot.
+- Auth user and identity counts match the manifest. Live sessions, refresh tokens, pending login tokens, and MFA factors are intentionally not restored; users must sign in again and any MFA-enrolled user must re-enroll MFA.
+- Vault secret count matches the manifest and the secrets can be read through the target project's `vault.decrypted_secrets` view without displaying their values.
 - Migration history is present.
-- Storage bucket names, object counts, and representative object downloads match the Storage manifest.
-- Edge Functions and project-level Auth/OAuth settings are documented as separate recovery items; they are not deployed or configured by this database-and-Storage backup workflow.
+- Storage bucket names, settings, object counts, and representative object downloads match the Storage manifest.
+- Required extensions are present. The database schema export includes extension declarations; if an extension is unavailable or fails to install, stop and document it rather than skipping it.
+- Edge Functions and project-level Auth/OAuth settings are documented as separate recovery items; this workflow does not deploy or configure them.
 
 Do not connect the Student or Monitor production apps to the test project. Do not copy test-project settings back into production.
 
 ## Recovery limitations
 
-The automated workflow backs up PostgreSQL logical data and Supabase Storage objects. It does not automatically deploy Edge Functions or reproduce project-level Auth provider settings, API keys, custom domains, secrets, or every dashboard setting. These require separate recovery procedures.
+The automated workflow backs up application database schema/data, Auth user records and identities, Vault secrets, and Supabase Storage objects. It does not automatically deploy Edge Functions or reproduce project-level Auth provider settings, API keys, custom domains, Edge Function secrets, live sessions, refresh tokens, pending authentication tokens, MFA factors, or every dashboard setting. These require separate recovery procedures.
 
-A successful backup job proves that export and encryption completed; it does not prove restoration. Mark disaster recovery as verified only after the isolated database and Storage restore have both completed and the checks above pass.
+A successful backup job proves that export and encryption completed; it does not prove restoration. Mark disaster recovery as verified only after the isolated database, Auth/Vault, and Storage restore have all completed and the checks above pass.
 
 ## Supabase references
 
 - [Backup and restore using the Supabase CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- [Supabase Vault](https://supabase.com/docs/guides/database/vault)
 - [Database connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)

@@ -260,6 +260,15 @@ export default function GameContentGovernancePage() {
       <div><span className="game-governance-eyebrow">ACADEMIC GOVERNANCE</span><h1>Game content & educator review</h1><p>Control question quality, reviewer credentials and publication. Student scoring reads answer keys only on the server.</p></div>
       <div className="game-governance-metric"><strong>{approvedCount}</strong><span>approved & active</span></div>
     </header>
+    <section className="game-governance-card" style={{border:'1px solid var(--border, #d7dce5)'}}>
+      <h2>Educator reviewer application</h2>
+      <p>Invite an educator to submit their own professional profile, qualifications, subject expertise, age range and verification evidence. Applications are not automatically verified; the Founder checks credentials before adding the educator to the verified reviewer register.</p>
+      <div className="game-governance-actions">
+        <a href={window.location.origin + '/educator-application.html'} target="_blank" rel="noreferrer" style={{...buttonStyle,textDecoration:'none'}}>Open public application form ↗</a>
+        <button type="button" className="game-governance-secondary" onClick={()=>{void navigator.clipboard.writeText(window.location.origin + '/educator-application.html');setNotice('Educator application link copied.');}}>Copy application link</button>
+      </div>
+      <p className="game-governance-empty">The educator submits the form by email. The Founder then verifies qualifications and records the pending reviewer in this workspace. Do not mark credentials verified until supporting evidence has been checked.</p>
+    </section>
     {error && <div className="game-governance-alert error"><AlertCircle size={18}/>{error}</div>}
     {notice && <div className="game-governance-alert success"><CheckCircle2 size={18}/>{notice}</div>}
     <div className="game-governance-toolbar"><span>{questions.length} questions · {reviewers.length} educators · {reviews.length} reviews</span><button style={buttonStyle} onClick={()=>void load()} disabled={loading||busy}><RefreshCw size={15}/> Refresh</button></div>

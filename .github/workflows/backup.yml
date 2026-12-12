@@ -54,7 +54,7 @@ jobs:
           const username = decodeURIComponent(uri.username);
           const direct = uri.hostname === `db.${project}.supabase.co`;
           const pooler = uri.hostname.endsWith(".pooler.supabase.com") && username.endsWith("." + project);
-          if (!["postgres:", "postgresql:"].includes(uri.protocol) || !uri.password || ![5432, 6543].includes(Number(uri.port || 5432)) || (!direct && !pooler)) {
+          if (!["postgres:", "postgresql:"].includes(uri.protocol) || !uri.password || Number(uri.port || 5432) !== 5432 || (!direct && !pooler)) {
             throw new Error("SUPABASE_DB_URL must target the Study Space Supabase direct host or pooler.");
           }
           NODE

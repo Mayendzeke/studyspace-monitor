@@ -243,10 +243,12 @@
   ],
   "remoteApplied": [
     "20261211204122",
-    "20261211212649"
+    "20261211212649",
+    "20261212025048"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
-    "20261211212649": "supabase/migrations/20261211212649_studyspace_book_editorial_review_records.sql"
+    "20261211212649": "supabase/migrations/20261211212649_studyspace_book_editorial_review_records.sql",
+    "20261212025048": "supabase/migrations/20261212025048_add_founder_book_approval_attestations.sql"
   }
 }

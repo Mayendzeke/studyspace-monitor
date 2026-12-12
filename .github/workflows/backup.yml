@@ -66,15 +66,15 @@ jobs:
             exit 1
           fi
 
-      - name: Install backup tools
+      - name: Install PostgreSQL and Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Install age
         shell: bash
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-
-          # Pin age to the same post-quantum-capable release used to create
-          # the operator's identity. Ubuntu's packaged age may be older.
           age_version="1.4.0"
           age_archive="$RUNNER_TEMP/age-v${age_version}-linux-amd64.tar.gz"
           age_sha256="63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
@@ -93,42 +93,62 @@ jobs:
           sudo install "$age_keygen_binary" /usr/local/bin/age-keygen
           test "$(age --version)" = "v${age_version}"
           age --version
+          supabase --version
 
-      - name: Create encrypted database backup
+      - name: Create Supabase-compatible encrypted backups
         shell: bash
         run: |
           set -euo pipefail
           stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-          plain="$RUNNER_TEMP/studyspace-$stamp.dump"
-          encrypted="$RUNNER_TEMP/studyspace-$stamp.dump.age"
-          manifest="$RUNNER_TEMP/studyspace-$stamp.manifest.txt"
-
-          pg_dump --format=custom --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" --file "$plain"
-          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$plain"
-
-          storage_dir="$RUNNER_TEMP/storage-backup"
-          STORAGE_BACKUP_DIR="$storage_dir" node scripts/backup-storage.mjs
+          work_dir="$RUNNER_TEMP/studyspace-backup-$stamp"
+          db_dir="$work_dir/database"
+          storage_dir="$work_dir/storage"
+          db_archive="$RUNNER_TEMP/studyspace-db-$stamp.tar.gz"
+          db_encrypted="$RUNNER_TEMP/studyspace-db-$stamp.tar.gz.age"
           storage_archive="$RUNNER_TEMP/studyspace-storage-$stamp.tar.gz"
           storage_encrypted="$RUNNER_TEMP/studyspace-storage-$stamp.tar.gz.age"
-          tar -czf "$storage_archive" -C "$RUNNER_TEMP" storage-backup
+          manifest="$RUNNER_TEMP/studyspace-$stamp.manifest.txt"
+
+          mkdir -p "$db_dir"
+          trap 'rm -rf "$work_dir" "$db_archive" "$storage_archive"' EXIT
+
+          # Supabase CLI filters platform-managed schemas and reserved roles.
+          # Keep schema, data, roles, and migration history as separate SQL files
+          # so the documented Supabase-to-Supabase restore sequence can be used.
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/schema.sql"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/history_data.sql" --use-copy --data-only --schema supabase_migrations
+
+          test -s "$db_dir/roles.sql"
+          test -s "$db_dir/schema.sql"
+          test -s "$db_dir/data.sql"
+          test -s "$db_dir/history_schema.sql"
+          test -s "$db_dir/history_data.sql"
+          tar -czf "$db_archive" -C "$db_dir" .
+
+          STORAGE_BACKUP_DIR="$storage_dir" node scripts/backup-storage.mjs
+          tar -czf "$storage_archive" -C "$work_dir" storage
+
+          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$db_encrypted" "$db_archive"
           age --recipient "$BACKUP_AGE_RECIPIENT" --output "$storage_encrypted" "$storage_archive"
 
-          sha256sum "$encrypted" "$storage_encrypted" > "$manifest"
+          sha256sum "$db_encrypted" "$storage_encrypted" > "$manifest"
           {
             echo "project_ref=tibcoottzstnqkfpwabk"
             echo "created_at_utc=$stamp"
             echo "source_commit=$GITHUB_SHA"
-            echo "database_format=pg_dump_custom_encrypted_age"
+            echo "database_format=supabase_cli_sql_archive_encrypted_age"
+            echo "supabase_cli_version=2.122.1"
             echo "storage_format=tar_gzip_encrypted_age"
             echo "encryption=age"
             echo "plaintext_removed=true"
           } >> "$manifest"
-          rm -f "$plain" "$storage_archive"
-          rm -rf "$storage_dir"
-          test -s "$encrypted"
+          test -s "$db_encrypted"
           test -s "$storage_encrypted"
           test -s "$manifest"
-          echo "BACKUP_FILE=$encrypted" >> "$GITHUB_ENV"
+          echo "BACKUP_FILE=$db_encrypted" >> "$GITHUB_ENV"
           echo "STORAGE_BACKUP_FILE=$storage_encrypted" >> "$GITHUB_ENV"
           echo "BACKUP_MANIFEST=$manifest" >> "$GITHUB_ENV"
           echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
@@ -146,15 +166,15 @@ jobs:
           split -b 1800M -d --additional-suffix=.age "$STORAGE_BACKUP_FILE" "$storage_prefix"
           sha256sum "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age >> "$BACKUP_MANIFEST"
           tag="studyspace-backup-$stamp"
-          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted PostgreSQL and Supabase Storage recovery snapshot. Keep the age private identity offline."
+          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted Supabase-compatible PostgreSQL and Supabase Storage recovery snapshot. Keep the age private identity offline."
           gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt | jq -r '[.[] | select(.tagName | startswith("studyspace-backup-"))] | sort_by(.createdAt) | reverse | .[7:][] | .tagName' | while IFS= read -r old_tag; do
             [[ -z "$old_tag" ]] || gh release delete "$old_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done
 
-      - name: Upload encrypted backup artifact
+      - name: Upload backup manifest artifact
         uses: actions/upload-artifact@v7
         with:
-          name: studyspace-db-backup-${{ github.run_id }}
+          name: studyspace-backup-manifest-${{ github.run_id }}
           path: ${{ env.BACKUP_MANIFEST }}
           if-no-files-found: error
           retention-days: 7

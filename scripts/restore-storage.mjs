@@ -64,16 +64,13 @@ async function ensureBuckets(manifest) {
   for (const bucket of manifest.buckets) {
     const current = byName.get(bucket.name);
     if (!current) {
+      const body = { id: bucket.name, name: bucket.name, public: bucket.public === true };
+      if (bucket.file_size_limit != null) body.file_size_limit = bucket.file_size_limit;
+      if (Array.isArray(bucket.allowed_mime_types)) body.allowed_mime_types = bucket.allowed_mime_types;
       await request(base + "/storage/v1/bucket", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: bucket.name,
-          name: bucket.name,
-          public: bucket.public === true,
-          file_size_limit: bucket.file_size_limit ?? null,
-          allowed_mime_types: bucket.allowed_mime_types ?? null,
-        }),
+        body: JSON.stringify(body),
       });
       console.log("Created bucket: " + bucket.name);
       continue;
@@ -81,7 +78,7 @@ async function ensureBuckets(manifest) {
 
     if (
       current.public !== (bucket.public === true) ||
-      (current.file_size_limit ?? null) !== (bucket.file_size_limit ?? null) ||
+      String(current.file_size_limit ?? "") !== String(bucket.file_size_limit ?? "") ||
       !sameArray(current.allowed_mime_types, bucket.allowed_mime_types)
     ) {
       throw new Error("Existing target bucket settings differ from the backup: " + bucket.name + ". Stop and inspect before continuing.");

@@ -26,6 +26,9 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Validate backup credentials
         shell: bash
         run: |

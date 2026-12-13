@@ -125,8 +125,15 @@ jobs:
           # The separate Auth/Vault export preserves user identities and
           # re-creates Vault secrets under the destination project's own key.
           supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/roles.sql" --role-only
+          # Supabase restricts this parameter grant on managed roles; omit it from portable restores.
+          sed -i '/^GRANT SET ON PARAMETER "log_min_messages" TO "supabase_realtime_admin";$/d' "$db_dir/roles.sql"
+          if grep -q '^GRANT SET ON PARAMETER "log_min_messages"' "$db_dir/roles.sql"; then
+            echo "::error::Unsupported managed-role parameter grant remains in roles.sql."
+            exit 1
+          fi
           supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/schema.sql"
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          # Auth users and identities are exported separately below; exclude them here to prevent duplicate inserts.
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "auth.users" -x "auth.identities"
           supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/history_schema.sql" --schema supabase_migrations
           supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/history_data.sql" --use-copy --data-only --schema supabase_migrations
 

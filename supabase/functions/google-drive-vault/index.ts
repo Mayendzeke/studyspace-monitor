@@ -494,8 +494,21 @@ async function checkDriveAccess(request: Request) {
 }
 
 const UPLOAD_FOLDERS = new Set(["reading_library", "learning_resources", "approved_media", "monitor_archives"]);
-const ALLOWED_FILE_TYPES = new Set(["application/pdf","text/plain","image/jpeg","image/png","image/webp","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.openxmlformats-officedocument.presentationml.presentation"]);
+const ALLOWED_FILE_TYPES = new Set(["application/pdf","text/plain","image/jpeg","image/png","image/webp",]);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+function detectVerifiedMime(bytes: Uint8Array): string | null {
+  if (bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0,5)) === "%PDF-") return "application/pdf";
+  if (bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) return "image/jpeg";
+  if (bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)) return "image/png";
+  if (bytes.length >= 12 && new TextDecoder().decode(bytes.slice(0,4))==="RIFF" && new TextDecoder().decode(bytes.slice(8,12))==="WEBP") return "image/webp";
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (!text.includes("\\0") && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/.test(text)) return "text/plain";
+  } catch { /* not UTF-8 text */ }
+  return null;
+}
+
 function safeFileName(value: unknown) {
   if (typeof value !== "string") return "";
   const name = value.normalize("NFKC").replace(/[\\/\\0-\\x1f\\x7f]/g, "_").trim();
@@ -566,6 +579,8 @@ async function finalizeFileUpload(request: Request) {
   if(!contentResponse.ok) throw new Error("The uploaded file could not be retrieved for integrity verification.");
   const bytes=await contentResponse.arrayBuffer();
   if(bytes.byteLength!==Number(op.expected_size)) return json(409,{error:"The uploaded file size failed integrity verification."});
+  const detectedMime=detectVerifiedMime(new Uint8Array(bytes));
+  if(detectedMime!==op.mime_type) return json(409,{error:"The file content does not match the selected file type. It has not been registered."});
   const digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
   const {data:saved,error:saveError}=await ctx.admin.from("studyspace_storage_files").insert({upload_operation_id:operationId,folder_key:op.folder_key,drive_file_id:df.id,file_name:op.file_name,mime_type:op.mime_type,file_size:bytes.byteLength,sha256_hex:hash,integrity_status:"verified",uploaded_by:ctx.userId}).select("id,file_name,file_size,sha256_hex,folder_key").single();
   if(saveError) throw new Error("Integrity was checked, but the verified file could not be registered.");
@@ -601,7 +616,7 @@ async function downloadRegisteredFile(request: Request) {
   const response=await fetch(contentUrl,{headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(60000)});
   if(!response.ok) throw new Error("Google Drive could not provide the registered file.");
   const bytes=await response.arrayBuffer(), digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
-  if(bytes.byteLength!==Number(file.file_size) || hash!==file.sha256_hex) {
+  if(bytes.byteLength!==Number(file.file_size) || hash!==file.sha256_hex || detectVerifiedMime(new Uint8Array(bytes))!==file.mime_type) {
     await ctx.admin.from("studyspace_storage_files").update({integrity_status:"failed"}).eq("id",file.id);
     await auditStorage(ctx.admin,ctx.userId,"drive_file_download_integrity_failed",{file_id:file.id});
     return json(409,{error:"The file failed its SHA-256 integrity check. Download has been blocked."});

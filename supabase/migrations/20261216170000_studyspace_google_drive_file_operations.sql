@@ -23,6 +23,7 @@ create table if not exists public.studyspace_storage_upload_operations (
 
 create table if not exists public.studyspace_storage_files (
   id uuid primary key default gen_random_uuid(),
+  upload_operation_id uuid not null unique references public.studyspace_storage_upload_operations(id) on delete restrict,
   folder_key text not null check (folder_key in (
     'reading_library','learning_resources','approved_media','monitor_archives'
   )),

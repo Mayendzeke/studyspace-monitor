@@ -169,17 +169,41 @@ async function handleCallback(url: URL) {
     return new Response("Google account identity could not be verified. Reconnect and try again.", { status: 502, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
   }
 
+  const grantedScopes = typeof tokens.scope === "string" ? tokens.scope.split(" ").filter(Boolean) : [];
+  const driveScopeGranted = grantedScopes.includes("https://www.googleapis.com/auth/drive.file");
+  if (!driveScopeGranted) {
+    const { error: scopeSaveError } = await admin.from("studyspace_storage_connections").upsert({
+      provider: "google_drive",
+      account_email: identity.email,
+      provider_subject: typeof identity.sub === "string" ? identity.sub : null,
+      granted_scopes: grantedScopes,
+      connection_status: "reauthorization_required",
+      connected_by: pending.created_by,
+      connected_at: new Date().toISOString(),
+      last_health_check_at: null,
+      last_error_code: "DRIVE_FILE_SCOPE_MISSING",
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "provider" });
+    if (scopeSaveError) {
+      return new Response("Google did not grant the required Drive file permission, and the connection status could not be saved. Return to Monitor and contact the Founder.", { status: 500, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
+    }
+    return new Response(
+      `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drive permission required</title></head><body style="font:16px system-ui;max-width:640px;margin:12vh auto;padding:24px;color:#142033"><h1>Drive permission not granted</h1><p>Google authorised the account (${identity.email.replace(/[&<>"]/g, "")}) but did not grant Study Space the required Drive file permission.</p><p>No Drive files have been accessed. Return to Monitor. Check the Google Auth Platform Data Access configuration, then reconnect and approve the Drive file permission.</p></body></html>`,
+      { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" } },
+    );
+  }
+
   await storeVaultSecret(admin, tokens.refresh_token);
   const { error: upsertError } = await admin.from("studyspace_storage_connections").upsert({
     provider: "google_drive",
     account_email: identity.email,
     provider_subject: typeof identity.sub === "string" ? identity.sub : null,
-    granted_scopes: typeof tokens.scope === "string" ? tokens.scope.split(" ") : SCOPES,
+    granted_scopes: grantedScopes,
     connection_status: "connected",
     token_expires_at: new Date(Date.now() + Number(tokens.expires_in ?? 3600) * 1000).toISOString(),
     connected_by: pending.created_by,
     connected_at: new Date().toISOString(),
-    last_health_check_at: new Date().toISOString(),
+    last_health_check_at: null,
     last_error_code: null,
     updated_at: new Date().toISOString(),
   }, { onConflict: "provider" });
@@ -187,7 +211,7 @@ async function handleCallback(url: URL) {
     return new Response("Google authorization succeeded, but Study Space could not save the connection status. Contact the Monitor administrator before retrying.", { status: 500, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
   }
   return new Response(
-    `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Space storage connected</title></head><body style="font:16px system-ui;max-width:640px;margin:12vh auto;padding:24px;color:#142033"><h1>Google Drive connected</h1><p>The dedicated Study Space storage account (${identity.email.replace(/[&<>"]/g, "")}) has been authorised.</p><p>Return to Study Space Monitor to run the storage connection check. You can close this tab.</p></body></html>`,
+    `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Study Space storage authorised</title></head><body style="font:16px system-ui;max-width:640px;margin:12vh auto;padding:24px;color:#142033"><h1>Google Drive authorised</h1><p>The dedicated Study Space storage account (${identity.email.replace(/[&<>"]/g, "")}) has granted the requested Drive file permission.</p><p>Return to Study Space Monitor and run the live connection check. No files have been moved or uploaded.</p></body></html>`,
     { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" } },
   );
 }
@@ -198,6 +222,73 @@ async function connectionStatus(request: Request) {
     .eq("provider", "google_drive").maybeSingle();
   if (error) throw new Error("Google Drive connection status could not be read.");
   return json(200, { success: true, connection: data ?? { provider: "google_drive", connection_status: "disconnected" } });
+}
+
+async function checkDriveAccess(request: Request) {
+  const ctx = await authenticateFounder(request);
+  const { data: connection, error: readError } = await ctx.admin.from("studyspace_storage_connections")
+    .select("provider,account_email,granted_scopes,connection_status,token_expires_at,connected_at,last_health_check_at,last_error_code,updated_at")
+    .eq("provider", "google_drive").maybeSingle();
+  if (readError) throw new Error("Google Drive connection details could not be read.");
+  if (!connection || connection.connection_status === "disconnected") {
+    return json(200, { success: false, connection: connection ?? { provider: "google_drive", connection_status: "disconnected" }, check: { ok: false, message: "No Google Drive account is connected." } });
+  }
+  const scopes = Array.isArray(connection.granted_scopes) ? connection.granted_scopes : [];
+  const requiredScope = "https://www.googleapis.com/auth/drive.file";
+  if (!scopes.includes(requiredScope)) {
+    const updated = { connection_status: "reauthorization_required", last_error_code: "DRIVE_FILE_SCOPE_MISSING", updated_at: new Date().toISOString() };
+    await ctx.admin.from("studyspace_storage_connections").update(updated).eq("provider", "google_drive");
+    return json(200, { success: false, connection: { ...connection, ...updated }, check: { ok: false, message: "Google account is linked, but Google did not grant Drive file access. Reconnect after confirming the drive.file scope is configured in Google Auth Platform → Data Access." } });
+  }
+
+  const { data: storedRefreshToken, error: vaultError } = await ctx.admin.rpc("monitor_get_integration_secret", { p_name: TOKEN_SECRET_NAME });
+  if (vaultError || typeof storedRefreshToken !== "string" || storedRefreshToken.length < 20) {
+    return json(200, { success: false, connection, check: { ok: false, message: "The secure Google refresh credential is unavailable. Reconnect the Google Drive account." } });
+  }
+
+  const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, refresh_token: storedRefreshToken, grant_type: "refresh_token" }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const refreshed = await refreshResponse.json().catch(() => ({}));
+  if (!refreshResponse.ok || typeof refreshed.access_token !== "string") {
+    const invalidGrant = refreshed.error === "invalid_grant";
+    const status = invalidGrant ? "reauthorization_required" : "error";
+    const code = invalidGrant ? "GOOGLE_REFRESH_TOKEN_INVALID" : "GOOGLE_TOKEN_REFRESH_FAILED";
+    const updated = { connection_status: status, last_error_code: code, updated_at: new Date().toISOString() };
+    await ctx.admin.from("studyspace_storage_connections").update(updated).eq("provider", "google_drive");
+    return json(200, { success: false, connection: { ...connection, ...updated }, check: { ok: false, message: invalidGrant ? "Google requires you to reconnect this account. Its saved authorization is no longer valid." : "Google could not refresh the Drive access token. Try again; no files were changed." } });
+  }
+
+  const driveUrl = new URL("https://www.googleapis.com/drive/v3/files");
+  driveUrl.searchParams.set("pageSize", "1");
+  driveUrl.searchParams.set("fields", "files(id,name,mimeType)");
+  const driveResponse = await fetch(driveUrl, {
+    headers: { Authorization: "Bearer " + refreshed.access_token, Accept: "application/json" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!driveResponse.ok) {
+    const invalidPermission = driveResponse.status === 401 || driveResponse.status === 403;
+    const status = invalidPermission ? "reauthorization_required" : "error";
+    const code = invalidPermission ? "GOOGLE_DRIVE_API_PERMISSION_FAILED" : "GOOGLE_DRIVE_API_UNAVAILABLE";
+    const updated = { connection_status: status, last_error_code: code, updated_at: new Date().toISOString() };
+    await ctx.admin.from("studyspace_storage_connections").update(updated).eq("provider", "google_drive");
+    return json(200, { success: false, connection: { ...connection, ...updated }, check: { ok: false, message: invalidPermission ? "Google Drive rejected the app's file-access permission. Reconnect and approve drive.file." : "Google Drive could not be reached. Try the check again later." } });
+  }
+
+  const checkedAt = new Date().toISOString();
+  const updated = {
+    connection_status: "connected",
+    token_expires_at: new Date(Date.now() + Number(refreshed.expires_in ?? 3600) * 1000).toISOString(),
+    last_health_check_at: checkedAt,
+    last_error_code: null,
+    updated_at: checkedAt,
+  };
+  const { error: updateError } = await ctx.admin.from("studyspace_storage_connections").update(updated).eq("provider", "google_drive");
+  if (updateError) throw new Error("Google Drive responded, but the verified connection status could not be saved.");
+  return json(200, { success: true, connection: { ...connection, ...updated }, check: { ok: true, message: "Google Drive API access verified. The check listed only files available to Study Space; it did not upload, edit, or delete anything.", checked_at: checkedAt } });
 }
 Deno.serve(async (request) => {
   const url = new URL(request.url);
@@ -217,6 +308,7 @@ Deno.serve(async (request) => {
     const action = String(body.action ?? "status");
     if (action === "connect") return await startConnection(request);
     if (action === "status") return await connectionStatus(request);
+    if (action === "check") return await checkDriveAccess(request);
     return json(400, { error: "Unsupported action." });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });

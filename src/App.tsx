@@ -1365,7 +1365,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [googleLinkError, setGoogleLinkError] = useState('');
   const [googleLinkNotice, setGoogleLinkNotice] = useState('');
   const googleOAuthEnabled = import.meta.env.VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED === 'true';
-  const [driveConnection, setDriveConnection] = useState<{ account_email?: string | null; connection_status?: string; granted_scopes?: string[]; connected_at?: string | null } | null>(null);
+  const [driveConnection, setDriveConnection] = useState<{ account_email?: string | null; connection_status?: string; granted_scopes?: string[]; connected_at?: string | null; last_health_check_at?: string | null; last_error_code?: string | null } | null>(null);
   const [driveBusy, setDriveBusy] = useState(false);
   const [driveError, setDriveError] = useState('');
   const [driveNotice, setDriveNotice] = useState('');
@@ -1379,6 +1379,25 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       setDriveConnection(data?.connection ?? null);
     } catch (reason) {
       setDriveError(reason instanceof Error ? reason.message : 'Google Drive connection status could not be loaded.');
+    } finally {
+      setDriveBusy(false);
+    }
+  }
+
+  async function checkStudySpaceDrive() {
+    if (!supabase || driveBusy) return;
+    setDriveBusy(true); setDriveError(''); setDriveNotice('');
+    try {
+      const { data, error } = await supabase.functions.invoke('google-drive-vault', { body: { action: 'check' } });
+      if (error) throw error;
+      setDriveConnection(data?.connection ?? null);
+      if (data?.check?.ok === true) {
+        setDriveNotice(data.check.message || 'Google Drive access verified.');
+      } else {
+        setDriveError(data?.check?.message || 'Google Drive access could not be verified.');
+      }
+    } catch (reason) {
+      setDriveError(reason instanceof Error ? reason.message : 'The live Google Drive check failed.');
     } finally {
       setDriveBusy(false);
     }
@@ -1523,13 +1542,13 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     <div className="panel settings-card">
       <div className="panel-heading"><div><h2>Study Space storage vault</h2><p>Connect the dedicated Google account for approved learning files and archives. Supabase remains the source of truth for learner records and permissions.</p></div><Database size={19}/></div>
       <div className="setting-row">
-        <div><strong>{driveConnection?.connection_status === 'connected' ? 'Google Drive connected' : 'Google Drive not connected'}</strong><span>{driveConnection?.connection_status === 'connected' ? (driveConnection.account_email || 'Google account authorised') : 'Connect the secondary Google account through Google’s secure consent screen. Your password is never shared with Study Space.'}</span></div>
+        <div><strong>{driveConnection?.connection_status === 'connected' && driveConnection?.last_health_check_at ? 'Google Drive access verified' : driveConnection?.connection_status === 'reauthorization_required' ? 'Google Drive permission required' : driveConnection?.connection_status === 'connected' ? 'Google account linked — verification pending' : 'Google Drive not connected'}</strong><span>{driveConnection?.account_email || 'Connect the dedicated Google account through Google’s secure consent screen. Your password is never shared with Study Space.'}</span></div>
         <button type="button" className="primary-button" onClick={() => void connectStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}>{driveBusy ? 'Please wait…' : driveConnection?.connection_status === 'connected' ? 'Reconnect account' : 'Connect Google Drive'}</button>
       </div>
       {driveError && <p className="inline-message error-message" role="alert">{driveError}</p>}
       {driveNotice && <p className="inline-message" role="status">{driveNotice}</p>}
-      <div className="setting-row"><div><strong>Connection verification</strong><span>{driveConnection?.connected_at ? 'Connected ' + new Date(driveConnection.connected_at).toLocaleString() : 'No Google Drive account has been authorised yet.'}</span></div><button type="button" className="secondary-button" onClick={() => void refreshDriveConnection()} disabled={!supabaseConfigured || driveBusy}><RefreshCw size={15}/> Check connection</button></div>
-      <p className="subtle-note">Initial permission is limited to files Study Space creates or files explicitly opened with the app. No public sharing is enabled. File migration will not begin until the connection and pilot upload are verified.</p>
+      <div className="setting-row"><div><strong>Live Drive API verification</strong><span>{driveConnection?.last_health_check_at ? 'Last successful check ' + new Date(driveConnection.last_health_check_at).toLocaleString() : driveConnection?.connected_at ? 'Account authorised; Drive API access has not yet been verified.' : 'No Google Drive account has been authorised yet.'}</span></div><button type="button" className="secondary-button" onClick={() => void checkStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}><RefreshCw size={15}/>{driveBusy ? 'Checking…' : 'Run storage connection check'}</button></div>
+      <p className="subtle-note">The check refreshes the server-held OAuth token and makes a read-only Drive API request. It does not upload, edit, share, move or delete files. File migration remains disabled until access is verified.</p>
     </div>
 
     <div className="panel settings-card">

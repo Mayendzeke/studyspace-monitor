@@ -583,6 +583,7 @@ async function finalizeFileUpload(request: Request) {
   if(opError || !op) return json(404,{error:"The upload operation was not found."});
   if(op.status==="ready") { const {data:existing}=await ctx.admin.from("studyspace_storage_files").select("id,file_name,file_size,sha256_hex,folder_key").eq("upload_operation_id",operationId).maybeSingle(); if(existing) return json(200,{success:true,file:existing,already_finalized:true}); }
   if(op.status!=="pending" || new Date(op.expires_at).getTime()<Date.now()) return json(409,{error:"This upload operation has expired or is no longer pending."});
+  await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_verification_started",{operation_id:operationId,folder_key:op.folder_key});
   const {data:folder,error:folderError}=await ctx.admin.from("studyspace_storage_folders").select("drive_folder_id").eq("folder_key",op.folder_key).maybeSingle();
   if(folderError || !folder?.drive_folder_id) return json(409,{error:"The approved destination folder is unavailable."});
   const accessToken=await freshDriveAccessToken(ctx.admin), search=new URL("https://www.googleapis.com/drive/v3/files");
@@ -622,6 +623,7 @@ async function downloadRegisteredFile(request: Request) {
   if(!fileId) return json(400,{error:"A valid registered file is required."});
   const {data:file,error}=await ctx.admin.from("studyspace_storage_files").select("id,folder_key,drive_file_id,file_name,mime_type,file_size,sha256_hex,integrity_status").eq("id",fileId).eq("integrity_status","verified").maybeSingle();
   if(error || !file) return json(404,{error:"This file is not registered as verified."});
+  await auditStorage(ctx.admin,ctx.userId,"drive_file_download_started",{file_id:file.id,file_size:file.file_size});
   const {data:folder}=await ctx.admin.from("studyspace_storage_folders").select("drive_folder_id").eq("folder_key",file.folder_key).maybeSingle();
   if(!folder?.drive_folder_id) return json(409,{error:"The registered destination folder is unavailable."});
   const accessToken=await freshDriveAccessToken(ctx.admin), metadataUrl=new URL("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.drive_file_id));

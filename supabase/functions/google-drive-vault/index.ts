@@ -50,7 +50,7 @@ function adminClient() {
 }
 async function authenticateFounder(request: Request) {
   const authorization = request.headers.get("Authorization") ?? "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() ?? "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
   if (!token) throw new Response(JSON.stringify({ error: "Sign in is required." }), { status: 401, headers });
   const caller = createClient(Deno.env.get("SUPABASE_URL")!, publishableKey(), {
     global: { headers: { Authorization: authorization } },
@@ -73,7 +73,7 @@ async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function sha256Base64Url(value: string) {\n  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));\n  const bytes = new Uint8Array(digest);\n  let binary = "";\n  for (const byte of bytes) binary += String.fromCharCode(byte);\n  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");\n}\nfunction randomState() {
+async function sha256Base64Url(value: string) {\n  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));\n  const bytes = new Uint8Array(digest);\n  let binary = "";\n  for (const byte of bytes) binary += String.fromCharCode(byte);\n  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");\n}\nfunction randomState() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

@@ -36,7 +36,7 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, MoreHorizontal, ChevronLeft, HardDrive,
+  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, MoreHorizontal, ChevronLeft, Database,
   CheckCircle2, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
@@ -1521,7 +1521,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     </div>
 
     <div className="panel settings-card">
-      <div className="panel-heading"><div><h2>Study Space storage vault</h2><p>Connect the dedicated Google account for approved learning files and archives. Supabase remains the source of truth for learner records and permissions.</p></div><HardDrive size={19}/></div>
+      <div className="panel-heading"><div><h2>Study Space storage vault</h2><p>Connect the dedicated Google account for approved learning files and archives. Supabase remains the source of truth for learner records and permissions.</p></div><Database size={19}/></div>
       <div className="setting-row">
         <div><strong>{driveConnection?.connection_status === 'connected' ? 'Google Drive connected' : 'Google Drive not connected'}</strong><span>{driveConnection?.connection_status === 'connected' ? (driveConnection.account_email || 'Google account authorised') : 'Connect the secondary Google account through Google’s secure consent screen. Your password is never shared with Study Space.'}</span></div>
         <button type="button" className="primary-button" onClick={() => void connectStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}>{driveBusy ? 'Please wait…' : driveConnection?.connection_status === 'connected' ? 'Reconnect account' : 'Connect Google Drive'}</button>

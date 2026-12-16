@@ -3328,3 +3328,31 @@ button:focus-visible{outline-color:#5d45c8}
 @media(max-width:980px){.monitor-documents-layout{grid-template-columns:1fr}.monitor-document-preview{position:static}.monitor-document-preview pre{max-height:460px}}
 @media(max-width:640px){.monitor-documents-heading{flex-direction:column}.monitor-documents-private-label{align-self:flex-start}.monitor-documents-toolbar{flex-wrap:wrap}.monitor-documents-search{flex-basis:100%}.monitor-documents-category{flex:1;min-width:0}.monitor-documents-refresh{flex:none}.monitor-documents-grid{grid-template-columns:1fr}.monitor-document-preview-heading{flex-direction:column}.monitor-document-preview-heading .primary-button{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.monitor-document-card{transition:none}}
+
+/* Stable interaction targets: hover/press feedback must not move controls away from the pointer. */
+.app-shell button:not(:disabled),
+.app-shell [role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.app-shell button:disabled,
+.app-shell [role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.app-shell button:hover,
+.app-shell button:active,
+.app-shell .nav-item:hover,
+.app-shell .nav-item:active,
+.app-shell .quick-action:hover,
+.app-shell .quick-action:active,
+.app-shell .icon-button:hover,
+.app-shell .icon-button:active,
+.app-shell .settings-card:hover,
+.app-shell .panel:hover,
+.app-shell .stat-card:hover,
+.app-shell .studio-panel:hover,
+.app-shell .assignment-panel:hover,
+.app-shell .monitor-labs-practice-card:hover {
+  transform: none !important;
+}

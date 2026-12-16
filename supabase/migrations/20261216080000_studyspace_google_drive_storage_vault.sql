@@ -1,6 +1,4 @@
-create schema if not exists private;
-
-create table if not exists private.studyspace_storage_connections (
+create table if not exists public.studyspace_storage_connections (
   provider text primary key check (provider = 'google_drive'),
   account_email text,
   provider_subject text,
@@ -15,8 +13,9 @@ create table if not exists private.studyspace_storage_connections (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists private.studyspace_storage_oauth_states (
+create table if not exists public.studyspace_storage_oauth_states (
   state_hash text primary key,
+  code_verifier text not null,
   created_by uuid not null references auth.users(id) on delete cascade,
   expires_at timestamptz not null,
   consumed_at timestamptz,
@@ -24,17 +23,17 @@ create table if not exists private.studyspace_storage_oauth_states (
 );
 
 create index if not exists studyspace_storage_oauth_states_expiry_idx
-  on private.studyspace_storage_oauth_states (expires_at);
+  on public.studyspace_storage_oauth_states (expires_at);
 
-alter table private.studyspace_storage_connections enable row level security;
-alter table private.studyspace_storage_oauth_states enable row level security;
+alter table public.studyspace_storage_connections enable row level security;
+alter table public.studyspace_storage_oauth_states enable row level security;
 
-revoke all on private.studyspace_storage_connections from anon, authenticated, public;
-revoke all on private.studyspace_storage_oauth_states from anon, authenticated, public;
-grant all on private.studyspace_storage_connections to service_role;
-grant all on private.studyspace_storage_oauth_states to service_role;
+revoke all on public.studyspace_storage_connections from anon, authenticated, public;
+revoke all on public.studyspace_storage_oauth_states from anon, authenticated, public;
+grant all on public.studyspace_storage_connections to service_role;
+grant all on public.studyspace_storage_oauth_states to service_role;
 
-comment on table private.studyspace_storage_connections is
-  'Private provider connection metadata. OAuth refresh tokens are stored separately in Supabase Vault, never in this table.';
-comment on table private.studyspace_storage_oauth_states is
-  'Single-use, short-lived Google Drive OAuth state hashes. Accessible only to service_role.';
+comment on table public.studyspace_storage_connections is
+  'Provider connection metadata. Google OAuth refresh tokens are stored separately in Supabase Vault, never in this table.';
+comment on table public.studyspace_storage_oauth_states is
+  'Single-use, short-lived Google Drive OAuth state hashes and PKCE verifiers. Accessible only to service_role.';

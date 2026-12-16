@@ -1446,6 +1446,9 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   async function uploadDriveFile() {
     if (!supabase || !driveSelectedFile || driveFileBusy || driveConnection?.connection_status !== 'connected') return;
     const file=driveSelectedFile;
+    const extension=file.name.split('.').pop()?.toLowerCase() ?? '';
+    const fallbackTypes:Record<string,string>={pdf:'application/pdf',txt:'text/plain',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+    const mimeType=file.type||fallbackTypes[extension]||'application/octet-stream';
     if(file.size<1 || file.size>25*1024*1024){setDriveError('Choose a file between 1 byte and 25 MB.');return;}
     if(!window.confirm('Upload "'+file.name+'" to the selected Study Space Drive folder? The file will be checked before it becomes downloadable.')) return;
     setDriveFileBusy(true);setDriveError('');setDriveNotice('');
@@ -1453,11 +1456,11 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       const {data:finalized,error:uploadError}=await supabase.functions.invoke('google-drive-vault',{
         body:file,
         headers:{
-          'Content-Type':file.type||'application/octet-stream',
+          'Content-Type':mimeType,
           'x-studyspace-action':'upload_content',
           'x-studyspace-folder-key':driveUploadFolder,
           'x-studyspace-file-name':encodeURIComponent(file.name),
-          'x-studyspace-file-type':file.type||'application/octet-stream',
+          'x-studyspace-file-type':mimeType,
         },
       });
       if(uploadError)throw uploadError;

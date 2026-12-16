@@ -73,7 +73,14 @@ async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-async function sha256Base64Url(value: string) {\n  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));\n  const bytes = new Uint8Array(digest);\n  let binary = "";\n  for (const byte of bytes) binary += String.fromCharCode(byte);\n  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");\n}\nfunction randomState() {
+async function sha256Base64Url(value: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const bytes = new Uint8Array(digest);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function randomState() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -109,7 +116,9 @@ async function startConnection(request: Request) {
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent select_account");
   url.searchParams.set("include_granted_scopes", "true");
-  url.searchParams.set("state", state);\n  url.searchParams.set("code_challenge", codeChallenge);\n  url.searchParams.set("code_challenge_method", "S256");
+  url.searchParams.set("state", state);
+  url.searchParams.set("code_challenge", codeChallenge);
+  url.searchParams.set("code_challenge_method", "S256");
   return json(200, { success: true, authorizationUrl: url.toString(), expiresInSeconds: 600 });
 }
 async function handleCallback(url: URL) {
@@ -143,7 +152,8 @@ async function handleCallback(url: URL) {
       client_id: CLIENT_ID,
       client_secret: CLIENT_SECRET,
       redirect_uri: CALLBACK_URL,
-      grant_type: "authorization_code",\n      code_verifier: pending.code_verifier,
+      grant_type: "authorization_code",
+      code_verifier: pending.code_verifier,
     }),
     signal: AbortSignal.timeout(15000),
   });

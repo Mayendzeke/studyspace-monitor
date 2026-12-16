@@ -81,3 +81,4 @@ verify_jwt = true
 
 [functions.monitor-enterprise-integrations]
 verify_jwt = true
+\n[functions.google-drive-vault]\nverify_jwt = false\n

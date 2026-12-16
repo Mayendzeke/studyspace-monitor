@@ -72,16 +72,19 @@ test("migration files use applied Supabase versions and retain every applied mig
   const pendingVersions = (ledger.pending ?? []).map((file) => String(file).slice(0, 14));
   const remoteAppliedVersions = (ledger.remoteApplied ?? []).map(String);
   const remoteMappings = ledger.remoteVersionMappings ?? {};
-  assert.deepEqual(Object.keys(remoteMappings).sort(), remoteAppliedVersions.slice().sort(), "Every remotely applied migration needs an explicit source mapping.");
+  const remoteUnmappedVersions = (ledger.remoteUnmapped ?? []).map(String);
+  assert.deepEqual([...Object.keys(remoteMappings), ...remoteUnmappedVersions].sort(), remoteAppliedVersions.slice().sort(), "Every remotely applied migration must have either an exact source mapping or an explicit unrecoverable-source record.");
+  assert.equal(new Set(remoteUnmappedVersions).size, remoteUnmappedVersions.length, "Remote-only migration versions must be unique.");
   for (const version of remoteAppliedVersions) {
     const sourcePath = remoteMappings[version];
     assert.ok(sourcePath.startsWith("supabase/migrations/" + version + "_"), "Remote migration mapping must point to the exact versioned source file: " + version);
     assert.ok(files.includes(sourcePath.split("/").at(-1)), "Mapped remote migration source is missing: " + sourcePath);
   }
-  const expected = [...ledger.versions, ...pendingVersions, ...remoteAppliedVersions].sort();
+  const expected = [...ledger.versions, ...pendingVersions, ...remoteAppliedVersions.filter((version) => !remoteUnmappedVersions.includes(version))].sort();
   assert.deepEqual(versions.slice().sort(), expected, "Checked-in migration files must match the source-applied ledger plus explicitly reviewed pending migrations.");
   const latestRecordedVersion = [...ledger.versions].sort().at(-1);
-  assert.ok(remoteAppliedVersions.every((version) => version > latestRecordedVersion), "Remote-applied source mappings must follow the checked-in source ledger.");
+  assert.ok(remoteAppliedVersions.every((version) => version > latestRecordedVersion), "Remote-applied migrations must follow the checked-in source ledger.");
+  assert.ok(remoteUnmappedVersions.every((version) => !remoteMappings[version]), "Unrecoverable remote-only migrations must not claim a source mapping.");
   assert.equal(latestRecordedVersion, "20261211112153", "Migration source ledger must match the latest applied production migration.");
   assert.ok(pendingVersions.every((version) => version > latestRecordedVersion), "New pending migrations must follow the latest applied production version.");
   assert.ok(pendingVersions.every((version) => !ledger.versions.includes(version)), "Pending migrations must not be recorded as applied.");

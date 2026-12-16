@@ -1473,8 +1473,17 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   async function downloadDriveFile(file:{id:string;file_name:string}) {
     if(!supabase||driveFileBusy)return;setDriveFileBusy(true);setDriveError('');setDriveNotice('');
     try{
-      const {data,error}=await supabase.functions.invoke('google-drive-vault',{body:{action:'download',file_id:file.id},responseType:'blob'});
-      if(error)throw error;if(!(data instanceof Blob))throw new Error('The verified file download was not returned.');
+      const {data:authData,error:authError}=await supabase.auth.getSession();
+      if(authError)throw authError;
+      const accessToken=authData.session?.access_token;
+      if(!accessToken)throw new Error('Your authenticated session has expired. Sign in again.');
+      const downloadResponse=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/google-drive-vault',{
+        method:'POST',
+        headers:{'Authorization':'Bearer '+accessToken,'apikey':import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify({action:'download',file_id:file.id}),
+      });
+      if(!downloadResponse.ok){let detail='The verified file download was rejected (HTTP '+downloadResponse.status+').';try{const payload=await downloadResponse.clone().json();if(typeof payload.error==='string')detail=payload.error;}catch{}throw new Error(detail);}
+      const data=await downloadResponse.blob();
       const objectUrl=URL.createObjectURL(data),anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=file.file_name;anchor.style.display='none';
       document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);setDriveNotice('Verified file downloaded.');
     }catch(reason){setDriveError(reason instanceof Error?reason.message:'The file could not be downloaded.');}

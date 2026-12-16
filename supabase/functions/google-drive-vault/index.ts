@@ -92,18 +92,16 @@ async function storeVaultSecret(admin: any, value: string) {
   });
   if (error) throw new Error("Google Drive refresh token could not be stored in Supabase Vault.");
 }
-async function readVaultSecret(admin: any) {
-  const { data, error } = await admin.rpc("monitor_get_integration_secret", { p_name: TOKEN_SECRET_NAME });
-  if (error) throw new Error("Google Drive connection credential could not be read from Supabase Vault.");
-  return typeof data === "string" ? data : "";
-}
 async function startConnection(request: Request) {
   requiredEnv();
   const ctx = await authenticateFounder(request);
   const state = randomState();
+  const codeVerifier = randomState();
+  const codeChallenge = await sha256Base64Url(codeVerifier);
   const stateHash = await sha256(state);
   const { error } = await ctx.admin.from("studyspace_storage_oauth_states").insert({
     state_hash: stateHash,
+    code_verifier: codeVerifier,
     created_by: ctx.userId,
     expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
   });

@@ -1450,13 +1450,17 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     if(!window.confirm('Upload "'+file.name+'" to the selected Study Space Drive folder? The file will be checked before it becomes downloadable.')) return;
     setDriveFileBusy(true);setDriveError('');setDriveNotice('');
     try {
-      const {data:start,error:startError}=await supabase.functions.invoke('google-drive-vault',{body:{action:'upload_start',folder_key:driveUploadFolder,file_name:file.name,mime_type:file.type||'application/octet-stream',file_size:file.size}});
-      if(startError)throw startError;
-      if(start?.success!==true||typeof start.upload_url!=='string'||typeof start.operation_id!=='string')throw new Error(start?.error||'A secure upload session could not be created.');
-      const uploaded=await fetch(start.upload_url,{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
-      if(!uploaded.ok)throw new Error('Google Drive did not complete the upload (HTTP '+uploaded.status+'). The file is not registered as ready.');
-      const {data:finalized,error:finalizeError}=await supabase.functions.invoke('google-drive-vault',{body:{action:'upload_finalize',operation_id:start.operation_id}});
-      if(finalizeError)throw finalizeError;
+      const {data:finalized,error:uploadError}=await supabase.functions.invoke('google-drive-vault',{
+        body:file,
+        headers:{
+          'Content-Type':file.type||'application/octet-stream',
+          'x-studyspace-action':'upload_content',
+          'x-studyspace-folder-key':driveUploadFolder,
+          'x-studyspace-file-name':encodeURIComponent(file.name),
+          'x-studyspace-file-type':file.type||'application/octet-stream',
+        },
+      });
+      if(uploadError)throw uploadError;
       if(finalized?.success!==true)throw new Error(finalized?.error||'The uploaded file could not pass verification.');
       setDriveSelectedFile(null);const picker=document.getElementById('studyspace-drive-file-picker') as HTMLInputElement|null;if(picker)picker.value='';
       setDriveNotice('File uploaded and SHA-256 verified. It is now registered for authenticated downloads.');await refreshRegisteredDriveFiles();

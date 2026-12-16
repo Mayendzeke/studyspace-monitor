@@ -75,7 +75,7 @@ test("migration files use applied Supabase versions and retain every applied mig
   const remoteUnmappedVersions = (ledger.remoteUnmapped ?? []).map(String);
   assert.deepEqual([...Object.keys(remoteMappings), ...remoteUnmappedVersions].sort(), remoteAppliedVersions.slice().sort(), "Every remotely applied migration must have either an exact source mapping or an explicit unrecoverable-source record.");
   assert.equal(new Set(remoteUnmappedVersions).size, remoteUnmappedVersions.length, "Remote-only migration versions must be unique.");
-  for (const version of remoteAppliedVersions) {
+  for (const version of remoteAppliedVersions.filter((item) => !remoteUnmappedVersions.includes(item))) {
     const sourcePath = remoteMappings[version];
     assert.ok(sourcePath.startsWith("supabase/migrations/" + version + "_"), "Remote migration mapping must point to the exact versioned source file: " + version);
     assert.ok(files.includes(sourcePath.split("/").at(-1)), "Mapped remote migration source is missing: " + sourcePath);

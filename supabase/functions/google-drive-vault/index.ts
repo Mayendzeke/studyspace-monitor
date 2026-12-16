@@ -260,6 +260,163 @@ async function handleCallback(url: URL) {
     { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'" } },
   );
 }
+
+const DRIVE_FOLDERS = [
+  { key: "reading_library", name: "Reading Library" },
+  { key: "learning_resources", name: "Learning Resources" },
+  { key: "approved_media", name: "Approved Media" },
+  { key: "encrypted_backups", name: "Encrypted Backups" },
+  { key: "monitor_archives", name: "Monitor Archives" },
+  { key: "recovery_versions", name: "Recovery and Versions" },
+] as const;
+
+async function freshDriveAccessToken(admin: any) {
+  const { data: refreshToken, error } = await admin.rpc("monitor_get_integration_secret", { p_name: TOKEN_SECRET_NAME });
+  if (error || typeof refreshToken !== "string" || refreshToken.length < 20) {
+    throw new Error("The secure Google Drive credential is unavailable. Reconnect the account.");
+  }
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, refresh_token: refreshToken, grant_type: "refresh_token" }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const token = await response.json().catch(() => ({}));
+  if (!response.ok || typeof token.access_token !== "string") {
+    throw new Error(token.error === "invalid_grant" ? "Google requires the Founder to reconnect the storage account." : "Google Drive access token refresh failed.");
+  }
+  return token.access_token as string;
+}
+
+async function driveRequest(accessToken: string, url: URL, init: RequestInit = {}) {
+  const response = await fetch(url, {
+    ...init,
+    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json", ...(init.headers ?? {}) },
+    signal: AbortSignal.timeout(20000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const reason = typeof payload?.error?.errors?.[0]?.reason === "string" ? payload.error.errors[0].reason : "";
+    throw new Error(reason === "insufficientFilePermissions"
+      ? "Google Drive did not grant permission to manage the Study Space folders."
+      : "Google Drive folder operation failed (HTTP " + response.status + ").");
+  }
+  return payload;
+}
+
+async function acquireProvisioningLock(admin: any) {
+  const token = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const lock = { operation_key: "google_drive_folder_provisioning", lock_token: token,
+    locked_until: new Date(Date.now() + 5 * 60 * 1000).toISOString(), updated_at: now };
+  const inserted = await admin.from("studyspace_storage_operation_locks").insert(lock);
+  if (!inserted.error) return token;
+  const claimed = await admin.from("studyspace_storage_operation_locks")
+    .update({ lock_token: token, locked_until: lock.locked_until, updated_at: now })
+    .eq("operation_key", lock.operation_key).lt("locked_until", now).select("operation_key").maybeSingle();
+  if (claimed.error || !claimed.data) throw new Response(JSON.stringify({ error: "Folder setup is already running. Wait for it to finish, then refresh the status." }), { status: 409, headers });
+  return token;
+}
+
+async function provisionDriveFolders(request: Request) {
+  requiredEnv();
+  const ctx = await authenticateFounder(request);
+  const { data: connection, error: connectionError } = await ctx.admin.from("studyspace_storage_connections")
+    .select("connection_status,granted_scopes").eq("provider", "google_drive").maybeSingle();
+  if (connectionError || connection?.connection_status !== "connected" ||
+      !Array.isArray(connection.granted_scopes) || !connection.granted_scopes.includes("https://www.googleapis.com/auth/drive.file")) {
+    throw new Response(JSON.stringify({ error: "Verify the Google Drive connection before setting up folders." }), { status: 409, headers });
+  }
+
+  const lockToken = await acquireProvisioningLock(ctx.admin);
+  const startedAt = new Date().toISOString();
+  const audit = async (event: string, details: Record<string, unknown>) => {
+    const { error } = await ctx.admin.from("studyspace_storage_audit_log").insert({
+      actor_user_id: ctx.userId, event, details, created_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("The storage audit record could not be saved; folder setup has been stopped.");
+  };
+
+  try {
+    await audit("drive_folder_provisioning_started", { folder_count: DRIVE_FOLDERS.length });
+    const accessToken = await freshDriveAccessToken(ctx.admin);
+    const provisioned = [];
+    for (const folder of DRIVE_FOLDERS) {
+      const { data: saved, error: savedError } = await ctx.admin.from("studyspace_storage_folders")
+        .select("drive_folder_id,name").eq("folder_key", folder.key).maybeSingle();
+      if (savedError) throw new Error("Saved Google Drive folder metadata could not be read.");
+
+      let driveFolder: any = null;
+      if (saved?.drive_folder_id) {
+        const getUrl = new URL("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(saved.drive_folder_id));
+        getUrl.searchParams.set("fields", "id,name,mimeType,trashed");
+        try {
+          const existing = await driveRequest(accessToken, getUrl);
+          if (existing.mimeType === "application/vnd.google-apps.folder" && existing.trashed !== true) driveFolder = existing;
+        } catch (error) {
+          // Only a confirmed missing Drive object is recoverable. Do not create a
+          // replacement folder when Google is returning permission or server errors.
+          if (!(error instanceof Error) || !error.message.includes("(HTTP 404)")) throw error;
+        }
+      }
+
+      if (!driveFolder) {
+        const query = new URL("https://www.googleapis.com/drive/v3/files");
+        query.searchParams.set("q", "appProperties has { key='studyspace_folder_key' and value='" + folder.key + "' } and trashed=false");
+        query.searchParams.set("pageSize", "10");
+        query.searchParams.set("fields", "files(id,name,mimeType,appProperties)");
+        const found = await driveRequest(accessToken, query);
+        driveFolder = (found.files ?? []).find((item: any) => item.mimeType === "application/vnd.google-apps.folder") ?? null;
+      }
+
+      if (!driveFolder) {
+        const createUrl = new URL("https://www.googleapis.com/drive/v3/files");
+        createUrl.searchParams.set("fields", "id,name,mimeType,appProperties");
+        driveFolder = await driveRequest(accessToken, createUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: folder.name,
+            mimeType: "application/vnd.google-apps.folder",
+            appProperties: { studyspace_folder_key: folder.key, studyspace_managed: "true" },
+          }),
+        });
+      }
+
+      if (!driveFolder?.id || driveFolder.mimeType !== "application/vnd.google-apps.folder") {
+        throw new Error("Google Drive did not return a valid folder for " + folder.name + ".");
+      }
+      const { error: saveError } = await ctx.admin.from("studyspace_storage_folders").upsert({
+        folder_key: folder.key, name: folder.name, drive_folder_id: driveFolder.id,
+        created_by: ctx.userId, updated_at: new Date().toISOString(),
+      }, { onConflict: "folder_key" });
+      if (saveError) throw new Error("The Drive folder was created or found, but its secure metadata could not be saved. Retry setup; the operation is designed to recover the same folder.");
+      provisioned.push({ key: folder.key, name: folder.name, drive_folder_id: driveFolder.id });
+      await audit("drive_folder_provisioned", { folder_key: folder.key, drive_folder_id: driveFolder.id, name: folder.name });
+    }
+    await audit("drive_folder_provisioning_completed", { folder_count: provisioned.length, started_at: startedAt });
+    return json(200, { success: true, folders: provisioned, message: "All six Study Space Drive folders are ready. No existing files were moved, uploaded, shared or deleted." });
+  } catch (error) {
+    await ctx.admin.from("studyspace_storage_audit_log").insert({
+      actor_user_id: ctx.userId, event: "drive_folder_provisioning_failed",
+      details: { message: error instanceof Error ? error.message : "Unknown error" },
+    });
+    throw error;
+  } finally {
+    await ctx.admin.from("studyspace_storage_operation_locks")
+      .update({ lock_token: null, locked_until: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("operation_key", "google_drive_folder_provisioning").eq("lock_token", lockToken);
+  }
+}
+
+async function listDriveFolders(request: Request) {
+  const ctx = await authenticateFounder(request);
+  const { data, error } = await ctx.admin.from("studyspace_storage_folders")
+    .select("folder_key,name,drive_folder_id,created_at,updated_at").order("folder_key");
+  if (error) throw new Error("Google Drive folder status could not be loaded.");
+  return json(200, { success: true, folders: data ?? [] });
+}
+
 async function connectionStatus(request: Request) {
   const ctx = await authenticateFounder(request);
   const { data, error } = await ctx.admin.from("studyspace_storage_connections")
@@ -354,6 +511,8 @@ Deno.serve(async (request) => {
     if (action === "connect") return await startConnection(request);
     if (action === "status") return await connectionStatus(request);
     if (action === "check") return await checkDriveAccess(request);
+    if (action === "folders") return await listDriveFolders(request);
+    if (action === "provision_folders") return await provisionDriveFolders(request);
     return json(400, { error: "Unsupported action." });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });

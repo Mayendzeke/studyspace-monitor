@@ -1369,6 +1369,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [driveBusy, setDriveBusy] = useState(false);
   const [driveError, setDriveError] = useState('');
   const [driveNotice, setDriveNotice] = useState('');
+  const [driveFolders, setDriveFolders] = useState<{ folder_key: string; name: string; drive_folder_id: string }[]>([]);
 
   async function refreshDriveConnection() {
     if (!supabase) return;
@@ -1403,6 +1404,35 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     }
   }
 
+  async function refreshDriveFolders() {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase.functions.invoke('google-drive-vault', { body: { action: 'folders' } });
+      if (error) throw error;
+      setDriveFolders(Array.isArray(data?.folders) ? data.folders : []);
+    } catch {
+      setDriveFolders([]);
+    }
+  }
+
+  async function provisionStudySpaceDriveFolders() {
+    if (!supabase || driveBusy) return;
+    const confirmed = window.confirm('Create or verify the six approved Study Space folders in the connected Google Drive account? This will create folders only. It will not upload, move, share or delete files.');
+    if (!confirmed) return;
+    setDriveBusy(true); setDriveError(''); setDriveNotice('');
+    try {
+      const { data, error } = await supabase.functions.invoke('google-drive-vault', { body: { action: 'provision_folders' } });
+      if (error) throw error;
+      if (data?.success !== true) throw new Error(data?.error || 'Study Space Drive folders could not be provisioned.');
+      setDriveFolders(Array.isArray(data?.folders) ? data.folders : []);
+      setDriveNotice(data.message || 'The six Study Space folders are ready.');
+    } catch (reason) {
+      setDriveError(reason instanceof Error ? reason.message : 'Study Space Drive folder setup failed.');
+    } finally {
+      setDriveBusy(false);
+    }
+  }
+
   async function connectStudySpaceDrive() {
     if (!supabase || driveBusy) return;
     setDriveBusy(true); setDriveError(''); setDriveNotice('');
@@ -1419,6 +1449,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
 
   useEffect(() => {
     void refreshDriveConnection();
+    void refreshDriveFolders();
   }, []);
 
   useEffect(() => {
@@ -1549,6 +1580,14 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       {driveNotice && <p className="inline-message" role="status">{driveNotice}</p>}
       <div className="setting-row"><div><strong>Live Drive API verification</strong><span>{driveConnection?.last_health_check_at ? 'Last successful check ' + new Date(driveConnection.last_health_check_at).toLocaleString() : driveConnection?.connected_at ? 'Account authorised; Drive API access has not yet been verified.' : 'No Google Drive account has been authorised yet.'}</span></div><button type="button" className="secondary-button" onClick={() => void checkStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}><RefreshCw size={15}/>{driveBusy ? 'Checking…' : 'Run storage connection check'}</button></div>
       <p className="subtle-note">The check refreshes the server-held OAuth token and makes a read-only Drive API request. It does not upload, edit, share, move or delete files. File migration remains disabled until access is verified.</p>
+      <div className="setting-row">
+        <div><strong>Approved Drive folder structure</strong><span>{driveFolders.length} of 6 folders registered. Folder setup is restricted to the Founder and requires authenticator verification.</span></div>
+        <button type="button" className="primary-button" onClick={() => void provisionStudySpaceDriveFolders()} disabled={!supabaseConfigured || driveBusy || driveConnection?.connection_status !== 'connected'}>
+          {driveBusy ? 'Please wait…' : driveFolders.length === 6 ? 'Verify / repair folders' : 'Set up six folders'}
+        </button>
+      </div>
+      {driveFolders.length > 0 && <div className="privacy-list" aria-live="polite">{driveFolders.map(folder => <p key={folder.folder_key}><span className="status-dot"/><strong>{folder.name}</strong> · Registered</p>)}</div>}
+      <p className="subtle-note">Folder setup creates or verifies only the six approved folders. It does not upload, move, share or delete files. Actual file operations will be introduced separately after the folder setup is reviewed.</p>
     </div>
 
     <div className="panel settings-card">

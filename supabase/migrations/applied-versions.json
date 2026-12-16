@@ -242,16 +242,21 @@
     "20261212110000_studyspace_add_nala_chapter_4_and_river_chapter_10.sql",
     "20261214140000_reading_room_answer_marking_and_3000_word_release_gate.sql",
     "20261214141000_reading_room_word_count_regex_fix.sql",
-    "20261216080000_studyspace_google_drive_storage_vault.sql"
+    "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
+    "20261216093000_studyspace_google_drive_folder_registry.sql"
   ],
   "remoteApplied": [
     "20261211204122",
     "20261211212649",
-    "20261212025048"
+    "20261212025048",
+    "20261216071547"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
     "20261211212649": "supabase/migrations/20261211212649_studyspace_book_editorial_review_records.sql",
     "20261212025048": "supabase/migrations/20261212025048_add_founder_book_approval_attestations.sql"
-  }
+  },
+  "remoteUnmapped": [
+    "20261216071547"
+  ]
 }

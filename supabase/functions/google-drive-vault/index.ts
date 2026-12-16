@@ -574,7 +574,11 @@ async function uploadFileRequest(request: Request) {
     const uploaded=await fetch(uploadUrl,{method:"PUT",headers:{"Content-Type":mimeType},body:bytes,signal:AbortSignal.timeout(90000)});
     if(!uploaded.ok) throw new Error("Google Drive did not complete the file upload (HTTP "+uploaded.status+").");
     driveUploadCompleted=true;
-    const finalizeHeaders=new Headers(request.headers);finalizeHeaders.set("Content-Type","application/json");
+    const finalizeHeaders=new Headers(request.headers);
+    // The incoming Content-Length describes the binary upload, not this internal JSON request.
+    finalizeHeaders.delete("Content-Length");
+    finalizeHeaders.delete("Content-Encoding");
+    finalizeHeaders.set("Content-Type","application/json");
     const finalizeRequest=new Request(request.url,{method:"POST",headers:finalizeHeaders,body:JSON.stringify({operation_id:operationId})});
     const finalized=await finalizeFileUpload(finalizeRequest);
     if(!finalized.ok) return finalized;

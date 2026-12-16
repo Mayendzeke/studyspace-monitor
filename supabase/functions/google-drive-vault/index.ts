@@ -614,12 +614,24 @@ async function finalizeFileUpload(request: Request) {
   const detectedMime=detectVerifiedMime(new Uint8Array(bytes));
   if(detectedMime!==op.mime_type) return json(409,{error:"The file content does not match the selected file type. It has not been registered."});
   const digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
-  const {data:saved,error:saveError}=await ctx.admin.from("studyspace_storage_files").insert({upload_operation_id:operationId,folder_key:op.folder_key,drive_file_id:df.id,file_name:op.file_name,mime_type:op.mime_type,file_size:bytes.byteLength,sha256_hex:hash,integrity_status:"verified",uploaded_by:ctx.userId}).select("id,file_name,file_size,sha256_hex,folder_key").single();
-  if(saveError) throw new Error("Integrity was checked, but the verified file could not be registered.");
-  const {error:updateError}=await ctx.admin.from("studyspace_storage_upload_operations").update({status:"ready",finalized_at:new Date().toISOString()}).eq("id",operationId).eq("status","pending");
+  const fileRecord={upload_operation_id:operationId,folder_key:op.folder_key,drive_file_id:df.id,file_name:op.file_name,mime_type:op.mime_type,file_size:bytes.byteLength,sha256_hex:hash,integrity_status:"verified",uploaded_by:ctx.userId};
+  let {data:saved,error:saveError}=await ctx.admin.from("studyspace_storage_files").insert(fileRecord).select("id,file_name,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id").single();
+  if(saveError) {
+    // A retry after a partial finalization must reuse only the exact same verified record.
+    const {data:existing,error:existingError}=await ctx.admin.from("studyspace_storage_files").select("id,file_name,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id,integrity_status").eq("upload_operation_id",operationId).maybeSingle();
+    if(existingError || !existing || existing.drive_file_id!==df.id || existing.file_name!==op.file_name || existing.mime_type!==undefined && existing.mime_type!==op.mime_type || Number(existing.file_size)!==bytes.byteLength || existing.sha256_hex!==hash || existing.folder_key!==op.folder_key || existing.integrity_status!=="verified") {
+      throw new Error("Integrity was checked, but the verified file could not be registered safely.");
+    }
+    saved=existing;
+  }
+  const {data:updated,error:updateError}=await ctx.admin.from("studyspace_storage_upload_operations").update({status:"ready",finalized_at:new Date().toISOString()}).eq("id",operationId).eq("status","pending").select("id").maybeSingle();
   if(updateError) throw new Error("The verified file status could not be finalized.");
+  if(!updated) {
+    const {data:current,error:currentError}=await ctx.admin.from("studyspace_storage_upload_operations").select("status").eq("id",operationId).maybeSingle();
+    if(currentError || current?.status!=="ready") throw new Error("The verified file status could not be finalized.");
+  }
   await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_completed",{operation_id:operationId,file_id:saved.id,folder_key:op.folder_key,file_size:bytes.byteLength,sha256:hash});
-  return json(200,{success:true,file:saved});
+  return json(200,{success:true,file:{id:saved.id,file_name:saved.file_name,file_size:saved.file_size,sha256_hex:saved.sha256_hex,folder_key:saved.folder_key}});
 }
 async function listRegisteredFiles(request: Request) {
   const ctx=await authenticateFounder(request);

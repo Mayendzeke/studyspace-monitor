@@ -1449,6 +1449,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
 
   useEffect(() => {
     void refreshDriveConnection();
+    void refreshDriveFolders();
   }, []);
 
   useEffect(() => {

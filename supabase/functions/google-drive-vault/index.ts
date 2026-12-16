@@ -352,7 +352,11 @@ async function provisionDriveFolders(request: Request) {
         try {
           const existing = await driveRequest(accessToken, getUrl);
           if (existing.mimeType === "application/vnd.google-apps.folder" && existing.trashed !== true) driveFolder = existing;
-        } catch { /* Re-discover by the app-owned idempotency marker below. */ }
+        } catch (error) {
+          // Only a confirmed missing Drive object is recoverable. Do not create a
+          // replacement folder when Google is returning permission or server errors.
+          if (!(error instanceof Error) || !error.message.includes("(HTTP 404)")) throw error;
+        }
       }
 
       if (!driveFolder) {

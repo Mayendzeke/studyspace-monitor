@@ -8,10 +8,7 @@ create table if not exists public.studyspace_storage_upload_operations (
   )),
   file_name text not null check (length(file_name) between 1 and 180),
   mime_type text not null check (mime_type in (
-    'application/pdf','text/plain','image/jpeg','image/png','image/webp',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+    'application/pdf','text/plain','image/jpeg','image/png','image/webp'
   )),
   expected_size bigint not null check (expected_size between 1 and 26214400),
   actor_user_id uuid not null references auth.users(id) on delete restrict,

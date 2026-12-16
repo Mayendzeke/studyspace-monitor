@@ -1365,6 +1365,42 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [googleLinkError, setGoogleLinkError] = useState('');
   const [googleLinkNotice, setGoogleLinkNotice] = useState('');
   const googleOAuthEnabled = import.meta.env.VITE_STUDYSPACE_GOOGLE_OAUTH_ENABLED === 'true';
+  const [driveConnection, setDriveConnection] = useState<{ account_email?: string | null; connection_status?: string; granted_scopes?: string[]; connected_at?: string | null } | null>(null);
+  const [driveBusy, setDriveBusy] = useState(false);
+  const [driveError, setDriveError] = useState('');
+  const [driveNotice, setDriveNotice] = useState('');
+
+  async function refreshDriveConnection() {
+    if (!supabase) return;
+    setDriveBusy(true); setDriveError('');
+    try {
+      const { data, error } = await supabase.functions.invoke('google-drive-vault', { body: { action: 'status' } });
+      if (error) throw error;
+      setDriveConnection(data?.connection ?? null);
+    } catch (reason) {
+      setDriveError(reason instanceof Error ? reason.message : 'Google Drive connection status could not be loaded.');
+    } finally {
+      setDriveBusy(false);
+    }
+  }
+
+  async function connectStudySpaceDrive() {
+    if (!supabase || driveBusy) return;
+    setDriveBusy(true); setDriveError(''); setDriveNotice('');
+    try {
+      const { data, error } = await supabase.functions.invoke('google-drive-vault', { body: { action: 'connect' } });
+      if (error) throw error;
+      if (typeof data?.authorizationUrl !== 'string') throw new Error(data?.error || 'The Google authorization link was not returned.');
+      window.location.assign(data.authorizationUrl);
+    } catch (reason) {
+      setDriveError(reason instanceof Error ? reason.message : 'Google Drive could not be connected.');
+      setDriveBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshDriveConnection();
+  }, []);
 
   useEffect(() => {
     const client = supabase;
@@ -1482,6 +1518,18 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       {sessionError && <p className="inline-message error-message" role="alert">{sessionError}</p>}
       {sessionNotice && <p className="inline-message" role="status">{sessionNotice}</p>}
       <div className="setting-row"><div><strong>Other signed-in devices</strong><span>Revoke other Monitor browser sessions without signing out this device.</span></div><button type="button" className="secondary-button" onClick={() => void signOutOtherAdminSessions()} disabled={!supabaseConfigured || sessionBusy}><LockKeyhole size={15}/>{sessionBusy ? 'Revoking…' : 'Sign out other devices'}</button></div>
+    </div>
+
+    <div className="panel settings-card">
+      <div className="panel-heading"><div><h2>Study Space storage vault</h2><p>Connect the dedicated Google account for approved learning files and archives. Supabase remains the source of truth for learner records and permissions.</p></div><HardDrive size={19}/></div>
+      <div className="setting-row">
+        <div><strong>{driveConnection?.connection_status === 'connected' ? 'Google Drive connected' : 'Google Drive not connected'}</strong><span>{driveConnection?.connection_status === 'connected' ? (driveConnection.account_email || 'Google account authorised') : 'Connect the secondary Google account through Google’s secure consent screen. Your password is never shared with Study Space.'}</span></div>
+        <button type="button" className="primary-button" onClick={() => void connectStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}>{driveBusy ? 'Please wait…' : driveConnection?.connection_status === 'connected' ? 'Reconnect account' : 'Connect Google Drive'}</button>
+      </div>
+      {driveError && <p className="inline-message error-message" role="alert">{driveError}</p>}
+      {driveNotice && <p className="inline-message" role="status">{driveNotice}</p>}
+      <div className="setting-row"><div><strong>Connection verification</strong><span>{driveConnection?.connected_at ? 'Connected ' + new Date(driveConnection.connected_at).toLocaleString() : 'No Google Drive account has been authorised yet.'}</span></div><button type="button" className="secondary-button" onClick={() => void refreshDriveConnection()} disabled={!supabaseConfigured || driveBusy}><RefreshCw size={15}/> Check connection</button></div>
+      <p className="subtle-note">Initial permission is limited to files Study Space creates or files explicitly opened with the app. No public sharing is enabled. File migration will not begin until the connection and pilot upload are verified.</p>
     </div>
 
     <div className="panel settings-card">

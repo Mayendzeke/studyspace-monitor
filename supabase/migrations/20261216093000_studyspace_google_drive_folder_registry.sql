@@ -34,7 +34,7 @@ revoke all on public.studyspace_storage_folders from anon, authenticated, public
 revoke all on public.studyspace_storage_audit_log from anon, authenticated, public;
 revoke all on public.studyspace_storage_operation_locks from anon, authenticated, public;
 grant all on public.studyspace_storage_folders to service_role;
-grant all on public.studyspace_storage_audit_log to service_role;
+grant insert on public.studyspace_storage_audit_log to service_role;
 grant all on public.studyspace_storage_operation_locks to service_role;
 grant usage, select on sequence public.studyspace_storage_audit_log_id_seq to service_role;
 

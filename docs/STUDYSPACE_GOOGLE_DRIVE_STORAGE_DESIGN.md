@@ -1,7 +1,7 @@
 # Study Space Google Drive Storage Vault
 
-Status: architecture approved for implementation; Google account not yet connected.
-Branch: feature/google-drive-storage-vault
+Status: architecture approved; Google Drive OAuth and read-only API access verified on 2026-12-16. File and folder operations are not yet implemented.
+Implementation branch: staged follow-up PRs from main.
 
 ## Goals
 
@@ -42,7 +42,7 @@ Use the existing IndexedDB/PWA cache for explicitly downloaded or recently used 
 - Use the authorization-code flow with single-use state and PKCE (S256), offline access and explicit consent for the refresh token.
 - Register this exact redirect URI in Google Cloud: `https://tibcoottzstnqkfpwabk.supabase.co/functions/v1/google-drive-vault`.
 - The user signs in and grants consent directly on Google's page. Study Space never receives or stores the Google password.
-- After the PR is approved and deployed, set these Supabase Edge Function Secrets: `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, and `GOOGLE_DRIVE_CALLBACK_URL` (the exact callback URI above). Never put the client secret in GitHub or frontend variables.
+- The deployed `google-drive-vault` Edge Function is configured with the OAuth credentials and callback URL. Never put the client secret in GitHub or frontend variables.
 - For the first pilot, an External OAuth app in Testing mode can authorise only listed test users; Google expires those authorisations and refresh tokens after seven days when Drive scopes are requested. Treat Testing as temporary and plan the required Google app verification/publishing steps before relying on unattended long-term access.
 - Store refresh tokens through the existing Monitor credential-vault RPCs backed by Supabase Vault. Never place plaintext tokens in application tables or logs.
 - Provide disconnect/revoke, token refresh, expiry/error state and reconnect flows.
@@ -87,11 +87,13 @@ The initial connection metadata and short-lived OAuth state tables live in the `
 
 ## Rollout and acceptance gates
 
-1. **Preparation:** inspect existing Storage inventory, file categories, sizes and current access policies. No changes to live files.
-2. **Connection:** configure Google Cloud OAuth and connect the secondary account. Confirm the returned account identity and granted scope.
-3. **Pilot:** create the Drive root folders and upload one non-sensitive sample PDF. Verify checksum, download, access denial for unauthorised users, reconnect and token refresh.
-4. **Integration:** add Monitor storage management UI and provider-neutral file operations. Test Student read paths and offline cache without changing existing file references.
-5. **Migration:** move eligible existing resources in small batches, verify every copy, then switch each metadata reference. Keep Supabase originals during a rollback window.
-6. **Operations:** add quota monitoring, failed-upload retry, audit history, backup retention and restore drills.
+1. **Preparation — completed:** inspected the six private Supabase Storage buckets, current access policies, learner personal-resource tables and quota/reservation workflow. No live learner files were changed.
+2. **Connection — completed:** connected the dedicated Google account and verified the `drive.file` scope, Vault credential round-trip, refresh-token validation and a read-only Drive API request. The connection check did not create, upload, edit, move, share or delete files.
+3. **Folder provisioning — next:** implement a Founder-only, MFA-gated, idempotent action to create the approved Drive folder structure and save folder IDs in service-role-only metadata. The action must require an explicit click in Monitor; deployment alone must not create folders.
+4. **Pilot — pending:** after the Founder explicitly starts folder provisioning, upload one non-sensitive sample PDF. Verify SHA-256, download, unauthorised-access denial, reconnect and token refresh.
+5. **Integration — pending:** add authenticated server-side file operations and Monitor controls. Test Student read paths and offline cache without changing existing file references.
+6. **Migration — pending:** move eligible shared resources in small batches, verify every copy, then switch metadata references. Keep Supabase originals during a rollback window.
+7. **Operations — pending:** add quota monitoring, failed-upload retry, audit history, backup retention and restore drills.
 
 No production migration or existing file deletion is authorised by this design document. Implementation must preserve existing learner access and be verified before rollout.
+\n\n## Verified implementation state (2026-12-16)\n\n### Google Drive connection\n\n- The dedicated Google account is connected and its Drive API access was verified through a read-only `files.list` request.\n- The OAuth refresh token is stored in Supabase Vault, not in application tables. The server-side Vault read function was corrected to return `decrypted_secret`; the earlier connection-verification failure was caused by selecting the encrypted `secret` column.\n- The deployed `google-drive-vault` function currently supports `connect`, `status` and `check` only. It does not yet implement folder creation, upload, download, file listing for management, deletion or migration.\n- The Monitor panel exposes connection, reconnect and read-only verification controls. It does not yet expose file-management controls.\n\n### Storage boundaries confirmed\n\n- Existing learner personal resources continue to use the private `studyspace-resources` Supabase bucket and the existing quota reservation/completion flow.\n- Student cloud sync reads and writes learner personal-resource metadata in `learner_personal_resources`; this workflow must not be redirected to Google Drive.\n- Supabase remains authoritative for identities, permissions, subscriptions, progress, assessments, private answer keys, file metadata and access decisions.\n- No Drive folders or files have been created by the verification work. No existing Supabase Storage objects have been migrated or deleted.\n\n### First implementation boundary\n\nThe first code stage is limited to safe, idempotent Drive folder provisioning plus service-role-only folder metadata and an append-only audit record. Actual folder creation will happen only after the Founder uses an explicit Monitor action. Upload/download and student-facing integration remain separate later stages.\n

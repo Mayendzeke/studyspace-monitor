@@ -1477,9 +1477,16 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       if(authError)throw authError;
       const accessToken=authData.session?.access_token;
       if(!accessToken)throw new Error('Your authenticated session has expired. Sign in again.');
-      const downloadResponse=await fetch(import.meta.env.VITE_SUPABASE_URL+'/functions/v1/google-drive-vault',{
+      const supabaseUrl=import.meta.env.VITE_SUPABASE_URL;
+      const publishableKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
+      if(!supabaseUrl||!publishableKey)throw new Error('Study Space storage configuration is incomplete. Contact the Monitor administrator.');
+      const downloadHeaders=new Headers();
+      downloadHeaders.set('Authorization','Bearer '+accessToken);
+      downloadHeaders.set('apikey',publishableKey);
+      downloadHeaders.set('Content-Type','application/json');
+      const downloadResponse=await fetch(supabaseUrl+'/functions/v1/google-drive-vault',{
         method:'POST',
-        headers:{'Authorization':'Bearer '+accessToken,'apikey':import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+        headers:downloadHeaders,
         body:JSON.stringify({action:'download',file_id:file.id}),
       });
       if(!downloadResponse.ok){let detail='The verified file download was rejected (HTTP '+downloadResponse.status+').';try{const payload=await downloadResponse.clone().json();if(typeof payload.error==='string')detail=payload.error;}catch{}throw new Error(detail);}

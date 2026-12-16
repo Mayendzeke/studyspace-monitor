@@ -239,7 +239,10 @@
     "20261212080000_studyspace_add_lantern_tiko_chapters_4.sql",
     "20261212090000_studyspace_add_nala_chapter_3_and_river_chapter_9.sql",
     "20261212100000_studyspace_add_lantern_chapter_6_and_tiko_chapter_5.sql",
-    "20261212110000_studyspace_add_nala_chapter_4_and_river_chapter_10.sql"
+    "20261212110000_studyspace_add_nala_chapter_4_and_river_chapter_10.sql",
+    "20261214140000_reading_room_answer_marking_and_3000_word_release_gate.sql",
+    "20261214141000_reading_room_word_count_regex_fix.sql",
+    "20261216080000_studyspace_google_drive_storage_vault.sql"
   ],
   "remoteApplied": [
     "20261211204122",

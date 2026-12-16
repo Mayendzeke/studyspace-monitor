@@ -497,6 +497,26 @@ const UPLOAD_FOLDERS = new Set(["reading_library", "learning_resources", "approv
 const ALLOWED_FILE_TYPES = new Set(["application/pdf","text/plain","image/jpeg","image/png","image/webp",]);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
+async function readBoundedBody(response: Response, maxBytes = MAX_UPLOAD_BYTES): Promise<ArrayBuffer> {
+  const declared = Number(response.headers.get("Content-Length") ?? "0");
+  if (declared > maxBytes) throw new Error("The Drive file exceeds the allowed size limit.");
+  if (!response.body) throw new Error("Google Drive returned an empty file stream.");
+  const reader = response.body.getReader(), chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) { await reader.cancel(); throw new Error("The Drive file exceeds the allowed size limit."); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.byteLength; }
+  return result.buffer;
+}
 function detectVerifiedMime(bytes: Uint8Array): string | null {
   if (bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0,5)) === "%PDF-") return "application/pdf";
   if (bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) return "image/jpeg";
@@ -577,7 +597,7 @@ async function finalizeFileUpload(request: Request) {
   const contentUrl=new URL("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(df.id)); contentUrl.searchParams.set("alt","media");
   const contentResponse=await fetch(contentUrl,{headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(60000)});
   if(!contentResponse.ok) throw new Error("The uploaded file could not be retrieved for integrity verification.");
-  const bytes=await contentResponse.arrayBuffer();
+  const bytes=await readBoundedBody(contentResponse);
   if(bytes.byteLength!==Number(op.expected_size)) return json(409,{error:"The uploaded file size failed integrity verification."});
   const detectedMime=detectVerifiedMime(new Uint8Array(bytes));
   if(detectedMime!==op.mime_type) return json(409,{error:"The file content does not match the selected file type. It has not been registered."});
@@ -615,7 +635,7 @@ async function downloadRegisteredFile(request: Request) {
   const contentUrl=new URL("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.drive_file_id)); contentUrl.searchParams.set("alt","media");
   const response=await fetch(contentUrl,{headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(60000)});
   if(!response.ok) throw new Error("Google Drive could not provide the registered file.");
-  const bytes=await response.arrayBuffer(), digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const bytes=await readBoundedBody(response), digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
   if(bytes.byteLength!==Number(file.file_size) || hash!==file.sha256_hex || detectVerifiedMime(new Uint8Array(bytes))!==file.mime_type) {
     await ctx.admin.from("studyspace_storage_files").update({integrity_status:"failed"}).eq("id",file.id);
     await auditStorage(ctx.admin,ctx.userId,"drive_file_download_integrity_failed",{file_id:file.id});

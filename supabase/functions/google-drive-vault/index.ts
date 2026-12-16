@@ -504,7 +504,7 @@ function detectVerifiedMime(bytes: Uint8Array): string | null {
   if (bytes.length >= 12 && new TextDecoder().decode(bytes.slice(0,4))==="RIFF" && new TextDecoder().decode(bytes.slice(8,12))==="WEBP") return "image/webp";
   try {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    if (!text.includes("\\0") && !/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/.test(text)) return "text/plain";
+    if (!text.includes("\0") && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) return "text/plain";
   } catch { /* not UTF-8 text */ }
   return null;
 }

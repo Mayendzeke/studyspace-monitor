@@ -497,7 +497,7 @@ const UPLOAD_FOLDERS = new Set(["reading_library", "learning_resources", "approv
 const ALLOWED_FILE_TYPES = new Set(["application/pdf","text/plain","image/jpeg","image/png","image/webp",]);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
-async function readBoundedBody(response: Response, maxBytes = MAX_UPLOAD_BYTES): Promise<ArrayBuffer> {
+async function readBoundedBody(response: Response | Request, maxBytes = MAX_UPLOAD_BYTES): Promise<ArrayBuffer> {
   const declared = Number(response.headers.get("Content-Length") ?? "0");
   if (declared > maxBytes) throw new Error("The Drive file exceeds the allowed size limit.");
   if (!response.body) throw new Error("Google Drive returned an empty file stream.");

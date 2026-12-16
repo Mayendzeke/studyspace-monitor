@@ -319,6 +319,7 @@ async function acquireProvisioningLock(admin: any) {
 }
 
 async function provisionDriveFolders(request: Request) {
+  requiredEnv();
   const ctx = await authenticateFounder(request);
   const { data: connection, error: connectionError } = await ctx.admin.from("studyspace_storage_connections")
     .select("connection_status,granted_scopes").eq("provider", "google_drive").maybeSingle();

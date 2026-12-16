@@ -1,6 +1,6 @@
 # Hosted migration source recovery
 
-Status date: 2026-12-05  
+Status date: 2026-12-16  
 Target: `Mayendzeke/studyspace-monitor`  
 Recovery branch: `chore/recover-remote-migration-sources`
 
@@ -27,11 +27,11 @@ These versions were already recorded in the hosted migration history. They are n
 | 20261128223121 | `studyspace_exam_paper_assignment_access` |
 | 20261216071547 | `studyspace_google_drive_storage_vault` |
 
-The sources were not present in the Monitor `main` tree, the gamification branch tree, the inspected feature branches, or the companion Student branch tree. The 20261216071547 source is likewise not present in the repository: the branch contained a different file named 20261216080000 with overlapping schema and function definitions, but that is not evidence of the exact SQL applied under the hosted 071547 version and has therefore not been relabelled as its historical source. The hosted Supabase migration ledger exposes version and name metadata, not the original SQL body or checksum. Therefore these five historical SQL files cannot honestly be reconstructed byte-for-byte from the evidence currently available.
+The sources were not present in the Monitor `main` tree, the gamification branch tree, the inspected feature branches, or the companion Student branch tree. The 20261216071547 source is likewise not present in the repository: the branch contained a different file named 20261216080000 with overlapping schema and function definitions, but that is not evidence of the exact SQL applied under the hosted 071547 version and has therefore not been relabelled as its historical source. The hosted Supabase migration ledger exposes version and name metadata, not the original SQL body or checksum. Therefore these six historical SQL files cannot honestly be reconstructed byte-for-byte from the evidence currently available.
 
 ## Recovery instructions
 
-1. Search prior developer workspaces, local Git clones, exported SQL archives and GitHub Actions artifacts for the exact five filenames or their version prefixes.
+1. Search prior developer workspaces, local Git clones, exported SQL archives and GitHub Actions artifacts for the exact six filenames or their version prefixes.
 2. If original SQL is recovered, compare its effects with the live schema and add it as an archived source; do not execute it again.
 3. If an original source cannot be found, retain the version in `remoteApplied` and document the verified live schema separately. Any future change must use a new forward-only migration.
 4. Never fabricate historical SQL or mark a reconstructed migration as the original.
@@ -41,4 +41,4 @@ The sources were not present in the Monitor `main` tree, the gamification branch
 - No hosted migration was applied during this recovery.
 - No production schema or data was changed.
 - Three recovered files are source copies from the companion repository; Supabase does not expose a stored SQL checksum, so their byte-for-byte identity with the SQL originally applied remotely is not independently verifiable.
-- Five remote-only versions remain explicitly tracked in `applied-versions.json`.
+- Six remote-only versions remain explicitly tracked in `applied-versions.json`.

@@ -39,7 +39,7 @@ Use the existing IndexedDB/PWA cache for explicitly downloaded or recently used 
 - Create a Google Cloud project owned by the dedicated storage account and enable Google Drive API.
 - Configure the OAuth consent screen and a Web application OAuth client.
 - Request the narrow `https://www.googleapis.com/auth/drive.file` scope only. This allows Study Space to create and manage files it creates or files explicitly opened/shared with the app; it does not grant unrestricted access to the account's entire Drive.
-- Use the authorization-code flow with state, PKCE where supported, offline access and explicit consent for the refresh token.
+- Use the authorization-code flow with single-use state and PKCE (S256), offline access and explicit consent for the refresh token.
 - The exact redirect URI must be the deployed Supabase Edge Function callback URL registered in Google Cloud.
 - The user signs in and grants consent directly on Google's page. Study Space never receives or stores the Google password.
 - Keep the OAuth client secret and token-encryption key in Supabase Edge Function Secrets, never in GitHub, browser bundles, local storage or chat.

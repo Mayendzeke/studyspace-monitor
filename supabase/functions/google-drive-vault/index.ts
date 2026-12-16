@@ -624,6 +624,7 @@ async function finalizeFileUpload(request: Request) {
     }
     saved=existing;
   }
+  if(!saved) throw new Error("The verified file record could not be confirmed.");
   const {data:updated,error:updateError}=await ctx.admin.from("studyspace_storage_upload_operations").update({status:"ready",finalized_at:new Date().toISOString()}).eq("id",operationId).eq("status","pending").select("id").maybeSingle();
   if(updateError) throw new Error("The verified file status could not be finalized.");
   if(!updated) {

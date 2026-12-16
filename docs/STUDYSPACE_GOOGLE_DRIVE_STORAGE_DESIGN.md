@@ -42,7 +42,8 @@ Use the existing IndexedDB/PWA cache for explicitly downloaded or recently used 
 - Use the authorization-code flow with single-use state and PKCE (S256), offline access and explicit consent for the refresh token.
 - Register this exact redirect URI in Google Cloud: `https://tibcoottzstnqkfpwabk.supabase.co/functions/v1/google-drive-vault`.
 - The user signs in and grants consent directly on Google's page. Study Space never receives or stores the Google password.
-- Keep the OAuth client secret in Supabase Edge Function Secrets, never in GitHub, browser bundles, local storage or chat.
+- After the PR is approved and deployed, set these Supabase Edge Function Secrets: `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, and `GOOGLE_DRIVE_CALLBACK_URL` (the exact callback URI above). Never put the client secret in GitHub or frontend variables.
+- For the first pilot, an External OAuth app in Testing mode can authorise only listed test users; Google expires those authorisations and refresh tokens after seven days when Drive scopes are requested. Treat Testing as temporary and plan the required Google app verification/publishing steps before relying on unattended long-term access.
 - Store refresh tokens through the existing Monitor credential-vault RPCs backed by Supabase Vault. Never place plaintext tokens in application tables or logs.
 - Provide disconnect/revoke, token refresh, expiry/error state and reconnect flows.
 

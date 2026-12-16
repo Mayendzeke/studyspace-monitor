@@ -40,10 +40,10 @@ Use the existing IndexedDB/PWA cache for explicitly downloaded or recently used 
 - Configure the OAuth consent screen and a Web application OAuth client.
 - Request the narrow `https://www.googleapis.com/auth/drive.file` scope only. This allows Study Space to create and manage files it creates or files explicitly opened/shared with the app; it does not grant unrestricted access to the account's entire Drive.
 - Use the authorization-code flow with single-use state and PKCE (S256), offline access and explicit consent for the refresh token.
-- The exact redirect URI must be the deployed Supabase Edge Function callback URL registered in Google Cloud.
+- Register this exact redirect URI in Google Cloud: `https://tibcoottzstnqkfpwabk.supabase.co/functions/v1/google-drive-vault`.
 - The user signs in and grants consent directly on Google's page. Study Space never receives or stores the Google password.
-- Keep the OAuth client secret and token-encryption key in Supabase Edge Function Secrets, never in GitHub, browser bundles, local storage or chat.
-- Encrypt refresh tokens at rest with authenticated encryption (AES-256-GCM) using a dedicated server-side key. Store ciphertext, nonce, authentication tag and key version in a restricted private table. Never log tokens or authorization codes.
+- Keep the OAuth client secret in Supabase Edge Function Secrets, never in GitHub, browser bundles, local storage or chat.
+- Store refresh tokens through the existing Monitor credential-vault RPCs backed by Supabase Vault. Never place plaintext tokens in application tables or logs.
 - Provide disconnect/revoke, token refresh, expiry/error state and reconnect flows.
 
 ## File lifecycle

@@ -37,3 +37,64 @@ comment on table public.studyspace_storage_connections is
   'Provider connection metadata. Google OAuth refresh tokens are stored separately in Supabase Vault, never in this table.';
 comment on table public.studyspace_storage_oauth_states is
   'Single-use, short-lived Google Drive OAuth state hashes and PKCE verifiers. Accessible only to service_role.';
+
+
+-- Extend the existing service-role-only credential allowlist for the Google Drive
+-- refresh token. CREATE OR REPLACE preserves the existing function ACLs.
+create or replace function public.monitor_get_integration_secret(p_name text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path to 'public', 'auth', 'vault'
+as $function$
+declare result text;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'Service role is required' using errcode='42501';
+  end if;
+  if p_name not in (
+    'studyspace_monitor_supabase_management_token',
+    'studyspace_monitor_github_actions_token',
+    'studyspace_google_drive_refresh_token'
+  ) then
+    raise exception 'Unsupported integration secret name' using errcode='22023';
+  end if;
+  select secret into result from vault.decrypted_secrets where name=p_name limit 1;
+  return result;
+end;
+$function$;
+
+create or replace function public.monitor_store_integration_secret(
+  p_name text,
+  p_secret text,
+  p_description text default ''
+)
+returns void
+language plpgsql
+security definer
+set search_path to 'public', 'auth', 'vault'
+as $function$
+declare existing_id uuid;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then
+    raise exception 'Service role is required' using errcode='42501';
+  end if;
+  if p_name not in (
+    'studyspace_monitor_supabase_management_token',
+    'studyspace_monitor_github_actions_token',
+    'studyspace_google_drive_refresh_token'
+  ) then
+    raise exception 'Unsupported integration secret name' using errcode='22023';
+  end if;
+  if p_secret is null or length(p_secret)<20 or length(p_secret)>4096 then
+    raise exception 'Integration credential length is invalid' using errcode='22023';
+  end if;
+  select id into existing_id from vault.decrypted_secrets where name=p_name limit 1;
+  if existing_id is null then
+    perform vault.create_secret(p_secret,p_name,left(coalesce(p_description,''),240),null);
+  else
+    perform vault.update_secret(existing_id,p_secret,p_name,left(coalesce(p_description,''),240),null);
+  end if;
+end;
+$function$;

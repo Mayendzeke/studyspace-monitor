@@ -1,0 +1,101 @@
+# Study Space Google Drive Storage Vault
+
+Status: architecture approved for implementation; Google account not yet connected.
+Branch: feature/google-drive-storage-vault
+
+## Goals
+
+Use the founder's secondary Google account as a low-cost, dedicated file vault while keeping Supabase as the authoritative application database. This is a staged migration: existing Supabase Storage objects remain available until each object has been copied, verified and switched safely.
+
+## System boundaries
+
+### Supabase remains the source of truth
+
+Keep in PostgreSQL and Supabase Auth:
+- learner and guardian identities, profiles, permissions and consent;
+- subscriptions, payment references, XP, progress, attendance and activity;
+- assessments, learner-visible question content, private answer keys and marking;
+- file metadata, ownership/assignment, access policy, checksums and provider references;
+- OAuth connection status and encrypted token material.
+
+Never move learner credentials, private answer keys, access-control decisions or operational state into Google Drive.
+
+### Google Drive is a file provider
+
+Use the secondary Google account for approved large, non-sensitive content:
+- reading-library source files and published books;
+- approved learning PDFs, diagrams and teaching resources;
+- non-personal media and generated content;
+- encrypted database backup archives and operational exports.
+
+Do not put raw student/guardian records, identity documents, private learner uploads, access PINs, passwords, answer keys or unencrypted database dumps in this Drive account. Keep personal learner files in the existing private Supabase Storage bucket unless a separately assessed, consented design is approved.
+
+### Client devices
+
+Use the existing IndexedDB/PWA cache for explicitly downloaded or recently used learning files. Cache entries must retain provider-neutral file IDs and metadata; cache eviction must never delete the cloud original.
+
+## Google authorization
+
+- Create a Google Cloud project owned by the dedicated storage account and enable Google Drive API.
+- Configure the OAuth consent screen and a Web application OAuth client.
+- Request the narrow `https://www.googleapis.com/auth/drive.file` scope only. This allows Study Space to create and manage files it creates or files explicitly opened/shared with the app; it does not grant unrestricted access to the account's entire Drive.
+- Use the authorization-code flow with state, PKCE where supported, offline access and explicit consent for the refresh token.
+- The exact redirect URI must be the deployed Supabase Edge Function callback URL registered in Google Cloud.
+- The user signs in and grants consent directly on Google's page. Study Space never receives or stores the Google password.
+- Keep the OAuth client secret and token-encryption key in Supabase Edge Function Secrets, never in GitHub, browser bundles, local storage or chat.
+- Encrypt refresh tokens at rest with authenticated encryption (AES-256-GCM) using a dedicated server-side key. Store ciphertext, nonce, authentication tag and key version in a restricted private table. Never log tokens or authorization codes.
+- Provide disconnect/revoke, token refresh, expiry/error state and reconnect flows.
+
+## File lifecycle
+
+1. An authorised Monitor action creates a file record in PostgreSQL with category, owner, visibility, expected MIME type, size limit and lifecycle state.
+2. The storage manager validates category and policy, computes SHA-256 and applies safe compression only where appropriate. Never lossy-compress source manuscripts or overwrite the only original.
+3. For large files, the server initiates a Drive resumable upload. The browser streams bytes to the short-lived resumable session URL; the OAuth access token stays server-side. Do not log or persist the session URL.
+4. The server confirms Drive file ID, size and MIME type, downloads/verifies the stored bytes or equivalent checksum, and only then marks the record as ready.
+5. PostgreSQL stores provider, Drive file ID, original/stored sizes, MIME type, SHA-256, compression format, version, category, status and timestamps.
+6. Reads are authorised by Supabase RLS/application policy. A protected Edge Function streams the file from Drive after checking the signed-in user's access. Do not create public Drive links or change file sharing to anyone-with-link.
+7. Failed uploads remain pending and are retried idempotently. Replacements create a new version; delete/retention actions are audited.
+
+## Storage provider abstraction
+
+Define a provider-neutral interface (initially Supabase Storage and Google Drive) for upload, download/stream, delete, metadata and health checks. A file record must not require the UI to know the provider. Migration is copy -> checksum verify -> switch metadata -> observe -> optional old-copy retirement. Never delete the old copy before successful verification and a recovery window.
+
+## Suggested Drive folder layout
+
+- Study Space Vault/
+  - 01 Reading Library/
+  - 02 Learning Resources/
+  - 03 Approved Media/
+  - 04 Encrypted Backups/
+  - 05 Monitor Archives/
+  - 06 Recovery and Versions/
+
+Folders are organisational only; PostgreSQL metadata and RLS remain authoritative.
+
+## Quotas and cost controls
+
+- Treat the standard Google account's 15 GB as shared across Drive, Gmail and Photos, not 15 GB guaranteed exclusively for Study Space.
+- Maintain configurable warning thresholds (70%, 85%, 95%) and stop new archival uploads before exhaustion; never silently delete content.
+- Keep large media out of the initial rollout. Compress text and eligible PDFs/images; do not recompress already-compressed files.
+- Retain only defined backup generations and test restore procedures.
+- Google Drive is a low-cost archive/file origin, not a high-volume CDN. Use PWA caching, request limits and authenticated streaming.
+
+## Database design (implementation target)
+
+A restricted `private` schema should hold:
+- `storage_connections`: provider, account email, connected status, granted scopes, token ciphertext/nonce/tag, key version, token expiry, last health check and timestamps. No plaintext refresh token.
+- `storage_objects`: logical file ID, provider, provider file ID, category, MIME type, original/stored byte sizes, SHA-256, compression, version, visibility/owner/assignment reference, status, created/verified timestamps.
+- `storage_object_events`: append-only audit events for upload, verification, download, replacement, retention and deletion.
+
+Enable RLS and deny direct anon/authenticated access to token material and internal provider tables. Expose only narrowly scoped RPC/Edge Function operations. Do not create a broad SECURITY DEFINER function in the exposed public schema.
+
+## Rollout and acceptance gates
+
+1. **Preparation:** inspect existing Storage inventory, file categories, sizes and current access policies. No changes to live files.
+2. **Connection:** configure Google Cloud OAuth and connect the secondary account. Confirm the returned account identity and granted scope.
+3. **Pilot:** create the Drive root folders and upload one non-sensitive sample PDF. Verify checksum, download, access denial for unauthorised users, reconnect and token refresh.
+4. **Integration:** add Monitor storage management UI and provider-neutral file operations. Test Student read paths and offline cache without changing existing file references.
+5. **Migration:** move eligible existing resources in small batches, verify every copy, then switch each metadata reference. Keep Supabase originals during a rollback window.
+6. **Operations:** add quota monitoring, failed-upload retry, audit history, backup retention and restore drills.
+
+No production migration or existing file deletion is authorised by this design document. Implementation must preserve existing learner access and be verified before rollout.

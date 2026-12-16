@@ -618,8 +618,8 @@ async function finalizeFileUpload(request: Request) {
   let {data:saved,error:saveError}=await ctx.admin.from("studyspace_storage_files").insert(fileRecord).select("id,file_name,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id").single();
   if(saveError) {
     // A retry after a partial finalization must reuse only the exact same verified record.
-    const {data:existing,error:existingError}=await ctx.admin.from("studyspace_storage_files").select("id,file_name,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id,integrity_status").eq("upload_operation_id",operationId).maybeSingle();
-    if(existingError || !existing || existing.drive_file_id!==df.id || existing.file_name!==op.file_name || existing.mime_type!==undefined && existing.mime_type!==op.mime_type || Number(existing.file_size)!==bytes.byteLength || existing.sha256_hex!==hash || existing.folder_key!==op.folder_key || existing.integrity_status!=="verified") {
+    const {data:existing,error:existingError}=await ctx.admin.from("studyspace_storage_files").select("id,file_name,mime_type,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id,integrity_status").eq("upload_operation_id",operationId).maybeSingle();
+    if(existingError || !existing || existing.drive_file_id!==df.id || existing.file_name!==op.file_name || existing.mime_type!==op.mime_type || Number(existing.file_size)!==bytes.byteLength || existing.sha256_hex!==hash || existing.folder_key!==op.folder_key || existing.integrity_status!=="verified") {
       throw new Error("Integrity was checked, but the verified file could not be registered safely.");
     }
     saved=existing;

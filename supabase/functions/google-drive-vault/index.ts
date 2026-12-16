@@ -307,7 +307,8 @@ Deno.serve(async (request) => {
     if (!body || typeof body !== "object") return json(400, { error: "Invalid request body." });
     const action = String(body.action ?? "status");
     if (action === "connect") return await startConnection(request);
-    if (action === "status") return await connectionStatus(request);\n    if (action === "check") return await checkDriveAccess(request);
+    if (action === "status") return await connectionStatus(request);
+    if (action === "check") return await checkDriveAccess(request);
     return json(400, { error: "Unsupported action." });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });

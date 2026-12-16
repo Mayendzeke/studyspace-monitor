@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const PROJECT_REF = "tibcoottzstnqkfpwabk";
 const APP_ORIGIN = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
 const CALLBACK_URL = Deno.env.get("GOOGLE_DRIVE_CALLBACK_URL") ??
-  `https://${PROJECT_REF}.supabase.co/functions/v1/google-drive-vault?action=callback`;
+  `https://${PROJECT_REF}.supabase.co/functions/v1/google-drive-vault`;
 const CLIENT_ID = Deno.env.get("GOOGLE_DRIVE_CLIENT_ID") ?? "";
 const CLIENT_SECRET = Deno.env.get("GOOGLE_DRIVE_CLIENT_SECRET") ?? "";
 const TOKEN_SECRET_NAME = "studyspace_google_drive_refresh_token";
@@ -73,7 +73,7 @@ async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-function randomState() {
+async function sha256Base64Url(value: string) {\n  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));\n  const bytes = new Uint8Array(digest);\n  let binary = "";\n  for (const byte of bytes) binary += String.fromCharCode(byte);\n  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");\n}\nfunction randomState() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -109,7 +109,7 @@ async function startConnection(request: Request) {
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent select_account");
   url.searchParams.set("include_granted_scopes", "true");
-  url.searchParams.set("state", state);
+  url.searchParams.set("state", state);\n  url.searchParams.set("code_challenge", codeChallenge);\n  url.searchParams.set("code_challenge_method", "S256");
   return json(200, { success: true, authorizationUrl: url.toString(), expiresInSeconds: 600 });
 }
 async function handleCallback(url: URL) {
@@ -129,7 +129,7 @@ async function handleCallback(url: URL) {
     .eq("state_hash", stateHash)
     .is("consumed_at", null)
     .gt("expires_at", new Date().toISOString())
-    .select("created_by")
+    .select("created_by,code_verifier")
     .maybeSingle();
   if (stateError || !pending?.created_by) {
     return new Response("This Google authorization session has expired or was already used. Return to Monitor and reconnect.", { status: 400, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
@@ -143,7 +143,7 @@ async function handleCallback(url: URL) {
       client_id: CLIENT_ID,
       client_secret: CLIENT_SECRET,
       redirect_uri: CALLBACK_URL,
-      grant_type: "authorization_code",
+      grant_type: "authorization_code",\n      code_verifier: pending.code_verifier,
     }),
     signal: AbortSignal.timeout(15000),
   });
@@ -193,7 +193,7 @@ async function connectionStatus(request: Request) {
 }
 Deno.serve(async (request) => {
   const url = new URL(request.url);
-  if (request.method === "GET" && url.searchParams.get("action") === "callback") {
+  if (request.method === "GET") {
     try { return await handleCallback(url); }
     catch (error) {
       console.error("[Google Drive vault] OAuth callback failed:", error instanceof Error ? error.message : "unknown");

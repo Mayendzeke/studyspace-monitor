@@ -1,7 +1,18 @@
 # Study Space Google Drive Storage Vault
 
-Status: architecture approved for implementation; Google account not yet connected.
-Branch: feature/google-drive-storage-vault
+Status: connection verified; file-management implementation not yet complete.
+Last reviewed: 2026-12-16.
+
+## Current implementation status
+
+- The dedicated Google account is connected and the server-side refresh-token round trip through Supabase Vault has been verified.
+- The live Drive API check succeeded using the narrow `drive.file` scope. It made a read-only list request and did not create, upload, edit, share, move or delete any Drive files.
+- The deployed `google-drive-vault` Edge Function currently supports OAuth connection, connection status and read-only access verification only.
+- Drive folder creation, folder-ID persistence, file metadata, upload/download, checksum verification and Monitor file-management controls are not implemented yet.
+- No Drive folders or sample files have been created. A separate explicit Founder approval is required before the first Drive mutation.
+- Existing learner files and private resources remain in Supabase Storage. No learner file has been moved or deleted.
+- Supabase remains authoritative for identity, permissions, entitlements, content metadata and learner data. Google Drive is initially limited to approved shared learning content and protected archives.
+
 
 ## Goals
 
@@ -42,7 +53,7 @@ Use the existing IndexedDB/PWA cache for explicitly downloaded or recently used 
 - Use the authorization-code flow with single-use state and PKCE (S256), offline access and explicit consent for the refresh token.
 - Register this exact redirect URI in Google Cloud: `https://tibcoottzstnqkfpwabk.supabase.co/functions/v1/google-drive-vault`.
 - The user signs in and grants consent directly on Google's page. Study Space never receives or stores the Google password.
-- After the PR is approved and deployed, set these Supabase Edge Function Secrets: `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, and `GOOGLE_DRIVE_CALLBACK_URL` (the exact callback URI above). Never put the client secret in GitHub or frontend variables.
+- The Supabase Edge Function has been configured with the required Google OAuth server secrets and the callback has been exercised successfully. Never put the client secret in GitHub or frontend variables.
 - For the first pilot, an External OAuth app in Testing mode can authorise only listed test users; Google expires those authorisations and refresh tokens after seven days when Drive scopes are requested. Treat Testing as temporary and plan the required Google app verification/publishing steps before relying on unattended long-term access.
 - Store refresh tokens through the existing Monitor credential-vault RPCs backed by Supabase Vault. Never place plaintext tokens in application tables or logs.
 - Provide disconnect/revoke, token refresh, expiry/error state and reconnect flows.

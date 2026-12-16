@@ -16,7 +16,7 @@ The following migration SQL files were found in the companion Student repository
 
 These versions were already recorded in the hosted migration history. They are now moved from `remoteApplied` to the checked-in `versions` ledger. They must not be replayed against the hosted project.
 
-## Still missing: five original SQL sources
+## Still missing: six original SQL sources
 
 | Version | Hosted migration name |
 |---|---|
@@ -25,8 +25,9 @@ These versions were already recorded in the hosted migration history. They are n
 | 20261128142458 | `qualify_student_activity_assignment_policy` |
 | 20261128223111 | `studyspace_institution_curriculum_and_exam_library` |
 | 20261128223121 | `studyspace_exam_paper_assignment_access` |
+| 20261216071547 | `studyspace_google_drive_storage_vault` |
 
-The sources were not present in the Monitor `main` tree, the gamification branch tree, the inspected feature branches, or the companion Student branch tree. The hosted Supabase migration ledger exposes version and name metadata, not the original SQL body or checksum. Therefore these five historical SQL files cannot honestly be reconstructed byte-for-byte from the evidence currently available.
+The sources were not present in the Monitor `main` tree, the gamification branch tree, the inspected feature branches, or the companion Student branch tree. The 20261216071547 source is likewise not present in the repository: the branch contained a different file named 20261216080000 with overlapping schema and function definitions, but that is not evidence of the exact SQL applied under the hosted 071547 version and has therefore not been relabelled as its historical source. The hosted Supabase migration ledger exposes version and name metadata, not the original SQL body or checksum. Therefore these five historical SQL files cannot honestly be reconstructed byte-for-byte from the evidence currently available.
 
 ## Recovery instructions
 

@@ -193,7 +193,52 @@ async function handleCallback(url: URL) {
     );
   }
 
+  // Verify that Vault returns the exact credential just issued by Google before
+  // marking the account connected. This catches a stale/misrouted secret record.
   await storeVaultSecret(admin, tokens.refresh_token);
+  const { data: verifiedRefreshToken, error: vaultReadError } = await admin.rpc(
+    "monitor_get_integration_secret",
+    { p_name: TOKEN_SECRET_NAME },
+  );
+  if (vaultReadError || typeof verifiedRefreshToken !== "string" ||
+      verifiedRefreshToken !== tokens.refresh_token) {
+    console.error("[Google Drive vault] Refresh-token Vault round-trip verification failed.");
+    return new Response(
+      "Google authorised the account, but secure credential verification failed. The account has not been marked connected. Contact the Monitor administrator before retrying.",
+      { status: 500, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } },
+    );
+  }
+
+  // Validate the stored refresh token immediately. A successful code exchange
+  // alone does not prove that the long-lived credential can be refreshed.
+  const refreshValidationResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: new URLSearchParams({
+      client_id: CLIENT_ID,
+      client_secret: CLIENT_SECRET,
+      refresh_token: verifiedRefreshToken,
+      grant_type: "refresh_token",
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const refreshValidation = await refreshValidationResponse.json().catch(() => ({}));
+  if (!refreshValidationResponse.ok || typeof refreshValidation.access_token !== "string") {
+    const providerError = typeof refreshValidation.error === "string"
+      ? refreshValidation.error
+      : "unknown_error";
+    console.error("[Google Drive vault] Newly stored refresh token failed validation:", providerError);
+    const message = providerError === "invalid_grant"
+      ? "Google issued a refresh credential that it immediately rejected. The account has not been marked connected. Please contact the Monitor administrator; do not keep reconnecting."
+      : providerError === "invalid_client"
+      ? "Google rejected the OAuth client credentials during refresh validation. The account has not been marked connected. The server OAuth configuration must be checked."
+      : "The new Google refresh credential could not be validated. The account has not been marked connected. Please try again later or contact the Monitor administrator.";
+    return new Response(message, {
+      status: 502,
+      headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" },
+    });
+  }
+
   const { error: upsertError } = await admin.from("studyspace_storage_connections").upsert({
     provider: "google_drive",
     account_email: identity.email,

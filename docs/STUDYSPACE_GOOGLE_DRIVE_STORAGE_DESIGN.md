@@ -82,12 +82,7 @@ Folders are organisational only; PostgreSQL metadata and RLS remain authoritativ
 
 ## Database design (implementation target)
 
-A restricted `private` schema should hold:
-- `storage_connections`: provider, account email, connected status, granted scopes, token ciphertext/nonce/tag, key version, token expiry, last health check and timestamps. No plaintext refresh token.
-- `storage_objects`: logical file ID, provider, provider file ID, category, MIME type, original/stored byte sizes, SHA-256, compression, version, visibility/owner/assignment reference, status, created/verified timestamps.
-- `storage_object_events`: append-only audit events for upload, verification, download, replacement, retention and deletion.
-
-Enable RLS and deny direct anon/authenticated access to token material and internal provider tables. Expose only narrowly scoped RPC/Edge Function operations. Do not create a broad SECURITY DEFINER function in the exposed public schema.
+The initial connection metadata and short-lived OAuth state tables live in the `public` schema with RLS enabled and all direct anon/authenticated/PUBLIC privileges revoked; only `service_role` can access them. Refresh tokens are stored separately in Supabase Vault using the existing Monitor secret-management RPCs. Future file metadata and append-only event tables follow the same least-privilege model. Do not expose token material or create a broad SECURITY DEFINER function in the public schema.
 
 ## Rollout and acceptance gates
 

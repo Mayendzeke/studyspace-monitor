@@ -60,7 +60,7 @@ begin
   ) then
     raise exception 'Unsupported integration secret name' using errcode='22023';
   end if;
-  select secret into result from vault.decrypted_secrets where name=p_name limit 1;
+  select decrypted_secret into result from vault.decrypted_secrets where name=p_name limit 1;
   return result;
 end;
 $function$;

@@ -1668,7 +1668,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
         </div>
       </section>
       <div className="setting-row"><div><strong>Verified file register</strong><span>{driveFiles.length} registered file{driveFiles.length===1?'':'s'} · maximum 100 shown</span></div><button type="button" className="secondary-button" onClick={()=>void refreshRegisteredDriveFiles()} disabled={driveFileBusy||driveBusy}><RefreshCw size={15}/>Refresh files</button></div>
-      {driveFiles.length>0&&<div className="privacy-list" aria-live="polite">{driveFiles.map(file=><p key={file.id}><span className="status-dot"/><strong>{file.file_name}</strong> · {file.folder_key.replaceAll('_',' ')} · {(file.file_size/1024/1024).toFixed(2)} MB · SHA-256 verified <button type="button" className="secondary-button" onClick={()=>void downloadDriveFile(file)} disabled={driveFileBusy||driveBusy}>Download</button></p></div>}
+      {driveFiles.length>0&&<div className="privacy-list" aria-live="polite">{driveFiles.map(file=><p key={file.id}><span className="status-dot"/><strong>{file.file_name}</strong> · {file.folder_key.replaceAll('_',' ')} · {(file.file_size/1024/1024).toFixed(2)} MB · SHA-256 verified <button type="button" className="secondary-button" onClick={()=>void downloadDriveFile(file)} disabled={driveFileBusy||driveBusy}>Download</button></p>)}</div>}
     </div>
 
     <div className="panel settings-card">

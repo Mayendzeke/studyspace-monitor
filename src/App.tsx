@@ -1371,7 +1371,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [driveNotice, setDriveNotice] = useState('');
   const [driveFolders, setDriveFolders] = useState<{ folder_key: string; name: string; drive_folder_id: string }[]>([]);
   const [driveFiles, setDriveFiles] = useState<{ id: string; folder_key: string; file_name: string; mime_type: string; file_size: number; sha256_hex: string; uploaded_at: string }[]>([]);
-  const [driveUploadFolder, setDriveUploadFolder] = useState('learning_resources');
+  const [driveUploadFolder, setDriveUploadFolder] = useState('reading_library');
   const [driveSelectedFile, setDriveSelectedFile] = useState<File | null>(null);
   const [driveFileBusy, setDriveFileBusy] = useState(false);
 
@@ -1655,14 +1655,19 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
 
       <p className="subtle-note">The first file release is Founder-only and requires authenticator verification on the server. Uploads are limited to 25 MB and content-verifiable PDF, text, JPEG, PNG and WebP files. Encrypted Backups and Recovery and Versions remain excluded until encryption and recovery controls are implemented. Moving, sharing and deletion are not available.</p>
       <div className="settings-divider"/>
-      <div className="setting-row"><div><strong>Upload an approved file</strong><span>Files are checked for type, size, destination and SHA-256 integrity before registration.</span></div></div>
-      <div className="settings-form-grid">
-        <label>Destination folder<select value={driveUploadFolder} onChange={event=>setDriveUploadFolder(event.target.value)}><option value="reading_library">Reading Library</option><option value="learning_resources">Learning Resources</option><option value="approved_media">Approved Media</option><option value="monitor_archives">Monitor Archives</option></select></label>
-        <label>Choose file<input id="studyspace-drive-file-picker" type="file" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp" onChange={event=>setDriveSelectedFile(event.target.files?.[0]??null)}/></label>
-      </div>
-      {driveSelectedFile&&<p className="subtle-note">{driveSelectedFile.name} · {(driveSelectedFile.size/1024/1024).toFixed(2)} MB</p>}
+      <section className="drive-upload-panel" aria-labelledby="drive-upload-title">
+        <div className="drive-upload-heading"><div><strong id="drive-upload-title">Upload an approved file</strong><p>Choose a destination and file, then select Upload and verify. Files are checked before registration.</p></div></div>
+        <div className="settings-form-grid drive-upload-fields">
+          <label>Destination folder<select value={driveUploadFolder} onChange={event=>setDriveUploadFolder(event.target.value)}><option value="reading_library">Reading Library</option><option value="learning_resources">Learning Resources</option><option value="approved_media">Approved Media</option><option value="monitor_archives">Monitor Archives</option></select></label>
+          <label>Choose file<input id="studyspace-drive-file-picker" type="file" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp" onChange={event=>setDriveSelectedFile(event.target.files?.[0]??null)}/></label>
+        </div>
+        {driveSelectedFile&&<p className="drive-selected-file"><FileText size={16}/><span><strong>{driveSelectedFile.name}</strong><small>{(driveSelectedFile.size/1024/1024).toFixed(2)} MB selected</small></span></p>}
+        <div className="drive-upload-actions">
+          <button type="button" className="primary-button" onClick={()=>void uploadDriveFile()} disabled={!supabaseConfigured||driveConnection?.connection_status!=='connected'||!driveSelectedFile||driveFileBusy||driveBusy}>{driveFileBusy?'Processing…':'Upload and verify'}</button>
+          <span>{driveConnection?.connection_status!=='connected'?'Connect and verify Google Drive first.':!driveSelectedFile?'Choose a file to enable upload.':'Founder authenticator verification is required.'}</span>
+        </div>
+      </section>
       <div className="setting-row"><div><strong>Verified file register</strong><span>{driveFiles.length} registered file{driveFiles.length===1?'':'s'} · maximum 100 shown</span></div><button type="button" className="secondary-button" onClick={()=>void refreshRegisteredDriveFiles()} disabled={driveFileBusy||driveBusy}><RefreshCw size={15}/>Refresh files</button></div>
-      <div className="setting-row"><div><strong>Upload selected file</strong><span>Requires an active Founder session with authenticator verification.</span></div><button type="button" className="primary-button" onClick={()=>void uploadDriveFile()} disabled={!supabaseConfigured||driveConnection?.connection_status!=='connected'||!driveSelectedFile||driveFileBusy||driveBusy}>{driveFileBusy?'Processing…':'Upload and verify'}</button></div>
       {driveFiles.length>0&&<div className="privacy-list" aria-live="polite">{driveFiles.map(file=><p key={file.id}><span className="status-dot"/><strong>{file.file_name}</strong> · {file.folder_key.replaceAll('_',' ')} · {(file.file_size/1024/1024).toFixed(2)} MB · SHA-256 verified <button type="button" className="secondary-button" onClick={()=>void downloadDriveFile(file)} disabled={driveFileBusy||driveBusy}>Download</button></p>)}</div>}
     </div>
 

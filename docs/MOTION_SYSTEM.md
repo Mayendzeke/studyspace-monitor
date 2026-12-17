@@ -42,3 +42,16 @@ The shared motion stylesheet is an opt-in enhancement layer. It does not change 
 ## Release status
 
 This stylesheet is the shared foundation. Individual screens still require deliberate class integration and visual/interaction testing. A successful frontend build does not establish that every one of the 20 effects has been exercised in a live user workflow.
+
+## Accessible React primitives
+
+`src/components/MotionPrimitives.tsx` exports:
+- `MotionNumber` — animated value wrapper.
+- `MotionSuccessMark` — completion mark with an accessible label.
+- `MotionCheckbox` — controlled checkbox with a drawn check.
+- `MotionLikeButton` — local pressed-state example; connect persistence separately if required.
+- `MotionToast` — outcome-driven status/alert message.
+- `MotionDropdown` — accessible expandable group.
+- `MotionConfetti` — celebration wrapper controlled by a real success state.
+
+These are reusable primitives, not automatic replacements for existing product controls. Integrate them only where the surrounding screen can supply the correct application state and persistence behaviour.

@@ -26,7 +26,7 @@
 .ss-motion-confetti.is-celebrating::after { content:"";position:absolute;inset:-8px;pointer-events:none;z-index:2;background-image:radial-gradient(circle,#927DF5 2px,transparent 3px),radial-gradient(circle,#70D7B6 2px,transparent 3px),radial-gradient(circle,#D9A85B 2px,transparent 3px);background-size:19px 19px,23px 23px,17px 17px;background-position:0 0,8px 5px,13px 11px;animation:ss-confetti-burst 700ms ease-out both; }
 @keyframes ss-confetti-burst { 0%{opacity:0;transform:scale(.35) translateY(8px)} 25%{opacity:1} 100%{opacity:0;transform:scale(1.25) translateY(-16px)} }
 .ss-motion-plus { transition:transform var(--ss-motion-base) var(--ss-motion-spring); }
-.ss-motion-plus[aria-expanded="true"] { transform:rotate(45deg); }
+.ss-motion-plus[aria-expanded="true"],button[aria-expanded="true"] .ss-motion-plus { transform:rotate(45deg); }
 .ss-motion-icon-swap svg { transition:transform var(--ss-motion-fast) var(--ss-motion-ease),opacity var(--ss-motion-fast) ease; }
 .ss-motion-success { display:inline-grid;place-items:center; }
 .ss-motion-success path { stroke-dasharray:24;stroke-dashoffset:24; }

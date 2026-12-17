@@ -66,15 +66,24 @@ jobs:
             exit 1
           fi
 
-      - name: Install backup tools
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+
+      - name: Install PostgreSQL client
         shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
+          psql --version
+          supabase --version
 
-          # Pin age to the same post-quantum-capable release used to create
-          # the operator's identity. Ubuntu's packaged age may be older.
+      - name: Install age
+        shell: bash
+        run: |
+          set -euo pipefail
           age_version="1.4.0"
           age_archive="$RUNNER_TEMP/age-v${age_version}-linux-amd64.tar.gz"
           age_sha256="63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
@@ -94,43 +103,124 @@ jobs:
           test "$(age --version)" = "v${age_version}"
           age --version
 
-      - name: Create encrypted database backup
+      - name: Create Supabase-compatible encrypted backups
         shell: bash
         run: |
           set -euo pipefail
           stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-          plain="$RUNNER_TEMP/studyspace-$stamp.dump"
-          encrypted="$RUNNER_TEMP/studyspace-$stamp.dump.age"
-          manifest="$RUNNER_TEMP/studyspace-$stamp.manifest.txt"
-
-          pg_dump --format=custom --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" --file "$plain"
-          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$plain"
-
-          storage_dir="$RUNNER_TEMP/storage-backup"
-          STORAGE_BACKUP_DIR="$storage_dir" node scripts/backup-storage.mjs
+          work_dir="$RUNNER_TEMP/studyspace-backup-$stamp"
+          db_dir="$work_dir/database"
+          storage_dir="$work_dir/storage"
+          db_archive="$RUNNER_TEMP/studyspace-db-$stamp.tar.gz"
+          db_encrypted="$RUNNER_TEMP/studyspace-db-$stamp.tar.gz.age"
           storage_archive="$RUNNER_TEMP/studyspace-storage-$stamp.tar.gz"
           storage_encrypted="$RUNNER_TEMP/studyspace-storage-$stamp.tar.gz.age"
-          tar -czf "$storage_archive" -C "$RUNNER_TEMP" storage-backup
+          manifest="$RUNNER_TEMP/studyspace-$stamp.manifest.txt"
+          checksums="$RUNNER_TEMP/studyspace-$stamp.SHA256SUMS"
+
+          mkdir -p "$db_dir"
+          trap 'rm -rf "$work_dir" "$db_archive" "$storage_archive"' EXIT
+
+          # Supabase CLI filters platform-managed schemas and reserved roles.
+          # The separate Auth/Vault export preserves user identities and
+          # re-creates Vault secrets under the destination project's own key.
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/roles.sql" --role-only
+          # Supabase restricts this parameter grant on managed roles; omit it from portable restores.
+          sed -i '/^GRANT SET ON PARAMETER "log_min_messages" TO "supabase_realtime_admin";$/d' "$db_dir/roles.sql"
+          if grep -q '^GRANT SET ON PARAMETER "log_min_messages"' "$db_dir/roles.sql"; then
+            echo "::error::Unsupported managed-role parameter grant remains in roles.sql."
+            exit 1
+          fi
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/schema.sql"
+          # Auth users and identities are exported separately below; exclude them here to prevent duplicate inserts.
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes" -x "auth.users" -x "auth.identities"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/history_schema.sql" --schema supabase_migrations
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$db_dir/history_data.sql" --use-copy --data-only --schema supabase_migrations
+
+          cat > "$work_dir/export-auth-and-vault.sql" <<'SQL'
+                    SELECT '-- Auth users and provider identities; live sessions and temporary tokens are intentionally excluded.';
+          SELECT format(
+          'INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, invited_at, last_sign_in_at, raw_app_meta_data, raw_user_meta_data, is_super_admin, created_at, updated_at, phone, phone_confirmed_at, email_change_confirm_status, banned_until, is_sso_user, deleted_at, is_anonymous) VALUES (%L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L, %L);',
+            instance_id,
+            id,
+            aud,
+            role,
+            email,
+            encrypted_password,
+            email_confirmed_at,
+            invited_at,
+            last_sign_in_at,
+            raw_app_meta_data,
+            raw_user_meta_data,
+            is_super_admin,
+            created_at,
+            updated_at,
+            phone,
+            phone_confirmed_at,
+            email_change_confirm_status,
+            banned_until,
+            is_sso_user,
+            deleted_at,
+            is_anonymous
+          )
+          FROM auth.users
+          ORDER BY created_at;
+          SELECT format(
+          'INSERT INTO auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at, id) VALUES (%L, %L, %L, %L, %L, %L, %L, %L);',
+            provider_id,
+            user_id,
+            identity_data,
+            provider,
+            last_sign_in_at,
+            created_at,
+            updated_at,
+            id
+          )
+          FROM auth.identities
+          ORDER BY created_at;
+          SELECT format('SELECT vault.create_secret(%L, %L, %L);', decrypted_secret, name, description)
+          FROM vault.decrypted_secrets
+          ORDER BY name;
+          
+          SQL
+          printf '%s\n' '-- Auth and Vault recovery statements (age-encrypted archive only).' > "$db_dir/auth_and_vault.sql"
+          psql "$SUPABASE_DB_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --file "$work_dir/export-auth-and-vault.sql" --output "$db_dir/auth_and_vault.sql"
+
+          auth_user_count="$(psql "$SUPABASE_DB_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --command 'SELECT count(*) FROM auth.users;')"
+          auth_identity_count="$(psql "$SUPABASE_DB_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --command 'SELECT count(*) FROM auth.identities;')"
+          vault_secret_count="$(psql "$SUPABASE_DB_URL" --no-psqlrc --set=ON_ERROR_STOP=1 --tuples-only --no-align --command 'SELECT count(*) FROM vault.decrypted_secrets;')"
+
+          for file in roles.sql schema.sql data.sql history_schema.sql history_data.sql auth_and_vault.sql; do
+            test -s "$db_dir/$file"
+          done
+          tar -czf "$db_archive" -C "$db_dir" .
+
+          STORAGE_BACKUP_DIR="$storage_dir" node scripts/backup-storage.mjs
+          tar -czf "$storage_archive" -C "$work_dir" storage
+
+          age --recipient "$BACKUP_AGE_RECIPIENT" --output "$db_encrypted" "$db_archive"
           age --recipient "$BACKUP_AGE_RECIPIENT" --output "$storage_encrypted" "$storage_archive"
 
-          sha256sum "$encrypted" "$storage_encrypted" > "$manifest"
           {
             echo "project_ref=tibcoottzstnqkfpwabk"
             echo "created_at_utc=$stamp"
             echo "source_commit=$GITHUB_SHA"
-            echo "database_format=pg_dump_custom_encrypted_age"
+            echo "database_format=supabase_cli_sql_auth_vault_archive_encrypted_age"
+            echo "supabase_cli_version=2.122.1"
+            echo "auth_user_count=$auth_user_count"
+            echo "auth_identity_count=$auth_identity_count"
+            echo "vault_secret_count=$vault_secret_count"
             echo "storage_format=tar_gzip_encrypted_age"
             echo "encryption=age"
             echo "plaintext_removed=true"
-          } >> "$manifest"
-          rm -f "$plain" "$storage_archive"
-          rm -rf "$storage_dir"
-          test -s "$encrypted"
+          } > "$manifest"
+          test -s "$db_encrypted"
           test -s "$storage_encrypted"
           test -s "$manifest"
-          echo "BACKUP_FILE=$encrypted" >> "$GITHUB_ENV"
+          echo "BACKUP_FILE=$db_encrypted" >> "$GITHUB_ENV"
           echo "STORAGE_BACKUP_FILE=$storage_encrypted" >> "$GITHUB_ENV"
           echo "BACKUP_MANIFEST=$manifest" >> "$GITHUB_ENV"
+          echo "BACKUP_CHECKSUMS=$checksums" >> "$GITHUB_ENV"
           echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
 
       - name: Publish encrypted recovery release
@@ -144,17 +234,22 @@ jobs:
           storage_prefix="$RUNNER_TEMP/studyspace-storage-$stamp.part-"
           split -b 1800M -d --additional-suffix=.age "$BACKUP_FILE" "$db_prefix"
           split -b 1800M -d --additional-suffix=.age "$STORAGE_BACKUP_FILE" "$storage_prefix"
-          sha256sum "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age >> "$BACKUP_MANIFEST"
+          (
+            cd "$RUNNER_TEMP"
+            sha256sum studyspace-db-$stamp.part-*.age studyspace-storage-$stamp.part-*.age > "$BACKUP_CHECKSUMS"
+          )
           tag="studyspace-backup-$stamp"
-          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted PostgreSQL and Supabase Storage recovery snapshot. Keep the age private identity offline."
+          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" "$BACKUP_CHECKSUMS" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted Supabase-compatible PostgreSQL, Auth, Vault, and Storage recovery snapshot. Keep the age private identity offline."
           gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt | jq -r '[.[] | select(.tagName | startswith("studyspace-backup-"))] | sort_by(.createdAt) | reverse | .[7:][] | .tagName' | while IFS= read -r old_tag; do
             [[ -z "$old_tag" ]] || gh release delete "$old_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done
 
-      - name: Upload encrypted backup artifact
+      - name: Upload backup verification files
         uses: actions/upload-artifact@v7
         with:
-          name: studyspace-db-backup-${{ github.run_id }}
-          path: ${{ env.BACKUP_MANIFEST }}
+          name: studyspace-backup-verification-${{ github.run_id }}
+          path: |
+            ${{ env.BACKUP_MANIFEST }}
+            ${{ env.BACKUP_CHECKSUMS }}
           if-no-files-found: error
           retention-days: 7

@@ -35,6 +35,7 @@ const deployWorkflow = readFileSync(new URL("../.github/workflows/deploy.yml", i
 const backupWorkflow = readFileSync(new URL("../.github/workflows/backup.yml", import.meta.url), "utf8");
 const storageBackupScript = readFileSync(new URL("../scripts/backup-storage.mjs", import.meta.url), "utf8");
 const storageRestoreScript = readFileSync(new URL("../scripts/restore-storage.mjs", import.meta.url), "utf8");
+const backupRunbook = readFileSync(new URL("../docs/BACKUP_RECOVERY.md", import.meta.url), "utf8");
 const preMfaRoleCheck = readFileSync(new URL("../supabase/migrations/20261205070846_monitor_founder_pre_mfa_access_check.sql", import.meta.url), "utf8");
 const founderIdentityMigration = readFileSync(new URL("../supabase/migrations/20261205083300_monitor_founder_identity_independent_of_mfa.sql", import.meta.url), "utf8");
 
@@ -198,12 +199,17 @@ test("Disaster recovery creates encrypted database and Storage backups from live
   assert.match(backupWorkflow, /SUPABASE_DB_URL/);
   assert.match(backupWorkflow, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(backupWorkflow, /BACKUP_AGE_RECIPIENT/);
-  assert.match(backupWorkflow, /pg_dump/);
+  assert.match(backupWorkflow, /supabase db dump/);
+  assert.match(backupWorkflow, /auth_and_vault\.sql/);
+  assert.match(backupWorkflow, /SHA256SUMS/);
   assert.match(backupWorkflow, /age --recipient/);
   assert.match(backupWorkflow, /retention-days: 7/);
   assert.match(backupWorkflow, /contents: write/);
   assert.match(backupWorkflow, /gh release create/);
   assert.match(backupWorkflow, /split -b 1800M/);
+  assert.match(backupRunbook, /ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated/);
+  assert.match(backupRunbook, /ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated/);
+  assert.match(backupRunbook, /ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated/);
   assert.match(integrationFunction, /backupReleases/);
   assert.match(integrationFunction, /releaseMatchesLatestRun/);
   assert.match(integrationFunction, /backupPublished/);
@@ -211,8 +217,8 @@ test("Disaster recovery creates encrypted database and Storage backups from live
   assert.match(storageBackupScript, /storage\/v1\/bucket/);
   assert.match(storageBackupScript, /storage\/v1\/object\/list/);
   assert.match(storageBackupScript, /storage\/v1\/object/);
-  assert.match(storageRestoreScript, /CONFIRM_RECOVERY_RESTORE/);
-  assert.match(storageRestoreScript, /ALLOW_PRODUCTION_RESTORE/);
+  assert.match(storageRestoreScript, /expectedProjectRef\s*=\s*"ndzdyjlufxlnkdktgntr"/);
+  assert.match(storageRestoreScript, /Refusing Storage restore/);
   assert.match(storageRestoreScript, /x-upsert/);
   assert.match(storageRestoreScript, /file_size_limit/);
   assert.match(page, /Encrypted GitHub Releases/);

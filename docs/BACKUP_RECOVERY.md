@@ -139,10 +139,16 @@ if ($testDbUri.Scheme -ne "postgresql" -or
 
 If the check fails, stop. Do not weaken the check or substitute the production connection string. The database password is not included in the URI, so `psql` prompts for it.
 
-Run the main restore:
+Before restoring application objects, revoke the target project's default grants to client roles. Supabase's CLI restore guidance warns that the target project's defaults can otherwise grant broader access than the source project's intended privileges. Apply this before the schema dump is restored:
 
 ```powershell
-psql --single-transaction --variable ON_ERROR_STOP=1 --file .\db-restore\roles.sql --file .\db-restore\schema.sql --command "SET session_replication_role = replica" --file .\db-restore\auth_and_vault.sql --file .\db-restore\data.sql --dbname $testDbUrl
+psql --dbname $testDbUrl --variable ON_ERROR_STOP=1 --command "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated; ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated; ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;"
+```
+
+Then run the main restore:
+
+```powershell
+psql --single-transaction --variable ON_ERROR_STOP=1 --file .\db-restore\roles.sql --command "ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated; ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated; ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;" --file .\db-restore\schema.sql --command "SET session_replication_role = replica" --file .\db-restore\auth_and_vault.sql --file .\db-restore\data.sql --dbname $testDbUrl
 ```
 
 When prompted, enter the **test project's** database password. The command restores Auth users and identities before application data, then recreates Vault secrets using the test project's own encryption key. If it fails, stop and preserve the complete error output; do not repeatedly rerun a partially completed restore.

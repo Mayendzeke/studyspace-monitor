@@ -1370,6 +1370,10 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   const [driveError, setDriveError] = useState('');
   const [driveNotice, setDriveNotice] = useState('');
   const [driveFolders, setDriveFolders] = useState<{ folder_key: string; name: string; drive_folder_id: string }[]>([]);
+  const [driveFiles, setDriveFiles] = useState<{ id: string; folder_key: string; file_name: string; mime_type: string; file_size: number; sha256_hex: string; uploaded_at: string }[]>([]);
+  const [driveUploadFolder, setDriveUploadFolder] = useState('learning_resources');
+  const [driveSelectedFile, setDriveSelectedFile] = useState<File | null>(null);
+  const [driveFileBusy, setDriveFileBusy] = useState(false);
 
   async function refreshDriveConnection() {
     if (!supabase) return;
@@ -1433,6 +1437,66 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     }
   }
 
+
+  async function refreshRegisteredDriveFiles() {
+    if (!supabase) return;
+    try { const { data, error } = await supabase.functions.invoke('google-drive-vault', { body: { action: 'files' } }); if (error) throw error; setDriveFiles(Array.isArray(data?.files) ? data.files : []); }
+    catch { setDriveFiles([]); }
+  }
+  async function uploadDriveFile() {
+    if (!supabase || !driveSelectedFile || driveFileBusy || driveConnection?.connection_status !== 'connected') return;
+    const file=driveSelectedFile;
+    const extension=file.name.split('.').pop()?.toLowerCase() ?? '';
+    const fallbackTypes:Record<string,string>={pdf:'application/pdf',txt:'text/plain',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+    const mimeType=file.type||fallbackTypes[extension]||'application/octet-stream';
+    if(file.size<1 || file.size>25*1024*1024){setDriveError('Choose a file between 1 byte and 25 MB.');return;}
+    if(!window.confirm('Upload "'+file.name+'" to the selected Study Space Drive folder? The file will be checked before it becomes downloadable.')) return;
+    setDriveFileBusy(true);setDriveError('');setDriveNotice('');
+    try {
+      const {data:finalized,error:uploadError}=await supabase.functions.invoke('google-drive-vault',{
+        body:file,
+        headers:{
+          'Content-Type':mimeType,
+          'x-studyspace-action':'upload_content',
+          'x-studyspace-folder-key':driveUploadFolder,
+          'x-studyspace-file-name':encodeURIComponent(file.name),
+          'x-studyspace-file-type':mimeType,
+        },
+      });
+      if(uploadError)throw uploadError;
+      if(finalized?.success!==true)throw new Error(finalized?.error||'The uploaded file could not pass verification.');
+      setDriveSelectedFile(null);const picker=document.getElementById('studyspace-drive-file-picker') as HTMLInputElement|null;if(picker)picker.value='';
+      setDriveNotice('File uploaded and SHA-256 verified. It is now registered for authenticated downloads.');await refreshRegisteredDriveFiles();
+    }catch(reason){setDriveError(reason instanceof Error?reason.message:'The file upload did not complete.');}
+    finally{setDriveFileBusy(false);}
+  }
+  async function downloadDriveFile(file:{id:string;file_name:string}) {
+    if(!supabase||driveFileBusy)return;setDriveFileBusy(true);setDriveError('');setDriveNotice('');
+    try{
+      const {data:authData,error:authError}=await supabase.auth.getSession();
+      if(authError)throw authError;
+      const accessToken=authData.session?.access_token;
+      if(!accessToken)throw new Error('Your authenticated session has expired. Sign in again.');
+      const supabaseUrl=import.meta.env.VITE_SUPABASE_URL;
+      const publishableKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
+      if(!supabaseUrl||!publishableKey)throw new Error('Study Space storage configuration is incomplete. Contact the Monitor administrator.');
+      const downloadHeaders=new Headers();
+      downloadHeaders.set('Authorization','Bearer '+accessToken);
+      downloadHeaders.set('apikey',publishableKey);
+      downloadHeaders.set('Content-Type','application/json');
+      const downloadResponse=await fetch(supabaseUrl+'/functions/v1/google-drive-vault',{
+        method:'POST',
+        headers:downloadHeaders,
+        body:JSON.stringify({action:'download',file_id:file.id}),
+      });
+      if(!downloadResponse.ok){let detail='The verified file download was rejected (HTTP '+downloadResponse.status+').';try{const payload=await downloadResponse.clone().json();if(typeof payload.error==='string')detail=payload.error;}catch{}throw new Error(detail);}
+      const data=await downloadResponse.blob();
+      const objectUrl=URL.createObjectURL(data),anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=file.file_name;anchor.style.display='none';
+      document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);setDriveNotice('Verified file downloaded.');
+    }catch(reason){setDriveError(reason instanceof Error?reason.message:'The file could not be downloaded.');}
+    finally{setDriveFileBusy(false);await refreshRegisteredDriveFiles();}
+  }
+
   async function connectStudySpaceDrive() {
     if (!supabase || driveBusy) return;
     setDriveBusy(true); setDriveError(''); setDriveNotice('');
@@ -1450,6 +1514,7 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
   useEffect(() => {
     void refreshDriveConnection();
     void refreshDriveFolders();
+    void refreshRegisteredDriveFiles();
   }, []);
 
   useEffect(() => {
@@ -1587,7 +1652,18 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
         </button>
       </div>
       {driveFolders.length > 0 && <div className="privacy-list" aria-live="polite">{driveFolders.map(folder => <p key={folder.folder_key}><span className="status-dot"/><strong>{folder.name}</strong> · Registered</p>)}</div>}
-      <p className="subtle-note">Folder setup creates or verifies only the six approved folders. It does not upload, move, share or delete files. Actual file operations will be introduced separately after the folder setup is reviewed.</p>
+
+      <p className="subtle-note">The first file release is Founder-only and requires authenticator verification on the server. Uploads are limited to 25 MB and content-verifiable PDF, text, JPEG, PNG and WebP files. Encrypted Backups and Recovery and Versions remain excluded until encryption and recovery controls are implemented. Moving, sharing and deletion are not available.</p>
+      <div className="settings-divider"/>
+      <div className="setting-row"><div><strong>Upload an approved file</strong><span>Files are checked for type, size, destination and SHA-256 integrity before registration.</span></div></div>
+      <div className="settings-form-grid">
+        <label>Destination folder<select value={driveUploadFolder} onChange={event=>setDriveUploadFolder(event.target.value)}><option value="reading_library">Reading Library</option><option value="learning_resources">Learning Resources</option><option value="approved_media">Approved Media</option><option value="monitor_archives">Monitor Archives</option></select></label>
+        <label>Choose file<input id="studyspace-drive-file-picker" type="file" accept=".pdf,.txt,.jpg,.jpeg,.png,.webp,application/pdf,text/plain,image/jpeg,image/png,image/webp" onChange={event=>setDriveSelectedFile(event.target.files?.[0]??null)}/></label>
+      </div>
+      {driveSelectedFile&&<p className="subtle-note">{driveSelectedFile.name} · {(driveSelectedFile.size/1024/1024).toFixed(2)} MB</p>}
+      <div className="setting-row"><div><strong>Verified file register</strong><span>{driveFiles.length} registered file{driveFiles.length===1?'':'s'} · maximum 100 shown</span></div><button type="button" className="secondary-button" onClick={()=>void refreshRegisteredDriveFiles()} disabled={driveFileBusy||driveBusy}><RefreshCw size={15}/>Refresh files</button></div>
+      <div className="setting-row"><div><strong>Upload selected file</strong><span>Requires an active Founder session with authenticator verification.</span></div><button type="button" className="primary-button" onClick={()=>void uploadDriveFile()} disabled={!supabaseConfigured||driveConnection?.connection_status!=='connected'||!driveSelectedFile||driveFileBusy||driveBusy}>{driveFileBusy?'Processing…':'Upload and verify'}</button></div>
+      {driveFiles.length>0&&<div className="privacy-list" aria-live="polite">{driveFiles.map(file=><p key={file.id}><span className="status-dot"/><strong>{file.file_name}</strong> · {file.folder_key.replaceAll('_',' ')} · {(file.file_size/1024/1024).toFixed(2)} MB · SHA-256 verified <button type="button" className="secondary-button" onClick={()=>void downloadDriveFile(file)} disabled={driveFileBusy||driveBusy}>Download</button></p>)}</div>}
     </div>
 
     <div className="panel settings-card">

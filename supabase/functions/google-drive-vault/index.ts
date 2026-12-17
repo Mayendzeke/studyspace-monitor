@@ -14,7 +14,7 @@ const SCOPES = [
 ];
 const headers = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-studyspace-action, x-studyspace-folder-key, x-studyspace-file-name, x-studyspace-file-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "no-store",
   "Content-Type": "application/json",
@@ -492,6 +492,196 @@ async function checkDriveAccess(request: Request) {
   if (updateError) throw new Error("Google Drive responded, but the verified connection status could not be saved.");
   return json(200, { success: true, connection: { ...connection, ...updated }, check: { ok: true, message: "Google Drive API access verified. The check listed only files available to Study Space; it did not upload, edit, or delete anything.", checked_at: checkedAt } });
 }
+
+const UPLOAD_FOLDERS = new Set(["reading_library", "learning_resources", "approved_media", "monitor_archives"]);
+const ALLOWED_FILE_TYPES = new Set(["application/pdf","text/plain","image/jpeg","image/png","image/webp",]);
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
+async function readBoundedBody(response: Response | Request, maxBytes = MAX_UPLOAD_BYTES): Promise<ArrayBuffer> {
+  const declared = Number(response.headers.get("Content-Length") ?? "0");
+  if (declared > maxBytes) throw new Error("The Drive file exceeds the allowed size limit.");
+  if (!response.body) throw new Error("Google Drive returned an empty file stream.");
+  const reader = response.body.getReader(), chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) { await reader.cancel(); throw new Error("The Drive file exceeds the allowed size limit."); }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.byteLength; }
+  return result.buffer;
+}
+function detectVerifiedMime(bytes: Uint8Array): string | null {
+  if (bytes.length >= 5 && new TextDecoder().decode(bytes.slice(0,5)) === "%PDF-") return "application/pdf";
+  if (bytes.length >= 3 && bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff) return "image/jpeg";
+  if (bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)) return "image/png";
+  if (bytes.length >= 12 && new TextDecoder().decode(bytes.slice(0,4))==="RIFF" && new TextDecoder().decode(bytes.slice(8,12))==="WEBP") return "image/webp";
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (!text.includes("\0") && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) return "text/plain";
+  } catch { /* not UTF-8 text */ }
+  return null;
+}
+
+function safeFileName(value: unknown) {
+  if (typeof value !== "string") return "";
+  const name = value.normalize("NFKC").replace(/[\\/\\0-\\x1f\\x7f]/g, "_").trim();
+  return name.length > 0 && name.length <= 180 && name !== "." && name !== ".." ? name : "";
+}
+async function auditStorage(admin: any, actor: string, event: string, details: Record<string, unknown>) {
+  const { error } = await admin.from("studyspace_storage_audit_log").insert({ actor_user_id: actor, event, details, created_at: new Date().toISOString() });
+  if (error) throw new Error("The required storage audit record could not be saved; the operation was stopped.");
+}
+async function driveApi(accessToken: string, url: URL, init: RequestInit = {}) {
+  const response = await fetch(url, { ...init, headers: { Authorization: "Bearer " + accessToken, Accept: "application/json", ...(init.headers ?? {}) }, signal: AbortSignal.timeout(25000) });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error("Google Drive file operation failed (HTTP " + response.status + ").");
+  return payload;
+}
+async function uploadFileRequest(request: Request) {
+  requiredEnv();
+  const ctx = await authenticateFounder(request);
+  let fileName = "";
+  try { fileName = decodeURIComponent(request.headers.get("x-studyspace-file-name") ?? ""); } catch { return json(400,{error:"The file name is invalid."}); }
+  fileName = safeFileName(fileName);
+  const folderKey = request.headers.get("x-studyspace-folder-key") ?? "";
+  const mimeType = request.headers.get("x-studyspace-file-type") ?? "";
+  if (!UPLOAD_FOLDERS.has(folderKey) || !fileName || !ALLOWED_FILE_TYPES.has(mimeType)) return json(400,{error:"Choose an approved folder and a supported file type."});
+  const bytes = await readBoundedBody(request);
+  if (bytes.byteLength < 1 || bytes.byteLength > MAX_UPLOAD_BYTES) return json(400,{error:"Choose a file between 1 byte and 25 MB."});
+  if (detectVerifiedMime(new Uint8Array(bytes)) !== mimeType) return json(400,{error:"The file content does not match the selected file type."});
+  const {data:connection,error:connectionError}=await ctx.admin.from("studyspace_storage_connections").select("connection_status,granted_scopes").eq("provider","google_drive").maybeSingle();
+  if(connectionError || connection?.connection_status!=="connected" || !Array.isArray(connection.granted_scopes) || !connection.granted_scopes.includes("https://www.googleapis.com/auth/drive.file")) return json(409,{error:"Verify the Google Drive connection before uploading."});
+  const {data:folder,error:folderError}=await ctx.admin.from("studyspace_storage_folders").select("drive_folder_id").eq("folder_key",folderKey).maybeSingle();
+  if(folderError || !folder?.drive_folder_id) return json(409,{error:"The selected approved folder is not registered."});
+  const operationId=crypto.randomUUID();
+  const {error:insertError}=await ctx.admin.from("studyspace_storage_upload_operations").insert({id:operationId,folder_key:folderKey,file_name:fileName,mime_type:mimeType,expected_size:bytes.byteLength,actor_user_id:ctx.userId,status:"pending",expires_at:new Date(Date.now()+30*60*1000).toISOString()});
+  if(insertError) throw new Error("The upload operation could not be registered.");
+  let driveUploadCompleted=false;
+  try {
+    await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_started",{operation_id:operationId,folder_key:folderKey,file_name:fileName,mime_type:mimeType,file_size:bytes.byteLength});
+    const accessToken=await freshDriveAccessToken(ctx.admin), url=new URL("https://www.googleapis.com/upload/drive/v3/files");
+    url.searchParams.set("uploadType","resumable");url.searchParams.set("fields","id,name,mimeType,size,parents,appProperties");
+    const session=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json; charset=UTF-8","X-Upload-Content-Type":mimeType,"X-Upload-Content-Length":String(bytes.byteLength)},body:JSON.stringify({name:fileName,mimeType,parents:[folder.drive_folder_id],appProperties:{studyspace_upload_operation:operationId,studyspace_managed:"true"}}),signal:AbortSignal.timeout(20000)});
+    const uploadUrl=session.headers.get("Location");
+    if(!session.ok || !uploadUrl || !uploadUrl.startsWith("https://www.googleapis.com/upload/drive/")) throw new Error("Google Drive could not start a secure upload session.");
+    const uploaded=await fetch(uploadUrl,{method:"PUT",headers:{"Content-Type":mimeType},body:bytes,signal:AbortSignal.timeout(90000)});
+    if(!uploaded.ok) throw new Error("Google Drive did not complete the file upload (HTTP "+uploaded.status+").");
+    driveUploadCompleted=true;
+    const finalizeHeaders=new Headers(request.headers);
+    // The incoming Content-Length describes the binary upload, not this internal JSON request.
+    finalizeHeaders.delete("Content-Length");
+    finalizeHeaders.delete("Content-Encoding");
+    finalizeHeaders.set("Content-Type","application/json");
+    const finalizeRequest=new Request(request.url,{method:"POST",headers:finalizeHeaders,body:JSON.stringify({operation_id:operationId})});
+    const finalized=await finalizeFileUpload(finalizeRequest);
+    if(!finalized.ok) return finalized;
+    return finalized;
+  } catch(error) {
+    if(!driveUploadCompleted) await ctx.admin.from("studyspace_storage_upload_operations").update({status:"failed"}).eq("id",operationId);
+    await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_failed",{operation_id:operationId,drive_upload_completed:driveUploadCompleted});
+    throw error;
+  }
+}
+async function finalizeFileUpload(request: Request) {
+  requiredEnv();
+  const ctx=await authenticateFounder(request), body=await request.json().catch(()=>null);
+  const operationId=typeof body?.operation_id==="string" && /^[0-9a-f-]{36}$/i.test(body.operation_id)?body.operation_id:"";
+  if(!operationId) return json(400,{error:"A valid upload operation is required."});
+  const {data:op,error:opError}=await ctx.admin.from("studyspace_storage_upload_operations").select("id,folder_key,file_name,mime_type,expected_size,actor_user_id,status,expires_at").eq("id",operationId).eq("actor_user_id",ctx.userId).maybeSingle();
+  if(opError || !op) return json(404,{error:"The upload operation was not found."});
+  if(op.status==="ready") { const {data:existing}=await ctx.admin.from("studyspace_storage_files").select("id,file_name,file_size,sha256_hex,folder_key").eq("upload_operation_id",operationId).maybeSingle(); if(existing) return json(200,{success:true,file:existing,already_finalized:true}); }
+  if(op.status!=="pending" || new Date(op.expires_at).getTime()<Date.now()) return json(409,{error:"This upload operation has expired or is no longer pending."});
+  await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_verification_started",{operation_id:operationId,folder_key:op.folder_key});
+  const {data:folder,error:folderError}=await ctx.admin.from("studyspace_storage_folders").select("drive_folder_id").eq("folder_key",op.folder_key).maybeSingle();
+  if(folderError || !folder?.drive_folder_id) return json(409,{error:"The approved destination folder is unavailable."});
+  const accessToken=await freshDriveAccessToken(ctx.admin), search=new URL("https://www.googleapis.com/drive/v3/files");
+  search.searchParams.set("q","appProperties has { key='studyspace_upload_operation' and value='"+operationId+"' } and trashed=false"); search.searchParams.set("pageSize","10"); search.searchParams.set("fields","files(id,name,mimeType,size,parents,appProperties)");
+  const found=await driveApi(accessToken,search), matches=Array.isArray(found.files)?found.files:[];
+  if(matches.length!==1) return json(409,{error:matches.length===0?"Google Drive has not completed this upload yet. Try finalizing again shortly.":"The upload marker is not unique. The file has not been registered."});
+  const df=matches[0];
+  if(!df.id || df.name!==op.file_name || df.mimeType!==op.mime_type || Number(df.size)!==Number(op.expected_size) || !Array.isArray(df.parents) || !df.parents.includes(folder.drive_folder_id)) {
+    await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_validation_failed",{operation_id:operationId});
+    return json(409,{error:"The uploaded file does not match its registered name, type, size, or destination. It has not been made available for download."});
+  }
+  const contentUrl=new URL("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(df.id)); contentUrl.searchParams.set("alt","media");
+  const contentResponse=await fetch(contentUrl,{headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(60000)});
+  if(!contentResponse.ok) throw new Error("The uploaded file could not be retrieved for integrity verification.");
+  const bytes=await readBoundedBody(contentResponse);
+  if(bytes.byteLength!==Number(op.expected_size)) return json(409,{error:"The uploaded file size failed integrity verification."});
+  const detectedMime=detectVerifiedMime(new Uint8Array(bytes));
+  if(detectedMime!==op.mime_type) return json(409,{error:"The file content does not match the selected file type. It has not been registered."});
+  const digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const fileRecord={upload_operation_id:operationId,folder_key:op.folder_key,drive_file_id:df.id,file_name:op.file_name,mime_type:op.mime_type,file_size:bytes.byteLength,sha256_hex:hash,integrity_status:"verified",uploaded_by:ctx.userId};
+  let {data:saved,error:saveError}=await ctx.admin.from("studyspace_storage_files").insert(fileRecord).select("id,file_name,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id").single();
+  if(saveError) {
+    // A retry after a partial finalization must reuse only the exact same verified record.
+    const {data:existing,error:existingError}=await ctx.admin.from("studyspace_storage_files").select("id,file_name,mime_type,file_size,sha256_hex,folder_key,drive_file_id,upload_operation_id,integrity_status").eq("upload_operation_id",operationId).maybeSingle();
+    if(existingError || !existing || existing.drive_file_id!==df.id || existing.file_name!==op.file_name || existing.mime_type!==op.mime_type || Number(existing.file_size)!==bytes.byteLength || existing.sha256_hex!==hash || existing.folder_key!==op.folder_key || existing.integrity_status!=="verified") {
+      throw new Error("Integrity was checked, but the verified file could not be registered safely.");
+    }
+    saved=existing;
+  }
+  if(!saved) throw new Error("The verified file record could not be confirmed.");
+  const {data:updated,error:updateError}=await ctx.admin.from("studyspace_storage_upload_operations").update({status:"ready",finalized_at:new Date().toISOString()}).eq("id",operationId).eq("status","pending").select("id").maybeSingle();
+  let operationReady=!updateError && Boolean(updated);
+  if(!operationReady) {
+    const {data:current,error:currentError}=await ctx.admin.from("studyspace_storage_upload_operations").select("status").eq("id",operationId).maybeSingle();
+    operationReady=!currentError && current?.status==="ready";
+  }
+  if(!operationReady) {
+    // Never expose a verified file if its upload operation did not reach the ready state.
+    await ctx.admin.from("studyspace_storage_files").update({integrity_status:"failed"}).eq("upload_operation_id",operationId);
+    throw new Error("The verified file status could not be finalized. The file has been blocked from download.");
+  }
+  await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_completed",{operation_id:operationId,file_id:saved.id,folder_key:op.folder_key,file_size:bytes.byteLength,sha256:hash});
+  return json(200,{success:true,file:{id:saved.id,file_name:saved.file_name,file_size:saved.file_size,sha256_hex:saved.sha256_hex,folder_key:saved.folder_key}});
+}
+async function listRegisteredFiles(request: Request) {
+  const ctx=await authenticateFounder(request);
+  const {data,error}=await ctx.admin.from("studyspace_storage_files").select("id,folder_key,file_name,mime_type,file_size,sha256_hex,uploaded_at,integrity_status").eq("integrity_status","verified").order("uploaded_at",{ascending:false}).limit(100);
+  if(error) throw new Error("The verified file register could not be loaded.");
+  return json(200,{success:true,files:data??[]});
+}
+async function downloadRegisteredFile(request: Request) {
+  requiredEnv();
+  const ctx=await authenticateFounder(request), body=await request.json().catch(()=>null);
+  const fileId=typeof body?.file_id==="string" && /^[0-9a-f-]{36}$/i.test(body.file_id)?body.file_id:"";
+  if(!fileId) return json(400,{error:"A valid registered file is required."});
+  const {data:file,error}=await ctx.admin.from("studyspace_storage_files").select("id,folder_key,drive_file_id,file_name,mime_type,file_size,sha256_hex,integrity_status").eq("id",fileId).eq("integrity_status","verified").maybeSingle();
+  if(error || !file) return json(404,{error:"This file is not registered as verified."});
+  await auditStorage(ctx.admin,ctx.userId,"drive_file_download_started",{file_id:file.id,file_size:file.file_size});
+  const {data:folder}=await ctx.admin.from("studyspace_storage_folders").select("drive_folder_id").eq("folder_key",file.folder_key).maybeSingle();
+  if(!folder?.drive_folder_id) return json(409,{error:"The registered destination folder is unavailable."});
+  const accessToken=await freshDriveAccessToken(ctx.admin), metadataUrl=new URL("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.drive_file_id));
+  metadataUrl.searchParams.set("fields","id,name,mimeType,size,parents,trashed");
+  const metadata=await driveApi(accessToken,metadataUrl);
+  if(metadata.trashed===true || metadata.name!==file.file_name || metadata.mimeType!==file.mime_type || Number(metadata.size)!==Number(file.file_size) || !Array.isArray(metadata.parents) || !metadata.parents.includes(folder.drive_folder_id)) {
+    await ctx.admin.from("studyspace_storage_files").update({integrity_status:"failed"}).eq("id",file.id);
+    await auditStorage(ctx.admin,ctx.userId,"drive_file_download_integrity_failed",{file_id:file.id});
+    return json(409,{error:"The Drive file no longer matches its verified register entry. Download has been blocked."});
+  }
+  const contentUrl=new URL("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(file.drive_file_id)); contentUrl.searchParams.set("alt","media");
+  const response=await fetch(contentUrl,{headers:{Authorization:"Bearer "+accessToken},signal:AbortSignal.timeout(60000)});
+  if(!response.ok) throw new Error("Google Drive could not provide the registered file.");
+  const bytes=await readBoundedBody(response), digest=await crypto.subtle.digest("SHA-256",bytes), hash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  if(bytes.byteLength!==Number(file.file_size) || hash!==file.sha256_hex || detectVerifiedMime(new Uint8Array(bytes))!==file.mime_type) {
+    await ctx.admin.from("studyspace_storage_files").update({integrity_status:"failed"}).eq("id",file.id);
+    await auditStorage(ctx.admin,ctx.userId,"drive_file_download_integrity_failed",{file_id:file.id});
+    return json(409,{error:"The file failed its SHA-256 integrity check. Download has been blocked."});
+  }
+  await auditStorage(ctx.admin,ctx.userId,"drive_file_download_completed",{file_id:file.id,file_size:bytes.byteLength});
+  const asciiName=file.file_name.replace(/[^A-Za-z0-9._-]/g,"_").slice(0,150)||"download";
+  const encodedName=encodeURIComponent(file.file_name).replace(/['()*]/g,(ch:string)=>"%"+ch.charCodeAt(0).toString(16).toUpperCase());
+  return new Response(bytes,{status:200,headers:{...headers,"Content-Type":file.mime_type,"Content-Length":String(bytes.byteLength),"Content-Disposition":"attachment; filename=\""+asciiName+"\"; filename*=UTF-8''"+encodedName,"X-Content-Type-Options":"nosniff"}});
+}
+
 Deno.serve(async (request) => {
   const url = new URL(request.url);
   if (request.method === "GET") {
@@ -505,6 +695,7 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json(405, { error: "Method not allowed." });
   if (request.headers.get("Origin") !== APP_ORIGIN) return json(403, { error: "This application origin is not allowed." });
   try {
+    if (request.headers.get("x-studyspace-action") === "upload_content") return await uploadFileRequest(request);
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") return json(400, { error: "Invalid request body." });
     const action = String(body.action ?? "status");
@@ -513,6 +704,9 @@ Deno.serve(async (request) => {
     if (action === "check") return await checkDriveAccess(request);
     if (action === "folders") return await listDriveFolders(request);
     if (action === "provision_folders") return await provisionDriveFolders(request);
+    if (action === "upload_finalize") return await finalizeFileUpload(request);
+    if (action === "files") return await listRegisteredFiles(request);
+    if (action === "download") return await downloadRegisteredFile(request);
     return json(400, { error: "Unsupported action." });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });

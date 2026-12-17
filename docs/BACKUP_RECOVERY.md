@@ -55,7 +55,7 @@ Keep `studyspace-backup-identity.txt` offline in a secure location, with a secon
 2. Select **Run workflow** on the `main` branch.
 3. Wait for a successful run. The credential preflight must pass, followed by the encrypted database backup and Storage export, then the recovery release publication.
 4. Open the generated `studyspace-backup-YYYYMMDDTHHMMSSZ` release.
-5. Confirm it contains one or more encrypted `.age` database parts, encrypted Storage parts, and a manifest with SHA-256 checksums.
+5. Confirm it contains one or more encrypted `.age` database parts, encrypted Storage parts, a metadata manifest, an archive checksum file, and a split-part checksum file.
 6. Download the encrypted release assets and keep a separate off-site copy. A successful job is not a substitute for periodically testing a restore.
 
 ## Recovery outline
@@ -63,18 +63,19 @@ Keep `studyspace-backup-identity.txt` offline in a secure location, with a secon
 Use a trusted machine with PostgreSQL client tools and age installed.
 
 1. Download all parts for one backup release and its manifest.
-2. Verify file hashes against the manifest before decrypting.
-3. Reassemble split parts in numeric order if the backup was larger than 1.8 GB.
-4. Decrypt the database and Storage files using the offline identity. Example:
+2. Verify every downloaded split part with the published `*.parts.sha256` file from the release, from the directory containing the downloaded parts (for example, `sha256sum --check studyspace-YYYYMMDDTHHMMSSZ.parts.sha256`). Do not decrypt a part.
+3. Reassemble the database and Storage archives separately, concatenating each archive's numbered parts in numeric order into the original encrypted archive filenames recorded in the metadata manifest.
+4. Verify the reconstructed encrypted archives with the published `*.archives.sha256` file (for example, `sha256sum --check studyspace-YYYYMMDDTHHMMSSZ.archives.sha256`). Continue only if both checksum steps pass.
+5. Decrypt the database and Storage files using the offline identity. Example:
 
 ```sh
 age --decrypt --identity studyspace-backup-identity.txt --output studyspace.dump studyspace.dump.age
 age --decrypt --identity studyspace-backup-identity.txt --output studyspace-storage.tar.gz studyspace-storage.tar.gz.age
 ```
 
-5. Restore the PostgreSQL custom-format dump to the intended Supabase database with `pg_restore`, after reviewing the destination and the restore options. Do not restore over production without a verified recovery plan.
-6. Extract the Storage archive and restore the objects to their matching buckets. The archive includes a Storage manifest describing bucket settings and object metadata.
-7. Verify table counts, Auth-related records, bucket contents, Edge Function availability, and critical Student/Monitor flows before allowing normal use.
+6. Restore the PostgreSQL custom-format dump to the intended Supabase database with `pg_restore`, after reviewing the destination and the restore options. Do not restore over production without a verified recovery plan.
+7. Extract the Storage archive and restore the objects to their matching buckets. The archive includes a Storage manifest describing bucket settings and object metadata.
+8. Verify table counts, Auth-related records, bucket contents, Edge Function availability, and critical Student/Monitor flows before allowing normal use.
 
 The repository currently automates backup creation and encrypted release publication; restoration remains a deliberate, operator-controlled procedure. Test the restore procedure in a separate project before relying on it for a production recovery.
 

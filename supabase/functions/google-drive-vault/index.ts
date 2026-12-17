@@ -1,3 +1,4 @@
+import { safeFileName } from "../_shared/safe-file-name.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const PROJECT_REF = "tibcoottzstnqkfpwabk";
@@ -529,11 +530,6 @@ function detectVerifiedMime(bytes: Uint8Array): string | null {
   return null;
 }
 
-function safeFileName(value: unknown) {
-  if (typeof value !== "string") return "";
-  const name = value.normalize("NFKC").replace(/[\\/\\0-\\x1f\\x7f]/g, "_").trim();
-  return name.length > 0 && name.length <= 180 && name !== "." && name !== ".." ? name : "";
-}
 async function auditStorage(admin: any, actor: string, event: string, details: Record<string, unknown>) {
   const { error } = await admin.from("studyspace_storage_audit_log").insert({ actor_user_id: actor, event, details, created_at: new Date().toISOString() });
   if (error) throw new Error("The required storage audit record could not be saved; the operation was stopped.");
@@ -652,8 +648,15 @@ async function listRegisteredFiles(request: Request) {
 async function downloadRegisteredFile(request: Request) {
   requiredEnv();
   const ctx=await authenticateFounder(request), body=await request.json().catch(()=>null);
-  const fileId=typeof body?.file_id==="string" && /^[0-9a-f-]{36}$/i.test(body.file_id)?body.file_id:"";
-  if(!fileId) return json(400,{error:"A valid registered file is required."});
+  const rawFileId=typeof body?.file_id==="string"?body.file_id.trim():"";
+  const fileId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawFileId)?rawFileId:"";
+  if(!fileId) {
+    console.warn("[Google Drive vault] Download request rejected: invalid file identifier.", {
+      received_type: typeof body?.file_id,
+      received_length: typeof body?.file_id==="string"?body.file_id.length:null,
+    });
+    return json(400,{error:"The selected file identifier is invalid. Refresh the verified file register and try again."});
+  }
   const {data:file,error}=await ctx.admin.from("studyspace_storage_files").select("id,folder_key,drive_file_id,file_name,mime_type,file_size,sha256_hex,integrity_status").eq("id",fileId).eq("integrity_status","verified").maybeSingle();
   if(error || !file) return json(404,{error:"This file is not registered as verified."});
   await auditStorage(ctx.admin,ctx.userId,"drive_file_download_started",{file_id:file.id,file_size:file.file_size});

@@ -1471,8 +1471,13 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     finally{setDriveFileBusy(false);}
   }
   async function downloadDriveFile(file:{id:string;file_name:string}) {
-    if(!supabase||driveFileBusy)return;setDriveFileBusy(true);setDriveError('');setDriveNotice('');
+    if(!supabase||driveFileBusy)return;
+    setDriveFileBusy(true);setDriveError('');setDriveNotice('');
     try{
+      const fileId=typeof file.id==='string'?file.id.trim():'';
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fileId)){
+        throw new Error('This file entry is incomplete. Refresh the verified file register and try again.');
+      }
       const {data:authData,error:authError}=await supabase.auth.getSession();
       if(authError)throw authError;
       const accessToken=authData.session?.access_token;
@@ -1480,19 +1485,32 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       const supabaseUrl=import.meta.env.VITE_SUPABASE_URL;
       const publishableKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
       if(!supabaseUrl||!publishableKey)throw new Error('Study Space storage configuration is incomplete. Contact the Monitor administrator.');
-      const downloadHeaders=new Headers();
-      downloadHeaders.set('Authorization','Bearer '+accessToken);
-      downloadHeaders.set('apikey',publishableKey);
-      downloadHeaders.set('Content-Type','application/json');
       const downloadResponse=await fetch(supabaseUrl+'/functions/v1/google-drive-vault',{
         method:'POST',
-        headers:downloadHeaders,
-        body:JSON.stringify({action:'download',file_id:file.id}),
+        headers:{
+          Authorization:'Bearer '+accessToken,
+          apikey:publishableKey,
+          'Content-Type':'application/json',
+        },
+        body:JSON.stringify({action:'download',file_id:fileId}),
       });
-      if(!downloadResponse.ok){let detail='The verified file download was rejected (HTTP '+downloadResponse.status+').';try{const payload=await downloadResponse.clone().json();if(typeof payload.error==='string')detail=payload.error;}catch{}throw new Error(detail);}
+      if(!downloadResponse.ok){
+        let detail='The verified file download was rejected (HTTP '+downloadResponse.status+').';
+        try{const payload=await downloadResponse.clone().json();if(typeof payload.error==='string')detail=payload.error;}catch{}
+        throw new Error(detail);
+      }
+      const responseType=(downloadResponse.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+      if(responseType==='application/json'||responseType==='text/plain'){
+        const detail=(await downloadResponse.text()).slice(0,240);
+        throw new Error(detail||'The server did not return a downloadable file.');
+      }
       const data=await downloadResponse.blob();
-      const objectUrl=URL.createObjectURL(data),anchor=document.createElement('a');anchor.href=objectUrl;anchor.download=file.file_name;anchor.style.display='none';
-      document.body.appendChild(anchor);anchor.click();anchor.remove();window.setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);setDriveNotice('Verified file downloaded.');
+      if(data.size===0)throw new Error('The verified file response was empty. No download was started.');
+      const objectUrl=URL.createObjectURL(data),anchor=document.createElement('a');
+      anchor.href=objectUrl;anchor.download=file.file_name;anchor.style.display='none';
+      document.body.appendChild(anchor);anchor.click();anchor.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+      setDriveNotice('Verified file download was prepared. Check your browser downloads.');
     }catch(reason){setDriveError(reason instanceof Error?reason.message:'The file could not be downloaded.');}
     finally{setDriveFileBusy(false);await refreshRegisteredDriveFiles();}
   }
@@ -1641,8 +1659,6 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
         <div><strong>{driveConnection?.connection_status === 'connected' && driveConnection?.last_health_check_at ? 'Google Drive access verified' : driveConnection?.connection_status === 'reauthorization_required' ? 'Google Drive permission required' : driveConnection?.connection_status === 'connected' ? 'Google account linked — verification pending' : 'Google Drive not connected'}</strong><span>{driveConnection?.account_email || 'Connect the dedicated Google account through Google’s secure consent screen. Your password is never shared with Study Space.'}</span></div>
         <button type="button" className="primary-button" onClick={() => void connectStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}>{driveBusy ? 'Please wait…' : driveConnection?.connection_status === 'connected' ? 'Reconnect account' : 'Connect Google Drive'}</button>
       </div>
-      {driveError && <p className="inline-message error-message" role="alert">{driveError}</p>}
-      {driveNotice && <p className="inline-message" role="status">{driveNotice}</p>}
       <div className="setting-row"><div><strong>Live Drive API verification</strong><span>{driveConnection?.last_health_check_at ? 'Last successful check ' + new Date(driveConnection.last_health_check_at).toLocaleString() : driveConnection?.connected_at ? 'Account authorised; Drive API access has not yet been verified.' : 'No Google Drive account has been authorised yet.'}</span></div><button type="button" className="secondary-button" onClick={() => void checkStudySpaceDrive()} disabled={!supabaseConfigured || driveBusy}><RefreshCw size={15}/>{driveBusy ? 'Checking…' : 'Run storage connection check'}</button></div>
       <p className="subtle-note">The check refreshes the server-held OAuth token and makes a read-only Drive API request. It does not upload, edit, share, move or delete files. File migration remains disabled until access is verified.</p>
       <div className="setting-row">
@@ -1669,6 +1685,8 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
       </section>
       <div className="setting-row"><div><strong>Verified file register</strong><span>{driveFiles.length} registered file{driveFiles.length===1?'':'s'} · maximum 100 shown</span></div><button type="button" className="secondary-button" onClick={()=>void refreshRegisteredDriveFiles()} disabled={driveFileBusy||driveBusy}><RefreshCw size={15}/>Refresh files</button></div>
       {driveFiles.length>0&&<div className="privacy-list" aria-live="polite">{driveFiles.map(file=><p key={file.id}><span className="status-dot"/><strong>{file.file_name}</strong> · {file.folder_key.replaceAll('_',' ')} · {(file.file_size/1024/1024).toFixed(2)} MB · SHA-256 verified <button type="button" className="secondary-button" onClick={()=>void downloadDriveFile(file)} disabled={driveFileBusy||driveBusy}>Download</button></p>)}</div>}
+      {driveError && <p className="inline-message error-message" role="alert">{driveError}</p>}
+      {driveNotice && <p className="inline-message" role="status">{driveNotice}</p>}
     </div>
 
     <div className="panel settings-card">

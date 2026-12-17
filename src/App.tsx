@@ -1123,12 +1123,12 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
           <div><span>WORKSPACES</span><h2>Move work forward</h2><p>Open a connected workspace. Access is governed by your signed-in administrator session.</p></div>
         </div>
         <div className="command-workspaces-grid">
-          <button type="button" className="command-workspace-card" onClick={() => navigate('Learners')}><span className="command-workspace-icon violet"><Users size={19}/></span><span><strong>Learner operations</strong><small>Accounts, enrolment, guardians and access</small></span><ArrowUpRight size={16}/></button>
-          <button type="button" className="command-workspace-card" onClick={() => navigate("Today's Session")}><span className="command-workspace-icon blue"><CalendarDays size={19}/></span><span><strong>Academic delivery</strong><small>Today's classes, timetable and teaching</small></span><ArrowUpRight size={16}/></button>
-          <button type="button" className="command-workspace-card" onClick={() => navigate('Learning materials')}><span className="command-workspace-icon green"><BookOpen size={19}/></span><span><strong>Content governance</strong><small>Review and approve learning materials</small></span><ArrowUpRight size={16}/></button>
-          <button type="button" className="command-workspace-card" onClick={() => navigate('Content Studio')}><span className="command-workspace-icon amber"><PenTool size={19}/></span><span><strong>Assessment studio</strong><small>Create and manage academic assessments</small></span><ArrowUpRight size={16}/></button>
-          <button type="button" className="command-workspace-card" onClick={() => navigate('Academic progress')}><span className="command-workspace-icon teal"><Activity size={19}/></span><span><strong>Learning intelligence</strong><small>Progress, engagement and student activity</small></span><ArrowUpRight size={16}/></button>
-          <button type="button" className="command-workspace-card" onClick={() => navigate('Subscriptions')}><span className="command-workspace-icon rose"><CreditCard size={19}/></span><span><strong>Business administration</strong><small>Subscriptions and account services</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card ss-motion-tilt" onClick={() => navigate('Learners')}><span className="command-workspace-icon violet"><Users size={19}/></span><span><strong>Learner operations</strong><small>Accounts, enrolment, guardians and access</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card ss-motion-tilt" onClick={() => navigate("Today's Session")}><span className="command-workspace-icon blue"><CalendarDays size={19}/></span><span><strong>Academic delivery</strong><small>Today's classes, timetable and teaching</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card ss-motion-tilt" onClick={() => navigate('Learning materials')}><span className="command-workspace-icon green"><BookOpen size={19}/></span><span><strong>Content governance</strong><small>Review and approve learning materials</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card ss-motion-tilt" onClick={() => navigate('Content Studio')}><span className="command-workspace-icon amber"><PenTool size={19}/></span><span><strong>Assessment studio</strong><small>Create and manage academic assessments</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card ss-motion-tilt" onClick={() => navigate('Academic progress')}><span className="command-workspace-icon teal"><Activity size={19}/></span><span><strong>Learning intelligence</strong><small>Progress, engagement and student activity</small></span><ArrowUpRight size={16}/></button>
+          <button type="button" className="command-workspace-card ss-motion-tilt" onClick={() => navigate('Subscriptions')}><span className="command-workspace-icon rose"><CreditCard size={19}/></span><span><strong>Business administration</strong><small>Subscriptions and account services</small></span><ArrowUpRight size={16}/></button>
         </div>
       </section>
 
@@ -1179,7 +1179,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
 }
 
 function StatCard({ label, value, detail, icon }: { label: string; value: string; detail: string; icon: React.ReactNode }) {
-  return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><div className="stat-value">{value}</div><div className="stat-detail">{detail}</div></div>
+  return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><div className="stat-value ss-motion-number">{value}</div><div className="stat-detail">{detail}</div></div>
 }
 
 function PinPage() {

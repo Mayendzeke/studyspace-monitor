@@ -2,6 +2,46 @@
 
 This document describes how to configure and operate the scheduled encrypted PostgreSQL and Supabase Storage backup in the **Study Space Monitor** repository.
 
+## Recovery limitations — read before relying on this workflow
+
+**This workflow is an unverified backup implementation, not a proven disaster-recovery system.** A successful workflow run would prove that the export and publication steps completed; it would not prove that the resulting files can be restored into a Supabase project.
+
+### Database export compatibility
+
+The current workflow uses `pg_dump --format=custom --no-owner --no-privileges` against the full PostgreSQL database. This is not the same as `supabase db dump`.
+
+Supabase's CLI dump intentionally excludes platform-managed schemas such as `auth`, `storage`, and extension schemas. Its default schema dump also omits data and custom roles unless the relevant flags are requested. Therefore, replacing the current full `pg_dump` with a default CLI dump would silently change the recovery scope and would not preserve Auth user records or Storage metadata.
+
+Conversely, the current full dump may include Supabase-managed objects that a new Supabase project manages itself. A plain `pg_restore` into another hosted Supabase database is **not approved or verified**: object ownership, managed schemas, extensions, roles, triggers, and platform-managed migrations can cause conflicts or unsafe overrides. Do not run the restore outline against production or a live project.
+
+Before selecting a restore method, inspect the archive with `pg_restore --list` on a trusted machine and compare its contents with the target project's managed schemas. Use a documented Supabase platform restore/clone process where appropriate, or build and rehearse a compatible staged restore procedure. Treat the Supabase project-cloning feature as a separate option whose current availability and limitations must be checked before use.
+
+### Backup consistency and omitted configuration
+
+The database dump and Storage object export happen sequentially, not as one atomic snapshot. If learners or administrators change database records or upload/delete Storage objects while the job is running, the database metadata and object archive may represent slightly different points in time. A restore rehearsal must check for missing objects and orphaned metadata.
+
+The workflow does not by itself reproduce a complete Supabase project. Separately inventory and securely preserve the configuration needed to rebuild:
+- Edge Function source and deployment configuration (source is in GitHub; deployed secrets are not).
+- Auth providers, redirect URLs, email settings, and other Auth configuration.
+- Storage bucket policies/settings and any project-level Storage configuration not captured by the object export.
+- Extensions and their versions, project settings, network restrictions, and relevant integrations.
+- Scheduled jobs and external schedules, including their commands and required secrets.
+- Vault secrets and encryption dependencies. Never assume encrypted values remain readable in another project unless the required encryption root key and supported migration procedure are confirmed.
+
+Do not put secrets, database connection strings, private age identities, or service-role keys in this repository or in a backup manifest. Keep the age private identity offline with a separately protected second copy.
+
+### Minimum acceptance criteria before declaring recovery ready
+
+1. A scheduled or manually dispatched run completes successfully and publishes database, Storage, and checksum assets.
+2. The encrypted database archive decrypts with the offline identity; the checksum manifest verifies; `pg_restore --list` can read the dump.
+3. The Storage archive decrypts, extracts safely, and its manifest matches the exported object count and expected buckets.
+4. A separate, non-production Supabase project is restored using an approved procedure. No production project is used as a test target.
+5. The rehearsal verifies representative learner accounts/Auth records, subscriptions, progress, private answer keys, Storage objects, RLS, functions, cron jobs, and critical Student/Monitor workflows.
+6. Edge Functions, Auth settings, secrets, integrations, and other project configuration are re-established without exposing credentials.
+7. Recovery time and data-loss window are recorded. The rehearsal is repeated after material changes to the backup/restore process.
+
+Until all criteria pass, describe the workflow as **configured in source but unverified**, not as an operational or tested backup.
+
 ## Current operating model
 
 - The workflow runs daily at 02:30 UTC and can also be started manually from GitHub Actions.
@@ -9,7 +49,7 @@ This document describes how to configure and operate the scheduled encrypted Pos
 - The database dump and Storage archive are encrypted with **age** before publication.
 - Encrypted backup parts and a manifest are published as a GitHub Release. The workflow retains the latest seven backup releases.
 - The age **private identity must remain offline**. Only the matching public recipient is stored in GitHub.
-- Supabase Free projects do not include automatic daily platform backups. This scheduled off-site workflow is therefore the configured backup path; the workflow is not operational until all credentials below are present.
+- Supabase Free projects do not include automatic daily platform backups. This repository workflow is the intended off-site backup path; it is not operational until all credentials below are present, and it remains unverified until the restore acceptance criteria in this document pass.
 
 ## Required GitHub Actions configuration
 

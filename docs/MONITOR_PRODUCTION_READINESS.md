@@ -4,11 +4,11 @@ Last verified against the main branch: 17 December 2026.
 
 ## Release evidence
 
-- Latest verified main-branch release: commit `84200aff1b370660546ffffb375d68e946e9e7f2` (17 December 2026), including the Google Drive upload-finalization type correction.
-- Main-branch deployment workflow: [Deploy Studyspace Monitor #2542](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50068375206) — build, complete automated regression suite, production Edge Function type-checks, security/authentication probes, PWA/MIΛ handoff verification, PostgreSQL peer-privacy integration and deployment all completed successfully.
-- Main-branch validation workflow: [Monitor validation #94](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50068375093) — Google Drive Edge Function type-check and frontend type-check/build/tests completed successfully.
-- The Google Drive finalization handler now receives the already validated operation body when invoked internally. This resolves the TypeScript arity error without changing the upload authorization or ownership checks.
-- Earlier release evidence below is retained as historical context; the 17 December run is the latest verification.
+- Latest verified main-branch release: commit `40931222f6c0f3fd88d5f5e3d0309c61d4d5c427` (17 December 2026), including the Supabase-compatible encrypted recovery integration.
+- Main-branch validation workflow: [Monitor validation](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50162364741) — completed successfully.
+- Main-branch deployment workflow: [Deploy Studyspace Monitor](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50162364681) — completed successfully.
+- The encrypted recovery integration is deployed; this is deployment evidence, not proof that a full restore drill has been completed.
+- Earlier release evidence below is retained as historical context; the 17 December recovery deployment is the latest verification.
 
 
 - Main branch commit: `2b409107e9342debae82ac6ab37f61fa9a1628d5`.

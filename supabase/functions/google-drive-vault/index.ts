@@ -630,10 +630,15 @@ async function finalizeFileUpload(request: Request) {
   }
   if(!saved) throw new Error("The verified file record could not be confirmed.");
   const {data:updated,error:updateError}=await ctx.admin.from("studyspace_storage_upload_operations").update({status:"ready",finalized_at:new Date().toISOString()}).eq("id",operationId).eq("status","pending").select("id").maybeSingle();
-  if(updateError) throw new Error("The verified file status could not be finalized.");
-  if(!updated) {
+  let operationReady=!updateError && Boolean(updated);
+  if(!operationReady) {
     const {data:current,error:currentError}=await ctx.admin.from("studyspace_storage_upload_operations").select("status").eq("id",operationId).maybeSingle();
-    if(currentError || current?.status!=="ready") throw new Error("The verified file status could not be finalized.");
+    operationReady=!currentError && current?.status==="ready";
+  }
+  if(!operationReady) {
+    // Never expose a verified file if its upload operation did not reach the ready state.
+    await ctx.admin.from("studyspace_storage_files").update({integrity_status:"failed"}).eq("upload_operation_id",operationId);
+    throw new Error("The verified file status could not be finalized. The file has been blocked from download.");
   }
   await auditStorage(ctx.admin,ctx.userId,"drive_file_upload_completed",{operation_id:operationId,file_id:saved.id,folder_key:op.folder_key,file_size:bytes.byteLength,sha256:hash});
   return json(200,{success:true,file:{id:saved.id,file_name:saved.file_name,file_size:saved.file_size,sha256_hex:saved.sha256_hex,folder_key:saved.folder_key}});

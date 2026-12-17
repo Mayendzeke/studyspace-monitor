@@ -1,0 +1,63 @@
+/* Study Space Motion System — shared, opt-in interaction primitives.
+   Effects are progressive enhancement: controls remain usable without animation. */
+:root {
+  --ss-motion-fast: 140ms;
+  --ss-motion-base: 220ms;
+  --ss-motion-slow: 420ms;
+  --ss-motion-ease: cubic-bezier(.2,.75,.25,1);
+  --ss-motion-spring: cubic-bezier(.2,1.35,.4,1);
+}
+@media (hover:hover) and (pointer:fine) {
+  .ss-motion-tilt { transform-style:preserve-3d; transition:transform var(--ss-motion-base) var(--ss-motion-ease),box-shadow var(--ss-motion-base) var(--ss-motion-ease); }
+  .ss-motion-tilt:hover { transform:perspective(900px) rotateX(2deg) rotateY(-2deg) translateY(-3px); box-shadow:0 14px 32px rgba(20,30,60,.16); }
+  .ss-motion-card-stack { transition:transform var(--ss-motion-base) var(--ss-motion-ease),box-shadow var(--ss-motion-base) var(--ss-motion-ease); }
+  .ss-motion-card-stack:hover { transform:translateY(-4px) rotate(-.35deg); box-shadow:0 16px 34px rgba(20,30,60,.14); }
+  .ss-motion-learn-more { transition:color var(--ss-motion-fast) ease,transform var(--ss-motion-fast) ease; }
+  .ss-motion-learn-more:hover { transform:translateX(3px); }
+  .ss-motion-avatar-group .ss-motion-avatar { transition:transform var(--ss-motion-fast) var(--ss-motion-spring); }
+  .ss-motion-avatar-group:hover .ss-motion-avatar { transform:translateX(calc(var(--ss-avatar-index,0) * 2px)); }
+}
+.ss-motion-number { display:inline-block; animation:ss-number-pop 420ms var(--ss-motion-spring) both; }
+@keyframes ss-number-pop { 0%{transform:scale(.72);opacity:.35} 65%{transform:scale(1.12);opacity:1} 100%{transform:scale(1)} }
+.ss-motion-state { transition:opacity var(--ss-motion-fast) ease,transform var(--ss-motion-fast) ease; }
+.ss-motion-state.is-changing { animation:ss-state-swap 240ms ease both; }
+@keyframes ss-state-swap { 0%{opacity:.25;transform:translateY(5px)} 100%{opacity:1;transform:translateY(0)} }
+.ss-motion-confetti { position:relative; isolation:isolate; }
+.ss-motion-confetti.is-celebrating::after { content:"";position:absolute;inset:-8px;pointer-events:none;z-index:2;background-image:radial-gradient(circle,#927DF5 2px,transparent 3px),radial-gradient(circle,#70D7B6 2px,transparent 3px),radial-gradient(circle,#D9A85B 2px,transparent 3px);background-size:19px 19px,23px 23px,17px 17px;background-position:0 0,8px 5px,13px 11px;animation:ss-confetti-burst 700ms ease-out both; }
+@keyframes ss-confetti-burst { 0%{opacity:0;transform:scale(.35) translateY(8px)} 25%{opacity:1} 100%{opacity:0;transform:scale(1.25) translateY(-16px)} }
+.ss-motion-plus { transition:transform var(--ss-motion-base) var(--ss-motion-spring); }
+.ss-motion-plus[aria-expanded="true"] { transform:rotate(45deg); }
+.ss-motion-icon-swap svg { transition:transform var(--ss-motion-fast) var(--ss-motion-ease),opacity var(--ss-motion-fast) ease; }
+.ss-motion-success { display:inline-grid;place-items:center; }
+.ss-motion-success path { stroke-dasharray:24;stroke-dashoffset:24; }
+.ss-motion-success.is-complete path { animation:ss-check-draw 360ms ease forwards; }
+@keyframes ss-check-draw { to{stroke-dashoffset:0} }
+.ss-motion-error { animation:ss-error-shake 340ms ease both; }
+@keyframes ss-error-shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-4px)} 40%,80%{transform:translateX(4px)} }
+.ss-motion-clear { transition:opacity var(--ss-motion-fast) ease,transform var(--ss-motion-fast) ease; }
+.ss-motion-clear.is-clearing { opacity:0;transform:scale(.96); }
+.ss-motion-skeleton { position:relative;overflow:hidden;background:color-mix(in srgb,currentColor 9%,transparent); }
+.ss-motion-skeleton::after { content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,color-mix(in srgb,currentColor 11%,transparent),transparent);animation:ss-skeleton-shimmer 1.35s ease-in-out infinite; }
+@keyframes ss-skeleton-shimmer { to{transform:translateX(100%)} }
+.ss-motion-reveal { animation:ss-text-reveal 480ms var(--ss-motion-ease) both; }
+@keyframes ss-text-reveal { from{opacity:0;clip-path:inset(0 0 100% 0);transform:translateY(7px)} to{opacity:1;clip-path:inset(0);transform:translateY(0)} }
+.ss-motion-shimmer { background-image:linear-gradient(100deg,currentColor 0%,currentColor 38%,rgba(255,255,255,.72) 50%,currentColor 62%,currentColor 100%);background-size:220% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:ss-text-shimmer 2.2s linear infinite; }
+.ss-motion-organic-shimmer { position:relative;overflow:hidden; }
+.ss-motion-organic-shimmer::after { content:"";position:absolute;inset:-40% auto -40% -35%;width:35%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);transform:skewX(-18deg);animation:ss-organic-shimmer 2.8s ease-in-out infinite;pointer-events:none; }
+@keyframes ss-text-shimmer { to{background-position:220% 0} }
+@keyframes ss-organic-shimmer { 0%,20%{left:-40%;opacity:0} 45%{opacity:1} 80%,100%{left:120%;opacity:0} }
+.ss-motion-dropdown { transform-origin:top center;transition:opacity var(--ss-motion-fast) ease,transform var(--ss-motion-base) var(--ss-motion-ease); }
+.ss-motion-dropdown[hidden] { display:block;opacity:0;transform:translateY(-6px) scaleY(.94);pointer-events:none;visibility:hidden; }
+.ss-motion-toast { animation:ss-toast-in 220ms var(--ss-motion-spring) both; }
+.ss-motion-toast.is-closing { animation:ss-toast-out 160ms ease both; }
+@keyframes ss-toast-in { from{opacity:0;transform:translateY(10px) scale(.98)} to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes ss-toast-out { to{opacity:0;transform:translateY(6px)} }
+.ss-motion-like { transition:transform var(--ss-motion-fast) var(--ss-motion-spring),color var(--ss-motion-fast) ease; }
+.ss-motion-like[aria-pressed="true"] { transform:scale(1.16); }
+.ss-motion-checkbox { position:relative; }
+.ss-motion-checkbox input:checked + .ss-motion-checkbox-mark::after { animation:ss-check-draw 280ms ease forwards; }
+.ss-motion-checkbox-mark::after { content:"";display:block;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);stroke-dasharray:20;stroke-dashoffset:20; }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
+  .ss-motion-tilt:hover,.ss-motion-card-stack:hover,.ss-motion-learn-more:hover { transform:none; }
+}

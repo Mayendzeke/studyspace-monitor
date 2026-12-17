@@ -32,3 +32,21 @@ test("accessible motion primitives expose real interactive semantics", () => {
   assert.match(primitives, /role=\{tone === "error" \? "alert" : "status"\}/);
   assert.match(primitives, /onChange=\{event => onChange\(event\.currentTarget\.checked\)\}/);
 });
+
+const monitorApp = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+
+test("Monitor motion integrations remain attached to real workspace interactions", () => {
+  for (const marker of [
+    "ss-motion-reveal",
+    "stat-value ss-motion-number",
+    "command-workspace-card",
+    "quick-action",
+    "notification-list",
+    "notification-error"
+  ]) {
+    assert.ok(monitorApp.includes(marker), `Missing Monitor motion integration: ${marker}`);
+  }
+  assert.match(motion, /\.quick-action:hover/);
+  assert.match(motion, /\.notification-list li/);
+  assert.match(motion, /\.notification-error/);
+});

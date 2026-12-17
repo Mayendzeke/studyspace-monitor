@@ -510,8 +510,8 @@ function App() {
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
         </div>
         <div className="sidebar-utility-row">
-          <button type="button" className="sidebar-more-button" aria-label="Open workspace shortcuts" aria-expanded={sidebarMoreOpen} onClick={() => setSidebarMoreOpen(value => !value)}><MoreHorizontal size={19}/><span>Workspace menu</span></button>
-          {sidebarMoreOpen && <div className="sidebar-more-popover" role="menu">
+          <button type="button" className="sidebar-more-button ss-motion-gooey" aria-label="Open workspace shortcuts" aria-expanded={sidebarMoreOpen} onClick={() => setSidebarMoreOpen(value => !value)}><MoreHorizontal size={19}/><span>Workspace menu</span></button>
+          {sidebarMoreOpen && <div className="sidebar-more-popover ss-motion-dropdown" role="menu">
             <button type="button" role="menuitem" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')}>Command home</button>
             <button type="button" role="menuitem" onClick={() => navigate('Operations Center')}>Operations Center</button>
             {isFounder && <button type="button" role="menuitem" onClick={() => navigate('Access control')}>Staff access control</button>}

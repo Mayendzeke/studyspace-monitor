@@ -102,6 +102,8 @@ jobs:
           plain="$RUNNER_TEMP/studyspace-$stamp.dump"
           encrypted="$RUNNER_TEMP/studyspace-$stamp.dump.age"
           manifest="$RUNNER_TEMP/studyspace-$stamp.manifest.txt"
+          archive_checksums="$RUNNER_TEMP/studyspace-$stamp.archives.sha256"
+          part_checksums="$RUNNER_TEMP/studyspace-$stamp.parts.sha256"
 
           pg_dump --format=custom --no-owner --no-privileges --dbname "$SUPABASE_DB_URL" --file "$plain"
           age --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$plain"
@@ -113,7 +115,6 @@ jobs:
           tar -czf "$storage_archive" -C "$RUNNER_TEMP" storage-backup
           age --recipient "$BACKUP_AGE_RECIPIENT" --output "$storage_encrypted" "$storage_archive"
 
-          sha256sum "$encrypted" "$storage_encrypted" > "$manifest"
           {
             echo "project_ref=tibcoottzstnqkfpwabk"
             echo "created_at_utc=$stamp"
@@ -122,7 +123,10 @@ jobs:
             echo "storage_format=tar_gzip_encrypted_age"
             echo "encryption=age"
             echo "plaintext_removed=true"
-          } >> "$manifest"
+            echo "archive_checksums_file=$(basename "$archive_checksums")"
+            echo "part_checksums_file=$(basename "$part_checksums")"
+          } > "$manifest"
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$encrypted")" "$(basename "$storage_encrypted")" > "$archive_checksums")
           rm -f "$plain" "$storage_archive"
           rm -rf "$storage_dir"
           test -s "$encrypted"
@@ -144,9 +148,13 @@ jobs:
           storage_prefix="$RUNNER_TEMP/studyspace-storage-$stamp.part-"
           split -b 1800M -d --additional-suffix=.age "$BACKUP_FILE" "$db_prefix"
           split -b 1800M -d --additional-suffix=.age "$STORAGE_BACKUP_FILE" "$storage_prefix"
-          sha256sum "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age >> "$BACKUP_MANIFEST"
+          (cd "$RUNNER_TEMP" && sha256sum studyspace-db-$stamp.part-*.age studyspace-storage-$stamp.part-*.age > "$part_checksums")
+          test -s "$archive_checksums"
+          test -s "$part_checksums"
+          echo "BACKUP_ARCHIVE_CHECKSUMS=$archive_checksums" >> "$GITHUB_ENV"
+          echo "BACKUP_PART_CHECKSUMS=$part_checksums" >> "$GITHUB_ENV"
           tag="studyspace-backup-$stamp"
-          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted PostgreSQL and Supabase Storage recovery snapshot. Keep the age private identity offline."
+          gh release create "$tag" "$RUNNER_TEMP"/studyspace-db-$stamp.part-*.age "$RUNNER_TEMP"/studyspace-storage-$stamp.part-*.age "$BACKUP_MANIFEST" "$BACKUP_ARCHIVE_CHECKSUMS" "$BACKUP_PART_CHECKSUMS" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Study Space encrypted backup $stamp" --notes "Age-encrypted PostgreSQL and Supabase Storage recovery snapshot. Keep the age private identity offline."
           gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt | jq -r '[.[] | select(.tagName | startswith("studyspace-backup-"))] | sort_by(.createdAt) | reverse | .[7:][] | .tagName' | while IFS= read -r old_tag; do
             [[ -z "$old_tag" ]] || gh release delete "$old_tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done
@@ -155,6 +163,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: studyspace-db-backup-${{ github.run_id }}
-          path: ${{ env.BACKUP_MANIFEST }}
+          path: |
+            ${{ env.BACKUP_MANIFEST }}
+            ${{ env.BACKUP_ARCHIVE_CHECKSUMS }}
+            ${{ env.BACKUP_PART_CHECKSUMS }}
           if-no-files-found: error
           retention-days: 7

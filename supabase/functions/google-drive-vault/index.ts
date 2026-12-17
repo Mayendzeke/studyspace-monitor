@@ -576,7 +576,7 @@ async function uploadFileRequest(request: Request) {
     finalizeHeaders.delete("Content-Encoding");
     finalizeHeaders.set("Content-Type","application/json");
     const finalizeRequest=new Request(request.url,{method:"POST",headers:finalizeHeaders,body:JSON.stringify({operation_id:operationId})});
-    const finalized=await finalizeFileUpload(finalizeRequest);
+    const finalized=await finalizeFileUpload(finalizeRequest,{operation_id:operationId});
     if(!finalized.ok) return finalized;
     return finalized;
   } catch(error) {

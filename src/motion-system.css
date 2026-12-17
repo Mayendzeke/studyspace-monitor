@@ -61,3 +61,7 @@
   *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
   .ss-motion-tilt:hover,.ss-motion-card-stack:hover,.ss-motion-learn-more:hover { transform:none; }
 }
+
+/* Gooey-style action reveal: pair with a real expandable action group. */
+.ss-motion-gooey { transform-origin:center; transition:transform var(--ss-motion-base) var(--ss-motion-spring),filter var(--ss-motion-base) ease; }
+.ss-motion-gooey[aria-expanded="true"] { transform:scale(1.04); filter:drop-shadow(0 5px 10px rgba(80,65,170,.18)); }

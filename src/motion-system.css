@@ -65,3 +65,15 @@
 /* Gooey-style action reveal: pair with a real expandable action group. */
 .ss-motion-gooey { transform-origin:center; transition:transform var(--ss-motion-base) var(--ss-motion-spring),filter var(--ss-motion-base) ease; }
 .ss-motion-gooey[aria-expanded="true"] { transform:scale(1.04); filter:drop-shadow(0 5px 10px rgba(80,65,170,.18)); }
+
+/* Screen-level adoption: Monitor command centre, metrics and operational records. */
+@media (hover:hover) and (pointer:fine) {
+  .command-workspace-card,.stat-card,.panel { transition:transform var(--ss-motion-base) var(--ss-motion-ease),box-shadow var(--ss-motion-base) var(--ss-motion-ease),border-color var(--ss-motion-base) ease; }
+  .command-workspace-card:hover,.stat-card:hover { transform:perspective(1000px) translateY(-3px) rotateX(1deg); box-shadow:0 14px 30px rgba(20,30,60,.14); }
+  .panel:hover { border-color:rgba(130,118,227,.24); }
+}
+.stat-value { display:inline-block; animation:ss-number-pop 420ms var(--ss-motion-spring) both; }
+.primary-button,.subtle-button,.text-button,.icon-button,.nav-item { transition:transform var(--ss-motion-fast) var(--ss-motion-ease),background-color var(--ss-motion-fast) ease,box-shadow var(--ss-motion-fast) ease; }
+.primary-button:active,.subtle-button:active,.icon-button:active,.nav-item:active { transform:scale(.97); }
+.command-workspace-card:focus-visible,.stat-card:focus-within { outline:2px solid rgba(130,118,227,.6);outline-offset:3px; }
+.notification-list li { animation:ss-text-reveal 300ms var(--ss-motion-ease) both; }

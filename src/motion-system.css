@@ -97,3 +97,12 @@
 .ss-motion-toast button { border:0;background:transparent;color:inherit;font:inherit;cursor:pointer; }
 .ss-motion-success { display:inline-block; }
 .ss-motion-success[aria-hidden="true"] { visibility:hidden; }
+
+/* Real Monitor outcomes: quick actions, activity feed and operation feedback. */
+.quick-action { transition:transform var(--ss-motion-fast) var(--ss-motion-ease),background-color var(--ss-motion-fast) ease,box-shadow var(--ss-motion-fast) ease; }
+@media (hover:hover) and (pointer:fine) {
+  .quick-action:hover { transform:translateX(3px); }
+}
+.dashboard-activity-row { animation:ss-text-reveal 300ms var(--ss-motion-ease) both; }
+.inline-message[role="status"] { animation:ss-text-reveal 260ms var(--ss-motion-ease) both; }
+.inline-message[role="alert"],.notification-error,.error-message { animation:ss-error-shake 340ms ease both; }

@@ -187,7 +187,7 @@ try {
 }
 ```
 
-Run this from a folder containing the downloaded `restore-storage.mjs` file. It creates missing buckets, uploads the backed-up objects, and verifies object counts against the manifest. It does not accept the production project URL.
+Run this from a folder containing the downloaded `restore-storage.mjs` file. It creates missing buckets, uploads the backed-up objects, and verifies object counts against the manifest. It does not accept the production project URL. The current restore script reapplies bucket settings, object bytes, content type, and cache-control; it does not yet restore arbitrary custom per-object user metadata. Treat that metadata as captured evidence in the manifest, not as restored state, and record this limitation in the recovery drill.
 
 ### 7. Verify the restored project
 

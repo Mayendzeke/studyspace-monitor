@@ -3356,3 +3356,19 @@ button:focus-visible{outline-color:#5d45c8}
 .app-shell .monitor-labs-practice-card:hover {
   transform: none !important;
 }
+
+
+/* Google Drive upload controls: keep the action directly beside the selected file. */
+.drive-upload-panel{display:grid;gap:14px;margin:14px 0 20px;padding:17px;border:1px solid var(--border);border-radius:14px;background:var(--panel-strong);min-width:0}
+.drive-upload-heading strong{display:block;color:var(--ink);font-size:13px}
+.drive-upload-heading p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.6}
+.drive-upload-fields{margin:0}
+.drive-upload-fields select{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+.drive-selected-file{display:flex;align-items:center;gap:10px;min-width:0;margin:0;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--purple)}
+.drive-selected-file>span{display:grid;gap:3px;min-width:0}
+.drive-selected-file strong{overflow-wrap:anywhere;color:var(--ink);font-size:11px}
+.drive-selected-file small{color:var(--muted);font-size:10px}
+.drive-upload-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.drive-upload-actions .primary-button{min-width:170px;min-height:44px}
+.drive-upload-actions>span{color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:640px){.drive-upload-panel{padding:13px}.drive-upload-actions{align-items:stretch;flex-direction:column}.drive-upload-actions .primary-button{width:100%}}

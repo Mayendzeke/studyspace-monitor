@@ -598,7 +598,7 @@ function App() {
           </div>
         </header>
 
-        <div className="content-wrap">
+        <div className="content-wrap ss-motion-reveal">
           {isFounder && page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
           {page === 'Operations Center' && <OperationsCenterPage />}
           {isFounder && page === 'Access control' && canManageRoles && <AccessControlPage />}

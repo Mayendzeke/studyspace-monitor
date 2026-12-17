@@ -1,8 +1,15 @@
 # Study Space Monitor — production readiness and remaining work
 
-Last verified against the main branch: 5 December 2026.
+Last verified against the main branch: 17 December 2026.
 
 ## Release evidence
+
+- Latest verified main-branch release: commit `84200aff1b370660546ffffb375d68e946e9e7f2` (17 December 2026), including the Google Drive upload-finalization type correction.
+- Main-branch deployment workflow: [Deploy Studyspace Monitor #2542](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50068375206) — build, complete automated regression suite, production Edge Function type-checks, security/authentication probes, PWA/MIΛ handoff verification, PostgreSQL peer-privacy integration and deployment all completed successfully.
+- Main-branch validation workflow: [Monitor validation #94](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50068375093) — Google Drive Edge Function type-check and frontend type-check/build/tests completed successfully.
+- The Google Drive finalization handler now receives the already validated operation body when invoked internally. This resolves the TypeScript arity error without changing the upload authorization or ownership checks.
+- Earlier release evidence below is retained as historical context; the 17 December run is the latest verification.
+
 
 - Main branch commit: `2b409107e9342debae82ac6ab37f61fa9a1628d5`.
 - GitHub Actions run: [Deploy Studyspace Monitor #1863](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/47508615285).

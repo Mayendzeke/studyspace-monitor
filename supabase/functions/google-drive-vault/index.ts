@@ -585,9 +585,9 @@ async function uploadFileRequest(request: Request) {
     throw error;
   }
 }
-async function finalizeFileUpload(request: Request) {
+async function finalizeFileUpload(request: Request, body: Record<string, unknown>) {
   requiredEnv();
-  const ctx=await authenticateFounder(request), body=await request.json().catch(()=>null);
+  const ctx=await authenticateFounder(request);
   const operationId=typeof body?.operation_id==="string" && /^[0-9a-f-]{36}$/i.test(body.operation_id)?body.operation_id:"";
   if(!operationId) return json(400,{error:"A valid upload operation is required."});
   const {data:op,error:opError}=await ctx.admin.from("studyspace_storage_upload_operations").select("id,folder_key,file_name,mime_type,expected_size,actor_user_id,status,expires_at").eq("id",operationId).eq("actor_user_id",ctx.userId).maybeSingle();
@@ -645,9 +645,9 @@ async function listRegisteredFiles(request: Request) {
   if(error) throw new Error("The verified file register could not be loaded.");
   return json(200,{success:true,files:data??[]});
 }
-async function downloadRegisteredFile(request: Request) {
+async function downloadRegisteredFile(request: Request, body: Record<string, unknown>) {
   requiredEnv();
-  const ctx=await authenticateFounder(request), body=await request.json().catch(()=>null);
+  const ctx=await authenticateFounder(request);
   const rawFileId=typeof body?.file_id==="string"?body.file_id.trim():"";
   const fileId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawFileId)?rawFileId:"";
   if(!fileId) {
@@ -707,9 +707,9 @@ Deno.serve(async (request) => {
     if (action === "check") return await checkDriveAccess(request);
     if (action === "folders") return await listDriveFolders(request);
     if (action === "provision_folders") return await provisionDriveFolders(request);
-    if (action === "upload_finalize") return await finalizeFileUpload(request);
+    if (action === "upload_finalize") return await finalizeFileUpload(request, body);
     if (action === "files") return await listRegisteredFiles(request);
-    if (action === "download") return await downloadRegisteredFile(request);
+    if (action === "download") return await downloadRegisteredFile(request, body);
     return json(400, { error: "Unsupported action." });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });

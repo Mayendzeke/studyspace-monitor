@@ -1,5 +1,8 @@
 // Gemini 2.5 Flash retired on 20 October 2026. Use the current stable Flash model.
 export const GEMINI_MODEL = "gemini-3.8-flash";
+// The Supabase Free plan allows 150 seconds of Edge Function wall-clock time.
+// Keep Gemini generation below that ceiling to leave time for validation and audit writes.
+export const GEMINI_REQUEST_BUDGET_MS = 115_000;
 export const GEMMA_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 export type ProviderResult = {
@@ -105,7 +108,6 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
   const requestInit: RequestInit = {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    signal: AbortSignal.timeout(60000),
     body: JSON.stringify({
       ...(options.systemPrompt ? { systemInstruction: { parts: [{ text: options.systemPrompt }] } } : {}),
       contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -117,25 +119,35 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
     }),
   };
 
-  // One bounded retry protects against transient 502/503/504 or network
-  // interruptions. Quota (429), authentication, safety and content errors
-  // are returned immediately; this path never switches to a paid provider.
+  // Supabase Free permits 150s of Edge Function wall-clock execution.
+  // Give the Gemini request at most 115s, leaving a buffer for DB checks,
+  // structured-output validation and the audit response.
+  // One transient 502/503/504 or network retry shares this single deadline;
+  // quotas, auth, safety and content errors are never retried or paid-fallback.
+  const deadline = Date.now() + GEMINI_REQUEST_BUDGET_MS;
   let response: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
+    const remainingMs = Math.floor(deadline - Date.now());
+    if (remainingMs < 1000) {
+      throw new Error("Gemini did not finish within the 115-second generation budget. Nothing was saved; resume the batch to retry the first incomplete chapter.");
+    }
     try {
-      const received = await fetch(requestUrl, requestInit);
+      const received = await fetch(requestUrl, {
+        ...requestInit,
+        signal: AbortSignal.timeout(remainingMs),
+      });
       if (attempt === 1 || ![502, 503, 504].includes(received.status)) {
         response = received;
         break;
       }
-      console.warn("[MIΛ Provider] Gemini returned a transient HTTP " + received.status + "; retrying once.");
+      console.warn("[MIΛ Provider] Gemini returned a transient HTTP " + received.status + "; retrying once within the shared 115-second deadline.");
       try { await received.body?.cancel(); } catch { /* Ignore an already-closed response body. */ }
     } catch (error) {
       if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-        throw new Error("Gemini timed out after 60 seconds.");
+        throw new Error("Gemini did not finish within the 115-second generation budget. Nothing was saved; resume the batch to retry the first incomplete chapter.");
       }
       if (attempt === 1) throw new Error("Gemini could not be reached after one bounded retry.");
-      console.warn("[MIΛ Provider] Gemini network request failed; retrying once.");
+      console.warn("[MIΛ Provider] Gemini network request failed; retrying once within the shared 115-second deadline.");
     }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }

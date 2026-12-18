@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, BookOpenCheck, CheckCircle2, CirclePause, Clock3, Play, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
+import { AlertTriangle, BookOpenCheck, CheckCircle2, Clock3, Pause, Play, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import './reading-library-batch-completer.css'
 
@@ -355,7 +355,7 @@ export default function ReadingLibraryBatchCompleter() {
     <div className="reading-batch-footer">
       <div><strong>{savedChapters}</strong><span> chapter(s) saved this session</span>{plannedChapters > 0 && <small>of {plannedChapters} planned at the start</small>}</div>
       {isRunning
-        ? <button type="button" className="secondary-button" onClick={pauseBatch}><CirclePause size={16}/> Pause after this chapter</button>
+        ? <button type="button" className="secondary-button" onClick={pauseBatch}><Pause size={16}/> Pause after this chapter</button>
         : <button type="button" className="primary-button" onClick={() => void runBatch()} disabled={loading || !eligibleBooks.length || Boolean(running.current)}>
             {phase === 'complete' ? <CheckCircle2 size={16}/> : phase === 'paused' ? <RefreshCw size={16}/> : <Play size={16}/>}
             {loading ? 'Checking manuscripts…' : phase === 'complete' ? 'Refresh manuscript status' : phase === 'paused' ? 'Resume batch' : 'Start completion batch'}

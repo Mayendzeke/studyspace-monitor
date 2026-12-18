@@ -37,9 +37,11 @@ The database enforces the 3,000-word chapter and 30,000-word book thresholds. Mo
 The production catalogue was checked against the database word counts:
 
 - 9 manuscript records are present.
-- *The Lantern Ledger* is published and passes the length threshold (10 chapters; 36,675 words; shortest chapter 3,024 words).
-- *Nala and the Wind Map* remains a draft but passes the length threshold (10 chapters; 34,356 words; shortest chapter 3,057 words).
-- The other 7 records remain drafts and do not yet meet the complete-book length threshold or do not yet contain chapters.
+- *The Lantern Ledger* is published and passes the length threshold (10 chapters; 36,675 words; shortest chapter 3,024 words). Its chapter glossary, six published questions and private answer-key checks also pass.
+- *Nala and the Wind Map* remains a draft but passes the length threshold (10 chapters; 34,356 words; shortest chapter 3,057 words). Its chapter glossary, six published questions and private answer-key checks also pass; it remains unpublished pending the formal book-level review workflow.
+- *The Clockmaker's Last Secret* and *The Girl Who Borrowed the Stars* each have 10 chapters but remain far below the 3,000-word minimum (shortest chapters: 358 and 170 words respectively); their chapter glossaries and learner-facing question publication are also incomplete.
+- *The River Remembers* and *Tiko and the Rain Drum* each have 10 chapters and their glossary/question checks are present, but their shortest chapters are only 1,083 and 1,078 words. They require expansion before review.
+- *The Last Team on the Field*, *The Map Beneath the Mountain* and *The Ninth Bell* have no chapters yet.
 
 Passing the length gate does not replace the separate comprehension, editorial, age-suitability or siSwati language-review requirements. Drafts remain unpublished until every gate is satisfied.
 

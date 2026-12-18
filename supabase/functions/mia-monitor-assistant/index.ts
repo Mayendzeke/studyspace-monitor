@@ -272,7 +272,7 @@ Deno.serve(async (request: Request) => {
       const readingLength = collectionType === "long_novel" ? "long" : collectionType === "short_novel" ? "medium" : "short";
       const chapterCount = 1;
       const plannedChapterCount = collectionType === "long_novel" ? 20 : collectionType === "short_novel" ? 15 : 13;
-      const targetChapterWords = collectionType === "long_novel" ? 1300 : 1000;
+      const targetChapterWords = collectionType === "long_novel" ? 4000 : 3500;
       if (genre.length < 2 || educationLevel.length < 2 || ageMin < 9 || ageMax > 120 || ageMax < ageMin || !audienceLevels.length) {
         return json(400, { error: "Check the genre, education level, age range and audience levels. The library supports readers aged 9 and above." });
       }
@@ -285,7 +285,7 @@ Deno.serve(async (request: Request) => {
         "Write for the exact age range and education level supplied. Be inclusive, culturally respectful, emotionally intelligent and safe. Do not include sexual content, graphic violence, self-harm, extremist propaganda, dangerous instructions, or humiliating stereotypes.",
         "Weave the requested learning focus naturally into the plot through science, geography, history, environment, technology, civic responsibility, health literacy, financial literacy and practical life lessons. Keep factual claims conservative and accurate; never invent statistics or present fiction as medical advice.",
         "When language is siSwati, write the story, chapter titles, questions, explanations and glossary terms in clear standard siSwati. Do not switch into English except in the glossary translation field. When language is English, write clear, age-appropriate English and use siSwati only for glossary translations.",
-        "Return only valid JSON. The chapters array must contain exactly the requested number of chapters. Each chapter must have a complete, coherent narrative, a chapter glossary and exactly 6 comprehension/revision questions. Questions must test literal understanding, inference, vocabulary, sequence, grammar or critical thinking. Use only question_type values multiple_choice, short_answer, true_false or fill_blank; skill values literal, inferential, vocabulary, critical_thinking, grammar or sequence; difficulty values easy, medium or hard. Every chapter must contain at least 1,000 words; aim for approximately " + targetChapterWords + " words. The first generation creates only the opening chapter; further chapters are generated sequentially so the free-tier model can produce complete chapters without truncating a whole novel into a short response.",
+        "Return only valid JSON. The chapters array must contain exactly the requested number of chapters. Each chapter must have a complete, coherent narrative, a chapter glossary and exactly 6 comprehension/revision questions. Questions must test literal understanding, inference, vocabulary, sequence, grammar or critical thinking. Use only question_type values multiple_choice, short_answer, true_false or fill_blank; skill values literal, inferential, vocabulary, critical_thinking, grammar or sequence; difficulty values easy, medium or hard. Every chapter must contain 3,000–5,000 words; aim for approximately " + targetChapterWords + " words. The first generation creates only the opening chapter; further chapters are generated sequentially so the free-tier model can produce complete chapters without truncating a whole novel into a short response.",
         "For multiple_choice provide 4 concise options and one exact answer_key. For true_false provide options True and False. For short_answer and fill_blank use an empty options array and provide answer_key plus accepted_answers. Keep answer_key, accepted_answers and explanation in the JSON; the server stores them privately and never returns them in public question rows.",
         "Do not include email addresses, phone numbers, student identifiers, passwords, or personal details. Do not include external links in the story."
       ].join(" ");
@@ -342,7 +342,7 @@ Deno.serve(async (request: Request) => {
         if (!raw || typeof raw !== "object") throw new Error("A generated chapter was malformed.");
         const chapter = raw as Record<string, unknown>;
         const chapterTitle = String(chapter.title || "").trim().slice(0, 180);
-        const chapterBody = String(chapter.body || "").trim().slice(0, 24000);
+        const chapterBody = String(chapter.body || "").trim().slice(0, 32000);
         const chapterGlossary = Array.isArray(chapter.glossary) ? chapter.glossary.slice(0, 15).flatMap((v: unknown) => {
           if (!v || typeof v !== "object") return [];
           const row = v as Record<string, unknown>;
@@ -353,7 +353,7 @@ Deno.serve(async (request: Request) => {
         }) : [];
         const rawQuestions = Array.isArray(chapter.questions) ? chapter.questions : [];
         const initialChapterWords = chapterBody ? chapterBody.split(/\s+/).filter(Boolean).length : 0;
-        if (chapterTitle.length < 2 || initialChapterWords < 1000 || rawQuestions.length !== 6) throw new Error("A chapter must contain at least 1,000 words and exactly six comprehension questions.");
+        if (chapterTitle.length < 2 || initialChapterWords < 3000 || initialChapterWords > 5000 || rawQuestions.length !== 6) throw new Error("A chapter must contain 3,000–5,000 words and exactly six comprehension questions.");
         const questions = rawQuestions.map((rawQuestion: unknown, qIndex: number) => {
           if (!rawQuestion || typeof rawQuestion !== "object") throw new Error("A comprehension question was malformed.");
           const q = rawQuestion as Record<string, unknown>;
@@ -474,16 +474,16 @@ Deno.serve(async (request: Request) => {
       if (chapterError) return json(503, { error: "The existing manuscript chapters could not be checked." });
       const existing = previousChapters ?? [];
       const countWords = (value: unknown) => String(value || "").trim().split(/\s+/).filter(Boolean).length;
-      const firstShortChapter = existing.find((row: { chapter_number: number; body: string }) => countWords(row.body) < 1000);
+      const firstShortChapter = existing.find((row: { chapter_number: number; body: string }) => countWords(row.body) < 3000);
       const nextAvailableChapterNumber = existing.length ? Math.max(...existing.map((row: { chapter_number: number }) => row.chapter_number)) + 1 : 1;
       const requestedChapterNumber = Number(body.chapterNumber ?? firstShortChapter?.chapter_number ?? nextAvailableChapterNumber);
       if (!Number.isInteger(requestedChapterNumber) || requestedChapterNumber < 1 || requestedChapterNumber > 300) return json(400, { error: "The chapter number must be between 1 and 300." });
       const existingTarget = existing.find((row: { chapter_number: number }) => row.chapter_number === requestedChapterNumber);
-      const isRevision = Boolean(existingTarget && countWords(existingTarget.body) < 1000);
-      if (existingTarget && !isRevision) return json(409, { error: "This chapter already meets the 1,000-word minimum. Select a short chapter or generate the next chapter." });
+      const isRevision = Boolean(existingTarget && countWords(existingTarget.body) < 3000);
+      if (existingTarget && !isRevision) return json(409, { error: "This chapter already meets the 3,000-word minimum. Select a short chapter or generate the next chapter." });
       if (!existingTarget && requestedChapterNumber !== nextAvailableChapterNumber) return json(409, { error: "Generate chapters in sequence. The next available chapter is " + nextAvailableChapterNumber + "." });
       const readingLength = String(book.reading_length);
-      const targetWords = readingLength === "long" ? 1300 : 1000;
+      const targetWords = readingLength === "long" ? 4000 : 3500;
       const plannedChapters = readingLength === "long" ? 20 : readingLength === "medium" ? 15 : 13;
       const previousContext = existing.filter((row: { chapter_number: number }) => row.chapter_number < requestedChapterNumber).slice(-3).map((row: { chapter_number: number; title: string; body: string }) =>
         "Chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(-1100)
@@ -513,7 +513,7 @@ Deno.serve(async (request: Request) => {
         "Learner age range: " + book.age_min + "–" + book.age_max,
         "Reading length: " + readingLength,
         "Chapter: " + requestedChapterNumber + " of approximately " + plannedChapters,
-        "Target chapter length: approximately " + targetWords + " words. The chapter must never be shorter than 1,000 words; continue writing before returning JSON if needed.",
+        "Target chapter length: approximately " + targetWords + " words. Every chapter must contain 3,000–5,000 words. Continue writing before returning JSON if needed, and do not exceed 5,000 words.",
         "Synopsis: " + book.synopsis,
         "Learning outcomes: " + book.learning_outcomes.join("; "),
         previousContext ? "Continuity context from earlier chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting, and central story question.",
@@ -549,7 +549,7 @@ Deno.serve(async (request: Request) => {
       const rawQuestions = Array.isArray(manuscript.comprehension_questions) ? manuscript.comprehension_questions : [];
       const allowedTypes = new Set(["multiple_choice", "short_answer", "true_false", "fill_blank", "matching"]);
       const allowedSkills = new Set(["literal", "inferential", "vocabulary", "critical_thinking", "grammar", "sequence"]);
-      if (chapterTitle.length < 3 || chapterTitle.length > 180 || wordCount < Math.max(1000, Math.floor(targetWords * 0.8)) || wordCount > Math.ceil(targetWords * 1.8)) {
+      if (chapterTitle.length < 3 || chapterTitle.length > 180 || wordCount < 3000 || wordCount > 5000) {
         return json(422, { error: "The chapter did not meet its title or length quality checks. Nothing was saved; generate it again." });
       }
       if (glossary.length < 5 || glossary.some((item: unknown) => !item || typeof item !== "object" || !["term", "definition", "example", "translation"].every(key => typeof (item as Record<string, unknown>)[key] === "string" && String((item as Record<string, unknown>)[key]).trim()))) {

@@ -1,14 +1,15 @@
 # Study Space Monitor — production readiness and remaining work
 
-Last verified against the main branch: 17 December 2026.
+Last verified against the main branch: 18 December 2026.
 
 ## Release evidence
 
-- Latest verified main-branch release: commit `40931222f6c0f3fd88d5f5e3d0309c61d4d5c427` (17 December 2026), including the Supabase-compatible encrypted recovery integration.
-- Main-branch validation workflow: [Monitor validation](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50162364741) — completed successfully.
-- Main-branch deployment workflow: [Deploy Studyspace Monitor](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50162364681) — completed successfully.
-- The encrypted recovery integration is deployed; this is deployment evidence, not proof that a full restore drill has been completed.
-- Earlier release evidence below is retained as historical context; the 17 December recovery deployment is the latest verification.
+- Latest main-branch source checkpoint: `e28b9561c04dd281c4fd3fa90b9e4fdff9382b3b` (18 December 2026), including the current Google Drive storage design status.
+- Latest Monitor validation: [run #50294872139](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50294872139) — passed.
+- Latest Monitor deployment: [run #50294872159](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50294872159) — passed.
+- The verified Drive download control fix is included in main commit `45b4d092536c6fe42880526850a07bb5f94fa5bf`; its Monitor validation and production deployment both passed.
+- The encrypted recovery integration remains deployed. The scheduled encrypted backup workflow also completed successfully on 18 December (run [#50259034909](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50259034909)); a successful backup job is not proof that an isolated restore drill passed.
+- Bulk migration of existing Supabase Storage objects and the isolated restore drill remain outstanding. Earlier release evidence below is retained as historical context.
 
 
 - Main branch commit: `2b409107e9342debae82ac6ab37f61fa9a1628d5`.

@@ -22,7 +22,14 @@ for (const name of adminFunctions) {
     assert.ok(provider.includes('Deno.env.get("GEMINI_API_KEY")'));
     assert.ok(provider.includes('Deno.env.get("CLOUDFLARE_ACCOUNT_ID")'));
     assert.ok(provider.includes('Deno.env.get("CLOUDFLARE_API_TOKEN")'));
-    assert.ok(provider.includes("AbortSignal.timeout(60000)"));
+    if (name === "mia-monitor-assistant") {
+      assert.ok(provider.includes("GEMINI_REQUEST_BUDGET_MS = 115_000"));
+      assert.ok(provider.includes("signal: AbortSignal.timeout(remainingMs)"));
+      assert.ok(!provider.includes("AbortSignal.timeout(60000)"), "Reading Library generation must not retain the old 60-second timeout.");
+      assert.ok(provider.includes("115-second generation budget"));
+    } else {
+      assert.ok(provider.includes("AbortSignal.timeout(60000)"));
+    }
     assert.ok(provider.includes("AbortSignal.timeout(45000)"));
     assert.ok(!provider.includes("backup: \"Disabled\""));
     assert.ok(!provider.includes("No paid AI fallback is enabled"));

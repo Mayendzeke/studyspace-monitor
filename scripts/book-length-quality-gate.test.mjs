@@ -20,9 +20,9 @@ test("every chapter independently needs at least 3,000 words", () => {
 
 test("the final database word counter uses whitespace classes and retains the publication trigger", () => {
   assert.match(regexFix, /\[\[:space:\]\]\+/);
-  assert.match(initialGate, /before insert or update of status/i);
-  assert.match(initialGate, /private\.guard_studyspace_book_length/);
-  assert.match(initialGate, /studyspace_books_z_length_guard/);
+  assert.match(triggerMigration, /before insert or update of status/i);
+  assert.match(triggerMigration, /private\\.guard_studyspace_book_length/);
+  assert.match(triggerMigration, /studyspace_books_z_length_guard/);
 });
 
 test("Monitor generation, expansion and review controls use the same 3,000-word minimum", () => {

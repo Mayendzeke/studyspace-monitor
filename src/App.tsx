@@ -150,13 +150,8 @@ function App() {
 
   useEffect(() => {
     const handleOffline = () => setIsOnline(false)
-    const handleOnline = () => window.location.reload()
     window.addEventListener("offline", handleOffline)
-    window.addEventListener("online", handleOnline)
-    return () => {
-      window.removeEventListener("offline", handleOffline)
-      window.removeEventListener("online", handleOnline)
-    }
+    return () => window.removeEventListener("offline", handleOffline)
   }, [])
 
   useEffect(() => {

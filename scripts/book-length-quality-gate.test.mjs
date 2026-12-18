@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const initialGate = readFileSync("supabase/migrations/20261214140000_reading_room_answer_marking_and_3000_word_release_gate.sql", "utf8");
 const regexFix = readFileSync("supabase/migrations/20261214141000_reading_room_word_count_regex_fix.sql", "utf8");
+const triggerMigration = readFileSync("supabase/migrations/20261210181637_studyspace_book_length_quality_gate.sql", "utf8");
 
 test("manuscripts need at least ten chapters and 30,000 words before review", () => {
   assert.match(initialGate, /v_chapters < 10/);

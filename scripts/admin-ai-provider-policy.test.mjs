@@ -101,10 +101,16 @@ test("Monitor toolbar removes redundant breadcrumb and duplicate quick actions",
   assert.ok(header.includes("aria-label=\"Sign out\""));
 });
 
-test("Gemini 3.8 Flash request uses supported generation configuration", () => {
+test("Gemini 3.8 Flash low thinking is scoped to Monitor long-chapter generation", () => {
   for (const name of adminFunctions) {
     const provider = readFileSync(`supabase/functions/${name}/provider.ts`, "utf8");
-    assert.ok(!provider.includes("thinkingLevel"), `${name} must not send thinkingLevel to the Gemini 2.5 series.`);
-    assert.ok(!provider.includes("thinkingConfig"), `${name} must leave Gemini thinking configuration at the model default for compatibility.`);
+    if (name === "mia-monitor-assistant") {
+      assert.ok(provider.includes('thinkingConfig: { thinkingLevel: "LOW" }'));
+      assert.ok(provider.includes("Math.min(65_536"));
+      assert.ok(provider.includes("lowThinking: options.lowThinking === true"));
+    } else {
+      assert.ok(!provider.includes("thinkingLevel"), `${name} keeps its existing model-default thinking configuration.`);
+      assert.ok(!provider.includes("thinkingConfig"), `${name} keeps its existing model-default thinking configuration.`);
+    }
   }
 });

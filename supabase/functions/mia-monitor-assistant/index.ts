@@ -530,7 +530,7 @@ Deno.serve(async (request: Request) => {
       let generated: Awaited<ReturnType<typeof generateWithGeminiOnly>>;
       try {
         generated = await generateWithGeminiOnly(prompt, {
-          maxTokens: 7800, jsonMode: true,
+          maxTokens: 65_536, jsonMode: true, lowThinking: true,
           requiredJsonKeys: ["chapter_title", "chapter_body", "glossary", "comprehension_questions", "continuity_summary"],
           systemPrompt,
         });

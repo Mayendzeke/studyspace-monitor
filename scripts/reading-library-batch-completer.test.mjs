@@ -6,6 +6,7 @@ const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8")
 const batch = readFileSync("src/components/ReadingLibraryBatchCompleter.tsx", "utf8");
 const batchCss = readFileSync("src/components/reading-library-batch-completer.css", "utf8");
 const provider = readFileSync("supabase/functions/mia-monitor-assistant/provider.ts", "utf8");
+const index = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
 const monitorStyles = readFileSync("src/styles.css", "utf8");
 
 test("Reading Library exposes the Founder-only resumable completion batch", () => {
@@ -91,4 +92,14 @@ test("Reading Library tells the Founder to keep the page open during longer chap
   assert.match(batch, /up to about two minutes/);
   assert.match(batch, /Keep this page open/);
   assert.match(batch, /115 seconds on the Free plan/);
+});
+
+
+test("book chapter generation has sufficient response budget and diagnoses output truncation", () => {
+  assert.match(provider, /Math\.min\(65_536/);
+  assert.match(provider, /thinkingConfig: \{ thinkingLevel: "LOW" \}/);
+  assert.match(index, /maxTokens: 65_536, jsonMode: true, lowThinking: true/);
+  assert.match(provider, /finishReason === "MAX_TOKENS"/);
+  assert.match(provider, /usageMetadata\?\.thoughtsTokenCount/);
+  assert.match(provider, /Nothing was saved/);
 });

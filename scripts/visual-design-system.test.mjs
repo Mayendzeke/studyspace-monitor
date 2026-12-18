@@ -53,3 +53,41 @@ test("Monitor light and dark palettes meet WCAG AA text contrast", () => {
   assert.ok(contrastRatio("#F4F0EC", "#5D45C8") >= 4.5);
   assert.ok(contrastRatio("#927DF5", "#0A1931") >= 4.5);
 });
+
+
+test("Monitor topbar, headings and controls wrap at narrow widths instead of overlapping", () => {
+  assert.match(css, /Cross-screen layout hardening/);
+  assert.match(css, /\.topbar\s*\{[^}]*height:auto/s);
+  assert.match(css, /\.topbar-actions\s*\{[^}]*flex-wrap:wrap/s);
+  assert.match(css, /\.toolbar-context strong\s*\{[^}]*white-space:normal/s);
+  assert.match(css, /\.welcome-row,\.panel-heading\s*\{[^}]*flex-wrap:wrap/s);
+  assert.match(css, /overflow-wrap:anywhere/);
+  assert.match(css, /@media\(max-width:480px\)/);
+});
+
+test("Education Directory exposes the complete EMIS school baseline and a high-school-only filter", () => {
+  const directory = readFileSync(new URL("../src/components/EducationDirectoryManager.tsx", import.meta.url), "utf8");
+  assert.match(directory, /EXPECTED_EMIS_SCHOOL_COUNT=993/);
+  assert.match(directory, /EXPECTED_EMIS_HIGH_SCHOOL_COUNT=323/);
+  assert.match(directory, /EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT=670/);
+  assert.match(directory, /value="secondary_school">High schools/);
+  assert.match(directory, /Import from official source \(all 993 schools\)/);
+  assert.match(directory, /remainingHighSchoolNames/);
+  assert.match(directory, /counts above are current directory entries, not a claim that they have all been matched or re-verified/);
+  assert.match(directory, /full official EMIS register has been imported and reconciled/);
+  assert.match(directory, /Hhohho 73 public high schools, Lubombo 70, Manzini 76 and Shiselweni 71/);
+  assert.match(directory, /officialSchoolInstitutions=schoolInstitutions\.filter/);
+  assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:schoolInstitutions/);
+  assert.match(directory, /primarySchoolRows=rows\.filter\(row=>row\.educationLevel==='primary_school'\)/);
+  assert.match(directory, /highSchoolRows=rows\.filter\(row=>row\.educationLevel==='secondary_school'\)/);
+  assert.match(directory, /primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT/);
+  assert.match(directory, /highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT/);
+  assert.match(directory, /No records were imported/);
+  assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
+});
+
+
+test("collapsed Monitor navigation preserves the available content width", () => {
+  assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{\s*width:calc\(100% - 76px\)/);
+  assert.match(css, /@media\(max-width:760px\)\s*\{\s*\.app-shell\.app-shell-sidebar-collapsed > \.main-area \{ width:100%; \}/);
+});

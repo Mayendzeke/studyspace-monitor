@@ -55,5 +55,5 @@ test("each sequential chapter targets substantial length and matches the publica
   assert.match(chapterAction, /targetWords = readingLength === "long" \? 4000 : 3500/);
   assert.match(chapterAction, /plannedChapters = readingLength === "long" \? 20 : readingLength === "medium" \? 15 : 13/);
   assert.ok(chapterAction.includes("wordCount < 3000 || wordCount > 5000"));
-  assert.match(chapterAction, /maxTokens: 7800/);
+  assert.match(chapterAction, /maxTokens: 65_536, jsonMode: true, lowThinking: true/);
 });

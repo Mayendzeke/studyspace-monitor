@@ -83,3 +83,9 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /No records were imported/);
   assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
 });
+
+
+test("collapsed Monitor navigation preserves the available content width", () => {
+  assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{\s*width:calc\(100% - 76px\)/);
+  assert.match(css, /@media\(max-width:760px\)\s*\{\s*\.app-shell\.app-shell-sidebar-collapsed > \.main-area \{ width:100%; \}/);
+});

@@ -6,6 +6,7 @@ const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8")
 const batch = readFileSync("src/components/ReadingLibraryBatchCompleter.tsx", "utf8");
 const batchCss = readFileSync("src/components/reading-library-batch-completer.css", "utf8");
 const provider = readFileSync("supabase/functions/mia-monitor-assistant/provider.ts", "utf8");
+const index = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
 const monitorStyles = readFileSync("src/styles.css", "utf8");
 
 test("Reading Library exposes the Founder-only resumable completion batch", () => {

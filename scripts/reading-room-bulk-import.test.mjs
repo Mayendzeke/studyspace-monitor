@@ -9,6 +9,7 @@ test("bulk import validates the complete manuscript before database writes", () 
   assert.match(importer, /validateManifest/);
   assert.match(importer, /at least 10 chapters/);
   assert.match(importer, /minimum is 3,000/);
+  assert.match(importer, /generation target maximum is 5,000/);
   assert.match(importer, /minimum is 30,000/);
   assert.match(importer, /at least five complete glossary entries/);
   assert.match(importer, /exactly six questions are required/);

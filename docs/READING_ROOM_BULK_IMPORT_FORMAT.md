@@ -14,7 +14,7 @@ The Monitor Reading Room bulk importer accepts a JSON file with the top-level fo
 
 ## Required checks
 
-Each book must contain at least 10 chapters, every chapter must have at least 1,000 story words, and the total must be at least 12,500 story words. Every chapter needs at least five glossary entries and six questions. Every question must have a private `answer_key`; multiple-choice questions need at least two options. The question skill and type must match the database taxonomy.
+Each book must contain at least 10 chapters, every chapter must have 3,000–5,000 story words, and the total must be at least 30,000 story words. Every chapter needs at least five glossary entries and six questions. Every question must have a private `answer_key`; multiple-choice questions need at least two options. The question skill and type must match the database taxonomy.
 
 ## JSON shape
 

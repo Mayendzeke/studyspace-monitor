@@ -43,6 +43,6 @@ test("batch uses Gemini Free Tier only, serial requests, cooldown and safe pause
 });
 
 test("a failed draft chapter insertion is rolled back if its private question set cannot be stored", () => {
-  assert.match(batch, /studyspace_book_chapters'\.delete\(\)\.eq\('id', chapterId\)/);
+  assert.match(batch, /studyspace_book_chapters'\)\.delete\(\)\.eq\('id', chapterId\)/);
   assert.match(batch, /await savePrivateQuestion\(chapterId, book\.language, question, index \+ 1\)/);
 });

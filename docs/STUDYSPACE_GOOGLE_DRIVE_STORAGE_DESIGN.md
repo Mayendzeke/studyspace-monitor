@@ -1,7 +1,17 @@
 # Study Space Google Drive Storage Vault
 
-Status: architecture approved for implementation; Google account not yet connected.
-Branch: feature/google-drive-storage-vault
+Status: Drive integration and Monitor file-management workflows implemented and deployed; bulk content migration and full restore acceptance remain staged.
+Last verified from deployed source: 18 December 2026.
+
+## Current implementation status
+
+- The deployed `google-drive-vault` Edge Function supports Founder-only OAuth connection/status checks, Drive access checks, folder listing and provisioning, upload finalisation, registered-file listing and registered-file download.
+- The function uses the narrow `drive.file` scope and keeps OAuth refresh-token material in the Supabase-backed secret vault. Founder operations require a valid authenticated session and AAL2.
+- Registered file operations retain PostgreSQL metadata and ownership checks; Drive remains a file provider, not the authority for learner permissions or application records.
+- The Monitor UI includes a verified file register, refresh controls, upload/download workflows and folder status.
+- The integration's automated tests and deployment checks have passed on the current main branch. This confirms code deployment, not a fresh live credential check or proof that every file has been migrated.
+- The bulk migration of existing Supabase Storage content is not complete. Existing Supabase objects must remain intact until each copy is verified and a rollback window has elapsed.
+- A successful encrypted backup workflow is not a substitute for an isolated restore drill. Record the restore result separately before declaring disaster-recovery readiness.
 
 ## Goals
 
@@ -89,7 +99,7 @@ The initial connection metadata and short-lived OAuth state tables live in the `
 
 1. **Preparation:** inspect existing Storage inventory, file categories, sizes and current access policies. No changes to live files.
 2. **Connection:** configure Google Cloud OAuth and connect the secondary account. Confirm the returned account identity and granted scope.
-3. **Pilot:** create the Drive root folders and upload one non-sensitive sample PDF. Verify checksum, download, access denial for unauthorised users, reconnect and token refresh.
+3. **Pilot acceptance:** verify the configured Drive folders and at least one non-sensitive sample file through the live Monitor connection. Test checksum/integrity, download, unauthorised access denial, reconnect and token refresh. Do not treat deployment tests alone as live provider acceptance.
 4. **Integration:** add Monitor storage management UI and provider-neutral file operations. Test Student read paths and offline cache without changing existing file references.
 5. **Migration:** move eligible existing resources in small batches, verify every copy, then switch each metadata reference. Keep Supabase originals during a rollback window.
 6. **Operations:** add quota monitoring, failed-upload retry, audit history, backup retention and restore drills.

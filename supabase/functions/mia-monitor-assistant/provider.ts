@@ -21,7 +21,7 @@ export type ProviderStatus = {
   gemma: { configured: boolean; model: string };
 };
 
-type GenerationOptions = { maxTokens?: number; jsonMode?: boolean; systemPrompt?: string; requiredJsonKeys?: string[]; googleSearch?: boolean };
+type GenerationOptions = { maxTokens?: number; jsonMode?: boolean; systemPrompt?: string; requiredJsonKeys?: string[]; googleSearch?: boolean; lowThinking?: boolean };
 
 class ProviderSafetyError extends Error {
   constructor(message: string) {
@@ -97,7 +97,14 @@ function parseGeminiText(payload: any): string {
     ? parts.map((part: any) => typeof part?.text === "string" ? part.text : "").filter(Boolean).join("\n").trim()
     : "";
   if (!text) throw new Error("Gemini returned no readable text.");
-  if (finishReason === "MAX_TOKENS") throw new Error("Gemini reached its output-token limit before completing the response.");
+  if (finishReason === "MAX_TOKENS") {
+    const outputTokens = Number(payload?.usageMetadata?.candidatesTokenCount ?? 0);
+    const thoughtTokens = Number(payload?.usageMetadata?.thoughtsTokenCount ?? 0);
+    const tokenDetail = outputTokens || thoughtTokens
+      ? " (visible output " + outputTokens.toLocaleString() + " tokens; thinking " + thoughtTokens.toLocaleString() + " tokens)"
+      : "";
+    throw new Error("Gemini reached its output-token limit before completing the chapter" + tokenDetail + ". Nothing was saved. The chapter can be retried with the larger output budget.");
+  }
   return text;
 }
 
@@ -115,6 +122,7 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
       generationConfig: {
         maxOutputTokens: options.maxTokens,
         ...(options.jsonMode ? { responseMimeType: "application/json" } : {}),
+        ...(options.lowThinking ? { thinkingConfig: { thinkingLevel: "LOW" } } : {}),
       },
     }),
   };
@@ -230,6 +238,7 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
     systemPrompt: String(options.systemPrompt ?? "").trim().slice(0, 12000),
     requiredJsonKeys: Array.isArray(options.requiredJsonKeys) ? options.requiredJsonKeys.filter(key => typeof key === "string").slice(0, 20) : [],
     googleSearch: options.googleSearch === true,
+    lowThinking: options.lowThinking === true,
   };
 
   let primaryFailure = "";
@@ -275,11 +284,12 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
 
 export async function generateWithGeminiOnly(prompt: string, options: GenerationOptions = {}): Promise<ProviderResult> {
   const config: Required<GenerationOptions> = {
-    maxTokens: Math.max(16, Math.min(8000, Math.floor(options.maxTokens ?? 2800))),
+    maxTokens: Math.max(16, Math.min(20_000, Math.floor(options.maxTokens ?? 2800))),
     jsonMode: options.jsonMode === true,
     systemPrompt: String(options.systemPrompt ?? "").trim().slice(0, 12000),
     requiredJsonKeys: Array.isArray(options.requiredJsonKeys) ? options.requiredJsonKeys.filter(key => typeof key === "string").slice(0, 20) : [],
     googleSearch: options.googleSearch === true,
+    lowThinking: options.lowThinking === true,
   };
   if (!geminiKey()) throw new Error("GEMINI_API_KEY is not configured. Story generation uses Gemini Free Tier only and will not switch to a paid backup.");
   const generated = await callGemini(prompt, config);

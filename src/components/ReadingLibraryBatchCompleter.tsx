@@ -71,10 +71,39 @@ function nextTarget(book: DraftBook): WorkTarget | null {
   return null
 }
 
-function responseError(error: unknown): { message: string; status: number | null } {
-  const value = error as { message?: unknown; context?: { status?: number; clone?: () => { json: () => Promise<unknown> } } } | null
+async function responseError(error: unknown): Promise<{ message: string; status: number | null }> {
+  const value = error as { message?: unknown; context?: Response } | null
   const status = typeof value?.context?.status === 'number' ? value.context.status : null
-  return { message: typeof value?.message === 'string' ? value.message : 'The Gemini chapter request failed.', status }
+  let serverMessage = ''
+
+  // Supabase FunctionsHttpError stores the actual non-2xx Response in context.
+  // Read a clone so the SDK's response remains untouched.
+  if (value?.context) {
+    try {
+      const payload = await value.context.clone().json() as { error?: unknown; message?: unknown }
+      const candidate = typeof payload?.error === 'string' ? payload.error : payload?.message
+      if (typeof candidate === 'string') serverMessage = candidate.trim()
+    } catch {
+      // Some gateway/network failures have no JSON response body.
+    }
+  }
+
+  const sdkMessage = typeof value?.message === 'string' ? value.message : ''
+  const genericGatewayMessage = sdkMessage === 'Edge Function returned a non-2xx status code'
+  const statusFallback = status === 502
+    ? 'The chapter-generation service is temporarily unavailable (HTTP 502). Saved chapters are safe; resume the batch later.'
+    : status === 503
+      ? 'The chapter-generation service is not configured or is temporarily unavailable (HTTP 503).'
+      : status === 504
+        ? 'The chapter-generation request timed out (HTTP 504). Saved chapters are safe; resume the batch to retry.'
+        : status === 401 || status === 403
+          ? 'Your Founder session or multi-factor verification may have expired. Sign in again and complete MFA before resuming.'
+          : 'The Gemini chapter request failed' + (status ? ' (HTTP ' + status + ').' : '.')
+
+  return {
+    message: serverMessage || (genericGatewayMessage || !sdkMessage ? statusFallback : sdkMessage),
+    status,
+  }
 }
 
 async function loadDraftBooks(): Promise<DraftBook[]> {
@@ -268,7 +297,7 @@ export default function ReadingLibraryBatchCompleter() {
             body: { action: 'prepare_story_chapter', bookId: book.id },
           })
           if (invokeError) {
-            const failure = responseError(invokeError)
+            const failure = await responseError(invokeError)
             if (failure.status === 429 || /429|quota|rate.?limit|resource_exhausted/i.test(failure.message)) {
               throw new Error('GEMINI_QUOTA: Gemini Free Tier has reached its current request limit. All chapters saved before this point are safe. Resume the batch when the free-tier quota is available again.')
             }

@@ -210,7 +210,11 @@ export default function EducationDirectoryManager(){
     setBusy(true);setNotice('Preparing the official EMIS PDF…')
     try{
       const rows=await readEmisSchoolPdf(file,setNotice)
-      if(rows.length!==EXPECTED_EMIS_SCHOOL_COUNT)throw new Error('The EMIS parser read '+rows.length+' unique school rows; the official 2023/2024 baseline is '+EXPECTED_EMIS_SCHOOL_COUNT+'. No records were imported, so an incomplete directory cannot be published. Check the original PDF or use the CSV import after reconciling every entry.')
+      const primarySchoolRows=rows.filter(row=>row.educationLevel==='primary_school').length
+      const highSchoolRows=rows.filter(row=>row.educationLevel==='secondary_school').length
+      if(rows.length!==EXPECTED_EMIS_SCHOOL_COUNT||primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT||highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT){
+        throw new Error('The EMIS parser read '+rows.length+' of 993 unique school rows ('+highSchoolRows+' of 323 high schools; '+primarySchoolRows+' of 670 primary schools). No records were imported. Check the original PDF or use the CSV import after reconciling every entry; the directory will not accept a partial national register.')
+      }
       const records=rows.map(row=>{
         const name=row.code==='0244'?"Setsembiso Sebunye Bahá'í High School":row.name.trim()
         const normalizedName=normalizeInstitutionName(name)
@@ -227,7 +231,7 @@ export default function EducationDirectoryManager(){
       setNotice('Saving all '+records.length+' verified EMIS name records…')
       const {error:upsertError}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
       if(upsertError)throw upsertError
-      setNotice(records.length+' of '+EXPECTED_EMIS_SCHOOL_COUNT+' official EMIS school names imported. School names and levels are verified against the 2023/2024 register; present-day operating status remains unconfirmed.')
+      setNotice(records.length+' of '+EXPECTED_EMIS_SCHOOL_COUNT+' official EMIS school names imported, including '+highSchoolRows+' high schools and '+primarySchoolRows+' primary schools. Names and classifications are verified against the 2023/2024 register; current operating status remains unconfirmed.')
       await load()
     }catch(reason){setNotice(reason instanceof Error?reason.message:'The EMIS PDF could not be imported.')}
     setBusy(false)

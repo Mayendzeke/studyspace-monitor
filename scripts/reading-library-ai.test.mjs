@@ -54,6 +54,6 @@ test("new manuscripts are drafted one substantial chapter at a time for free-tie
 test("each sequential chapter targets substantial length and matches the publication gate", () => {
   assert.match(chapterAction, /targetWords = readingLength === "long" \? 4000 : 3500/);
   assert.match(chapterAction, /plannedChapters = readingLength === "long" \? 20 : readingLength === "medium" \? 15 : 13/);
-  assert.match(chapterAction, /Math\.max\(1000, Math\.floor\(targetWords \* 0\.8\)\)/);
+  assert.match(chapterAction, /wordCount < 3000 \\|\\| wordCount > 5000/);
   assert.match(chapterAction, /maxTokens: 7800/);
 });

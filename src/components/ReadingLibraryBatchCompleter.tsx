@@ -227,9 +227,12 @@ export default function ReadingLibraryBatchCompleter() {
     if (!supabase || running.current || !mounted.current) return
     running.current = true
     pauseRequested.current = false
-    setPhase('running')
-    setError('')
-    setLastMessage('')
+    if (mounted.current) {
+      setPhase('running')
+      setError('')
+      setLastMessage('')
+      setSavedChapters(0)
+    }
     try {
       let latestBooks = await loadDraftBooks()
       if (mounted.current) setBooks(latestBooks)
@@ -241,11 +244,11 @@ export default function ReadingLibraryBatchCompleter() {
         && remainingWork(book) > 0
       )
       const planned = queue.reduce((sum, book) => sum + remainingWork(book), 0)
-      setPlannedChapters(planned)
+      if (mounted.current) setPlannedChapters(planned)
       let completed = 0
       for (const queuedBook of queue) {
         if (pauseRequested.current) break
-        setCurrentTitle(queuedBook.title)
+        if (mounted.current) setCurrentTitle(queuedBook.title)
         while (!pauseRequested.current) {
           const fresh = await loadDraftBooks()
           latestBooks = fresh
@@ -258,7 +261,7 @@ export default function ReadingLibraryBatchCompleter() {
             throw new Error(book.title + ': ' + (reason instanceof Error ? reason.message : 'Chapter ordering needs attention.'))
           }
           if (!target) break
-          setCurrentChapter(target.chapterNumber)
+          if (mounted.current) setCurrentChapter(target.chapterNumber)
           if (mounted.current) setBooks(fresh)
 
           const { data, error: invokeError } = await supabase.functions.invoke('mia-monitor-assistant', {
@@ -274,8 +277,10 @@ export default function ReadingLibraryBatchCompleter() {
           if (!data?.success) throw new Error(typeof data?.error === 'string' ? data.error : 'Gemini did not return a complete chapter.')
           const result = await saveGeneratedChapter(book, target, data as Record<string, unknown>)
           completed++
-          setSavedChapters(completed)
-          setLastMessage(book.title + ' · Chapter ' + target.chapterNumber + ' saved (' + result.words.toLocaleString() + ' words, six draft questions and private answer keys).')
+          if (mounted.current) {
+            setSavedChapters(completed)
+            setLastMessage(book.title + ' · Chapter ' + target.chapterNumber + ' saved (' + result.words.toLocaleString() + ' words, six draft questions and private answer keys).')
+          }
           if (mounted.current) {
             const updated = await loadDraftBooks()
             setBooks(updated)
@@ -286,8 +291,10 @@ export default function ReadingLibraryBatchCompleter() {
         }
       }
       if (pauseRequested.current) {
-        setPhase('paused')
-        setLastMessage('Batch paused safely. Saved chapters remain in the database; choose Resume to continue from the next incomplete chapter.')
+        if (mounted.current) {
+          setPhase('paused')
+          setLastMessage('Batch paused safely. Saved chapters remain in the database; choose Resume to continue from the next incomplete chapter.')
+        }
       } else {
         const finalRows = await loadDraftBooks()
         if (mounted.current) setBooks(finalRows)
@@ -296,10 +303,12 @@ export default function ReadingLibraryBatchCompleter() {
             && book.synopsis.trim().length >= 40
             && Array.isArray(book.learning_outcomes)
             && book.learning_outcomes.length >= 2 ? remainingWork(book) : 0), 0)
-        setPhase(stillRemaining === 0 ? 'complete' : 'paused')
-        setLastMessage(stillRemaining === 0
-          ? 'All eligible draft manuscripts now meet the ten-chapter, 3,000-word-per-chapter standard. They remain drafts pending formal educator review.'
-          : 'The batch stopped before every eligible chapter was completed. Choose Resume to continue from the saved position.')
+        if (mounted.current) {
+          setPhase(stillRemaining === 0 ? 'complete' : 'paused')
+          setLastMessage(stillRemaining === 0
+            ? 'All eligible draft manuscripts now meet the ten-chapter, 3,000-word-per-chapter standard. They remain drafts pending formal educator review.'
+            : 'The batch stopped before every eligible chapter was completed. Choose Resume to continue from the saved position.')
+        }
       }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : 'The batch stopped unexpectedly.'

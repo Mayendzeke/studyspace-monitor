@@ -21,7 +21,7 @@ test("every chapter independently needs at least 3,000 words", () => {
 test("the final database word counter uses whitespace classes and retains the publication trigger", () => {
   assert.match(regexFix, /\[\[:space:\]\]\+/);
   assert.match(triggerMigration, /before insert or update of status/i);
-  assert.match(triggerMigration, /private\\.guard_studyspace_book_length/);
+  assert.ok(triggerMigration.includes("private.guard_studyspace_book_length"));
   assert.match(triggerMigration, /studyspace_books_z_length_guard/);
 });
 

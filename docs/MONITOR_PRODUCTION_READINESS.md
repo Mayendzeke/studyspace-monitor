@@ -1,8 +1,15 @@
 # Study Space Monitor — production readiness and remaining work
 
-Last verified against the main branch: 5 December 2026.
+Last verified against the main branch: 17 December 2026.
 
 ## Release evidence
+
+- Latest verified main-branch release: commit `40931222f6c0f3fd88d5f5e3d0309c61d4d5c427` (17 December 2026), including the Supabase-compatible encrypted recovery integration.
+- Main-branch validation workflow: [Monitor validation](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50162364741) — completed successfully.
+- Main-branch deployment workflow: [Deploy Studyspace Monitor](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50162364681) — completed successfully.
+- The encrypted recovery integration is deployed; this is deployment evidence, not proof that a full restore drill has been completed.
+- Earlier release evidence below is retained as historical context; the 17 December recovery deployment is the latest verification.
+
 
 - Main branch commit: `2b409107e9342debae82ac6ab37f61fa9a1628d5`.
 - GitHub Actions run: [Deploy Studyspace Monitor #1863](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/47508615285).

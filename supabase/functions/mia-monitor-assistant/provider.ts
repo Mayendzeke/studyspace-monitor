@@ -284,7 +284,7 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
 
 export async function generateWithGeminiOnly(prompt: string, options: GenerationOptions = {}): Promise<ProviderResult> {
   const config: Required<GenerationOptions> = {
-    maxTokens: Math.max(16, Math.min(20_000, Math.floor(options.maxTokens ?? 2800))),
+    maxTokens: Math.max(16, Math.min(65_536, Math.floor(options.maxTokens ?? 2800))),
     jsonMode: options.jsonMode === true,
     systemPrompt: String(options.systemPrompt ?? "").trim().slice(0, 12000),
     requiredJsonKeys: Array.isArray(options.requiredJsonKeys) ? options.requiredJsonKeys.filter(key => typeof key === "string").slice(0, 20) : [],

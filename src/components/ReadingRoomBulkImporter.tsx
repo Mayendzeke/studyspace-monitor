@@ -53,6 +53,7 @@ function validateManifest(value: unknown): { manifest?: ImportManifest; errors: 
       const words = countWords(chapter.body)
       totalWords += words
       if (words < 3000) errors.push(label + ': only ' + words + ' story words; minimum is 3,000.')
+      if (words > 5000) errors.push(label + ': ' + words + ' story words; generation target maximum is 5,000.');
       if (!Array.isArray(chapter.glossary) || chapter.glossary.length < 5 || chapter.glossary.some(item => !isObject(item) || typeof item.term !== 'string' || !item.term.trim() || typeof item.definition !== 'string' || !item.definition.trim())) errors.push(label + ': at least five complete glossary entries are required.')
       if (!Array.isArray(chapter.questions) || chapter.questions.length !== 6) { errors.push(label + ': exactly six questions are required for the publication gate.'); continue }
       const sortOrders = new Set<number>()

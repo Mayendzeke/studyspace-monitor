@@ -106,7 +106,7 @@ test("Gemini 3.8 Flash low thinking is scoped to Monitor long-chapter generation
     const provider = readFileSync(`supabase/functions/${name}/provider.ts`, "utf8");
     if (name === "mia-monitor-assistant") {
       assert.ok(provider.includes('thinkingConfig: { thinkingLevel: "LOW" }'));
-      assert.ok(provider.includes("Math.min(20_000"));
+      assert.ok(provider.includes("Math.min(65_536"));
       assert.ok(provider.includes("lowThinking: options.lowThinking === true"));
     } else {
       assert.ok(!provider.includes("thinkingLevel"), `${name} keeps its existing model-default thinking configuration.`);

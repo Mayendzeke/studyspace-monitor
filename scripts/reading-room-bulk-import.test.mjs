@@ -8,8 +8,8 @@ const manager = readFileSync(new URL("../src/components/ReadingLibraryManager.ts
 test("bulk import validates the complete manuscript before database writes", () => {
   assert.match(importer, /validateManifest/);
   assert.match(importer, /at least 10 chapters/);
-  assert.match(importer, /minimum is 1,000/);
-  assert.match(importer, /minimum is 12,500/);
+  assert.match(importer, /minimum is 3,000/);
+  assert.match(importer, /minimum is 30,000/);
   assert.match(importer, /at least five complete glossary entries/);
   assert.match(importer, /exactly six questions are required/);
   assert.match(importer, /private answer_key/);

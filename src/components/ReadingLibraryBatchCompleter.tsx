@@ -312,9 +312,11 @@ export default function ReadingLibraryBatchCompleter() {
       }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : 'The batch stopped unexpectedly.'
-      setError(message.replace(/^GEMINI_QUOTA:\s*/, ''))
-      setPhase('paused')
-      setLastMessage('No completed chapter was rolled back. Resume to retry the first incomplete chapter.')
+      if (mounted.current) {
+        setError(message.replace(/^GEMINI_QUOTA:\s*/, ''))
+        setPhase('paused')
+        setLastMessage('No completed chapter was rolled back. Resume to retry the first incomplete chapter.')
+      }
     } finally {
       running.current = false
       if (mounted.current) {

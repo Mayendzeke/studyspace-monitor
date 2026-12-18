@@ -21,6 +21,15 @@ Last verified against the main branch: 18 December 2026.
 - The session-persistence fix is included in this deployed commit. Supabase browser auth keeps `persistSession` and `autoRefreshToken` enabled. Temporary profile/permission check failures no longer call `signOut()`; protected access remains blocked if authorization cannot be confirmed or is revoked.
 - The migration ledger in the repository records enterprise operations migrations through `20261205002500` as applied, with no pending versions in that ledger. This is repository evidence, not a fresh independent query of the production database.
 
+## Supabase advisor review — 18 December 2026
+
+- Security and performance checks completed with **no critical findings**.
+- Warning-level security findings: 78 authenticated-callable `SECURITY DEFINER` RPCs, one `pg_net` extension in the `public` schema, leaked-password protection disabled, and insufficient MFA methods configured.
+- Informational RLS findings include 22 RLS-enabled tables with no policies; private answer-key/rate-limit tables are intentionally service-only, but each finding must remain classified by intended access.
+- Performance warnings include 35 tables with multiple permissive policies and three RLS policies that can wrap auth calls in scalar subqueries. Informational findings include 42 unindexed foreign keys and 56 currently unused indexes.
+- No blanket permission revokes, policy deletions, extension moves or Auth setting changes were made. Many RPCs are intentionally exposed and contain their own authorization checks; bulk changes could break learner access, payments, scoring or administration.
+- Remaining security work: review the 78 RPCs individually, enable leaked-password protection if supported by the current Auth plan, assess a second MFA method without introducing paid SMS costs, and schedule the safe extension/policy/index improvements after regression tests.
+
 ## Implemented foundations in the application
 
 - Founder-led command centre, official Study Space identity, splash/logo handoff, responsive neumorphic/3D layout, light/dark themes, sticky top bar and collapsible navigation.

@@ -36,7 +36,9 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/studyspace-monitor/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mjs,wasm,webmanifest}'],
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024
       }
     })
   ],

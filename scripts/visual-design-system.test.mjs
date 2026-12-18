@@ -74,4 +74,10 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /Import all 993 official school names/);
   assert.match(directory, /remainingHighSchoolNames/);
   assert.match(directory, /Hhohho 73 public high schools, Lubombo 70, Manzini 76 and Shiselweni 71/);
+  assert.match(directory, /primarySchoolRows=rows\.filter\(row=>row\.educationLevel==='primary_school'\)/);
+  assert.match(directory, /highSchoolRows=rows\.filter\(row=>row\.educationLevel==='secondary_school'\)/);
+  assert.match(directory, /primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT/);
+  assert.match(directory, /highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT/);
+  assert.match(directory, /No records were imported/);
+  assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
 });

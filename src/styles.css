@@ -3513,3 +3513,32 @@ button svg { flex:0 0 auto; }
   .panel-heading { gap:8px; }
   .panel-heading>button { flex:1 1 100%; justify-content:center; }
 }
+
+
+/* Headings and labels must remain inside their own layout cells at every width. */
+.content-wrap h1,.content-wrap h2,.content-wrap h3,.content-wrap h4,
+.content-wrap h5,.content-wrap h6 {
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.25;
+}
+.content-wrap .page-subtitle,
+.content-wrap .panel-heading p,
+.content-wrap label,
+.content-wrap small,
+.content-wrap strong {
+  min-width:0;
+}
+.content-wrap .panel-heading>*,
+.content-wrap .welcome-row>*,
+.content-wrap .education-directory-row>* {
+  max-width:100%;
+}
+.education-directory-row>div { flex:1 1 280px; min-width:0; }
+.education-directory-row select { flex:0 1 170px; min-width:0; }
+@media(max-width:480px) {
+  .education-directory-row select { flex:1 1 100%; }
+  .content-wrap .panel-heading>button { width:100%; }
+}

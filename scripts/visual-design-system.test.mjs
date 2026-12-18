@@ -71,7 +71,7 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /EXPECTED_EMIS_HIGH_SCHOOL_COUNT=323/);
   assert.match(directory, /EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT=670/);
   assert.match(directory, /value="secondary_school">High schools/);
-  assert.match(directory, /Import all 993 official school names/);
+  assert.match(directory, /Import from official source \(all 993 schools\)/);
   assert.match(directory, /remainingHighSchoolNames/);
   assert.match(directory, /Hhohho 73 public high schools, Lubombo 70, Manzini 76 and Shiselweni 71/);
   assert.match(directory, /officialSchoolInstitutions=schoolInstitutions\.filter/);

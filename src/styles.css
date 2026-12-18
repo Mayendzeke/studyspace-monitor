@@ -3542,3 +3542,12 @@ button svg { flex:0 0 auto; }
   .education-directory-row select { flex:1 1 100%; }
   .content-wrap .panel-heading>button { width:100%; }
 }
+
+
+/* Main content width follows the collapsed sidebar's actual width. */
+.app-shell.app-shell-sidebar-collapsed > .main-area {
+  width:calc(100% - 76px);
+}
+@media(max-width:760px) {
+  .app-shell.app-shell-sidebar-collapsed > .main-area { width:100%; }
+}

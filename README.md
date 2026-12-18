@@ -44,6 +44,14 @@ The Supabase GitHub integration is configured for the `main` branch and reposito
 
 GitHub Actions validates the frontend project configuration, runs a live unauthenticated/invalid-token check against the assessment endpoint, typechecks and builds the frontend, and deploys GitHub Pages. A passing Pages deployment does not replace learner/admin end-to-end testing.
 
+## Install and offline use
+
+Study Space Monitor is an installable Progressive Web App (PWA). Open the Monitor website once while connected, then use the in-app **Install / add to device** control or the browser's **Install app** option. On Windows and supported Android devices this creates a standalone app window and home-screen/start-menu icon; on iPhone and iPad use Safari's **Add to Home Screen**.
+
+After the first successful visit, the Monitor app shell is cached for offline launch. The **Offline Workbench** supports local lesson plans, content drafts and operational notes, with device-local save, search, copy and export. These drafts do not sync automatically; copy or export them and paste them into the relevant Monitor workspace after reconnecting.
+
+For security, offline mode does not expose learner records, private documents, account management, MFA checks, uploads, publishing, notifications or other cloud actions. It does not bypass sign-in or MFA. Do not store learner names, contact details, passwords, payment information or confidential student records in local drafts. This web release installs as a PWA; it is not a separately signed native APK or Windows EXE.
+
 ## Local development
 
 Requires Node.js 20+ and npm.

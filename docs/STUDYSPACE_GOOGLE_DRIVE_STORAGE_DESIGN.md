@@ -10,7 +10,8 @@ Last verified from deployed source: 18 December 2026.
 - Registered file operations retain PostgreSQL metadata and ownership checks; Drive remains a file provider, not the authority for learner permissions or application records.
 - The Monitor UI includes a verified file register, refresh controls, upload/download workflows and folder status.
 - The integration's automated tests and deployment checks have passed on the current main branch. This confirms code deployment, not a fresh live credential check or proof that every file has been migrated.
-- The bulk migration of existing Supabase Storage content is not complete. Existing Supabase objects must remain intact until each copy is verified and a rollback window has elapsed.
+- A read-only production inventory on 18 December found 16 `studyspace-resources` objects (34.72 MiB) and 2 `studyspace-avatars` objects (1.54 MiB); every object is stored under a UUID-shaped learner-scoped path. No shared non-personal objects were identified, so the eligible migration set is currently empty. Keep all existing objects in Supabase; do not copy learner-scoped resources or avatars into the shared Drive vault.
+- Future Drive uploads should be limited to new, approved, non-personal reading-library source files, approved media and encrypted operational archives. Classify ownership and sensitivity before upload; verify each object before changing any application reference.
 - A successful encrypted backup workflow is not a substitute for an isolated restore drill. Record the restore result separately before declaring disaster-recovery readiness.
 
 ## Goals

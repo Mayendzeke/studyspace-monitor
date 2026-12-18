@@ -52,7 +52,7 @@ function validateManifest(value: unknown): { manifest?: ImportManifest; errors: 
       if (typeof chapter.title !== 'string' || !chapter.title.trim() || typeof chapter.body !== 'string') { errors.push(label + ': title and body are required.'); continue }
       const words = countWords(chapter.body)
       totalWords += words
-      if (words < 1000) errors.push(label + ': only ' + words + ' story words; minimum is 1,000.')
+      if (words < 3000) errors.push(label + ': only ' + words + ' story words; minimum is 3,000.')
       if (!Array.isArray(chapter.glossary) || chapter.glossary.length < 5 || chapter.glossary.some(item => !isObject(item) || typeof item.term !== 'string' || !item.term.trim() || typeof item.definition !== 'string' || !item.definition.trim())) errors.push(label + ': at least five complete glossary entries are required.')
       if (!Array.isArray(chapter.questions) || chapter.questions.length !== 6) { errors.push(label + ': exactly six questions are required for the publication gate.'); continue }
       const sortOrders = new Set<number>()
@@ -69,7 +69,7 @@ function validateManifest(value: unknown): { manifest?: ImportManifest; errors: 
         if (question.accepted_answers !== undefined && !Array.isArray(question.accepted_answers)) errors.push(label + ': accepted_answers must be an array.')
       }
     }
-    if (totalWords < 12500) errors.push(book.slug + ': ' + totalWords + ' story words; minimum is 12,500.')
+    if (totalWords < 30000) errors.push(book.slug + ': ' + totalWords + ' story words; minimum is 30,000.')
   }
   if (!manifest.books.length) errors.push('Add at least one book to the manifest.')
   return errors.length ? { errors } : { manifest, errors }

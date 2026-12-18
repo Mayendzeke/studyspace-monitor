@@ -75,3 +75,20 @@ test("Reading Library batch surfaces use explicit light and dark theme tokens", 
   assert.match(batchCss, /background:var\(--surface-soft\)/);
   assert.doesNotMatch(batchCss, /surface-soft,#f3f5f9|surface-soft,#e9edf4/);
 });
+
+
+test("long chapter generation uses a bounded 115-second Gemini budget within the Supabase Free wall-clock limit", () => {
+  assert.match(provider, /GEMINI_REQUEST_BUDGET_MS = 115_000/);
+  assert.match(provider, /const deadline = Date\.now\(\) \+ GEMINI_REQUEST_BUDGET_MS/);
+  assert.match(provider, /const remainingMs = Math\.floor\(deadline - Date\.now\(\)\)/);
+  assert.match(provider, /signal: AbortSignal\.timeout\(remainingMs\)/);
+  assert.doesNotMatch(provider, /AbortSignal\.timeout\(60000\)/);
+  assert.match(provider, /115-second generation budget/);
+  assert.match(provider, /nothing was saved; resume the batch/i);
+});
+
+test("Reading Library tells the Founder to keep the page open during longer chapter generation", () => {
+  assert.match(batch, /up to about two minutes/);
+  assert.match(batch, /Keep this page open/);
+  assert.match(batch, /115 seconds on the Free plan/);
+});

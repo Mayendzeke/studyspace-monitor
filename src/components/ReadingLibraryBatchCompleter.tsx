@@ -380,7 +380,7 @@ export default function ReadingLibraryBatchCompleter() {
     {blockedBooks.length > 0 && <div className="reading-batch-alert"><AlertTriangle size={16}/> {blockedBooks.length} draft book(s) need a synopsis of at least 40 characters and two learning outcomes before they can enter the batch.</div>}
     {error && <div className="reading-batch-alert error" role="alert"><AlertTriangle size={16}/>{error}</div>}
     {lastMessage && <p className="reading-batch-status" role="status">{lastMessage}</p>}
-    {isRunning && <div className="reading-batch-current"><span>Working on</span><strong>{currentTitle}</strong>{currentChapter && <small>Chapter {currentChapter} · saving as draft</small>}<div className="reading-batch-progress"><span/></div></div>}
+    {isRunning && <div className="reading-batch-current"><span>Working on</span><strong>{currentTitle}</strong>{currentChapter && <small>Chapter {currentChapter} · saving as draft</small>}<small>Long chapters can take up to about two minutes. Keep this page open; nothing is saved until the chapter passes all quality checks.</small><div className="reading-batch-progress"><span/></div></div>}
     <div className="reading-batch-footer">
       <div><strong>{savedChapters}</strong><span> chapter(s) saved this session</span>{plannedChapters > 0 && <small>of {plannedChapters} planned at the start</small>}</div>
       {isRunning
@@ -390,6 +390,6 @@ export default function ReadingLibraryBatchCompleter() {
             {loading ? 'Checking manuscripts…' : phase === 'complete' ? 'Refresh manuscript status' : phase === 'paused' ? 'Resume batch' : 'Start completion batch'}
           </button>}
     </div>
-    <div className="reading-batch-footnote"><Clock3 size={14}/> The system waits between Gemini requests to respect free-tier rate limits. If the quota is reached, it pauses without losing chapters already saved.</div>
+    <div className="reading-batch-footnote"><Clock3 size={14}/> Chapter generation can take up to 115 seconds on the Free plan. The batch waits between Gemini requests to respect free-tier limits; a timeout leaves the first incomplete chapter ready to retry.</div>
   </section>
 }

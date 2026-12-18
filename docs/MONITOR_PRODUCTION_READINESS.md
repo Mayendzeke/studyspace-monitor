@@ -10,7 +10,8 @@ Last verified against the main branch: 18 December 2026.
 - The verified Drive download control fix is included in main commit `45b4d092536c6fe42880526850a07bb5f94fa5bf`; its Monitor validation and production deployment both passed.
 - MIΛ Edge Function `mia-monitor-assistant` was deployed as version 79 with Gemini Free Tier-only manuscript generation targeting 3,000–5,000 words per chapter. The existing production database guard was independently checked and enforces 10 chapters, 3,000 words per chapter and 30,000 words overall; no new database migration was required.
 - The encrypted recovery integration remains deployed. The scheduled encrypted backup workflow also completed successfully on 18 December (run [#50259034909](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50259034909)); a successful backup job is not proof that an isolated restore drill passed.
-- Bulk migration of existing Supabase Storage objects and the isolated restore drill remain outstanding. Earlier release evidence below is retained as historical context.
+- A read-only production Storage inventory on 18 December found 16 objects (34.72 MiB) in `studyspace-resources` and 2 objects (1.54 MiB) in `studyspace-avatars`; every object is under a UUID-shaped learner-scoped path. No shared non-personal resource objects were identified. These files must remain in Supabase Storage and must not be copied to the shared Drive vault. The current eligible migration set is therefore empty.
+- The isolated encrypted-backup restore drill remains outstanding. Earlier release evidence below is retained as historical context.
 
 
 - Main branch commit: `2b409107e9342debae82ac6ab37f61fa9a1628d5`.

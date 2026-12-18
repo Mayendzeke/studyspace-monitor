@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 
 const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8");
 const batch = readFileSync("src/components/ReadingLibraryBatchCompleter.tsx", "utf8");
+const batchCss = readFileSync("src/components/reading-library-batch-completer.css", "utf8");
+const provider = readFileSync("supabase/functions/mia-monitor-assistant/provider.ts", "utf8");
+const monitorStyles = readFileSync("src/styles.css", "utf8");
 
 test("Reading Library exposes the Founder-only resumable completion batch", () => {
   assert.match(manager, /import ReadingLibraryBatchCompleter from '.\/ReadingLibraryBatchCompleter'/);
@@ -45,4 +48,30 @@ test("batch uses Gemini Free Tier only, serial requests, cooldown and safe pause
 test("a failed draft chapter insertion is rolled back if its private question set cannot be stored", () => {
   assert.match(batch, /studyspace_book_chapters'\)\.delete\(\)\.eq\('id', chapterId\)/);
   assert.match(batch, /await savePrivateQuestion\(chapterId, book\.language, question, index \+ 1\)/);
+});
+
+
+test("non-2xx Edge Function errors display the server JSON body and HTTP status", () => {
+  assert.match(batch, /async function responseError/);
+  assert.match(batch, /value\.context\.clone\(\)\.json\(\)/);
+  assert.match(batch, /await responseError\(invokeError\)/);
+  assert.match(batch, /statusFallback/);
+});
+
+test("temporary Gemini provider outages receive one bounded retry without quota retries or paid fallback", () => {
+  assert.match(provider, /attempt < 2/);
+  assert.match(provider, /\[502, 503, 504\]/);
+  assert.match(provider, /retrying once/);
+  const geminiOnlyStart = provider.indexOf("export async function generateWithGeminiOnly");
+  const geminiOnly = provider.slice(geminiOnlyStart);
+  assert.match(geminiOnly, /await callGemini\(prompt, config\)/);
+  assert.doesNotMatch(geminiOnly, /generateWithFallback|callGemma/);
+});
+
+test("Reading Library batch surfaces use explicit light and dark theme tokens", () => {
+  assert.match(monitorStyles, /--surface-soft:\s*#EAE5DF/);
+  assert.match(monitorStyles, /--surface-soft:#142B4A/);
+  assert.match(monitorStyles, /--surface:#0A1931/);
+  assert.match(batchCss, /background:var\(--surface-soft\)/);
+  assert.doesNotMatch(batchCss, /surface-soft,#f3f5f9|surface-soft,#e9edf4/);
 });

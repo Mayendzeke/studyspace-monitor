@@ -65,6 +65,27 @@ These controls improve security and recoverability; they are not substitutes for
 3. Consider table partitioning or tenant/data sharding only after a measured single-database bottleneck and a migration/restore strategy.
 4. Run regular load, failover, backup-restore and security exercises; publish only the capacity and recovery targets those tests support.
 
+## Production verification — 18 December 2026
+
+The Supabase project status is `ACTIVE_HEALTHY`, and the platform health checks returned no active health incidents.
+
+A targeted production performance pass added 15 foreign-key supporting indexes across private answer-key tables, book question/review/audit records, Reading Library ownership/progress and Monitor audit records. The Supabase unindexed-foreign-key advisory count dropped from 42 to 27. The Reading Library-related FK warnings from this pass are cleared. The remaining 27 warnings are outside this targeted change and should be prioritised by table size and query evidence rather than indexed indiscriminately.
+
+Three recently-created policies were checked for request-scoped Auth evaluation:
+- Reading Library editorial-review reads retain active admin + AAL2 requirements.
+- Founder-attestation reads retain active admin + AAL2 requirements.
+- Private Monitor documents retain Founder + AAL2 requirements.
+
+The Supabase `auth_rls_initplan` performance warning count is now zero after rewriting the final Monitor documents policy using a statement-scoped `(select auth.jwt())` expression.
+
+The current advisor still reports:
+- 35 tables with multiple permissive policies for the same authenticated action. These require policy-by-policy intent and regression analysis before consolidation.
+- 78 authenticated-callable `SECURITY DEFINER` functions. Review found MFA/admin checks in the inspected private book-answer-key retrieval, admin book-question, game-question approval and XP-adjustment RPCs; the learner nudge and progress RPCs are scoped to the calling learner. This spot-check is not a complete review of all 78 functions, and no blanket grants were changed.
+- Leaked-password protection is disabled and the project has too few enabled MFA factor options. These are Auth dashboard configuration advisories; enabling another factor or changing sign-in policy requires an operational decision and verification of the selected provider/settings.
+- `pg_net` is installed in the `public` schema. Its relocation is deferred until extension dependency and scheduled-job impact are assessed.
+
+The current performance findings were reviewed against the live database rather than treated as proof of user-visible latency. Unused-index notices are not a reason to remove newly-added FK indexes: the FK indexes support referential maintenance and may not yet be exercised by current workload statistics.
+
 ## Release gates
 
 Every reliability or design change must preserve privacy, offline work, answer-key confidentiality and the existing subscription rules. Run automated tests and production builds; inspect desktop, tablet and mobile layouts in both themes; keep keyboard access, readable contrast and reduced-motion support. Do not claim an infrastructure capability is active until its configuration and production behaviour have been verified.

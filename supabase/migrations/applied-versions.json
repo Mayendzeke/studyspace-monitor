@@ -251,13 +251,19 @@
     "20261211212649",
     "20261212025048",
     "20261216071547",
-    "20261218141111"
+    "20261218141111",
+    "20261218155153",
+    "20261218155230",
+    "20261218155501"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
     "20261211212649": "supabase/migrations/20261211212649_studyspace_book_editorial_review_records.sql",
     "20261212025048": "supabase/migrations/20261212025048_add_founder_book_approval_attestations.sql",
-    "20261218141111": "supabase/migrations/20261218141111_studyspace_january_2027_access_promotion.sql"
+    "20261218141111": "supabase/migrations/20261218141111_studyspace_january_2027_access_promotion.sql",
+    "20261218155153": "supabase/migrations/20261218155153_studyspace_targeted_audit_and_answer_key_fk_indexes.sql",
+    "20261218155230": "supabase/migrations/20261218155230_studyspace_reading_catalog_fk_indexes.sql",
+    "20261218155501": "supabase/migrations/20261218155501_studyspace_monitor_documents_rls_initplan.sql"
   },
   "remoteUnmapped": [
     "20261216071547"

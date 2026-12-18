@@ -10,9 +10,9 @@ const installer = read('src/main.tsx')
 test('Monitor switches to the local-only workbench before cloud authentication gates while offline', () => {
   assert.match(app, /const \[isOnline, setIsOnline\] = useState\(/)
   assert.match(app, /window\.addEventListener\("offline", handleOffline\)/)
-  assert.match(app, /window\.addEventListener\("online", handleOnline\)/)
   assert.match(app, /if \(!isOnline\) return <MonitorOfflineWorkspace/)
   assert.ok(app.indexOf('if (!isOnline) return <MonitorOfflineWorkspace') < app.indexOf('if (!splashElapsed || !splashDestinationReady)'))
+  assert.match(offline, /onReconnect\(\)/)
 })
 
 test('offline drafts are persisted only on-device and are not sent to Supabase automatically', () => {

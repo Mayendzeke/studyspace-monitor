@@ -118,8 +118,8 @@ export default function MonitorOfflineWorkspace({
     const next = activeId
       ? drafts.map(item => item.id === activeId ? nextDraft : item)
       : [nextDraft, ...drafts]
-    if (!activeId) setActiveId(nextDraft.id)
     if (persist(next)) {
+      setActiveId(nextDraft.id)
       setNotice('Draft saved on this device. It has not been sent to Study Space or shared with learners.')
       setError('')
     }

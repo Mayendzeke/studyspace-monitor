@@ -1,4 +1,5 @@
 .monitor-offline-workspace {
+  height: 100vh; overflow-y: auto; overscroll-behavior: contain;
   --offline-bg: var(--page-bg, #f4f0ec);
   --offline-surface: var(--surface, #fff);
   --offline-raised: var(--raised, #fff);

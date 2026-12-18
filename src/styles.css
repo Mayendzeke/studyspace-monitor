@@ -3373,3 +3373,143 @@ button:focus-visible{outline-color:#5d45c8}
 .drive-upload-actions .primary-button{min-width:170px;min-height:44px}
 .drive-upload-actions>span{color:var(--muted);font-size:10px;line-height:1.5}
 @media(max-width:640px){.drive-upload-panel{padding:13px}.drive-upload-actions{align-items:stretch;flex-direction:column}.drive-upload-actions .primary-button{width:100%}}
+
+
+/* Cross-screen layout hardening: wrapping and containment for long labels. */
+.app-shell,.main-area,.content-wrap,.subpage,.panel,.panel>*,
+.dashboard-grid,.studio-grid,.welcome-row,.topbar,.topbar-left,.topbar-actions {
+  min-width:0;
+}
+.main-area { width:calc(100% - 258px); }
+.content-wrap { width:100%; max-width:1450px; min-width:0; }
+.topbar {
+  height:auto;
+  min-height:75px;
+  padding-block:12px;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.topbar-left {
+  flex:1 1 240px;
+  min-width:0;
+  max-width:100%;
+}
+.toolbar-context {
+  min-width:0;
+  max-width:100%;
+  flex-wrap:wrap;
+  row-gap:3px;
+}
+.toolbar-context span {
+  min-width:0;
+  white-space:normal;
+  line-height:1.3;
+}
+.toolbar-context strong {
+  flex:1 1 120px;
+  min-width:0;
+  max-width:100%;
+  overflow:visible;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  text-overflow:clip;
+  line-height:1.3;
+}
+.toolbar-context strong:before { padding-right:6px; }
+.topbar-actions {
+  min-width:0;
+  max-width:100%;
+  flex:0 1 auto;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:8px;
+}
+.topbar-actions>* { min-width:0; flex-shrink:0; }
+.welcome-row,.panel-heading {
+  min-width:0;
+  flex-wrap:wrap;
+  align-items:flex-start;
+}
+.welcome-row>div,.panel-heading>div {
+  min-width:0;
+  flex:1 1 260px;
+}
+.welcome-row .primary-button,.panel-heading>button {
+  flex:0 1 auto;
+  max-width:100%;
+}
+.welcome-row h1,.subpage h1,.panel-heading h2 {
+  max-width:100%;
+  overflow-wrap:anywhere;
+  line-height:1.25;
+}
+.page-subtitle,.panel-heading p,.content-wrap p {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+button:not(.icon-button):not(.nav-item):not(.monitor-sidebar-install) {
+  min-width:0;
+  max-width:100%;
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.primary-button,.secondary-button,.subtle-button,.text-button {
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+button svg { flex:0 0 auto; }
+.panel-heading>* { min-width:0; }
+.content-wrap .panel,.content-wrap .panel>*,
+.content-wrap section,.content-wrap article { min-width:0; }
+.education-directory-header,.education-directory-import,
+.education-directory-row,.education-directory-search {
+  min-width:0;
+  max-width:100%;
+}
+.education-directory-import { flex-wrap:wrap; }
+.education-directory-import>div { flex:1 1 360px; min-width:0; }
+.education-directory-import-button {
+  min-width:0;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+@media(max-width:1100px) {
+  .main-area { width:calc(100% - 230px); }
+  .topbar { padding-inline:clamp(16px,2.4vw,27px); }
+}
+@media(max-width:760px) {
+  .main-area { width:100%; }
+  .topbar {
+    height:auto;
+    min-height:63px;
+    padding:10px 14px;
+    align-items:center;
+    flex-wrap:wrap;
+    row-gap:8px;
+  }
+  .topbar-left { flex:1 1 180px; gap:9px; }
+  .toolbar-context { gap:5px; }
+  .toolbar-context span { display:none; }
+  .toolbar-context strong { flex:1 1 auto; font-size:12px; }
+  .topbar-actions { flex:0 1 auto; gap:6px; }
+  .welcome-row { flex-direction:column; align-items:stretch; }
+  .welcome-row>div { flex:1 1 auto; width:100%; }
+  .welcome-row .primary-button { align-self:flex-start; }
+  .panel-heading { align-items:flex-start; }
+  .panel-heading>div { flex:1 1 100%; }
+  .panel-heading>button { flex:0 1 auto; }
+}
+@media(max-width:480px) {
+  .topbar { padding-inline:11px; }
+  .topbar-left { flex:1 1 140px; }
+  .topbar-actions { flex:0 1 auto; gap:5px; }
+  .welcome-row h1,.subpage h1 { font-size:clamp(23px,7vw,30px); letter-spacing:-.7px; }
+  .welcome-row .primary-button { width:100%; justify-content:center; }
+  .panel-heading { gap:8px; }
+  .panel-heading>button { flex:1 1 100%; justify-content:center; }
+}

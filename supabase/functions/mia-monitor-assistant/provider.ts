@@ -101,26 +101,45 @@ function parseGeminiText(payload: any): string {
 async function callGemini(prompt: string, options: Required<GenerationOptions>): Promise<{ text: string; groundingSources: { title: string; uri: string }[] }> {
   const key = geminiKey();
   if (!key) throw new Error("GEMINI_API_KEY is not configured.");
-  let response: Response;
-  try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(60000),
-      body: JSON.stringify({
-        ...(options.systemPrompt ? { systemInstruction: { parts: [{ text: options.systemPrompt }] } } : {}),
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        ...(options.googleSearch ? { tools: [{ googleSearch: {} }] } : {}),
-        generationConfig: {
-          maxOutputTokens: options.maxTokens,
-          ...(options.jsonMode ? { responseMimeType: "application/json" } : {}),
-        },
-      }),
-    });
-  } catch (error) {
-    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Gemini timed out after 60 seconds.");
-    throw new Error("Gemini could not be reached.");
+  const requestUrl = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
+  const requestInit: RequestInit = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    signal: AbortSignal.timeout(60000),
+    body: JSON.stringify({
+      ...(options.systemPrompt ? { systemInstruction: { parts: [{ text: options.systemPrompt }] } } : {}),
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      ...(options.googleSearch ? { tools: [{ googleSearch: {} }] } : {}),
+      generationConfig: {
+        maxOutputTokens: options.maxTokens,
+        ...(options.jsonMode ? { responseMimeType: "application/json" } : {}),
+      },
+    }),
+  };
+
+  // One bounded retry protects against transient 502/503/504 or network
+  // interruptions. Quota (429), authentication, safety and content errors
+  // are returned immediately; this path never switches to a paid provider.
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const received = await fetch(requestUrl, requestInit);
+      if (attempt === 1 || ![502, 503, 504].includes(received.status)) {
+        response = received;
+        break;
+      }
+      console.warn("[MIΛ Provider] Gemini returned a transient HTTP " + received.status + "; retrying once.");
+      try { await received.body?.cancel(); } catch { /* Ignore an already-closed response body. */ }
+    } catch (error) {
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        throw new Error("Gemini timed out after 60 seconds.");
+      }
+      if (attempt === 1) throw new Error("Gemini could not be reached after one bounded retry.");
+      console.warn("[MIΛ Provider] Gemini network request failed; retrying once.");
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
   }
+  if (!response) throw new Error("Gemini did not return a response after one bounded retry.");
   const responseText = await response.text();
   let payload: any = {};
   try { payload = JSON.parse(responseText); } catch { /* Keep the failure description generic. */ }

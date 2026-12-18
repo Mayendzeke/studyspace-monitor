@@ -423,6 +423,12 @@ jobs:
           console.log('Current terms-version checks passed for enrolment, class access and assessment submission.')
           console.log('Monitor PWA manifest, icon, service worker and MIΛ-to-Classroom handoff checks passed.')
           NODE
+      - name: Install Chromium for Monitor offline browser acceptance
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify real Monitor offline launch and local drafts
+        run: node scripts/monitor-pwa-offline-smoke.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact

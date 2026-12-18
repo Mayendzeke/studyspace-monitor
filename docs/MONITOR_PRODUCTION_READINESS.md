@@ -4,10 +4,11 @@ Last verified against the main branch: 18 December 2026.
 
 ## Release evidence
 
-- Latest main-branch source checkpoint: `e28b9561c04dd281c4fd3fa90b9e4fdff9382b3b` (18 December 2026), including the current Google Drive storage design status.
-- Latest Monitor validation: [run #50294872139](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50294872139) — passed.
-- Latest Monitor deployment: [run #50294872159](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50294872159) — passed.
+- Latest main-branch source checkpoint: `45b6b841466129d0ca00cd0f1ec408d51e1d7638` (18 December 2026), including the aligned Reading Library generation and bulk-import standard.
+- Latest Monitor validation: [run #50296498932](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50296498932) — passed, including frontend type-check/build/tests and Google Drive Edge Function type-check.
+- Latest Monitor deployment: [run #50296498960](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50296498960) — passed.
 - The verified Drive download control fix is included in main commit `45b4d092536c6fe42880526850a07bb5f94fa5bf`; its Monitor validation and production deployment both passed.
+- MIΛ Edge Function `mia-monitor-assistant` was deployed as version 79 with Gemini Free Tier-only manuscript generation targeting 3,000–5,000 words per chapter. The existing production database guard was independently checked and enforces 10 chapters, 3,000 words per chapter and 30,000 words overall; no new database migration was required.
 - The encrypted recovery integration remains deployed. The scheduled encrypted backup workflow also completed successfully on 18 December (run [#50259034909](https://github.com/Mayendzeke/studyspace-monitor/actions/runs/50259034909)); a successful backup job is not proof that an isolated restore drill passed.
 - Bulk migration of existing Supabase Storage objects and the isolated restore drill remain outstanding. Earlier release evidence below is retained as historical context.
 

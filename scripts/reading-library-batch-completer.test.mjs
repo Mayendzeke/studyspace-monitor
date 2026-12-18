@@ -98,7 +98,7 @@ test("Reading Library tells the Founder to keep the page open during longer chap
 test("book chapter generation has sufficient response budget and diagnoses output truncation", () => {
   assert.match(provider, /Math\.min\(65_536/);
   assert.match(provider, /thinkingConfig: \{ thinkingLevel: "LOW" \}/);
-  assert.match(index, /maxTokens: 16_000, jsonMode: true, lowThinking: true/);
+  assert.match(index, /maxTokens: 65_536, jsonMode: true, lowThinking: true/);
   assert.match(provider, /finishReason === "MAX_TOKENS"/);
   assert.match(provider, /usageMetadata\?\.thoughtsTokenCount/);
   assert.match(provider, /Nothing was saved/);

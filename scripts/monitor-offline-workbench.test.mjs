@@ -12,7 +12,7 @@ test('Monitor switches to the local-only workbench before cloud authentication g
   assert.match(app, /window\.addEventListener\("offline", handleOffline\)/)
   assert.match(app, /if \(!isOnline\) return <MonitorOfflineWorkspace/)
   assert.ok(app.indexOf('if (!isOnline) return <MonitorOfflineWorkspace') < app.indexOf('if (!splashElapsed || !splashDestinationReady)'))
-  assert.match(offline, /onReconnect\(\)/)
+  assert.match(offline, /onClick=\{onReconnect\}/)
 })
 
 test('offline drafts are persisted only on-device and are not sent to Supabase automatically', () => {

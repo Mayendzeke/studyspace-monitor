@@ -1,5 +1,6 @@
 import ContentStudio from './components/ContentStudio'
 import MonitorDocumentsPage from './components/MonitorDocumentsPage'
+import MonitorOfflineWorkspace from './components/MonitorOfflineWorkspace'
 import ReadingLibraryManager from './components/ReadingLibraryManager'
 import BookEditorialReviewPage from './components/BookEditorialReviewPage'
 import AnnualSchoolAwardsManager from './components/AnnualSchoolAwardsManager'
@@ -43,7 +44,7 @@ import {
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
-type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Book Editorial Review' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Settings'
+type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Book Editorial Review' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Offline Workbench' | 'Settings'
 type Theme = 'light' | 'dark'
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
@@ -73,6 +74,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Subscriptions', icon: CreditCard },
   { label: 'Testimonials', icon: Users },
   { label: 'Documents', icon: FileText },
+  { label: 'Offline Workbench', icon: FileText },
   { label: 'Settings', icon: Settings },
 ]
 
@@ -83,7 +85,7 @@ const navigationGroups:{title:string;labels:Page[]}[]=[
   {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
   {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
   {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
-  {title:"OWNER",labels:["Documents"]},
+  {title:"OWNER",labels:["Documents","Offline Workbench"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -124,6 +126,7 @@ function App() {
   const [splashDelayElapsed, setSplashDelayElapsed] = useState(false)
   const [adminCheckComplete, setAdminCheckComplete] = useState(false)
   const [mfaCheckComplete, setMfaCheckComplete] = useState(false)
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [installHelpOpen, setInstallHelpOpen] = useState(false)
   const [isStandalone, setIsStandalone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
@@ -144,6 +147,17 @@ function App() {
   useEffect(()=>{
     try{localStorage.setItem("studyspace-monitor-sidebar-collapsed",String(sidebarCollapsed))}catch{/* Keep the current workspace preference for this session. */}
   },[sidebarCollapsed])
+
+  useEffect(() => {
+    const handleOffline = () => setIsOnline(false)
+    const handleOnline = () => window.location.reload()
+    window.addEventListener("offline", handleOffline)
+    window.addEventListener("online", handleOnline)
+    return () => {
+      window.removeEventListener("offline", handleOffline)
+      window.removeEventListener("online", handleOnline)
+    }
+  }, [])
 
   useEffect(() => {
     if (!helpCardOpen) {
@@ -488,6 +502,7 @@ function App() {
     setSidebarMoreOpen(false)
   }
 
+  if (!isOnline) return <MonitorOfflineWorkspace theme={theme} offline onReconnect={() => window.location.reload()} />
   if (!splashElapsed || !splashDestinationReady) return <SplashScreen theme={theme} displayName={adminName} />
   if (passwordRecovery) return <AuthGate mode="recovery" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (!isSupabaseConfigured || !supabase) return <AuthGate mode="unconfigured" error="" onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
@@ -623,6 +638,7 @@ function App() {
           {isFounder && page === 'Student activity' && <StudentAssessmentActivityPage />}
           {isFounder && page === 'Testimonials' && <TestimonialsInbox />}
           {isFounder && page === 'Documents' && <MonitorDocumentsPage />}
+          {isFounder && page === 'Offline Workbench' && <MonitorOfflineWorkspace theme={theme} />}
           {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
           {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
@@ -643,7 +659,7 @@ function App() {
           <Menu size={18}/><span>More</span>
         </button>
       </nav>
-      {installHelpOpen && <div className="monitor-install-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setInstallHelpOpen(false) }}><section className="monitor-install-dialog" role="dialog" aria-modal="true" aria-labelledby="monitor-install-title"><header><div><span className="eyebrow">STUDYSPACE MONITOR</span><h2 id="monitor-install-title">{isStandalone ? 'Monitor is installed' : 'Install on your device'}</h2><p>{isStandalone ? 'This page is already running in its standalone app window. Your Monitor sign-in and MFA remain required.' : 'Use Monitor like an app, with its own icon and app window. Your administrator sign-in and MFA remain required.'}</p></div><button type="button" className="icon-button" onClick={() => setInstallHelpOpen(false)} aria-label="Close install instructions"><X size={18}/></button></header><div className="monitor-install-instructions"><article><strong>Android · Chrome</strong><p>On Android, open this exact Monitor address in Chrome, open the browser menu and choose <b>Install app</b>. Do not choose <b>Create shortcut</b>. When the menu only offers a shortcut, that browser/device is not offering a full standalone PWA install; try current Chrome or Samsung Internet on a supported device. The web app cannot turn a browser shortcut into a native Android package.</p></article><article><strong>Windows · Chrome or Edge</strong><p>Use the install icon in the address bar, or open the browser menu and choose <b>Install Studyspace Monitor</b>.</p></article><article><strong>iPhone / iPad · Safari</strong><p>Tap <b>Share</b>, choose <b>Add to Home Screen</b>, then confirm.</p></article><article><strong>Mac · Chrome or Safari</strong><p>In Chrome use <b>Install page as app</b>. In supported Safari versions, use <b>File → Add to Dock</b>.</p></article></div><footer><span>Requires an internet connection for the latest Study Space records. Offline caching does not bypass sign-in or access checks.</span><button type="button" className="primary-button" onClick={() => setInstallHelpOpen(false)}>Got it</button></footer></section></div>}
+      {installHelpOpen && <div className="monitor-install-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setInstallHelpOpen(false) }}><section className="monitor-install-dialog" role="dialog" aria-modal="true" aria-labelledby="monitor-install-title"><header><div><span className="eyebrow">STUDYSPACE MONITOR</span><h2 id="monitor-install-title">{isStandalone ? 'Monitor is installed' : 'Install on your device'}</h2><p>{isStandalone ? 'This page is already running in its standalone app window. Your Monitor sign-in and MFA remain required.' : 'Use Monitor like an app, with its own icon and app window. Your administrator sign-in and MFA remain required.'}</p></div><button type="button" className="icon-button" onClick={() => setInstallHelpOpen(false)} aria-label="Close install instructions"><X size={18}/></button></header><div className="monitor-install-instructions"><article><strong>Android · Chrome</strong><p>On Android, open this exact Monitor address in Chrome, open the browser menu and choose <b>Install app</b>. Do not choose <b>Create shortcut</b>. When the menu only offers a shortcut, that browser/device is not offering a full standalone PWA install; try current Chrome or Samsung Internet on a supported device. The web app cannot turn a browser shortcut into a native Android package.</p></article><article><strong>Windows · Chrome or Edge</strong><p>Use the install icon in the address bar, or open the browser menu and choose <b>Install Studyspace Monitor</b>.</p></article><article><strong>iPhone / iPad · Safari</strong><p>Tap <b>Share</b>, choose <b>Add to Home Screen</b>, then confirm.</p></article><article><strong>Mac · Chrome or Safari</strong><p>In Chrome use <b>Install page as app</b>. In supported Safari versions, use <b>File → Add to Dock</b>.</p></article></div><footer><span>The app shell and Offline Workbench are available offline after the first successful visit. Learner records, uploads, notifications, publishing and MFA checks still require an internet connection.</span><button type="button" className="primary-button" onClick={() => setInstallHelpOpen(false)}>Got it</button></footer></section></div>}
     </div>
   )
 }

@@ -244,7 +244,10 @@
     "20261214141000_reading_room_word_count_regex_fix.sql",
     "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
     "20261216093000_studyspace_google_drive_folder_registry.sql",
-    "20261216170000_studyspace_google_drive_file_operations.sql"
+    "20261216170000_studyspace_google_drive_file_operations.sql",
+    "20261219221500_student_academic_progression_history.sql",
+    "20261219223000_allow_adult_game_participation.sql",
+    "20261219230000_emis_batch_review_and_finalize.sql"
   ],
   "remoteApplied": [
     "20261211204122",

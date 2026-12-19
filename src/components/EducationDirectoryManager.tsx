@@ -137,7 +137,13 @@ export default function EducationDirectoryManager(){
   const [offerings,setOfferings]=useState<Offering[]>([])
   const [query,setQuery]=useState('')
   const [searchInput,setSearchInput]=useState('')
-  const [institutionFilter,setInstitutionFilter]=useState<'all'|'secondary_school'|'primary_school'|'combined_school'>('all')
+  const [institutionFilter,setInstitutionFilter]=useState<string>('all')
+  const [regionFilter,setRegionFilter]=useState('all')
+  const [townFilter,setTownFilter]=useState('all')
+  const [groupBy,setGroupBy]=useState<'region'|'type'>('region')
+  const [ownershipFilter,setOwnershipFilter]=useState('all')
+  const [batchReviewNote,setBatchReviewNote]=useState('')
+  const [batchReviewBusy,setBatchReviewBusy]=useState(false)
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [notice,setNotice]=useState('')
@@ -181,10 +187,82 @@ export default function EducationDirectoryManager(){
   const remainingHighSchoolNames=Math.max(0,EXPECTED_EMIS_HIGH_SCHOOL_COUNT-highSchoolCount)
   const remainingPrimarySchoolNames=Math.max(0,EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT-primarySchoolCount)
   const remainingSchoolNames=Math.max(0,EXPECTED_EMIS_SCHOOL_COUNT-schoolCoverage.length)
+  const availableRegions=useMemo(()=>[...new Set(institutions.map(item=>item.region?.trim()).filter((value):value is string=>Boolean(value)))].sort((a,b)=>a.localeCompare(b)),[institutions])
+  const availableTowns=useMemo(()=>[...new Set(institutions.filter(item=>regionFilter==='all'||item.region?.trim()===regionFilter).map(item=>item.town?.trim()).filter((value):value is string=>Boolean(value)))].sort((a,b)=>a.localeCompare(b)),[institutions,regionFilter])
   const filteredInstitutions=useMemo(()=>institutions.filter(item=>
     (institutionFilter==='all'||item.institution_type===institutionFilter)
+    &&(regionFilter==='all'||item.region?.trim()===regionFilter)
+    &&(townFilter==='all'||item.town?.trim()===townFilter)
+    &&(ownershipFilter==='all'||String(item.metadata?.ownership||'').trim().toLowerCase().includes(ownershipFilter))
     &&[item.name,item.institution_type,item.region,item.town,item.postal_address,item.telephone,item.mobile_phone,item.registration_status,JSON.stringify(item.metadata||{})].join(' ').toLowerCase().includes(query.toLowerCase())
-  ),[institutions,query,institutionFilter])
+  ),[institutions,query,institutionFilter,regionFilter,townFilter,ownershipFilter])
+  const groupedInstitutions=useMemo(()=>{
+    const groups=new Map<string,Institution[]>()
+    for(const item of filteredInstitutions){
+      const label=groupBy==='region'?(item.region?.trim()||'Location not recorded'):item.institution_type.replace(/_/g,' ').replace(/\b\w/g,value=>value.toUpperCase())
+      groups.set(label,[...(groups.get(label)||[]),item])
+    }
+    return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([label,items])=>({label,items:items.sort((a,b)=>a.name.localeCompare(b.name))}))
+  },[filteredInstitutions,groupBy])
+  const candidateReviewCounts=useMemo(()=>{
+    const candidates=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates')
+    const included=candidates.filter(item=>item.metadata?.include_in_993_register===true).length
+    const excluded=candidates.filter(item=>item.metadata?.include_in_993_register===false).length
+    return {
+      total:candidates.length,
+      included,
+      excluded,
+      undecided:candidates.length-included-excluded,
+      primary:candidates.filter(item=>item.metadata?.include_in_993_register===true&&item.institution_type==='primary_school').length,
+      high:candidates.filter(item=>item.metadata?.include_in_993_register===true&&item.institution_type==='secondary_school').length
+    }
+  },[institutions])
+  const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)),[filteredInstitutions])
+  const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
+
+  const applyCandidateBatchDecision=async(include:boolean)=>{
+    if(!supabase||!filteredCandidateRows.length)return
+    if(batchReviewNote.trim().length<5){setNotice('Add a short reason (at least 5 characters) for this group decision.');return}
+    const sourceIds=[...new Set(filteredCandidateRows.map(item=>String(item.metadata?.source_row_id)).filter(Boolean))]
+    if(!sourceIds.length)return
+    setBatchReviewBusy(true)
+    try{
+      const {data,error}=await supabase.rpc('review_studyspace_emis_candidates_batch',{p_source_row_ids:sourceIds,p_include:include,p_review_note:batchReviewNote.trim()})
+      if(error)throw error
+      setInstitutions(current=>current.map(item=>{
+        const sourceId=String(item.metadata?.source_row_id||'')
+        if(!sourceIds.includes(sourceId)||item.metadata?.dataset!=='emis_school_directory_candidates')return item
+        return {...item,metadata:{...(item.metadata||{}),include_in_993_register:include,review_note:batchReviewNote.trim(),batch_reviewed_at:new Date().toISOString()}}
+      }))
+      setNotice((Number(data)||sourceIds.length)+' source rows marked '+(include?'include':'exclude')+'. Review decisions have been saved; the rows are not published until the 993-register check passes.')
+      setBatchReviewNote('')
+    }catch(reason){
+      setNotice(reason instanceof Error?reason.message:'The group review could not be saved. No rows were changed.')
+    }finally{setBatchReviewBusy(false)}
+  }
+  const finalizeEmisRegister=async()=>{
+    if(!supabase||!canFinalizeEmisRegister)return
+    setBatchReviewBusy(true)
+    try{
+      const {data,error}=await supabase.rpc('finalize_studyspace_emis_national_register')
+      if(error)throw error
+      setInstitutions(current=>current.map(item=>{
+        if(item.metadata?.dataset!=='emis_school_directory_candidates')return item
+        if(item.metadata?.include_in_993_register===true)return {
+          ...item,
+          verification_status:'verified',
+          registration_status:'School name and level included in the 2023/2024 EMIS national register; current operating status has not been independently confirmed.',
+          metadata:{...(item.metadata||{}),dataset:'emis_school_directory',accepted_in_993_register:true,active_status_individually_confirmed:false}
+        }
+        return {...item,registration_status:'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.',metadata:{...(item.metadata||{}),accepted_in_993_register:false,active_status_individually_confirmed:false}}
+      }))
+      const result=typeof data==='string'?JSON.parse(data):data
+      setNotice('National register finalised: '+(result?.accepted??993)+' schools accepted ('+(result?.primary??670)+' primary, '+(result?.high_secondary??323)+' high/secondary); '+(result?.excluded_preserved??13)+' source candidates preserved in review. Current operating status is not implied.')
+    }catch(reason){
+      setNotice(reason instanceof Error?reason.message:'The national register could not be finalised. No institutions were changed.')
+    }finally{setBatchReviewBusy(false)}
+  }
+
   const filteredOfferings=useMemo(()=>offerings.filter(item=>[item.authority_name,item.curriculum_name,item.qualification_level,item.grade_or_form,item.subject_name,item.course_name,item.module_code].join(' ').toLowerCase().includes(query.toLowerCase())),[offerings,query])
 
   const updateInstitutionStatus=async(item:Institution,status:string)=>{
@@ -322,7 +400,15 @@ export default function EducationDirectoryManager(){
       const candidateImportMode=candidateImportIndex>=0
       const candidateCsvRows=candidateImportMode?rows.slice(1).filter(row=>['yes','true','1','y'].includes((row[candidateImportIndex]||'').trim().toLowerCase())):[]
       const includeInRegisterIndex=index('include_in_993_register','include_in_register')
-      const selectedCsvRows=candidateImportMode?candidateCsvRows:includeInRegisterIndex>=0?rows.slice(1).filter(row=>['yes','true','1','y'].includes((row[includeInRegisterIndex]||'').trim().toLowerCase())):rows.slice(1)
+      const includeFlag=(row:string[])=>{
+        const value=includeInRegisterIndex>=0?(row[includeInRegisterIndex]||'').trim().toLowerCase():''
+        if(['yes','true','1','y'].includes(value))return true
+        if(['no','false','0','n'].includes(value))return false
+        return null
+      }
+      const reviewFlags=candidateImportMode?candidateCsvRows.map(includeFlag):[]
+      const hasReviewDecisions=reviewFlags.some(value=>value!==null)
+      const selectedCsvRows=candidateImportMode?candidateCsvRows:includeInRegisterIndex>=0?rows.slice(1).filter(row=>includeFlag(row)===true):rows.slice(1)
       const schoolCodeIndex=index('school_code','emis_school_code','code')
       const sourceRowIdIndex=index('source_row_id','emis_source_row_id')
       const ownershipIndex=index('ownership','school_ownership')
@@ -339,6 +425,7 @@ export default function EducationDirectoryManager(){
       const mobileIndex=index('mobile_phone','cell_phone','mobile','cell')
       if(nameIndex<0||typeIndex<0)throw new Error('CSV headers must include name and institution_type.')
       if(candidateImportMode&&(rows.length!==1007||candidateCsvRows.length!==1006))throw new Error('The EMIS review file must contain exactly 1,006 source candidates, each marked yes in import_candidate_for_review. No records were imported.')
+      if(candidateImportMode&&hasReviewDecisions&&reviewFlags.some(value=>value===null))throw new Error('Complete the review decision for every source row: use yes for inclusion in the 993 register and no for a row that remains outside it. No records were imported.')
       const records=selectedCsvRows.flatMap(row=>{
         const name=row[nameIndex]?.trim();if(!name)return []
         const type=normalizeInstitutionType(row[typeIndex]||'other')
@@ -347,32 +434,47 @@ export default function EducationDirectoryManager(){
         const townValue=row[index('town')]||''
         const schoolCode=schoolCodeIndex>=0?(row[schoolCodeIndex]||'').trim():''
         const sourceRowId=sourceRowIdIndex>=0?(row[sourceRowIdIndex]||'').trim():''
-        const sourceIdentity=schoolCode||sourceRowId||[regionValue,townValue,normalizeInstitutionName(name)].filter(Boolean).join('-')
+        const sourceIdentity=schoolCode||sourceRowId||[regionValue,townValue,normalizeInstitutionName(candidateImportMode && sourceRowId ? `${name} ${sourceRowId}` : name)].filter(Boolean).join('-')
         const sourceNormalizedName=normalizeInstitutionName(name)
         // The database enforces uniqueness on (country, normalized_name).
         // A stable source identity prevents same-named schools in different regions from merging.
         const normalizedName=candidateImportMode?sourceNormalizedName+' [emis:'+sourceIdentity.toLowerCase()+']':sourceNormalizedName
         const existing=institutionForNormalizedName(normalizedName,institutions)
+        const inclusionDecision=candidateImportMode?includeFlag(row):null
+        // CSV decisions are review inputs, never approval authority. The MFA-protected finalisation RPC is the only approval path.
         const isCandidate=candidateImportMode
         const reviewNote=reviewNoteIndex>=0?(row[reviewNoteIndex]||'').trim():''
         return [{country:'Eswatini',name,normalized_name:normalizedName,institution_type:type,region:regionValue||null,town:townValue||null,postal_address:postalIndex>=0?(row[postalIndex]||null):null,telephone:telephoneIndex>=0?(row[telephoneIndex]||null):null,mobile_phone:mobileIndex>=0?(row[mobileIndex]||null):null,
-          registration_status:isCandidate?'EMIS 2023/2024 source candidate; inclusion in the 993 summary and current operating status are not confirmed':row[index('registration_status')]||'Imported – pending verification',
+          registration_status:isCandidate?'EMIS 2023/2024 source candidate; inclusion decision is pending MFA-protected finalisation and current operating status is not confirmed':row[index('registration_status')]||'Imported – pending verification',
           authority_name:isCandidate?'Ministry of Education and Training / EMIS':row[index('authority_name')]||(isSchool?'Ministry of Education and Training':'ESHEC'),
           source_url:isCandidate?EMIS_URL:row[index('source_url')]||(isSchool?EMIS_URL:ESHEC_URL),
           source_title:isCandidate?'Eswatini Schools List 2023/2024':'Eswatini Schools List 2023/2024',
           source_version:isCandidate?'2023/2024':isSchool?'2023/2024':'2026',
           verification_status:isCandidate?'needs_review':'pending_verification',source_checked_at:new Date().toISOString(),
-          notes:isCandidate?'Administrative review candidate only. Do not mark verified or publish to learners until the Ministry confirms the individual entry and its level. '+reviewNote:'CSV import; verify against the original authority source before publishing.',
-          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?null:includeInRegisterIndex>=0?true:null,review_note:reviewNote||null,source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:isCandidate}}]
+          notes:isCandidate?'Source candidate retained in the review queue. Do not mark verified or publish to learners from CSV; the MFA-protected finalisation RPC must validate the complete 1,006-row set. '+reviewNote:'CSV import; verify against the original authority source before publishing.',
+          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?inclusionDecision:includeInRegisterIndex>=0?true:null,accepted_in_993_register:false,active_status_individually_confirmed:false,review_note:reviewNote||null,source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:candidateImportMode}}]
       })
       if(!records.length)throw new Error(candidateImportMode?'No rows marked yes were found in import_candidate_for_review.':'The CSV has no valid institution rows.')
       if(candidateImportMode){
         const ids=new Set(records.map(record=>record.metadata?.source_row_id))
-        const primary=records.filter(record=>record.institution_type==='primary_school').length
-        const high=records.filter(record=>record.institution_type==='secondary_school').length
-        const other=records.filter(record=>record.institution_type==='other').length
-        if(records.length!==1006||ids.size!==1006||primary!==674||high!==329||other!==3||records.some(record=>record.verification_status!=='needs_review'||record.metadata?.include_in_993_register!==null)){
-          throw new Error('The candidate file failed the 1,006-row integrity check (674 primary, 329 high/secondary, 3 unclassified). No records were imported.')
+        if(records.length!==1006||ids.size!==1006)throw new Error('The EMIS review file must retain all 1,006 unique source rows. No records were imported.')
+        if(!hasReviewDecisions){
+          const primary=records.filter(record=>record.institution_type==='primary_school').length
+          const high=records.filter(record=>record.institution_type==='secondary_school').length
+          const other=records.filter(record=>record.institution_type==='other').length
+          if(primary!==674||high!==329||other!==3||records.some(record=>record.verification_status!=='needs_review'||record.metadata?.include_in_993_register!==null)){
+            throw new Error('The unreviewed source file failed the 1,006-row integrity check (674 primary, 329 high/secondary, 3 unclassified). No records were imported.')
+          }
+        }else{
+          const accepted=records.filter(record=>record.metadata?.include_in_993_register===true)
+          const primary=accepted.filter(record=>record.institution_type==='primary_school').length
+          const high=accepted.filter(record=>record.institution_type==='secondary_school').length
+          if(accepted.length!==993||primary!==670||high!==323||records.some(record=>record.metadata?.include_in_993_register===null)){
+            throw new Error('The reconciled file must retain all 1,006 source rows, mark every row yes or no, and include exactly 993 accepted schools (670 primary and 323 high/secondary). No records were imported.')
+          }
+          if(records.filter(record=>record.metadata?.include_in_993_register===false).length!==13){
+            throw new Error('Exactly 13 source candidates must remain outside the accepted 993-row register. No records were imported.')
+          }
         }
       }else{
         const csvSchoolRows=records.filter(record=>['primary_school','secondary_school','combined_school'].includes(record.institution_type))
@@ -387,7 +489,7 @@ export default function EducationDirectoryManager(){
       }
       const {error}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
       if(error)throw error
-      setNotice(candidateImportMode?'Imported 1,006 EMIS source candidates for administrator review. All are marked needs_review, same-named schools remain separate by source identity, and none are approved for student suggestions or marked as part of the 993 accepted register.':records.length+' institutions imported as pending verification.')
+      setNotice(candidateImportMode?(hasReviewDecisions?'Reconciled the national register: 993 schools are verified by name and level (670 primary, 323 high/secondary). The remaining 13 source rows are preserved in needs_review and are not shown in student suggestions. Current operating status remains unconfirmed.':'Imported 1,006 EMIS source candidates for administrator review. Nothing is published to students yet. Use region/type filters, then mark every row yes or no in the reconciliation CSV; the final import requires exactly 993 accepted schools (670 primary, 323 high).'):records.length+' institutions imported as pending verification.')
       await load()
     }catch(reason){setNotice(reason instanceof Error?reason.message:'The CSV could not be imported.')}
     setBusy(false)
@@ -397,13 +499,59 @@ export default function EducationDirectoryManager(){
     <header className="education-directory-header"><div><span className="eyebrow">ESWATINI EDUCATION REGISTER</span><h2>Institutions, curricula and programmes</h2><p>Search the verified national institution and curriculum catalogues. New imports remain pending until checked against their authority source.</p></div><button className="subtle-button" onClick={()=>void load()} disabled={loading}><Search size={15}/> Refresh</button></header>
     <div className="education-directory-stats"><article><strong>{institutions.length.toLocaleString()}</strong><span>Institutions in directory</span></article><article><strong>{highSchoolCount.toLocaleString()} / {EXPECTED_EMIS_HIGH_SCHOOL_COUNT}</strong><span>High-school entries / official target</span></article><article><strong>{primarySchoolCount.toLocaleString()} / {EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT}</strong><span>Primary-school entries / official target</span></article><article><strong>{institutions.filter(x=>x.verification_status==='verified').length.toLocaleString()}</strong><span>Verified institution names</span></article><article><strong>{emisCandidateInstitutions.length.toLocaleString()}</strong><span>EMIS source candidates awaiting review</span></article></div>
     <div className="education-directory-tabs"><button className={view==='institutions'?'active':''} onClick={()=>setView('institutions')}><Building2 size={15}/> Institutions</button><button className={view==='curriculum'?'active':''} onClick={()=>setView('curriculum')}><BookOpen size={15}/> Subjects &amp; programmes</button></div>
-    <form className="education-directory-search" role="search" onSubmit={event=>{event.preventDefault();setQuery(searchInput.trim())}}><Search size={16}/><input value={searchInput} onChange={event=>setSearchInput(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){setSearchInput('');setQuery('')}}} placeholder={view==='institutions'?'Search school, college, university, town or region…':'Search subject, syllabus, programme or module code…'} aria-label={view==='institutions'?'Search institutions and schools':'Search subjects and programmes'}/>{view==='institutions'&&<select className="education-directory-filter" aria-label="Filter institutions by school level" value={institutionFilter} onChange={event=>setInstitutionFilter(event.target.value as typeof institutionFilter)}><option value="all">All institution types</option><option value="secondary_school">High schools</option><option value="primary_school">Primary schools</option><option value="combined_school">Combined schools</option></select>}<button type="submit" className="education-directory-search-button" disabled={busy}><Search size={14}/> Search</button>{query&&<button type="button" className="education-directory-clear-button" onClick={()=>{setSearchInput('');setQuery('')}}>Clear</button>}</form>
+    <form className="education-directory-search" role="search" onSubmit={event=>{event.preventDefault();setQuery(searchInput.trim())}}>
+      <Search size={16}/><input value={searchInput} onChange={event=>setSearchInput(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){setSearchInput('');setQuery('')}}} placeholder={view==='institutions'?'Search schools, institutions, towns or regions…':'Search subject, syllabus, programme or module code…'} aria-label={view==='institutions'?'Search school, college, university, town or region':'Search subjects and programmes'}/>
+      {view==='institutions'&&<>
+        <select className="education-directory-filter" aria-label="Filter by institution type" value={institutionFilter} onChange={event=>setInstitutionFilter(event.target.value)}>
+          <option value="all">All institution types</option><option value="primary_school">Primary schools</option><option value="secondary_school">High schools</option><option value="combined_school">Combined schools</option><option value="university">Universities</option><option value="college">Colleges</option><option value="tvet">TVET / vocational</option><option value="adult_learning">Adult learning</option><option value="other">Other institutions</option>
+        </select>
+        <select className="education-directory-filter" aria-label="Filter by region" value={regionFilter} onChange={event=>{setRegionFilter(event.target.value);setTownFilter('all')}}>
+          <option value="all">All regions</option>{availableRegions.map(value=><option key={value} value={value}>{value}</option>)}
+        </select>
+        <select className="education-directory-filter" aria-label="Filter by town or locality" value={townFilter} onChange={event=>setTownFilter(event.target.value)} disabled={availableTowns.length===0}>
+          <option value="all">All towns / localities</option>{availableTowns.map(value=><option key={value} value={value}>{value}</option>)}
+        </select>
+        <select className="education-directory-filter" aria-label="Filter by ownership" value={ownershipFilter} onChange={event=>setOwnershipFilter(event.target.value)}>
+          <option value="all">All ownership</option><option value="public">Public</option><option value="private">Private</option>
+        </select>
+        <select className="education-directory-filter" aria-label="Group institutions by" value={groupBy} onChange={event=>setGroupBy(event.target.value as 'region'|'type')}>
+          <option value="region">Group by region</option><option value="type">Group by institution type</option>
+        </select>
+      </>}
+      <button type="submit" className="education-directory-search-button" disabled={busy}><Search size={14}/> Search</button>
+      {query&&<button type="button" className="education-directory-clear-button" onClick={()=>{setSearchInput('');setQuery('')}}>Clear</button>}
+    </form>
+    {view==='institutions'&&candidateReviewCounts.total>0&&<section className="education-directory-review-toolbar">
+      <div className="education-directory-review-heading">
+        <strong>EMIS national register review</strong>
+        <span>{candidateReviewCounts.included} include · {candidateReviewCounts.excluded} exclude · {candidateReviewCounts.undecided} undecided</span>
+        <small>Use the type, region, town and ownership filters above to review a whole group at once. Batch decisions are recorded with your reason and do not publish any school by themselves.</small>
+      </div>
+      <div className="education-directory-review-counts">
+        <span>{filteredCandidateRows.length.toLocaleString()} review candidates in the current filtered group</span>
+        <span>{candidateReviewCounts.primary}/670 primary · {candidateReviewCounts.high}/323 high accepted</span>
+      </div>
+      <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for this group decision (required)" aria-label="Reason for EMIS group review"/>
+      <div className="education-directory-review-actions">
+        <button type="button" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(true)}>Include filtered group</button>
+        <button type="button" className="secondary" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(false)}>Exclude filtered group</button>
+        <button type="button" className="complete" disabled={batchReviewBusy||!canFinalizeEmisRegister} onClick={()=>void finalizeEmisRegister()}>Finalise exact 993 register</button>
+      </div>
+      {!canFinalizeEmisRegister&&<small className="education-directory-review-hint">Finalisation unlocks only after all 1,006 source rows have yes/no decisions and the accepted set is exactly 670 primary plus 323 high schools, with 13 excluded rows preserved.</small>}
+    </section>}
+
     {notice&&<p className="education-directory-notice" role="status">{notice}</p>}
-    {emisReconciliationCsv&&<div className="education-directory-notice" role="status"><span>PDF reconciliation file ready. It contains every parsed school row, including entries whose level could not be determined. Confirm every row against the Ministry source, mark exactly 993 accepted records with <b>yes</b> in <code>include_in_993_register</code>, and set each accepted entry <code>institution_type</code> to <code>primary_school</code> or <code>secondary_school</code>. Leave excluded rows blank or mark them no. Then use Import CSV.</span><button type="button" className="education-directory-import-button" onClick={()=>{const blob=new Blob([emisReconciliationCsv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="study-space-emis-reconciliation-2023-2024.csv";link.click();URL.revokeObjectURL(url)}}><Download size={15}/> Download reconciliation CSV</button></div>}
+    {emisReconciliationCsv&&<div className="education-directory-notice" role="status"><span>PDF reconciliation file ready. It contains every parsed school row, including entries whose level could not be determined. Confirm every row against the Ministry source, mark every row <b>yes</b> or <b>no</b> in <code>include_in_993_register</code>, and set each accepted entry to <code>primary_school</code> or <code>secondary_school</code>. The accepted set must contain exactly 670 primary and 323 high schools; exactly 13 rows remain no. Then use Import CSV.</span><button type="button" className="education-directory-import-button" onClick={()=>{const blob=new Blob([emisReconciliationCsv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="study-space-emis-reconciliation-2023-2024.csv";link.click();URL.revokeObjectURL(url)}}><Download size={15}/> Download reconciliation CSV</button></div>}
     {view==='institutions'?<>
       <div className="education-directory-import"><div><strong>Complete the national school directory</strong><p>The official Ministry/EMIS 2023/2024 register contains <b>993 school names</b>: 323 high/secondary schools and 670 primary schools, including public, mission and private schools. The accepted-register view currently contains <b>{schoolCoverage.length.toLocaleString()} non-candidate school entries</b>, plus <b>{emisCandidateInstitutions.length.toLocaleString()} EMIS source candidates awaiting review</b>. Review candidates do not count towards the 993 accepted records or the primary/high-school progress totals until individually confirmed. Accepted entries currently include <b>{highSchoolCount} of 323 high-school places</b> and <b>{primarySchoolCount} of 670 primary-school places</b>. <b>{remainingHighSchoolNames} high-school places</b> and {remainingPrimarySchoolNames} primary-school places remain to be reconciled against the official list. {officialSchoolInstitutions.length===EXPECTED_EMIS_SCHOOL_COUNT?'The full official EMIS register has been imported and reconciled.':'The official EMIS register has not yet been fully imported; the counts above are current directory entries, not a claim that they have all been matched or re-verified.'} Use the secure import to add/refresh the complete register in one operation. All 993 accepted-register rows must pass the source count check before anything is marked verified. The separate 1,006-row source candidate import remains in needs_review and is excluded from the accepted-register counters until confirmed. Missing source fields remain blank. After import, school names and education levels are verified against the official register; the list does not independently confirm that each school is currently operating. The 2025 EMIS 16th-Day Survey reports 986 primary and secondary schools with a 97.2% reporting rate, but provides aggregate totals rather than a replacement named-school register. The 2023/2024 PDF's summary totals 993 schools, while its detailed regional name tables do not reconcile to that summary; the importer reports every regional mismatch and blocks the upsert rather than dropping entries silently.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official Ministry/EMIS 2023/2024 named-school register <ExternalLinkIcon/></a> <a href={EMIS_2025_SURVEY_URL} target="_blank" rel="noreferrer">2025 EMIS aggregate survey <ExternalLinkIcon/></a></div><button type="button" className="education-directory-import-button education-directory-import-primary" disabled={busy||remainingSchoolNames===0} onClick={()=>void importOfficialEmisPdf()}><Download size={16}/> {busy?'Import in progress…':remainingSchoolNames===0?'Official school register loaded':'Import from official source (all 993 schools)'}</button><label className="education-directory-import-button"><FileUp size={16}/> Upload PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event=>{void importEmisPdf(event.target.files?.[0]);event.currentTarget.value=''}}/></label><label className="education-directory-import-button"><FileUp size={16}/> Import reconciliation CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label><small className="education-directory-import-source-note">The detailed Ministry tables contain 1,006 source candidates, while the summary states 993. Use the reconciliation CSV to import all 1,006 as <b>needs review</b> candidates; they stay hidden from student suggestions. Leave <b>include_in_993_register</b> blank until the Ministry confirms the individual 2024 entries. The 993-row verified import remains blocked until every school is reconciled.</small></div>
       <div className="education-directory-add"><h3>Add institution manually</h3><div className="education-directory-form"><input value={institutionName} onChange={e=>setInstitutionName(e.target.value)} placeholder="Institution / school name"/><select value={institutionType} onChange={e=>setInstitutionType(e.target.value)}><option value="primary_school">Primary school</option><option value="secondary_school">High school</option><option value="combined_school">Combined school</option><option value="university">University</option><option value="college">College</option><option value="tvet">TVET / vocational</option><option value="adult_learning">Adult learning</option><option value="other">Other</option></select><input value={region} onChange={e=>setRegion(e.target.value)} placeholder="Region"/><input value={town} onChange={e=>setTown(e.target.value)} placeholder="Town / locality"/><input value={postalAddress} onChange={e=>setPostalAddress(e.target.value)} placeholder="Postal address (optional)"/><input value={telephone} onChange={e=>setTelephone(e.target.value)} placeholder="Telephone (optional)"/><input value={mobilePhone} onChange={e=>setMobilePhone(e.target.value)} placeholder="Mobile / cell (optional)"/><button className="primary-button" disabled={busy||!institutionName.trim()} onClick={()=>void addInstitution()}>Add institution</button></div></div>
-      {loading?<div className="education-directory-empty">Loading institutions…</div>:<div className="education-directory-list">{filteredInstitutions.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.name}</strong><small>{[item.institution_type.replace(/_/g,' '),item.region,item.town,item.registration_status].filter(Boolean).join(' · ')}</small><small>{[item.postal_address,item.telephone?'Tel: '+item.telephone:null,item.mobile_phone?'Mobile: '+item.mobile_phone:null].filter(Boolean).join(' · ')}</small>{item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer">{item.source_title||'Source reference'}</a>}</div><select aria-label={'Verification status for '+item.name} disabled={busy||item.metadata?.dataset==='emis_school_directory_candidates'} title={item.metadata?.dataset==='emis_school_directory_candidates'?'EMIS source candidates must remain in review until an individual Ministry confirmation is recorded.':undefined} value={item.verification_status} onChange={e=>void updateInstitutionStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="inactive">Inactive</option></select></article>)}</div>}
+      {loading?<div className="education-directory-empty">Loading institutions…</div>:filteredInstitutions.length===0?<div className="education-directory-empty">No institutions match these filters. Change the type, region or town to broaden the list.</div>:<div className="education-directory-groups">
+        <div className="education-directory-results-summary"><strong>{filteredInstitutions.length.toLocaleString()} institutions</strong><span>{groupBy==='region'?'Grouped by region':'Grouped by institution type'}</span></div>
+        {groupedInstitutions.map(group=><section className="education-directory-group" key={group.label}>
+          <header><h3>{group.label}</h3><span>{group.items.length.toLocaleString()} {group.items.length===1?'institution':'institutions'}</span></header>
+          <div className="education-directory-list">{group.items.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.name}</strong><small>{[item.institution_type.replace(/_/g,' '),item.region,item.town,item.registration_status].filter(Boolean).join(' · ')}</small><small>{[item.postal_address,item.telephone?'Tel: '+item.telephone:null,item.mobile_phone?'Mobile: '+item.mobile_phone:null].filter(Boolean).join(' · ')}</small>{item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer">{item.source_title||'Source reference'}</a>}</div><select aria-label={'Verification status for '+item.name} disabled={busy||item.metadata?.dataset==='emis_school_directory_candidates'} title={item.metadata?.dataset==='emis_school_directory_candidates'?'Source candidates remain in review until included in the reconciled 993-row register.':undefined} value={item.verification_status} onChange={e=>void updateInstitutionStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="inactive">Inactive</option></select></article>)}</div>
+        </section>)}
+      </div>}
     </>:<>
       <div className="education-directory-add"><h3>Add subject or programme</h3><div className="education-directory-form"><input value={offeringName} onChange={e=>setOfferingName(e.target.value)} placeholder="Subject / course / programme"/><input value={offeringCurriculum} onChange={e=>setOfferingCurriculum(e.target.value)} placeholder="Curriculum or qualification"/><select value={offeringLevel} onChange={e=>setOfferingLevel(e.target.value)}><option>Primary</option><option>Secondary High</option><option>High School</option><option>Matric</option><option>Tertiary</option></select><input value={offeringGrade} onChange={e=>setOfferingGrade(e.target.value)} placeholder="Grade / form (optional)"/><input value={offeringCode} onChange={e=>setOfferingCode(e.target.value)} placeholder="Subject / module code"/><input value={offeringAuthority} onChange={e=>setOfferingAuthority(e.target.value)} placeholder="Authority / exam board"/><input value={offeringUrl} onChange={e=>setOfferingUrl(e.target.value)} placeholder="Official source URL"/><button className="primary-button" disabled={busy||!offeringName.trim()||!offeringCurriculum.trim()||!offeringUrl.trim()} onClick={()=>void addOffering()}>Add offering</button></div></div>
       {loading?<div className="education-directory-empty">Loading curriculum…</div>:<div className="education-directory-list">{filteredOfferings.map(item=><article className="education-directory-row" key={item.id}><div><strong>{item.subject_name}</strong><small>{[item.curriculum_name,item.qualification_level,item.grade_or_form,item.module_code,item.authority_name].filter(Boolean).join(' · ')}</small><a href={item.source_url} target="_blank" rel="noreferrer">{item.source_type} · Open source</a></div><select aria-label={'Verification status for '+item.subject_name} disabled={busy} value={item.verification_status} onChange={e=>void updateOfferingStatus(item,e.target.value)}><option value="pending_verification">Pending verification</option><option value="verified">Verified</option><option value="needs_review">Needs review</option><option value="retired">Retired</option></select></article>)}</div>}

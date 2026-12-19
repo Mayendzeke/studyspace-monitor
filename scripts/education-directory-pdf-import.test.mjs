@@ -102,7 +102,7 @@ test("the EMIS audit CSV preserves every row and supports an explicit 993-row in
   assert.match(source, /buildEmisReconciliationCsv/);
   assert.match(source, /include_in_993_register/);
   assert.match(source, /selectedCsvRows=candidateImportMode\?candidateCsvRows:includeInRegisterIndex>=0/);
-  assert.match(source, /include_in_993_register:isCandidate\?null:includeInRegisterIndex>=0\?true:null/);
+  assert.match(source, /include_in_993_register:isCandidate\?inclusionDecision:includeInRegisterIndex>=0\?true:null/);
   assert.match(source, /Download reconciliation CSV/);
   assert.match(source, /school_code:schoolCode\|\|null/);
   assert.match(source, /source_display_name:sourceDisplayNameIndex/);
@@ -140,10 +140,10 @@ test("the candidate import requires all 1,006 rows and keeps them needs_review",
   assert.match(source, /candidateImportMode/);
   assert.match(source, /rows\.length!==1007\|\|candidateCsvRows\.length!==1006/);
   assert.match(source, /primary!==674\|\|high!==329\|\|other!==3/);
-  assert.match(source, /verification_status:isCandidate\?'needs_review'/);
+  assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
   assert.match(source, /dataset:isCandidate\?'emis_school_directory_candidates'/);
   assert.match(source, /Imported 1,006 EMIS source candidates for administrator review/);
-  assert.match(source, /include_in_993_register:isCandidate\?null/);
+  assert.match(source, /include_in_993_register:isCandidate\?inclusionDecision/);
 });
 
 test("same-named candidates in different regions remain separate and are not learner-verified", () => {

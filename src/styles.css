@@ -3551,3 +3551,102 @@ button svg { flex:0 0 auto; }
 @media(max-width:760px) {
   .app-shell.app-shell-sidebar-collapsed > .main-area { width:100%; }
 }
+
+
+/* Study Space universal visual tokens: warm platinum in light mode, the same deep navy in dark mode. */
+:root{
+  --surface:#E9E5DF;
+  --surface-soft:#E1DCD5;
+  --panel:#E8E3DC;
+  --panel-strong:#F0ECE6;
+  --ink:#0A1931;
+  --text:#0A1931;
+  --muted:#526075;
+  --border:rgba(10,25,49,.15);
+  --purple:#5D45C8;
+  --mint:#287965;
+  --blue:#526989;
+  --raised:7px 7px 18px rgba(10,25,49,.075),-7px -7px 18px rgba(255,255,255,.42);
+  --shadow:0 18px 42px rgba(10,25,49,.09);
+  --inset:inset 1px 1px 3px rgba(10,25,49,.065),inset -1px -1px 3px rgba(255,255,255,.22);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --surface:#E9E5DF;
+  --surface-soft:#E1DCD5;
+  --panel:#E8E3DC;
+  --panel-strong:#F0ECE6;
+  --ink:#0A1931;
+  --text:#0A1931;
+  --muted:#526075;
+  --border:rgba(10,25,49,.15);
+  --purple:#5D45C8;
+  --mint:#287965;
+  --blue:#526989;
+  --raised:7px 7px 18px rgba(10,25,49,.075),-7px -7px 18px rgba(255,255,255,.42);
+  --shadow:0 18px 42px rgba(10,25,49,.09);
+  --inset:inset 1px 1px 3px rgba(10,25,49,.065),inset -1px -1px 3px rgba(255,255,255,.22);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --surface:#0A1931;
+  --surface-soft:#10213A;
+  --panel:#142640;
+  --panel-strong:#1A2F4B;
+  --ink:#F0F3FA;
+  --text:#F0F3FA;
+  --muted:#B6C2D4;
+  --border:rgba(228,236,248,.14);
+  --purple:#8B7BE7;
+  --mint:#5AA68F;
+  --blue:#8FA7C9;
+  --raised:7px 7px 18px rgba(0,0,0,.30),-7px -7px 18px rgba(255,255,255,.025);
+  --shadow:0 18px 44px rgba(0,0,0,.30);
+  --inset:inset 1px 1px 3px rgba(0,0,0,.24),inset -1px -1px 3px rgba(255,255,255,.025);
+}
+html,body,#root{min-width:320px;max-width:100%;background:var(--surface);color:var(--ink)}
+*{box-sizing:border-box}
+button,select,input,textarea{font:inherit}
+button{min-width:0;max-width:100%;overflow-wrap:anywhere}
+input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);color:var(--ink)}
+:where(.monitor-sidebar,.sidebar,.left-sidebar){
+  min-width:0;overflow-x:hidden;overflow-y:auto;
+  background:linear-gradient(165deg,var(--panel-strong),var(--surface-soft));
+  border-right:1px solid var(--border);
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(nav,a,button,span,small,strong){min-width:0}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(a,button){
+  min-height:40px;border-radius:11px;white-space:normal;overflow-wrap:anywhere;
+  line-height:1.28;
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(a:hover,button:hover){
+  background:color-mix(in srgb,var(--purple) 7%,var(--panel));
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(a[aria-current="page"],button[aria-current="page"],.active){
+  background:color-mix(in srgb,var(--purple) 11%,var(--panel-strong));
+  border-color:color-mix(in srgb,var(--purple) 35%,var(--border));
+  color:var(--ink);
+  box-shadow:inset 3px 0 0 var(--purple);
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(a[aria-current="page"],button[aria-current="page"],.active) svg{color:var(--purple)}
+:where(.page-content,.page-body,.main-content,.monitor-main,.dashboard-content){min-width:0;max-width:100%}
+:where(.page-title,.section-title,.panel-title,h1,h2,h3){overflow-wrap:anywhere;line-height:1.2}
+:where(.panel,.stat-card,.metric-card,.dashboard-card,.content-card){min-width:0;max-width:100%}
+:where(.panel p,.stat-card p,.metric-card p,.dashboard-card p){overflow-wrap:anywhere}
+:where(.form-row,.form-grid,.filter-row){min-width:0;max-width:100%}
+:where(.form-row input,.form-row select,.form-grid input,.form-grid select,.filter-row input,.filter-row select){width:100%;min-width:0}
+.subscription-promotion-banner{
+  display:grid;gap:5px;padding:14px 16px;margin:0 0 16px;
+  border:1px solid color-mix(in srgb,var(--purple) 28%,var(--border));
+  border-radius:15px;background:color-mix(in srgb,var(--purple) 7%,var(--panel));
+  color:var(--ink);
+}
+.subscription-promotion-banner strong{font-size:12px;font-weight:850}
+.subscription-promotion-banner p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:980px){
+  :where(.page-content,.page-body,.main-content,.monitor-main,.dashboard-content){overflow-x:hidden}
+}
+@media(max-width:760px){
+  :where(.page-title,.section-title,h1){font-size:clamp(20px,5.5vw,27px)}
+  :where(.panel,.stat-card,.metric-card,.dashboard-card,.content-card){border-radius:15px}
+}

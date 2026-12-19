@@ -360,3 +360,7 @@
   .monitor-mobile-bottom-nav,
   .app-shell .nav-item { transition: none !important; }
 }
+
+.app-shell .education-directory-stats {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr));
+}

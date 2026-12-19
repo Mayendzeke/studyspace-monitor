@@ -284,7 +284,7 @@ export default function EducationDirectoryManager(){
     const isSchool=['primary_school','secondary_school','combined_school'].includes(institutionType)
     const institutionNameValue=institutionName.trim()
     const {data,error}=await supabase.from('studyspace_institutions').insert({
-      country:'Eswatini',name:institutionNameValue,normalized_name:normalizeInstitutionName(institutionNameValue),institution_type:institutionType,region:region.trim()||null,town:town.trim()||null,postal_address:postalAddress.trim()||null,telephone:telephone.trim()||null,mobile_phone:mobilePhone.trim()||null,
+      country:'Eswatini',name:institutionNameValue,institution_type:institutionType,region:region.trim()||null,town:town.trim()||null,postal_address:postalAddress.trim()||null,telephone:telephone.trim()||null,mobile_phone:mobilePhone.trim()||null,
       authority_name:isSchool?'Ministry of Education and Training':'ESHEC',
       registration_status:'Awaiting source confirmation',
       source_url:isSchool?EMIS_URL:ESHEC_URL,
@@ -337,16 +337,16 @@ export default function EducationDirectoryManager(){
       }
       const records=rows.map(row=>{
         const name=row.code==='0244'?"Setsembiso Sebunye Bahá'í High School":row.name.trim()
-        const normalizedName=normalizeInstitutionName(name)
+        const normalizedName=normalizeInstitutionName(name)+(row.code?' [emis:'+row.code.toLowerCase()+']':'')
         const existing=institutionForNormalizedName(normalizedName,institutions)
         const level=row.educationLevel||(/primary/i.test(name)?'primary_school':/(\bhigh\b|secondary)/i.test(name)?'secondary_school':/combined/i.test(name)?'combined_school':'other')
-        return {country:'Eswatini',name,normalized_name:normalizedName,institution_type:level,region:row.region,town:row.town,postal_address:row.postalAddress,telephone:row.telephone,mobile_phone:row.cellPhone,
+        return {country:'Eswatini',name,institution_type:level,region:row.region,town:row.town,postal_address:row.postalAddress,telephone:row.telephone,mobile_phone:row.cellPhone,
           registration_status:'Name listed in EMIS 2023/2024; current operating status is not individually confirmed by the 2025 aggregate report',
           authority_name:'Ministry of Education and Training / EMIS',source_url:EMIS_URL,
           source_title:'Eswatini Schools List 2023/2024',source_version:'2023/2024',
           verification_status:'verified',source_checked_at:new Date().toISOString(),
           notes:'Official EMIS listing verifies the school name, source year, region and education level. Confirm current operating status with the Ministry before treating it as active.',
-          metadata:{...(existing?.metadata||{}),dataset:'emis_school_directory',school_code:row.code||null,source_display_name:row.name,education_level:level,ownership:row.ownership,inkhundla:row.inkhundla,school_type:row.schoolType,urban_rural:row.urbanRural,source_year:'2023/2024',active_status_individually_confirmed:false}}
+          metadata:{...(existing?.metadata||{}),dataset:'emis_school_directory',school_code:row.code||null,source_display_name:row.name,education_level:level,ownership:row.ownership,inkhundla:row.inkhundla,school_type:row.schoolType,urban_rural:row.urbanRural,source_identity:row.code||null,source_year:'2023/2024',active_status_individually_confirmed:false}}
       })
       setNotice('Saving all '+records.length+' verified EMIS name records…')
       const {error:upsertError}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
@@ -436,15 +436,15 @@ export default function EducationDirectoryManager(){
         const sourceRowId=sourceRowIdIndex>=0?(row[sourceRowIdIndex]||'').trim():''
         const sourceIdentity=schoolCode||sourceRowId||[regionValue,townValue,normalizeInstitutionName(candidateImportMode && sourceRowId ? `${name} ${sourceRowId}` : name)].filter(Boolean).join('-')
         const sourceNormalizedName=normalizeInstitutionName(name)
-        // The database enforces uniqueness on (country, normalized_name).
-        // A stable source identity prevents same-named schools in different regions from merging.
-        const normalizedName=candidateImportMode?sourceNormalizedName+' [emis:'+sourceIdentity.toLowerCase()+']':sourceNormalizedName
+        // normalized_name is a generated database column. Source identifiers are stored in metadata,
+        // and the generated key keeps separate EMIS source rows distinct.
+        const normalizedName=(candidateImportMode||isSchool)&&sourceIdentity?sourceNormalizedName+' [emis:'+sourceIdentity.toLowerCase()+']':sourceNormalizedName
         const existing=institutionForNormalizedName(normalizedName,institutions)
         const inclusionDecision=candidateImportMode?includeFlag(row):null
         // CSV decisions are review inputs, never approval authority. The MFA-protected finalisation RPC is the only approval path.
         const isCandidate=candidateImportMode
         const reviewNote=reviewNoteIndex>=0?(row[reviewNoteIndex]||'').trim():''
-        return [{country:'Eswatini',name,normalized_name:normalizedName,institution_type:type,region:regionValue||null,town:townValue||null,postal_address:postalIndex>=0?(row[postalIndex]||null):null,telephone:telephoneIndex>=0?(row[telephoneIndex]||null):null,mobile_phone:mobileIndex>=0?(row[mobileIndex]||null):null,
+        return [{country:'Eswatini',name,institution_type:type,region:regionValue||null,town:townValue||null,postal_address:postalIndex>=0?(row[postalIndex]||null):null,telephone:telephoneIndex>=0?(row[telephoneIndex]||null):null,mobile_phone:mobileIndex>=0?(row[mobileIndex]||null):null,
           registration_status:isCandidate?'EMIS 2023/2024 source candidate; inclusion decision is pending MFA-protected finalisation and current operating status is not confirmed':row[index('registration_status')]||'Imported – pending verification',
           authority_name:isCandidate?'Ministry of Education and Training / EMIS':row[index('authority_name')]||(isSchool?'Ministry of Education and Training':'ESHEC'),
           source_url:isCandidate?EMIS_URL:row[index('source_url')]||(isSchool?EMIS_URL:ESHEC_URL),
@@ -452,7 +452,7 @@ export default function EducationDirectoryManager(){
           source_version:isCandidate?'2023/2024':isSchool?'2023/2024':'2026',
           verification_status:isCandidate?'needs_review':'pending_verification',source_checked_at:new Date().toISOString(),
           notes:isCandidate?'Source candidate retained in the review queue. Do not mark verified or publish to learners from CSV; the MFA-protected finalisation RPC must validate the complete 1,006-row set. '+reviewNote:'CSV import; verify against the original authority source before publishing.',
-          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?inclusionDecision:includeInRegisterIndex>=0?true:null,accepted_in_993_register:false,active_status_individually_confirmed:false,review_note:reviewNote||null,source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:candidateImportMode}}]
+          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_identity:(isSchool||isCandidate)?(sourceIdentity||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?inclusionDecision:includeInRegisterIndex>=0?true:null,accepted_in_993_register:false,active_status_individually_confirmed:false,review_note:reviewNote||null,source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:candidateImportMode}}]
       })
       if(!records.length)throw new Error(candidateImportMode?'No rows marked yes were found in import_candidate_for_review.':'The CSV has no valid institution rows.')
       if(candidateImportMode){
@@ -479,7 +479,7 @@ export default function EducationDirectoryManager(){
       }else{
         const csvSchoolRows=records.filter(record=>['primary_school','secondary_school','combined_school'].includes(record.institution_type))
         if(csvSchoolRows.length){
-          const uniqueSchoolNames=new Set(csvSchoolRows.map(record=>record.normalized_name))
+          const uniqueSchoolNames=new Set(csvSchoolRows.map(record=>normalizeInstitutionName(record.name)+(record.metadata?.source_identity?' [emis:'+String(record.metadata.source_identity).toLowerCase()+']':'')))
           const csvPrimaryCount=csvSchoolRows.filter(record=>record.institution_type==='primary_school').length
           const csvHighCount=csvSchoolRows.filter(record=>record.institution_type==='secondary_school').length
           if(csvSchoolRows.length!==EXPECTED_EMIS_SCHOOL_COUNT||uniqueSchoolNames.size!==EXPECTED_EMIS_SCHOOL_COUNT||csvPrimaryCount!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT||csvHighCount!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT){

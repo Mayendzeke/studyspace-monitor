@@ -75,7 +75,7 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /remainingHighSchoolNames/);
   assert.match(directory, /counts above are current directory entries, not a claim that they have all been matched or re-verified/);
   assert.match(directory, /full official EMIS register has been imported and reconciled/);
-  assert.match(directory, /Hhohho 73 public high schools, Lubombo 70, Manzini 76 and Shiselweni 71/);
+  assert.match(directory, /detailed Ministry tables contain 1,006 source candidates, while the summary states 993/);
   assert.match(directory, /officialSchoolInstitutions=schoolInstitutions\.filter/);
   assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:schoolInstitutions/);
   assert.match(directory, /primarySchoolRows=rows\.filter\(row=>row\.educationLevel==='primary_school'\)/);
@@ -83,6 +83,9 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT/);
   assert.match(directory, /highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT/);
   assert.match(directory, /No records were imported/);
+  assert.match(directory, /import_candidate_for_review/);
+  assert.match(directory, /Imported 1,006 EMIS source candidates for administrator review/);
+  assert.match(directory, /verification_status:isCandidate/);
   assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
 });
 

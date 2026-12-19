@@ -179,3 +179,41 @@
   .education-directory-search .education-directory-filter{flex-basis:100%}
   .education-directory-results-summary{align-items:flex-start;flex-direction:column}
 }
+
+
+.education-directory-review-toolbar{
+  display:grid;gap:10px;min-width:0;padding:14px;
+  border:1px solid color-mix(in srgb,var(--purple) 27%,var(--border));
+  border-radius:16px;background:color-mix(in srgb,var(--purple) 6%,var(--panel));
+}
+.education-directory-review-heading{display:grid;gap:4px;min-width:0}
+.education-directory-review-heading strong{font-size:12px;color:var(--ink);font-weight:900}
+.education-directory-review-heading span{font-size:10px;color:var(--purple);font-weight:850;font-variant-numeric:tabular-nums}
+.education-directory-review-heading small,.education-directory-review-hint{font-size:9px;line-height:1.5;color:var(--muted)}
+.education-directory-review-counts{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.education-directory-review-counts span{font-size:9px;font-weight:750;color:var(--ink)}
+.education-directory-review-toolbar input{
+  width:100%;min-width:0;min-height:39px;padding:9px 11px;
+  border:1px solid var(--border);border-radius:10px;background:var(--panel-strong);color:var(--ink);
+}
+.education-directory-review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.education-directory-review-actions button{
+  display:inline-flex;align-items:center;justify-content:center;min-height:38px;
+  padding:8px 12px;border:1px solid transparent;border-radius:10px;
+  background:var(--purple);color:#fff;font-size:9px;font-weight:850;
+  cursor:pointer;white-space:normal;line-height:1.25;flex:1 1 150px;min-width:0;
+}
+.education-directory-review-actions button.secondary{
+  border-color:var(--border);background:var(--panel-strong);color:var(--ink);
+}
+.education-directory-review-actions button.complete{
+  background:var(--mint);color:#fff;
+}
+.education-directory-review-actions button:disabled{opacity:.45;cursor:not-allowed}
+.education-directory-review-hint{margin:0}
+.education-directory-filter{max-width:220px}
+@media(max-width:640px){
+  .education-directory-review-toolbar{padding:11px}
+  .education-directory-review-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .education-directory-review-actions button{width:100%;flex-basis:auto}
+}

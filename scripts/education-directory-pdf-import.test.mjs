@@ -152,7 +152,8 @@ test("the candidate import requires all 1,006 rows and keeps them needs_review",
 });
 
 test("same-named candidates in different regions remain separate and are not learner-verified", () => {
-  assert.match(source, /stable source identity prevents same-named schools in different regions from merging/);
+  assert.match(source, /generated database column/);
+  assert.match(source, /generated key keeps separate EMIS source rows distinct/);
   assert.match(source, /source_normalized_name:sourceNormalizedName/);
   assert.match(source, /Do not mark verified or publish to learners/);
   assert.match(source, /active_status_individually_confirmed:false/);

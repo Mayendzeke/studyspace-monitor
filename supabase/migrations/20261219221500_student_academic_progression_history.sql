@@ -61,7 +61,7 @@ begin
     raise exception 'An authenticated learner session is required.' using errcode = '42501';
   end if;
 
-  if p_transition_type not in ('school_year', 'semester') then
+  if p_transition_type is null or p_transition_type not in ('school_year', 'semester') then
     raise exception 'Unsupported academic transition type.' using errcode = '22023';
   end if;
 
@@ -74,8 +74,24 @@ begin
     raise exception 'Academic history snapshots have an invalid format.' using errcode = '22023';
   end if;
 
-  if not public.is_active_studyspace_learner() then
+  perform 1
+    from public.profiles
+   where id = v_learner_id
+     and role = 'learner'
+     and account_status = 'active'
+   for update;
+
+  if not found or not public.is_active_studyspace_learner() then
     raise exception 'The learner account must be active and eligible to complete an academic transition.' using errcode = '42501';
+  end if;
+
+  select id into v_history_id
+    from public.student_academic_progression_history
+   where learner_id = v_learner_id
+     and transition_key = p_transition_key;
+
+  if v_history_id is not null then
+    return v_history_id;
   end if;
 
   if p_transition_type = 'school_year' then

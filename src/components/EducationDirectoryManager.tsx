@@ -141,6 +141,9 @@ export default function EducationDirectoryManager(){
   const [regionFilter,setRegionFilter]=useState('all')
   const [townFilter,setTownFilter]=useState('all')
   const [groupBy,setGroupBy]=useState<'region'|'type'>('region')
+  const [ownershipFilter,setOwnershipFilter]=useState('all')
+  const [batchReviewNote,setBatchReviewNote]=useState('')
+  const [batchReviewBusy,setBatchReviewBusy]=useState(false)
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [notice,setNotice]=useState('')
@@ -190,8 +193,9 @@ export default function EducationDirectoryManager(){
     (institutionFilter==='all'||item.institution_type===institutionFilter)
     &&(regionFilter==='all'||item.region?.trim()===regionFilter)
     &&(townFilter==='all'||item.town?.trim()===townFilter)
+    &&(ownershipFilter==='all'||String(item.metadata?.ownership||'').trim().toLowerCase()===ownershipFilter)
     &&[item.name,item.institution_type,item.region,item.town,item.postal_address,item.telephone,item.mobile_phone,item.registration_status,JSON.stringify(item.metadata||{})].join(' ').toLowerCase().includes(query.toLowerCase())
-  ),[institutions,query,institutionFilter,regionFilter,townFilter])
+  ),[institutions,query,institutionFilter,regionFilter,townFilter,ownershipFilter])
   const groupedInstitutions=useMemo(()=>{
     const groups=new Map<string,Institution[]>()
     for(const item of filteredInstitutions){
@@ -200,6 +204,66 @@ export default function EducationDirectoryManager(){
     }
     return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([label,items])=>({label,items:items.sort((a,b)=>a.name.localeCompare(b.name))}))
   },[filteredInstitutions,groupBy])
+  const candidateReviewCounts=useMemo(()=>{
+    const candidates=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates')
+    const included=candidates.filter(item=>item.metadata?.include_in_993_register===true).length
+    const excluded=candidates.filter(item=>item.metadata?.include_in_993_register===false).length
+    return {
+      total:candidates.length,
+      included,
+      excluded,
+      undecided:candidates.length-included-excluded,
+      primary:candidates.filter(item=>item.metadata?.include_in_993_register===true&&item.institution_type==='primary_school').length,
+      high:candidates.filter(item=>item.metadata?.include_in_993_register===true&&item.institution_type==='secondary_school').length
+    }
+  },[institutions])
+  const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)),[filteredInstitutions])
+  const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
+
+  const applyCandidateBatchDecision=async(include:boolean)=>{
+    if(!supabase||!filteredCandidateRows.length)return
+    if(batchReviewNote.trim().length<5){setNotice('Add a short reason (at least 5 characters) for this group decision.');return}
+    const sourceIds=[...new Set(filteredCandidateRows.map(item=>String(item.metadata?.source_row_id)).filter(Boolean))]
+    if(!sourceIds.length)return
+    setBatchReviewBusy(true)
+    try{
+      const {data,error}=await supabase.rpc('review_studyspace_emis_candidates_batch',{p_source_row_ids:sourceIds,p_include:include,p_review_note:batchReviewNote.trim()})
+      if(error)throw error
+      setInstitutions(current=>current.map(item=>{
+        const sourceId=String(item.metadata?.source_row_id||'')
+        if(!sourceIds.includes(sourceId)||item.metadata?.dataset!=='emis_school_directory_candidates')return item
+        return {...item,metadata:{...(item.metadata||{}),include_in_993_register:include,review_note:batchReviewNote.trim(),batch_reviewed_at:new Date().toISOString()}}
+      }))
+      setNotice((Number(data)||sourceIds.length)+' source rows marked '+(include?'include':'exclude')+'. Review decisions have been saved; the rows are not published until the 993-register check passes.')
+      setBatchReviewNote('')
+    }catch(reason){
+      setNotice(reason instanceof Error?reason.message:'The group review could not be saved. No rows were changed.')
+    }finally{setBatchReviewBusy(false)}
+  }
+  const finalizeEmisRegister=async()=>{
+    if(!supabase||!canFinalizeEmisRegister)return
+    setBatchReviewBusy(true)
+    try{
+      const {data,error}=await supabase.rpc('finalize_studyspace_emis_national_register')
+      if(error)throw error
+      setInstitutions(current=>current.map(item=>{
+        if(item.metadata?.dataset!=='emis_school_directory_candidates')return item
+        if(item.metadata?.include_in_993_register===true)return {
+          ...item,
+          verification_status:'verified',
+          registration_status:'School name and level included in the 2023/2024 EMIS national register; current operating status has not been independently confirmed.',
+          notes:[item.notes,'Accepted into the 993-row register after administrator reconciliation. This verifies the source-list entry and level only, not the school current operating status.'].filter(Boolean).join('\\n'),
+          metadata:{...(item.metadata||{}),dataset:'emis_school_directory',accepted_in_993_register:true,active_status_individually_confirmed:false}
+        }
+        return {...item,registration_status:'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.'}
+      }))
+      const result=typeof data==='string'?JSON.parse(data):data
+      setNotice('National register finalised: '+(result?.accepted??993)+' schools accepted ('+(result?.primary??670)+' primary, '+(result?.high_secondary??323)+' high/secondary); '+(result?.excluded_preserved??13)+' source candidates preserved in review. Current operating status is not implied.')
+    }catch(reason){
+      setNotice(reason instanceof Error?reason.message:'The national register could not be finalised. No institutions were changed.')
+    }finally{setBatchReviewBusy(false)}
+  }
+
   const filteredOfferings=useMemo(()=>offerings.filter(item=>[item.authority_name,item.curriculum_name,item.qualification_level,item.grade_or_form,item.subject_name,item.course_name,item.module_code].join(' ').toLowerCase().includes(query.toLowerCase())),[offerings,query])
 
   const updateInstitutionStatus=async(item:Institution,status:string)=>{
@@ -448,6 +512,9 @@ export default function EducationDirectoryManager(){
         <select className="education-directory-filter" aria-label="Filter by town or locality" value={townFilter} onChange={event=>setTownFilter(event.target.value)} disabled={availableTowns.length===0}>
           <option value="all">All towns / localities</option>{availableTowns.map(value=><option key={value} value={value}>{value}</option>)}
         </select>
+        <select className="education-directory-filter" aria-label="Filter by ownership" value={ownershipFilter} onChange={event=>setOwnershipFilter(event.target.value)}>
+          <option value="all">All ownership</option><option value="public">Public</option><option value="private">Private</option>
+        </select>
         <select className="education-directory-filter" aria-label="Group institutions by" value={groupBy} onChange={event=>setGroupBy(event.target.value as 'region'|'type')}>
           <option value="region">Group by region</option><option value="type">Group by institution type</option>
         </select>
@@ -455,6 +522,25 @@ export default function EducationDirectoryManager(){
       <button type="submit" className="education-directory-search-button" disabled={busy}><Search size={14}/> Search</button>
       {query&&<button type="button" className="education-directory-clear-button" onClick={()=>{setSearchInput('');setQuery('')}}>Clear</button>}
     </form>
+    {view==='institutions'&&candidateReviewCounts.total>0&&<section className="education-directory-review-toolbar">
+      <div className="education-directory-review-heading">
+        <strong>EMIS national register review</strong>
+        <span>{candidateReviewCounts.included} include · {candidateReviewCounts.excluded} exclude · {candidateReviewCounts.undecided} undecided</span>
+        <small>Use the type, region, town and ownership filters above to review a whole group at once. Batch decisions are recorded with your reason and do not publish any school by themselves.</small>
+      </div>
+      <div className="education-directory-review-counts">
+        <span>{filteredCandidateRows.length.toLocaleString()} review candidates in the current filtered group</span>
+        <span>{candidateReviewCounts.primary}/670 primary · {candidateReviewCounts.high}/323 high accepted</span>
+      </div>
+      <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for this group decision (required)" aria-label="Reason for EMIS group review"/>
+      <div className="education-directory-review-actions">
+        <button type="button" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(true)}>Include filtered group</button>
+        <button type="button" className="secondary" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(false)}>Exclude filtered group</button>
+        <button type="button" className="complete" disabled={batchReviewBusy||!canFinalizeEmisRegister} onClick={()=>void finalizeEmisRegister()}>Finalise exact 993 register</button>
+      </div>
+      {!canFinalizeEmisRegister&&<small className="education-directory-review-hint">Finalisation unlocks only after all 1,006 source rows have yes/no decisions and the accepted set is exactly 670 primary plus 323 high schools, with 13 excluded rows preserved.</small>}
+    </section>}
+
     {notice&&<p className="education-directory-notice" role="status">{notice}</p>}
     {emisReconciliationCsv&&<div className="education-directory-notice" role="status"><span>PDF reconciliation file ready. It contains every parsed school row, including entries whose level could not be determined. Confirm every row against the Ministry source, mark every row <b>yes</b> or <b>no</b> in <code>include_in_993_register</code>, and set each accepted entry to <code>primary_school</code> or <code>secondary_school</code>. The accepted set must contain exactly 670 primary and 323 high schools; exactly 13 rows remain no. Then use Import CSV.</span><button type="button" className="education-directory-import-button" onClick={()=>{const blob=new Blob([emisReconciliationCsv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="study-space-emis-reconciliation-2023-2024.csv";link.click();URL.revokeObjectURL(url)}}><Download size={15}/> Download reconciliation CSV</button></div>}
     {view==='institutions'?<>

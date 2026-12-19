@@ -78,7 +78,7 @@ test("import progress does not incorrectly label the source-verified school name
   assert.match(source, /Saving all .*verified EMIS name records/);
   assert.match(source, /School names and levels are verified/);
   assert.match(source, /records\.length\+' of '\+EXPECTED_EMIS_SCHOOL_COUNT\+' official EMIS school names imported/);
-  assert.match(source, /verification_status:isCandidate\\?'needs_review':'pending_verification'/);
+  assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
 });
 
 test("repeated PDF column headers are skipped and do not pollute school names", () => {
@@ -140,7 +140,7 @@ test("the candidate import requires all 1,006 rows and keeps them needs_review",
   assert.match(source, /candidateImportMode/);
   assert.match(source, /rows\.length!==1007\|\|candidateCsvRows\.length!==1006/);
   assert.match(source, /primary!==674\|\|high!==329\|\|other!==3/);
-  assert.match(source, /verification_status:isCandidate\?'needs_review'/);
+  assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
   assert.match(source, /dataset:isCandidate\?'emis_school_directory_candidates'/);
   assert.match(source, /Imported 1,006 EMIS source candidates for administrator review/);
   assert.match(source, /include_in_993_register:isCandidate\?inclusionDecision/);

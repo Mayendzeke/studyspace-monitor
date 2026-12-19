@@ -71,11 +71,11 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
       const unresolvedName=candidateName||`School code ${codeMatch?.[1]||'unknown'} (name missing)`
       if(codeMatch){
         if(current?.name)all.push(current)
-        if(currentOwnership==='private'&&!privateLevel){unresolvedPrivateRows.push({name:unresolvedName,region:currentRegion,code:codeMatch[1].padStart(4,'0')});current=null;continue}
+        if(currentOwnership==='private'&&!privateLevel)unresolvedPrivateRows.push({name:unresolvedName,region:currentRegion,code:codeMatch[1].padStart(4,'0')})
         current={code:codeMatch[1].padStart(4,"0"),name:candidateName,region:currentRegion,educationLevel:rowEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
       }else if(values[1]&&looksLikeSchoolName){
         if(current?.name)all.push(current)
-        if(currentOwnership==='private'&&!privateLevel){unresolvedPrivateRows.push({name:candidateName,region:currentRegion,code:null});current=null;continue}
+        if(currentOwnership==='private'&&!privateLevel)unresolvedPrivateRows.push({name:candidateName,region:currentRegion,code:null})
         current={code:"",name:candidateName,region:currentRegion,educationLevel:rowEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
       }else if(current){
         if(values[1])current.name=[current.name,values[1]].filter(Boolean).join(' ').trim()

@@ -489,7 +489,7 @@ export default function EducationDirectoryManager(){
       }
       const {error}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
       if(error)throw error
-      setNotice(candidateImportMode?(hasReviewDecisions?'Reconciled the national register: 993 schools are verified by name and level (670 primary, 323 high/secondary). The remaining 13 source rows are preserved in needs_review and are not shown in student suggestions. Current operating status remains unconfirmed.':'Imported 1,006 EMIS source candidates for administrator review. Nothing is published to students yet. Use region/type filters, then mark every row yes or no in the reconciliation CSV; the final import requires exactly 993 accepted schools (670 primary, 323 high).'):records.length+' institutions imported as pending verification.')
+      setNotice(candidateImportMode?'Imported '+records.length+' EMIS source candidates into the review queue. Any yes/no decisions in this CSV are recorded as administrator review inputs only. No candidate is verified or published to learners until the MFA-protected finalisation RPC confirms exactly 993 accepted rows (670 primary, 323 high/secondary) and preserves the 13 excluded candidates. Current operating status is not implied.':records.length+' institutions imported as pending verification.')
       await load()
     }catch(reason){setNotice(reason instanceof Error?reason.message:'The CSV could not be imported.')}
     setBusy(false)

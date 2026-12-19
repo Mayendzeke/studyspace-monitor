@@ -96,8 +96,11 @@ test("the EMIS audit CSV preserves every row and supports an explicit 993-row in
   assert.match(source, /buildEmisReconciliationCsv/);
   assert.match(source, /include_in_993_register/);
   assert.match(source, /selectedCsvRows=includeInRegisterIndex>=0/);
+  assert.match(source, /include_in_993_register:includeInRegisterIndex>=0\?true:null/);
   assert.match(source, /Download reconciliation CSV/);
   assert.match(source, /school_code:schoolCodeIndex/);
+  assert.match(source, /source_display_name:sourceDisplayNameIndex/);
+  assert.match(source, /dataset:isSchool\?'emis_school_directory'/);
   assert.match(source, /value\.replace\(\/\^\\uFEFF\/,''\)/);
 });
 

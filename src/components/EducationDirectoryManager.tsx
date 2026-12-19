@@ -29,8 +29,8 @@ type EmisPdfRow = { code:string; name:string; region:string|null; educationLevel
 type EmisUnresolvedPrivateRow={name:string;region:string|null;code:string|null}
 const csvExportCell=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"'
 function buildEmisReconciliationCsv(rows:EmisPdfRow[]){
-  const headers=['school_code','name','institution_type','region','ownership','postal_address','town','telephone','mobile_phone','inkhundla','school_type','urban_rural','include_in_993_register','review_note']
-  const body=rows.map(row=>[row.code,row.name,row.educationLevel||'',row.region||'',row.ownership,row.postalAddress||'',row.town||'',row.telephone||'',row.cellPhone||'',row.inkhundla||'',row.schoolType||'',row.urbanRural||'','',''])
+  const headers=['school_code','name','source_display_name','institution_type','region','ownership','postal_address','town','telephone','mobile_phone','inkhundla','school_type','urban_rural','include_in_993_register','review_note']
+  const body=rows.map(row=>[row.code,row.name,row.name,row.educationLevel||'',row.region||'',row.ownership,row.postalAddress||'',row.town||'',row.telephone||'',row.cellPhone||'',row.inkhundla||'',row.schoolType||'',row.urbanRural||'','',''])
   return '\uFEFF'+[headers,...body].map(row=>row.map(csvExportCell).join(',')).join('\r\n')
 }
 async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<{rows:EmisPdfRow[];unresolvedPrivateRows:EmisUnresolvedPrivateRow[]}> {
@@ -318,6 +318,11 @@ export default function EducationDirectoryManager(){
       const selectedCsvRows=includeInRegisterIndex>=0?rows.slice(1).filter(row=>['yes','true','1','y'].includes((row[includeInRegisterIndex]||'').trim().toLowerCase())):rows.slice(1)
       const schoolCodeIndex=index('school_code','emis_school_code','code')
       const ownershipIndex=index('ownership','school_ownership')
+      const sourceDisplayNameIndex=index('source_display_name','original_name')
+      const inkhundlaIndex=index('inkhundla','inkhundla_name')
+      const schoolListTypeIndex=index('school_list_type','emis_school_type','school_type')
+      const urbanRuralIndex=index('urban_rural','urbanrural')
+      const reviewNoteIndex=index('review_note','reconciliation_note')
       const typeIndex=index('institution_type','school_type','type')
       const postalIndex=index('postal_address','postal','address')
       const telephoneIndex=index('telephone','phone','landline')
@@ -325,16 +330,19 @@ export default function EducationDirectoryManager(){
       if(nameIndex<0||typeIndex<0)throw new Error('CSV headers must include name and institution_type. Optional columns: region, town, postal_address, telephone, mobile_phone, registration_status, authority_name, source_url.')
       const records=selectedCsvRows.flatMap(row=>{
         const name=row[nameIndex]?.trim();if(!name)return []
+        const normalizedName=normalizeInstitutionName(name)
+        const existing=institutionForNormalizedName(normalizedName,institutions)
         const type=normalizeInstitutionType(row[typeIndex]||'other')
         const isSchool=['primary_school','secondary_school','combined_school'].includes(type)
-        return [{country:'Eswatini',name,normalized_name:normalizeInstitutionName(name),institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,postal_address:postalIndex>=0?(row[postalIndex]||null):null,telephone:telephoneIndex>=0?(row[telephoneIndex]||null):null,mobile_phone:mobileIndex>=0?(row[mobileIndex]||null):null,
+        return [{country:'Eswatini',name,normalized_name:normalizedName,institution_type:type,region:row[index('region')]||null,town:row[index('town')]||null,postal_address:postalIndex>=0?(row[postalIndex]||null):null,telephone:telephoneIndex>=0?(row[telephoneIndex]||null):null,mobile_phone:mobileIndex>=0?(row[mobileIndex]||null):null,
           registration_status:row[index('registration_status')]||'Imported – pending verification',
           authority_name:row[index('authority_name')]||(isSchool?'Ministry of Education and Training':'ESHEC'),
           source_url:row[index('source_url')]||(isSchool?EMIS_URL:ESHEC_URL),
           source_title:isSchool?'Eswatini Schools List 2023/2024':'ESHEC Institution Directory',
           source_version:isSchool?'2023/2024':'2026',
           verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
-          notes:'CSV import; verify against the original authority source before publishing.',metadata:{dataset:isSchool?'emis_school_directory_csv_reconciled':'manual_directory_csv',school_code:schoolCodeIndex>=0?(row[schoolCodeIndex]||null):null,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,source_year:isSchool?'2023/2024':null,include_in_993_register:includeInRegisterIndex>=0?true:null}}]
+          notes:'CSV import; verify against the original authority source before publishing.',
+          metadata:{...(existing?.metadata||{}),dataset:isSchool?'emis_school_directory':'manual_directory_csv',school_code:schoolCodeIndex>=0?(row[schoolCodeIndex]||null):null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_year:isSchool?'2023/2024':null,include_in_993_register:includeInRegisterIndex>=0?true:null,reconciliation_note:reviewNoteIndex>=0?(row[reviewNoteIndex]||null):null}}]
       })
       if(!records.length)throw new Error(includeInRegisterIndex>=0?'The reconciliation CSV has no rows marked yes in include_in_993_register. After checking the Ministry source, mark yes for the 993 accepted school rows and set their institution_type to primary_school or secondary_school. Leave excluded rows blank or mark them no.':'No valid institution rows were found.')
       const csvSchoolRows=records.filter(record=>['primary_school','secondary_school','combined_school'].includes(record.institution_type))

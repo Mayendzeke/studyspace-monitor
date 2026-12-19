@@ -138,7 +138,7 @@ test("chapter sections remain private until the combined chapter meets the publi
   assert.match(index, /prepared_output/);
   assert.match(index, /Private section .* saved/);
   assert.match(batch, /saveGeneratedChapter\(book, target, preparedChapter\)/);
-  const migration = readFileSync("supabase/migrations/20261219120000_studyspace_resumable_book_chapter_generation.sql", "utf8");
+  const migration = readFileSync("supabase/migrations/20261219100916_studyspace_resumable_book_chapter_generation.sql", "utf8");
   assert.match(migration, /private\.studyspace_book_chapter_generation_sessions/);
   assert.match(migration, /alter table .* enable row level security/i);
   assert.match(migration, /revoke all on table .* from public, anon, authenticated/i);

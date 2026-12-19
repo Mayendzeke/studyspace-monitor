@@ -79,13 +79,14 @@ test("database operations records are module-scoped and audited", () => {
   assert.match(migration, /revoke all on function public\.main_has_permission\(text\) from public,anon/i);
 });
 
-test("Monitor sidebar follows the Student fixed-logo, three-dot and bottom-toggle interaction", () => {
-  assert.match(app, /sidebar-utility-row/);
-  assert.match(app, /sidebar-more-button/);
+test("Monitor sidebar uses one grouped destination list and a single mobile More drawer", () => {
+  assert.match(app, /<nav className="main-nav"/);
+  assert.match(app, /monitor-mobile-bottom-nav/);
+  assert.match(app, /aria-label="Monitor navigation"/);
+  assert.match(app, /aria-controls="monitor-navigation-drawer"/);
+  assert.doesNotMatch(app, /sidebar-utility-row|sidebar-more-button|Workspace menu/);
   assert.match(app, /sidebar-bottom-toggle/);
-  assert.match(app, /brand-home-link/);
   assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed \.brand-copy/);
-  assert.match(css, /\.sidebar-more-popover/);
   assert.match(css, /\.sidebar-bottom-toggle/);
   assert.match(css, /@media\(max-width:760px\)/);
 });

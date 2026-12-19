@@ -40,3 +40,14 @@ test("no partial chapter segment is written into the published Reading Library t
   assert.ok(!action.includes('status: "published"'));
   assert.ok(action.includes("completeWordCount >= 3000 && completeWordCount <= 5000"));
 });
+
+
+test("chapter checkpoints are queryable by the server-side Supabase client but never by browser roles", () => {
+  const edge = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
+  const migration = readFileSync("supabase/migrations/20261219123000_studyspace_chapter_generation_checkpoint_public_rest.sql", "utf8");
+  assert.ok(edge.includes('admin.from("studyspace_book_chapter_generation_sessions")'));
+  assert.ok(migration.includes("alter table private.studyspace_book_chapter_generation_sessions set schema public"));
+  assert.ok(migration.includes("alter table public.studyspace_book_chapter_generation_sessions enable row level security"));
+  assert.ok(migration.includes("revoke all on table public.studyspace_book_chapter_generation_sessions from public, anon, authenticated"));
+  assert.ok(migration.includes("grant all on table public.studyspace_book_chapter_generation_sessions to service_role"));
+});

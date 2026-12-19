@@ -80,7 +80,8 @@ test("import progress does not incorrectly label the source-verified school name
 });
 
 test("repeated PDF column headers are skipped and do not pollute school names", () => {
-  assert.ok(source.includes("continue\n      const section=heading.match"));
+  assert.ok(source.includes("if(/sch\\.?\\s*code/i.test(heading)&&/sch\\.?\\s*name/i.test(heading))continue"));
+  assert.ok(source.includes("const section=parseEmisSectionHeading(heading)"));
   assert.ok(source.includes("else if(values[1]&&looksLikeSchoolName){"));
 });
 

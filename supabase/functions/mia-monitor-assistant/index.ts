@@ -719,7 +719,7 @@ Deno.serve(async (request: Request) => {
         const audit = await admin.from("audit_events").insert({
           actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
           target_type: "studyspace_book", target_id: bookId,
-          details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: completeWordCount, segment_count: nextParts.length, glossary_count: metadataPart.glossary.length, question_count: (preparedOutput.questions as unknown[]).length, fallback_used: false },
+          details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: completeWordCount, segment_count: nextParts.length, glossary_count: Array.isArray(metadataPart.glossary) ? metadataPart.glossary.length : 0, question_count: (preparedOutput.questions as unknown[]).length, fallback_used: false },
         });
         if (audit.error) {
           await admin.from("studyspace_book_chapter_generation_sessions").update({ status: "in_progress", prepared_output: null, updated_at: new Date().toISOString() }).eq("id", session.id).eq("status", "prepared");

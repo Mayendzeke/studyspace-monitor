@@ -132,7 +132,8 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
   // structured-output validation and the audit response.
   // One transient 502/503/504 or network retry shares this single deadline;
   // quotas, auth, safety and content errors are never retried or paid-fallback.
-  // The default path retains the 115-second generation budget; resumable chapter sections can request a smaller per-call budget.\n  const requestBudgetMs = Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS)));
+  // The default path retains the 115-second generation budget; resumable chapter sections can request a smaller per-call budget.
+  const requestBudgetMs = Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS)));
   const deadline = Date.now() + requestBudgetMs;
   let response: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {

@@ -16,7 +16,7 @@ ALTER TABLE public.studyspace_institutions
          NULLIF(metadata->>'source_identity', '')
        ) IS NOT NULL
       THEN
-        lower(regexp_replace(trim(name), '\\s+', ' ', 'g'))
+        lower(regexp_replace(trim(name), '\s+', ' ', 'g'))
         || ' [emis:'
         || lower(COALESCE(
           NULLIF(metadata->>'school_code', ''),
@@ -24,7 +24,7 @@ ALTER TABLE public.studyspace_institutions
           NULLIF(metadata->>'source_identity', '')
         ))
         || ']'
-      ELSE lower(regexp_replace(trim(name), '\\s+', ' ', 'g'))
+      ELSE lower(regexp_replace(trim(name), '\s+', ' ', 'g'))
     END
   ) STORED;
 ALTER TABLE public.studyspace_institutions

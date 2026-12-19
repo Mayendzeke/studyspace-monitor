@@ -115,6 +115,7 @@ test("Gemini output-token truncation is classified as invalid output rather than
   assert.ok(classifier.indexOf("MAX_TOKENS") < classifier.indexOf('"provider_unavailable"'));
 });
 
+
 test("bulk Reading Library completion uses separate resumable Gemini sections and a private checkpoint", () => {
   assert.match(batch, /prepare_story_chapter_part/);
   assert.match(batch, /complete_story_chapter_generation_session/);
@@ -130,14 +131,15 @@ test("bulk Reading Library completion uses separate resumable Gemini sections an
 
 test("chapter sections remain private until the combined chapter meets the publication-quality floor", () => {
   assert.match(index, /completeWordCount >= 3000 && completeWordCount <= 5000/);
-  assert.match(index, /if \\(isReady && preparedOutput\\)/);
+  assert.match(index, /if \(isReady && preparedOutput\)/);
   assert.match(index, /glossary.length < 5/);
   assert.match(index, /rawQuestions.length !== 6/);
   assert.match(index, /prepared_output/);
   assert.match(index, /Private section .* saved/);
-  assert.match(batch, /saveGeneratedChapter\\(book, target, preparedChapter\\)/);
+  assert.match(batch, /saveGeneratedChapter\(book, target, preparedChapter\)/);
   const migration = readFileSync("supabase/migrations/20261219120000_studyspace_resumable_book_chapter_generation.sql", "utf8");
-  assert.match(migration, /private\\.studyspace_book_chapter_generation_sessions/);
+  assert.match(migration, /private\.studyspace_book_chapter_generation_sessions/);
+  assert.match(migration, /alter table .* enable row level security/i);
   assert.match(migration, /revoke all on table .* from public, anon, authenticated/i);
   assert.match(migration, /grant all on table .* to service_role/i);
 });

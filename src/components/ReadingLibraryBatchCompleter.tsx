@@ -208,6 +208,7 @@ export default function ReadingLibraryBatchCompleter() {
   const [phase, setPhase] = useState<'idle' | 'running' | 'paused' | 'complete'>('idle')
   const [currentTitle, setCurrentTitle] = useState('')
   const [currentChapter, setCurrentChapter] = useState<number | null>(null)
+  const [currentPart, setCurrentPart] = useState<string>('')
   const [savedChapters, setSavedChapters] = useState(0)
   const [plannedChapters, setPlannedChapters] = useState(0)
   const [lastMessage, setLastMessage] = useState('')
@@ -293,22 +294,45 @@ export default function ReadingLibraryBatchCompleter() {
           if (mounted.current) setCurrentChapter(target.chapterNumber)
           if (mounted.current) setBooks(fresh)
 
-          const { data, error: invokeError } = await supabase.functions.invoke('mia-monitor-assistant', {
-            body: { action: 'prepare_story_chapter', bookId: book.id },
-          })
-          if (invokeError) {
-            const failure = await responseError(invokeError)
-            if (failure.status === 429 || /429|quota|rate.?limit|resource_exhausted/i.test(failure.message)) {
-              throw new Error('GEMINI_QUOTA: Gemini Free Tier has reached its current request limit. All chapters saved before this point are safe. Resume the batch when the free-tier quota is available again.')
+          let sessionId = ''
+          let preparedChapter: Record<string, unknown> | null = null
+          while (!preparedChapter) {
+            const { data, error: invokeError } = await supabase.functions.invoke('mia-monitor-assistant', {
+              body: sessionId
+                ? { action: 'prepare_story_chapter_part', sessionId }
+                : { action: 'prepare_story_chapter_part', bookId: book.id, chapterNumber: target.chapterNumber },
+            })
+            if (invokeError) {
+              const failure = await responseError(invokeError)
+              if (failure.status === 429 || /429|quota|rate.?limit|resource_exhausted/i.test(failure.message)) {
+                throw new Error('GEMINI_QUOTA: Gemini Free Tier has reached its current request limit. Completed private sections and saved chapters are safe. Resume the batch when the free-tier quota is available again.')
+              }
+              throw new Error(failure.message)
             }
-            throw new Error(failure.message)
+            if (!data?.success) throw new Error(typeof data?.error === 'string' ? data.error : 'Gemini did not return a valid chapter section.')
+            if (typeof data.sessionId === 'string') sessionId = data.sessionId
+            if (data.ready === true) {
+              preparedChapter = data as Record<string, unknown>
+              break
+            }
+            const completedParts = Number(data.completedParts) || 0
+            const partLimit = Number(data.partLimit) || 6
+            const accumulatedWords = Number(data.accumulatedWords) || 0
+            if (mounted.current) {
+              setCurrentPart(completedParts + ' section(s) checkpointed')
+              setLastMessage(book.title + ' · Chapter ' + target.chapterNumber + ' · ' + completedParts + '/' + partLimit + ' sections saved privately (' + accumulatedWords.toLocaleString() + ' words).')
+            }
+            await new Promise(resolve => window.setTimeout(resolve, GEMINI_COOLDOWN_MS))
           }
-          if (!data?.success) throw new Error(typeof data?.error === 'string' ? data.error : 'Gemini did not return a complete chapter.')
-          const result = await saveGeneratedChapter(book, target, data as Record<string, unknown>)
+          if (!preparedChapter || !sessionId) throw new Error('The chapter generator did not return a verified private checkpoint.')
+          const result = await saveGeneratedChapter(book, target, preparedChapter)
+          const { error: checkpointError } = await supabase.functions.invoke('mia-monitor-assistant', {
+            body: { action: 'complete_story_chapter_generation_session', sessionId },
+          })
           completed++
           if (mounted.current) {
             setSavedChapters(completed)
-            setLastMessage(book.title + ' · Chapter ' + target.chapterNumber + ' saved (' + result.words.toLocaleString() + ' words, six draft questions and private answer keys).')
+            setLastMessage(book.title + ' · Chapter ' + target.chapterNumber + ' saved (' + result.words.toLocaleString() + ' words, six draft questions and private answer keys).' + (checkpointError ? ' The private checkpoint will be cleaned up on the next refresh.' : ''))
           }
           if (mounted.current) {
             const updated = await loadDraftBooks()
@@ -351,6 +375,7 @@ export default function ReadingLibraryBatchCompleter() {
       if (mounted.current) {
         setCurrentTitle('')
         setCurrentChapter(null)
+        setCurrentPart('')
         setLoading(false)
       }
     }
@@ -380,7 +405,7 @@ export default function ReadingLibraryBatchCompleter() {
     {blockedBooks.length > 0 && <div className="reading-batch-alert"><AlertTriangle size={16}/> {blockedBooks.length} draft book(s) need a synopsis of at least 40 characters and two learning outcomes before they can enter the batch.</div>}
     {error && <div className="reading-batch-alert error" role="alert"><AlertTriangle size={16}/>{error}</div>}
     {lastMessage && <p className="reading-batch-status" role="status">{lastMessage}</p>}
-    {isRunning && <div className="reading-batch-current"><span>Working on</span><strong>{currentTitle}</strong>{currentChapter && <small>Chapter {currentChapter} · saving as draft</small>}<small>Long chapters can take up to about two minutes. Keep this page open; nothing is saved until the chapter passes all quality checks.</small><div className="reading-batch-progress"><span/></div></div>}
+    {isRunning && <div className="reading-batch-current"><span>Working on</span><strong>{currentTitle}</strong>{currentChapter && <small>Chapter {currentChapter} · {currentPart || 'preparing the next section'} · saving as draft</small>}<small>Each section has its own bounded Gemini request and private checkpoint. Keep this page open; nothing enters the Reading Library until the complete chapter passes all quality checks.</small><div className="reading-batch-progress"><span/></div></div>}
     <div className="reading-batch-footer">
       <div><strong>{savedChapters}</strong><span> chapter(s) saved this session</span>{plannedChapters > 0 && <small>of {plannedChapters} planned at the start</small>}</div>
       {isRunning
@@ -390,6 +415,6 @@ export default function ReadingLibraryBatchCompleter() {
             {loading ? 'Checking manuscripts…' : phase === 'complete' ? 'Refresh manuscript status' : phase === 'paused' ? 'Resume batch' : 'Start completion batch'}
           </button>}
     </div>
-    <div className="reading-batch-footnote"><Clock3 size={14}/> Chapter generation can take up to 115 seconds on the Free plan. The batch waits between Gemini requests to respect free-tier limits; a timeout leaves the first incomplete chapter ready to retry.</div>
+    <div className="reading-batch-footnote"><Clock3 size={14}/> Chapters are generated in resumable sections using the Gemini Free Tier. A timeout leaves previously completed sections in a private checkpoint; resume continues from the first unfinished section. No paid fallback is used.</div>
   </section>
 }

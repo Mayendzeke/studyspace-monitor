@@ -57,7 +57,7 @@ Deno.serve(async (request: Request) => {
   if (!allowedOrigin || requestOrigin !== allowedOrigin) return json(403, { error: "This StudySpace origin is not allowed." }, headers);
 
   const authorization = request.headers.get("Authorization") ?? "";
-  const token = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim() ?? "";
+  const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim() ?? "";
   if (!token) return json(401, { error: "Administrator sign-in is required." }, headers);
 
   const url = Deno.env.get("SUPABASE_URL") ?? "";

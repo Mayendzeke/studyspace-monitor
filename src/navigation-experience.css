@@ -364,3 +364,84 @@
 .app-shell .education-directory-stats {
   grid-template-columns: repeat(auto-fit,minmax(min(100%,170px),1fr));
 }
+
+
+/* Simplified side and floating navigation: consistent hit areas, readable labels and no overflow. */
+:where(.monitor-sidebar,.sidebar,.left-sidebar){
+  box-sizing:border-box;
+  padding:12px 10px;
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(.nav-group,.navigation-group,.sidebar-section){
+  display:grid;gap:5px;min-width:0;margin-block:8px;
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(.nav-group-title,.navigation-group-title,.sidebar-section-title){
+  padding:8px 10px 5px;color:var(--muted);font-size:9px;font-weight:850;
+  letter-spacing:.1em;text-transform:uppercase;line-height:1.25;overflow-wrap:anywhere;
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(.nav-item,.sidebar-link,.navigation-item){
+  display:flex;align-items:center;gap:10px;width:100%;min-height:42px;
+  padding:9px 11px;border:1px solid transparent;border-radius:12px;
+  font-size:11px;font-weight:720;line-height:1.25;text-align:left;
+  white-space:normal;overflow-wrap:anywhere;transition:background .16s,border-color .16s,transform .16s;
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(.nav-item svg,.sidebar-link svg,.navigation-item svg){
+  flex:0 0 18px;width:18px;height:18px;
+}
+:where(.monitor-sidebar,.sidebar,.left-sidebar) :where(.nav-item span,.sidebar-link span,.navigation-item span){
+  min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.monitor-mobile-bottom-nav,.monitor-floating-nav,.quick-access-dock{
+  display:flex;align-items:stretch;justify-content:space-between;gap:6px;
+  position:fixed;left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));
+  width:min(720px,calc(100vw - 22px));max-width:calc(100vw - 22px);
+  padding:7px;border:1px solid var(--border);border-radius:18px;
+  background:color-mix(in srgb,var(--panel-strong) 95%,transparent);
+  box-shadow:var(--shadow);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  transform:translateX(-50%);z-index:1200;min-width:0;
+}
+.monitor-mobile-bottom-nav>*,
+.monitor-floating-nav>*,
+.quick-access-dock>*{
+  flex:1 1 0;min-width:0;max-width:100%;
+}
+.monitor-mobile-bottom-nav :where(button,a),
+.monitor-floating-nav :where(button,a),
+.quick-access-dock :where(button,a){
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+  min-width:0;min-height:49px;padding:5px 3px;border:1px solid transparent;
+  border-radius:12px;background:transparent;color:var(--muted);
+  font-size:9px;font-weight:800;line-height:1.15;text-align:center;
+  white-space:nowrap;overflow:hidden;
+}
+.monitor-mobile-bottom-nav :where(button,a):hover,
+.monitor-floating-nav :where(button,a):hover,
+.quick-access-dock :where(button,a):hover{
+  background:color-mix(in srgb,var(--purple) 8%,var(--panel));
+}
+.monitor-mobile-bottom-nav :where(button,a)[aria-current="page"],
+.monitor-floating-nav :where(button,a)[aria-current="page"],
+.quick-access-dock :where(button,a)[aria-current="page"]{
+  color:var(--purple);background:color-mix(in srgb,var(--purple) 11%,var(--panel));
+  border-color:color-mix(in srgb,var(--purple) 20%,var(--border));
+}
+.monitor-mobile-bottom-nav svg,.monitor-floating-nav svg,.quick-access-dock svg{
+  flex:0 0 auto;width:17px;height:17px;
+}
+.monitor-mobile-bottom-nav :where(button,a) span,
+.monitor-floating-nav :where(button,a) span,
+.quick-access-dock :where(button,a) span{
+  display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+@media(max-width:760px){
+  .monitor-mobile-bottom-nav,.monitor-floating-nav,.quick-access-dock{
+    display:flex;gap:3px;padding:6px;border-radius:16px;
+  }
+  .monitor-mobile-bottom-nav :where(button,a),
+  .monitor-floating-nav :where(button,a),
+  .quick-access-dock :where(button,a){
+    min-height:47px;font-size:8px;padding-inline:2px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :where(.monitor-sidebar,.sidebar,.left-sidebar) :where(.nav-item,.sidebar-link,.navigation-item){transition:none}
+}

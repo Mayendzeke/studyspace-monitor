@@ -7,36 +7,36 @@ const edge = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "
 const migration = readFileSync("supabase/migrations/20261219120000_studyspace_resumable_book_chapter_generation.sql", "utf8");
 
 test("Gemini chapter sections have bounded per-request time without changing the global Free-plan ceiling", () => {
-  assert.match(provider, /GEMINI_REQUEST_BUDGET_MS = 115_000/);
-  assert.match(provider, /requestBudgetMs\?: number/);
-  assert.match(provider, /Math\.min\(GEMINI_REQUEST_BUDGET_MS, Math\.floor\(options\.requestBudgetMs/);
-  assert.match(edge, /maxTokens: 16_384, requestBudgetMs: 55_000/);
-  assert.match(edge, /lowThinking: true/);
+  assert.ok(provider.includes("GEMINI_REQUEST_BUDGET_MS = 115_000"));
+  assert.ok(provider.includes("requestBudgetMs?: number"));
+  assert.ok(provider.includes("Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs"));
+  assert.ok(edge.includes("maxTokens: 16_384, requestBudgetMs: 55_000"));
+  assert.ok(edge.includes("lowThinking: true"));
 });
 
 test("chapter generation checkpoints are isolated from public and learner-accessible schemas", () => {
-  assert.match(migration, /create table if not exists private\.studyspace_book_chapter_generation_sessions/);
-  assert.match(migration, /requested_by uuid not null references auth\.users/);
-  assert.match(migration, /status in \('in_progress', 'prepared', 'saved', 'abandoned'\)/);
-  assert.match(migration, /alter table private\.studyspace_book_chapter_generation_sessions enable row level security/i);
-  assert.match(migration, /revoke all on table private\.studyspace_book_chapter_generation_sessions from public, anon, authenticated/i);
-  assert.match(migration, /grant all on table private\.studyspace_book_chapter_generation_sessions to service_role/i);
+  assert.ok(migration.includes("create table if not exists private.studyspace_book_chapter_generation_sessions"));
+  assert.ok(migration.includes("requested_by uuid not null references auth.users"));
+  assert.ok(migration.includes("status in ('in_progress', 'prepared', 'saved', 'abandoned')"));
+  assert.ok(migration.includes("alter table private.studyspace_book_chapter_generation_sessions enable row level security"));
+  assert.ok(migration.includes("revoke all on table private.studyspace_book_chapter_generation_sessions from public, anon, authenticated"));
+  assert.ok(migration.includes("grant all on table private.studyspace_book_chapter_generation_sessions to service_role"));
 });
 
 test("the server resumes only the requesting MFA administrator's own unfinished session", () => {
-  assert.match(edge, /auth\.internal \|\| !auth\.userId/);
-  assert.match(edge, /eq\("requested_by", auth\.userId\)/);
-  assert.match(edge, /status === "prepared" && session\.prepared_output/);
-  assert.match(edge, /expires_at/);
-  assert.match(edge, /status: "abandoned"/);
+  assert.ok(edge.includes("auth.internal || !auth.userId"));
+  assert.ok(edge.includes('eq("requested_by", auth.userId)'));
+  assert.ok(edge.includes('session.status === "prepared" && session.prepared_output'));
+  assert.ok(edge.includes("expires_at"));
+  assert.ok(edge.includes('status: "abandoned"'));
 });
 
 test("no partial chapter segment is written into the published Reading Library tables", () => {
   const actionStart = edge.indexOf('body.action === "prepare_story_chapter_part"');
   const actionEnd = edge.indexOf('body.action === "complete_story_chapter_generation_session"', actionStart);
   const action = edge.slice(actionStart, actionEnd);
-  assert.match(action, /studyspace_book_chapter_generation_sessions/);
-  assert.doesNotMatch(action, /from\("studyspace_book_chapters"\)\.insert/);
-  assert.doesNotMatch(action, /status: "published"/);
-  assert.match(action, /completeWordCount >= 3000 && completeWordCount <= 5000/);
+  assert.ok(action.includes("studyspace_book_chapter_generation_sessions"));
+  assert.ok(!action.includes('.from("studyspace_book_chapters").insert'));
+  assert.ok(!action.includes('status: "published"'));
+  assert.ok(action.includes("completeWordCount >= 3000 && completeWordCount <= 5000"));
 });

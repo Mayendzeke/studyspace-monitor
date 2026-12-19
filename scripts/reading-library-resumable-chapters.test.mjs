@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const provider = readFileSync("supabase/functions/mia-monitor-assistant/provider.ts", "utf8");
 const edge = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
-const migration = readFileSync("supabase/migrations/20261219120000_studyspace_resumable_book_chapter_generation.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261219100916_studyspace_resumable_book_chapter_generation.sql", "utf8");
 
 test("Gemini chapter sections have bounded per-request time without changing the global Free-plan ceiling", () => {
   assert.ok(provider.includes("GEMINI_REQUEST_BUDGET_MS = 115_000"));

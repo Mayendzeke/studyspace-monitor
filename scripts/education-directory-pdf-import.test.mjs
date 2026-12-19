@@ -43,7 +43,7 @@ test("Monitor explains the official EMIS school register source and operating-st
   assert.match(source, /Import from official source/);
   assert.match(source, /993 school names/);
   assert.match(source, /993 school names/);
-  assert.match(source, /2025 EMIS report is aggregate/);
+  assert.match(source, /2025 EMIS 16th-Day Survey reports 986 primary and secondary schools/);
   assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
 });
@@ -58,7 +58,8 @@ test("all three institution entry paths populate the unique normalized-name key"
   assert.match(source, /normalizeInstitutionName/);
   assert.match(source, /name:institutionNameValue,normalized_name:normalizeInstitutionName\(institutionNameValue\)/);
   assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:level"));
-  assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:type/);
+  assert.match(source, /const normalizedName=normalizeInstitutionName\(name\)/);
+  assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:type"));
 });
 
 test("un-numbered official school rows are retained without inventing school codes", () => {
@@ -80,8 +81,32 @@ test("import progress does not incorrectly label the source-verified school name
 });
 
 test("repeated PDF column headers are skipped and do not pollute school names", () => {
-  assert.ok(source.includes("continue\n      const section=heading.match"));
+  assert.ok(source.includes("if(/sch\\.?\\s*code/i.test(heading)&&/sch\\.?\\s*name/i.test(heading))continue"));
+  assert.ok(source.includes("const section=parseEmisSectionHeading(heading)"));
   assert.ok(source.includes("else if(values[1]&&looksLikeSchoolName){"));
+});
+
+test("unclassified private PDF entries remain in the raw unique-row total and stop the all-or-nothing import", () => {
+  assert.match(source, /if\(currentOwnership==='private'&&!privateLevel\)unresolvedPrivateRows\.push/);
+  assert.match(source, /educationLevel:rowEducationLevel,ownership:currentOwnership/);
+  assert.match(source, /parsed\.unresolvedPrivateRows\.length>0/);
+  assert.match(source, /No records were imported/);
+});
+
+test("section headings are skipped before parsing table cells so singular labels are not schools", () => {
+  assert.ok(source.includes("currentOwnership=section.ownership\n        continue\n      }\n      const values=cells(line)"));
+});
+
+test("the EMIS audit CSV preserves every row and supports an explicit 993-row inclusion review", () => {
+  assert.match(source, /buildEmisReconciliationCsv/);
+  assert.match(source, /include_in_993_register/);
+  assert.match(source, /selectedCsvRows=includeInRegisterIndex>=0/);
+  assert.match(source, /include_in_993_register:includeInRegisterIndex>=0\?true:null/);
+  assert.match(source, /Download reconciliation CSV/);
+  assert.match(source, /school_code:schoolCodeIndex/);
+  assert.match(source, /source_display_name:sourceDisplayNameIndex/);
+  assert.match(source, /dataset:isSchool\?'emis_school_directory'/);
+  assert.match(source, /value\.replace\(\/\^\\uFEFF\/,''\)/);
 });
 
 test("EMIS school codes with three digits are preserved as four-character codes", () => {

@@ -88,7 +88,8 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT/);
   assert.match(directory, /No records were imported/);
   assert.match(directory, /import_candidate_for_review/);
-  assert.match(directory, /Imported 1,006 EMIS source candidates for administrator review/);
+  assert.match(directory, /Imported.*EMIS source candidates into the review queue/);
+  assert.match(directory, /No candidate is verified or published to learners until the MFA-protected finalisation RPC/);
   assert.match(directory, /nonCandidateSchoolInstitutions/);
   assert.match(directory, /schoolCoverage=officialSchoolInstitutions.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
   assert.match(directory, /EMIS source candidates awaiting review/);

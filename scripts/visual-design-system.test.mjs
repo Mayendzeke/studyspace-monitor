@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const navCss = readFileSync(new URL("../src/navigation-experience.css", import.meta.url), "utf8");
+const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {
   assert.match(css, /Study Space enhanced neumorphic layer/);
@@ -75,14 +77,22 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /remainingHighSchoolNames/);
   assert.match(directory, /counts above are current directory entries, not a claim that they have all been matched or re-verified/);
   assert.match(directory, /full official EMIS register has been imported and reconciled/);
-  assert.match(directory, /Hhohho 73 public high schools, Lubombo 70, Manzini 76 and Shiselweni 71/);
+  assert.match(directory, /detailed Ministry tables contain 1,006 source candidates, while the summary states 993/);
   assert.match(directory, /officialSchoolInstitutions=schoolInstitutions\.filter/);
-  assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:schoolInstitutions/);
+  assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
   assert.match(directory, /primarySchoolRows=rows\.filter\(row=>row\.educationLevel==='primary_school'\)/);
   assert.match(directory, /highSchoolRows=rows\.filter\(row=>row\.educationLevel==='secondary_school'\)/);
   assert.match(directory, /primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT/);
   assert.match(directory, /highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT/);
   assert.match(directory, /No records were imported/);
+  assert.match(directory, /import_candidate_for_review/);
+  assert.match(directory, /Imported 1,006 EMIS source candidates for administrator review/);
+  assert.match(directory, /nonCandidateSchoolInstitutions/);
+  assert.match(directory, /schoolCoverage=officialSchoolInstitutions.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
+  assert.match(directory, /EMIS source candidates awaiting review/);
+  assert.match(directory, /verification_status:isCandidate/);
+  assert.match(directory, /item\.metadata\?\.dataset===/);
+  assert.match(directory, /disabled=\{busy\|\|item\.metadata\?\.dataset===/);
   assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
 });
 
@@ -90,4 +100,27 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
 test("collapsed Monitor navigation preserves the available content width", () => {
   assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{\s*width:calc\(100% - 76px\)/);
   assert.match(css, /@media\(max-width:760px\)\s*\{\s*\.app-shell\.app-shell-sidebar-collapsed > \.main-area \{ width:100%; \}/);
+});
+
+test("Monitor sidebar is a single scrollable menu with a stable footer", () => {
+  assert.match(navCss, /\.sidebar > \.main-nav\s*\{[^}]*flex:\s*1 1 auto/s);
+  assert.match(navCss, /overflow-y:\s*auto/);
+  assert.match(navCss, /\.sidebar > \.sidebar-bottom\s*\{[^}]*flex:\s*0 0 auto/s);
+  assert.doesNotMatch(app, /Workspace menu|sidebarMoreOpen/);
+  assert.match(app, /aria-label="Monitor navigation"/);
+});
+
+test("Monitor floating navigation respects five-item layout and safe-area spacing", () => {
+  assert.match(navCss, /grid-template-columns:\s*repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(navCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(app, /monitor-mobile-bottom-nav/);
+  assert.match(app, /aria-controls="monitor-navigation-drawer"/);
+});
+
+test("Monitor navigation labels and workspace content cannot force horizontal overflow", () => {
+  assert.match(navCss, /overflow-wrap:\s*anywhere/);
+  assert.match(navCss, /\.content-wrap \[class\*="grid"\]/);
+  assert.match(navCss, /min-width:\s*0;/);
+  assert.match(navCss, /\.education-directory-row/);
+  assert.match(navCss, /flex-wrap:\s*wrap/);
 });

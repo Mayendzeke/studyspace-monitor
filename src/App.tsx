@@ -37,8 +37,8 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, MoreHorizontal, ChevronLeft, Database,
-  CheckCircle2, ChevronDown, ChevronRight, CircleHelp, GraduationCap, LayoutDashboard,
+  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, Database,
+  CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
@@ -79,13 +79,12 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ]
 
 const navigationGroups:{title:string;labels:Page[]}[]=[
-  {title:"COMMAND",labels:["Overview","Operations Center","Today's Session","Access control"]},
-  {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
-  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Book Editorial Review","Annual Awards","Game Content","MIΛ"]},
-  {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
-  {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
-  {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
-  {title:"OWNER",labels:["Documents","Offline Workbench"]},
+  {title:"HOME",labels:["Overview","Operations Center","Today's Session"]},
+  {title:"PEOPLE",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
+  {title:"ACADEMICS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Book Editorial Review","Annual Awards","Game Content","Education directory","Timetable","MIΛ"]},
+  {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
+  {title:"MESSAGES",labels:["Messages","Testimonials"]},
+  {title:"ADMIN",labels:["Access control","Settings","Documents","Offline Workbench"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {
@@ -118,7 +117,6 @@ async function describeFunctionError(reason: unknown, fallback: string): Promise
 function App() {
   const [page, setPage] = useState<Page>('Overview')
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [sidebarMoreOpen, setSidebarMoreOpen] = useState(false)
   const [sidebarCollapsed,setSidebarCollapsed] = useState(()=>{try{return localStorage.getItem("studyspace-monitor-sidebar-collapsed")==="true"}catch{return false}})
   const [session, setSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -139,8 +137,6 @@ function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [adminName, setAdminName] = useState('Mr Zwane')
   const [canManageRoles, setCanManageRoles] = useState(false)
-  const [helpCardOpen, setHelpCardOpen] = useState(true)
-  const [helpCardFading, setHelpCardFading] = useState(false)
   const adminInitials = adminName.trim().split(/\s+/).map(part => part.charAt(0)).join('').slice(0, 2).toUpperCase() || 'AD'
   const handleMfaVerified = useCallback(() => setMfaVerified(true), [])
 
@@ -153,21 +149,6 @@ function App() {
     window.addEventListener("offline", handleOffline)
     return () => window.removeEventListener("offline", handleOffline)
   }, [])
-
-  useEffect(() => {
-    if (!helpCardOpen) {
-      setHelpCardFading(false)
-      return
-    }
-
-    setHelpCardFading(false)
-    const fadeTimer = window.setTimeout(() => setHelpCardFading(true), 9600)
-    const dismissTimer = window.setTimeout(() => setHelpCardOpen(false), 10000)
-    return () => {
-      window.clearTimeout(fadeTimer)
-      window.clearTimeout(dismissTimer)
-    }
-  }, [helpCardOpen])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSplashDelayElapsed(true), 7200)
@@ -475,26 +456,53 @@ function App() {
   }, [session?.user.id, adminAllowed, mfaVerified, page])
 
   useEffect(() => {
-    if (!sidebarMoreOpen) return
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Element && !event.target.closest('.sidebar-utility-row')) setSidebarMoreOpen(false)
+    if (!mobileOpen) return
+    const drawer = document.getElementById('monitor-navigation-drawer')
+    const trigger = document.querySelector<HTMLElement>('.monitor-mobile-bottom-nav [aria-controls="monitor-navigation-drawer"]')
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const getFocusable = () => Array.from(drawer?.querySelectorAll<HTMLElement>(
+      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter(element => element.getAttribute('aria-hidden') !== 'true')
+    getFocusable()[0]?.focus()
+    const closeOnKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setMobileOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const focusable = getFocusable()
+      if (!focusable.length) {
+        event.preventDefault()
+        drawer?.focus()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && (document.activeElement === first || !drawer?.contains(document.activeElement))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (document.activeElement === last || !drawer?.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
     }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSidebarMoreOpen(false)
-    }
-    document.addEventListener('pointerdown', closeOnOutsideClick)
-    document.addEventListener('keydown', closeOnEscape)
+    const closeOnBack = () => setMobileOpen(false)
+    window.addEventListener('keydown', closeOnKeyDown)
+    window.addEventListener('popstate', closeOnBack)
     return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick)
-      document.removeEventListener('keydown', closeOnEscape)
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnKeyDown)
+      window.removeEventListener('popstate', closeOnBack)
+      if (trigger?.isConnected) trigger.focus()
     }
-  }, [sidebarMoreOpen])
+  }, [mobileOpen])
 
   const navigate = (next: Page) => {
     if (!isFounder && next !== 'Operations Center') return
     setPage(next)
     setMobileOpen(false)
-    setSidebarMoreOpen(false)
   }
 
   if (!isOnline) return <MonitorOfflineWorkspace theme={theme} offline onReconnect={() => window.location.reload()} />
@@ -511,7 +519,7 @@ function App() {
     <div className={"app-shell"+(sidebarCollapsed?" app-shell-sidebar-collapsed":"")} data-theme={theme}>
       <ConnectionStatus />
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
-      <aside id="monitor-navigation-drawer" className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
+      <aside id="monitor-navigation-drawer" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Monitor navigation" tabIndex={mobileOpen ? -1 : undefined} className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <button type="button" className="brand-home-link" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Go to Study Space Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
@@ -519,25 +527,6 @@ function App() {
           </button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
         </div>
-        <div className="sidebar-utility-row">
-          <button type="button" className="sidebar-more-button ss-motion-gooey" aria-label="Open workspace shortcuts" aria-expanded={sidebarMoreOpen} onClick={() => setSidebarMoreOpen(value => !value)}><MoreHorizontal size={19}/><span>Workspace menu</span></button>
-          {sidebarMoreOpen && <div className="sidebar-more-popover ss-motion-dropdown" role="menu">
-            <button type="button" role="menuitem" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')}>Command home</button>
-            <button type="button" role="menuitem" onClick={() => navigate('Operations Center')}>Operations Center</button>
-            {isFounder && <button type="button" role="menuitem" onClick={() => navigate('Access control')}>Staff access control</button>}
-            <button type="button" role="menuitem" onClick={() => void supabase?.auth.signOut()}>Sign out</button>
-          </div>}
-        </div>
-
-        <button type="button" className="workspace-switcher" onClick={() => navigate('Settings')} aria-label="Open workspace settings">
-          <span className="workspace-avatar" aria-hidden="true">{adminInitials}</span>
-          <span className="workspace-copy">
-            <strong>{adminName}</strong>
-            <small>{isFounder ? 'Founder workspace' : 'Department workspace'}</small>
-          </span>
-          <ChevronDown size={16} className="muted-icon" />
-        </button>
-
         <div className="nav-label">{isFounder ? 'COMMAND CENTER' : 'DEPARTMENT WORKSPACE'}</div>
         <nav className="main-nav" aria-label="Main navigation">
           {navigationGroups.map(group=>{
@@ -552,35 +541,6 @@ function App() {
         </nav>
 
         <div className="sidebar-bottom">
-          {helpCardOpen ? (
-            <section className={`help-card ${helpCardFading ? 'is-fading' : ''}`} aria-label="Monitor setup help">
-              <div className="help-card-top">
-                <div className="help-icon"><CircleHelp size={18} /></div>
-                <button
-                  type="button"
-                  className="help-card-close"
-                  aria-label="Dismiss help card"
-                  title="Dismiss help card"
-                  onClick={() => setHelpCardOpen(false)}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <strong>Need a hand?</strong>
-              <p>{isFounder ? 'Your enterprise command workspace is ready.' : 'Your assigned department workspace is active.'}</p>
-              <button type="button" onClick={() => navigate(isFounder ? 'Settings' : 'Operations Center')}>{isFounder ? 'View setup guide' : 'Open workspace'} <ArrowUpRight size={14} /></button>
-            </section>
-          ) : (
-            <button
-              type="button"
-              className="help-card-reopen"
-              aria-label="Reopen setup help"
-              title="Reopen setup help"
-              onClick={() => setHelpCardOpen(true)}
-            >
-              <CircleHelp size={18} />
-            </button>
-          )}
           <button type="button" className="nav-item monitor-sidebar-install" aria-label={isStandalone ? 'Installed' : 'Install app'} onClick={() => void installMonitor()}><Download size={18}/><span>{installPrompt ? 'Install Studyspace Monitor' : 'Install / add to device'}</span></button>
           <div className="sidebar-profile">
             <div className="profile-avatar">{adminInitials}</div>
@@ -594,7 +554,6 @@ function App() {
       <main className="main-area">
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
-            <button className="icon-button mobile-menu" aria-label="Open menu" onClick={() => setMobileOpen(true)}><Menu size={20} /></button>
             <div className="toolbar-context"><span>Study Space Monitor</span><strong>{page}</strong></div>
           </div>
           <div className="topbar-actions">

@@ -27,6 +27,12 @@ const institutionForNormalizedName=(name:string,items:Institution[])=>items.find
 type EmisPdfRow = { code:string; name:string; region:string|null; educationLevel:'primary_school'|'secondary_school'|'combined_school'|null; ownership:'private'|'non_private'; postalAddress:string|null; town:string|null; telephone:string|null; cellPhone:string|null; inkhundla:string|null; schoolType:string|null; urbanRural:string|null }
 
 type EmisUnresolvedPrivateRow={name:string;region:string|null;code:string|null}
+const csvExportCell=(value:unknown)=>'"'+String(value??'').replace(/"/g,'""')+'"'
+function buildEmisReconciliationCsv(rows:EmisPdfRow[]){
+  const headers=['school_code','name','institution_type','region','ownership','postal_address','town','telephone','mobile_phone','inkhundla','school_type','urban_rural','include_in_993_register','review_note']
+  const body=rows.map(row=>[row.code,row.name,row.educationLevel||'',row.region||'',row.ownership,row.postalAddress||'',row.town||'',row.telephone||'',row.cellPhone||'',row.inkhundla||'',row.schoolType||'',row.urbanRural||'','',''])
+  return '\uFEFF'+[headers,...body].map(row=>row.map(csvExportCell).join(',')).join('\r\n')
+}
 async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<{rows:EmisPdfRow[];unresolvedPrivateRows:EmisUnresolvedPrivateRow[]}> {
   const bytes=new Uint8Array(await file.arrayBuffer())
   const pdf=await pdfjs.getDocument({data:bytes}).promise
@@ -134,6 +140,7 @@ export default function EducationDirectoryManager(){
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState(false)
   const [notice,setNotice]=useState('')
+  const [emisReconciliationCsv,setEmisReconciliationCsv]=useState<string|null>(null)
   const [institutionName,setInstitutionName]=useState('')
   const [institutionType,setInstitutionType]=useState('primary_school')
   const [region,setRegion]=useState('')
@@ -228,6 +235,7 @@ export default function EducationDirectoryManager(){
     try{
       const parsed=await readEmisSchoolPdf(file,setNotice)
       const rows=parsed.rows
+      setEmisReconciliationCsv(buildEmisReconciliationCsv(rows))
       const primarySchoolRows=rows.filter(row=>row.educationLevel==='primary_school').length
       const highSchoolRows=rows.filter(row=>row.educationLevel==='secondary_school').length
       const regionalAudit=Object.entries(EXPECTED_EMIS_REGION_COUNTS).map(([region,expected])=>{
@@ -303,15 +311,17 @@ export default function EducationDirectoryManager(){
     try{
       const rows=csvRows(await file.text())
       if(rows.length<2)throw new Error('The CSV needs a header row and at least one institution.')
-      const headers=rows[0].map(value=>value.trim().toLowerCase().replace(/[ -]+/g,'_'))
+      const headers=rows[0].map(value=>value.replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[ -]+/g,'_'))
       const index=(...names:string[])=>headers.findIndex(value=>names.includes(value))
       const nameIndex=index('name','institution_name','school_name')
+      const includeInRegisterIndex=index('include_in_993_register','include_in_register')
+      const selectedCsvRows=includeInRegisterIndex>=0?rows.slice(1).filter(row=>['yes','true','1','y'].includes((row[includeInRegisterIndex]||'').trim().toLowerCase())):rows.slice(1)
       const typeIndex=index('institution_type','school_type','type')
       const postalIndex=index('postal_address','postal','address')
       const telephoneIndex=index('telephone','phone','landline')
       const mobileIndex=index('mobile_phone','cell_phone','mobile','cell')
       if(nameIndex<0||typeIndex<0)throw new Error('CSV headers must include name and institution_type. Optional columns: region, town, postal_address, telephone, mobile_phone, registration_status, authority_name, source_url.')
-      const records=rows.slice(1).flatMap(row=>{
+      const records=selectedCsvRows.flatMap(row=>{
         const name=row[nameIndex]?.trim();if(!name)return []
         const type=normalizeInstitutionType(row[typeIndex]||'other')
         const isSchool=['primary_school','secondary_school','combined_school'].includes(type)
@@ -324,7 +334,7 @@ export default function EducationDirectoryManager(){
           verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
           notes:'CSV import; verify against the original authority source before publishing.'}]
       })
-      if(!records.length)throw new Error('No valid institution rows were found.')
+      if(!records.length)throw new Error(includeInRegisterIndex>=0?'The reconciliation CSV has no rows marked yes in include_in_993_register. After checking the Ministry source, mark yes for the 993 accepted school rows and set their institution_type to primary_school or secondary_school. Leave excluded rows blank or mark them no.':'No valid institution rows were found.')
       const csvSchoolRows=records.filter(record=>['primary_school','secondary_school','combined_school'].includes(record.institution_type))
       if(csvSchoolRows.length){
         const uniqueSchoolNames=new Set(csvSchoolRows.map(record=>record.normalized_name))
@@ -348,6 +358,7 @@ export default function EducationDirectoryManager(){
     <div className="education-directory-tabs"><button className={view==='institutions'?'active':''} onClick={()=>setView('institutions')}><Building2 size={15}/> Institutions</button><button className={view==='curriculum'?'active':''} onClick={()=>setView('curriculum')}><BookOpen size={15}/> Subjects &amp; programmes</button></div>
     <form className="education-directory-search" role="search" onSubmit={event=>{event.preventDefault();setQuery(searchInput.trim())}}><Search size={16}/><input value={searchInput} onChange={event=>setSearchInput(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){setSearchInput('');setQuery('')}}} placeholder={view==='institutions'?'Search school, college, university, town or region…':'Search subject, syllabus, programme or module code…'} aria-label={view==='institutions'?'Search institutions and schools':'Search subjects and programmes'}/>{view==='institutions'&&<select className="education-directory-filter" aria-label="Filter institutions by school level" value={institutionFilter} onChange={event=>setInstitutionFilter(event.target.value as typeof institutionFilter)}><option value="all">All institution types</option><option value="secondary_school">High schools</option><option value="primary_school">Primary schools</option><option value="combined_school">Combined schools</option></select>}<button type="submit" className="education-directory-search-button" disabled={busy}><Search size={14}/> Search</button>{query&&<button type="button" className="education-directory-clear-button" onClick={()=>{setSearchInput('');setQuery('')}}>Clear</button>}</form>
     {notice&&<p className="education-directory-notice" role="status">{notice}</p>}
+    {emisReconciliationCsv&&<div className="education-directory-notice" role="status"><span>PDF reconciliation file ready. It contains every parsed school row, including entries whose level could not be determined. Confirm every row against the Ministry source, mark exactly 993 accepted records with <b>yes</b> in <code>include_in_993_register</code>, and set each accepted entry <code>institution_type</code> to <code>primary_school</code> or <code>secondary_school</code>. Leave excluded rows blank or mark them no. Then use Import CSV.</span><button type="button" className="education-directory-import-button" onClick={()=>{const blob=new Blob([emisReconciliationCsv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="study-space-emis-reconciliation-2023-2024.csv";link.click();URL.revokeObjectURL(url)}}><Download size={15}/> Download reconciliation CSV</button></div>}
     {view==='institutions'?<>
       <div className="education-directory-import"><div><strong>Complete the national school directory</strong><p>The official Ministry/EMIS 2023/2024 register contains <b>993 school names</b>: 323 high/secondary schools and 670 primary schools, including public, mission and private schools. The directory currently contains <b>{schoolInstitutions.length.toLocaleString()} school entries</b>, compared with the official-register baseline of 993 names. Its current entries include <b>{highSchoolCount} of 323 high-school places</b> and <b>{primarySchoolCount} of 670 primary-school places</b>. <b>{remainingHighSchoolNames} high-school places</b> and {remainingPrimarySchoolNames} primary-school places remain to be reconciled against the official list. {officialSchoolInstitutions.length===EXPECTED_EMIS_SCHOOL_COUNT?'The full official EMIS register has been imported and reconciled.':'The official EMIS register has not yet been fully imported; the counts above are current directory entries, not a claim that they have all been matched or re-verified.'} Use the secure import to add/refresh the complete register in one operation. All 993 source rows must pass the import count check before anything is saved. Missing source fields remain blank. After import, school names and education levels are verified against the official register; the list does not independently confirm that each school is currently operating. The 2025 EMIS 16th-Day Survey reports 986 primary and secondary schools with a 97.2% reporting rate, but provides aggregate totals rather than a replacement named-school register. The 2023/2024 PDF's summary totals 993 schools, while its detailed regional name tables do not reconcile to that summary; the importer reports every regional mismatch and blocks the upsert rather than dropping entries silently.</p><a href={EMIS_URL} target="_blank" rel="noreferrer">Official Ministry/EMIS 2023/2024 named-school register <ExternalLinkIcon/></a> <a href={EMIS_2025_SURVEY_URL} target="_blank" rel="noreferrer">2025 EMIS aggregate survey <ExternalLinkIcon/></a></div><button type="button" className="education-directory-import-button education-directory-import-primary" disabled={busy||remainingSchoolNames===0} onClick={()=>void importOfficialEmisPdf()}><Download size={16}/> {busy?'Import in progress…':remainingSchoolNames===0?'Official school register loaded':'Import from official source (all 993 schools)'}</button><label className="education-directory-import-button"><FileUp size={16}/> Upload PDF<input type="file" accept="application/pdf,.pdf" disabled={busy} onChange={event=>{void importEmisPdf(event.target.files?.[0]);event.currentTarget.value=''}}/></label><label className="education-directory-import-button"><FileUp size={16}/> Import CSV<input type="file" accept=".csv,text/csv" disabled={busy} onChange={event=>{void importCsv(event.target.files?.[0]);event.currentTarget.value=''}}/></label><small className="education-directory-import-source-note">Official 2024 baseline by region: Hhohho 73 public high schools, Lubombo 70, Manzini 76 and Shiselweni 71, plus 33 private high schools nationally.</small></div>
       <div className="education-directory-add"><h3>Add institution manually</h3><div className="education-directory-form"><input value={institutionName} onChange={e=>setInstitutionName(e.target.value)} placeholder="Institution / school name"/><select value={institutionType} onChange={e=>setInstitutionType(e.target.value)}><option value="primary_school">Primary school</option><option value="secondary_school">High school</option><option value="combined_school">Combined school</option><option value="university">University</option><option value="college">College</option><option value="tvet">TVET / vocational</option><option value="adult_learning">Adult learning</option><option value="other">Other</option></select><input value={region} onChange={e=>setRegion(e.target.value)} placeholder="Region"/><input value={town} onChange={e=>setTown(e.target.value)} placeholder="Town / locality"/><input value={postalAddress} onChange={e=>setPostalAddress(e.target.value)} placeholder="Postal address (optional)"/><input value={telephone} onChange={e=>setTelephone(e.target.value)} placeholder="Telephone (optional)"/><input value={mobilePhone} onChange={e=>setMobilePhone(e.target.value)} placeholder="Mobile / cell (optional)"/><button className="primary-button" disabled={busy||!institutionName.trim()} onClick={()=>void addInstitution()}>Add institution</button></div></div>

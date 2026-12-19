@@ -247,7 +247,8 @@
     "20261216170000_studyspace_google_drive_file_operations.sql",
     "20261219221500_student_academic_progression_history.sql",
     "20261219223000_allow_adult_game_participation.sql",
-    "20261219230000_emis_batch_review_and_finalize.sql"
+    "20261219230000_emis_batch_review_and_finalize.sql",
+    "20261219235000_emis_source_identity_generated_normalization.sql"
   ],
   "remoteApplied": [
     "20261211204122",

@@ -22,7 +22,7 @@ test('Documents is visible and rendered only in the existing Founder workspace',
   const app = read('src/App.tsx')
   assert.match(app, /type Page[\s\S]*?['"]Documents['"]/)
   assert.match(app, /\{ label: ['"]Documents['"], icon: FileText \}/)
-  assert.match(app, /title:\s*['"]OWNER['"]/)
+  assert.match(app, /title:\s*['"]ADMIN['"]/)
   assert.match(app, /isFounder && page === ['"]Documents['"]/)
   assert.match(app, /if \(!isFounder && next !== ['"]Operations Center['"]\) return/)
 })

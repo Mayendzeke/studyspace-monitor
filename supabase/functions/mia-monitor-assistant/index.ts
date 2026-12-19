@@ -66,6 +66,7 @@ Deno.serve(async (request: Request) => {
       const message = failure instanceof Error ? failure.message : String(failure ?? "");
       const errorCode = !failure ? null
         : /429|quota|rate limit/i.test(message) ? "rate_limited"
+        : /MAX_TOKENS|output[- ]token limit|reached its output-token limit/i.test(message) ? "invalid_output"
         : /timeout|timed out/i.test(message) ? "timeout"
         : /credential|not configured|permission/i.test(message) ? "configuration_missing"
         : /invalid|malformed|empty|structured output/i.test(message) ? "invalid_output"

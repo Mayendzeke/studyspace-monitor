@@ -92,6 +92,15 @@ test("unclassified private PDF entries remain in the raw unique-row total and st
   assert.match(source, /No records were imported/);
 });
 
+test("the EMIS audit CSV preserves every row and supports an explicit 993-row inclusion review", () => {
+  assert.match(source, /buildEmisReconciliationCsv/);
+  assert.match(source, /include_in_993_register/);
+  assert.match(source, /selectedCsvRows=includeInRegisterIndex>=0/);
+  assert.match(source, /Download reconciliation CSV/);
+  assert.match(source, /school_code:schoolCodeIndex/);
+  assert.match(source, /value\.replace\(\/\^\\uFEFF\/,''\)/);
+});
+
 test("EMIS school codes with three digits are preserved as four-character codes", () => {
   assert.ok(source.includes("padStart(4,\"0\")"));
   assert.ok(source.includes("padStart(4,\"0\")"));

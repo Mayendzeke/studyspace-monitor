@@ -143,7 +143,7 @@ test("the candidate import requires all 1,006 rows and keeps them needs_review",
   assert.match(source, /verification_status:isCandidate\?'needs_review'/);
   assert.match(source, /dataset:isCandidate\?'emis_school_directory_candidates'/);
   assert.match(source, /Imported 1,006 EMIS source candidates for administrator review/);
-  assert.match(source, /include_in_993_register:isCandidate\?null/);
+  assert.match(source, /include_in_993_register:isCandidate\?inclusionDecision/);
 });
 
 test("same-named candidates in different regions remain separate and are not learner-verified", () => {

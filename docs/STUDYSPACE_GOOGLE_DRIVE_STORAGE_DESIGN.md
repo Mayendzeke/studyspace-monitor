@@ -1,7 +1,7 @@
 # Study Space Google Drive Storage Vault
 
 Status: Drive integration and Monitor file-management workflows implemented and deployed; bulk content migration and full restore acceptance remain staged.
-Last verified from deployed source: 18 December 2026.
+Last verified against deployed source and live database inventory: 19 December 2026.
 
 ## Current implementation status
 
@@ -10,7 +10,9 @@ Last verified from deployed source: 18 December 2026.
 - Registered file operations retain PostgreSQL metadata and ownership checks; Drive remains a file provider, not the authority for learner permissions or application records.
 - The Monitor UI includes a verified file register, refresh controls, upload/download workflows and folder status.
 - The integration's automated tests and deployment checks have passed on the current main branch. This confirms code deployment, not a fresh live credential check or proof that every file has been migrated.
-- A read-only production inventory on 18 December found 16 `studyspace-resources` objects (34.72 MiB) and 2 `studyspace-avatars` objects (1.54 MiB); every object is stored under a UUID-shaped learner-scoped path. No shared non-personal objects were identified, so the eligible migration set is currently empty. Keep all existing objects in Supabase; do not copy learner-scoped resources or avatars into the shared Drive vault.
+- The live `studyspace_storage_files` register currently has two 322,346-byte entries with the same SHA-256 digest for `The Girl Who Borrowed the Stars.pdf`; one filename is malformed. These are two registered Drive copies, not a source-storage migration. Do not delete or rename either until the Founder verifies which record is retained.
+- `google-drive-vault` v8 has no source-Storage migration action. Its supported operations are Founder-only connection/status/check, folder listing/provisioning, manual file upload/finalisation, registered-file listing and Founder download. `StudentLibrary` still obtains assigned-resource bytes through a short-lived signed Supabase Storage URL. There is no learner-authorized Drive streaming path or provider switch in production, so the Drive vault is not yet a replacement origin for assigned Student resources.
+- A read-only production inventory on 19 December found 16 `studyspace-resources` objects (36,404,492 bytes) and 2 `studyspace-avatars` objects (1,613,982 bytes), for 18 objects and 38,018,474 bytes in total. The paths do not all represent the same sensitivity class: 13 resource objects (14,231,904 bytes) are under learner-owned `personal/` paths and must remain in private Supabase Storage; 2 avatar objects (1,613,982 bytes) belong to active learner profiles and must also remain in Supabase; 3 resource objects (22,172,588 bytes) are under an active administrator's `resources/` path, each has a matching `learning_resources` row and an assignment record. Those 3 are administrator-authored shared-resource review candidates, not automatically approved migration items: the live records do not carry an explicit rights/approval flag. Keep them in Supabase until source rights, curriculum suitability and approval are confirmed. The currently approved migration set is therefore zero. This corrects the earlier 18 December note that described every object as learner-scoped.
 - Future Drive uploads should be limited to new, approved, non-personal reading-library source files, approved media and encrypted operational archives. Classify ownership and sensitivity before upload; verify each object before changing any application reference.
 - A successful encrypted backup workflow is not a substitute for an isolated restore drill. Record the restore result separately before declaring disaster-recovery readiness.
 

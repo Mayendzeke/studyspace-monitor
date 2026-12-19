@@ -13,9 +13,24 @@ type SubscriptionLearner = {
   trial_started_at: string | null;
   trial_expires_at: string | null;
   trial_reminder_shown_at: string | null;
+  date_of_birth: string | null;
+  terms_accepted_at: string | null;
+  terms_version: string | null;
 };
 
 type Filter = "all" | "active" | "expiring" | "expired" | "no-expiry";
+
+const COMPLIMENTARY_ACCESS_END = Date.parse("2027-02-01T00:00:00+02:00");
+const ACCEPTED_TERMS_VERSIONS = new Set(["2026-11-09-v8", "2026-11-24-v9"]);
+
+function eswatiniAge(dateOfBirth: string | null, now: number): number | null {
+  if (!dateOfBirth) return null;
+  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: "Africa/Mbabane" });
+  const birth = dateOfBirth.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return null;
+  const years = Number(today.slice(0, 4)) - Number(birth.slice(0, 4));
+  return years - (today.slice(5) < birth.slice(5) ? 1 : 0);
+}
 
 function tierLabel(value: string | null): string {
   if (!value) return "Not assigned";
@@ -57,7 +72,7 @@ export default function SubscriptionsPage() {
     setLoading(true);
     setError("");
     const { data, error: queryError } = await supabase.from("profiles")
-      .select("id,student_id,full_name,preferred_name,account_status,subscription_tier,subscription_expires_at,trial_started_at,trial_expires_at,trial_reminder_shown_at")
+      .select("id,student_id,full_name,preferred_name,account_status,subscription_tier,subscription_expires_at,trial_started_at,trial_expires_at,trial_reminder_shown_at,date_of_birth,terms_accepted_at,terms_version")
       .eq("role", "learner")
       .order("subscription_expires_at", { ascending: true, nullsFirst: false });
     if (queryError) {
@@ -72,33 +87,40 @@ export default function SubscriptionsPage() {
   useEffect(() => { void refresh(); }, []);
 
   const now = Date.now();
+  const promotionWindowActive = now < COMPLIMENTARY_ACCESS_END;
   const classified = useMemo(() => learners.map(item => {
     const isTrial = !item.subscription_tier && Boolean(item.trial_expires_at);
     const effectiveExpiry = item.subscription_tier ? item.subscription_expires_at : item.trial_expires_at;
     const days = effectiveExpiry ? remainingDays(effectiveExpiry, now) : null;
-    const expired = days !== null && days <= 0;
-    const expiring = days !== null && days > 0 && days <= (isTrial ? 1 : 14);
     const accessDisabled = item.account_status !== "active";
-    const displayedTier = item.subscription_tier ? tierLabel(item.subscription_tier) : isTrial ? "7-day Free Trial" : "No active plan";
-    return { ...item, days, expired, expiring, accessDisabled, effectiveExpiry, isTrial, displayedTier };
-  }), [learners, now]);
+    const age = eswatiniAge(item.date_of_birth, now);
+    const currentTermsAccepted = Boolean(item.terms_accepted_at && item.terms_version && ACCEPTED_TERMS_VERSIONS.has(item.terms_version));
+    const setupComplete = Boolean(item.date_of_birth && age !== null && age >= 9 && currentTermsAccepted);
+    const timeLimitedAccessActive = days !== null && days > 0;
+    const promoAccess = promotionWindowActive && !accessDisabled && setupComplete && !timeLimitedAccessActive;
+    const expired = days !== null && days <= 0 && !promoAccess;
+    const expiring = days !== null && days > 0 && days <= (isTrial ? 1 : 14) && !promoAccess;
+    const accessBlocker = !item.date_of_birth ? "Date of birth required" : age !== null && age < 9 ? "Minimum age is 9" : !currentTermsAccepted ? "Current learner agreement required" : "Awaiting account activation";
+    const displayedTier = item.subscription_tier && timeLimitedAccessActive ? tierLabel(item.subscription_tier) : isTrial && timeLimitedAccessActive ? "7-day Free Trial" : promoAccess ? "Complimentary access" : "No active plan";
+    return { ...item, days, expired, expiring, accessDisabled, effectiveExpiry, isTrial, displayedTier, promoAccess, accessBlocker, setupComplete };
+  }), [learners, now, promotionWindowActive]);
 
   const counts = useMemo(() => ({
     total: learners.length,
-    active: classified.filter(x => !x.accessDisabled && x.days !== null && !x.expired).length,
+    active: classified.filter(x => !x.accessDisabled && ((x.days !== null && !x.expired) || x.promoAccess)).length,
     expiring: classified.filter(x => !x.accessDisabled && x.expiring).length,
-    expired: classified.filter(x => x.expired).length,
-    noExpiry: classified.filter(x => !x.effectiveExpiry).length,
+    expired: classified.filter(x => x.expired && !x.promoAccess).length,
+    noExpiry: classified.filter(x => !x.effectiveExpiry && !x.promoAccess).length,
   }), [learners, classified]);
 
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return classified.filter(item => {
       const matches = filter === "all"
-        || (filter === "active" && !item.accessDisabled && item.days !== null && !item.expired)
+        || (filter === "active" && !item.accessDisabled && ((item.days !== null && !item.expired) || item.promoAccess))
         || (filter === "expiring" && !item.accessDisabled && item.expiring)
-        || (filter === "expired" && item.expired)
-        || (filter === "no-expiry" && !item.effectiveExpiry);
+        || (filter === "expired" && item.expired && !item.promoAccess)
+        || (filter === "no-expiry" && !item.effectiveExpiry && !item.promoAccess);
       const haystack = [item.student_id, item.full_name, item.preferred_name, item.subscription_tier].filter(Boolean).join(" ").toLowerCase();
       return matches && (!needle || haystack.includes(needle));
     }).sort((a,b) => {
@@ -115,6 +137,8 @@ export default function SubscriptionsPage() {
       <button type="button" className="secondary-button subscription-refresh" onClick={() => void refresh()} disabled={loading}><RefreshCw size={15} className={loading ? "spin" : ""}/> Refresh</button>
     </div>
 
+    {promotionWindowActive && <section className="subscription-promotion-banner" role="status"><strong>Complimentary enrolment is open until 31 January 2027.</strong><p>New and existing learners can receive free access during this period once their account is active, their date of birth is recorded and the current learner agreement (including guardian acceptance where required) is complete.</p></section>}
+
     <div className="subscription-metrics">
       <button type="button" className={filter === "all" ? "subscription-metric selected" : "subscription-metric"} onClick={() => setFilter("all")}><span><Users size={17}/> Total learners</span><strong>{counts.total}</strong><small>All learner accounts</small></button>
       <button type="button" className={filter === "active" ? "subscription-metric selected" : "subscription-metric"} onClick={() => setFilter("active")}><span><CheckCircle2 size={17}/> Current access</span><strong>{counts.active}</strong><small>Active and not expired</small></button>
@@ -129,11 +153,11 @@ export default function SubscriptionsPage() {
       {loading ? <div className="subscription-empty">Loading subscription records…</div> : visible.length === 0 ? <div className="subscription-empty">No learners match this view.</div> : <div className="subscription-table-scroll"><table className="subscription-table">
         <thead><tr><th>Learner</th><th>Student ID</th><th>Current tier</th><th>Access status</th><th>Expires</th><th>Time remaining</th></tr></thead>
         <tbody>{visible.map(item => {
-          const status = item.accessDisabled ? "Account disabled" : item.expired ? (item.isTrial ? "Trial ended" : "Expired") : item.expiring ? (item.isTrial ? "Trial ending soon" : "Expiring soon") : item.effectiveExpiry ? "Active" : "No active plan";
-          const statusClass = item.accessDisabled || item.expired ? "danger" : item.expiring ? "warning" : "good";
+          const status = item.accessDisabled ? (item.account_status === "pending" ? "Registration incomplete" : item.account_status === "pending_guardian_verification" ? "Guardian verification pending" : "Account disabled") : item.promoAccess ? "Complimentary access" : item.expired ? (item.isTrial ? "Trial ended" : "Expired") : item.expiring ? (item.isTrial ? "Trial ending soon" : "Expiring soon") : item.effectiveExpiry ? "Active" : "No active plan";
+          const statusClass = item.accessDisabled ? "warning" : item.expired ? "danger" : item.expiring ? "warning" : "good";
           const remaining = item.days === null ? "Not limited" : item.days <= 0 ? "Expired" : item.days === 1 ? "1 day" : item.days + " days";
           return <tr key={item.id}>
-            <td><strong>{learnerLabel(item)}</strong><small>{item.account_status}</small></td>
+            <td><strong>{learnerLabel(item)}</strong><small>{item.accessDisabled ? item.accessBlocker : item.promoAccess ? "Free access through 31 January 2027" : item.account_status === "active" ? "Learner account active" : item.account_status}</small></td>
             <td>{item.student_id || "—"}</td>
             <td><span className="subscription-tier"><CreditCard size={14}/>{item.displayedTier}</span></td>
             <td><span className={"subscription-status " + statusClass}>{status}</span></td>
@@ -144,6 +168,6 @@ export default function SubscriptionsPage() {
       </table></div>}
       <div className="subscription-table-footer"><span>{visible.length} of {learners.length} learner accounts</span>{refreshedAt && <span>Updated {refreshedAt.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</span>}</div>
     </section>
-    <p className="subscription-admin-note">This page is a monitoring view. To change a learner's tier or extend access after payment, open Learners and edit that learner's subscription details.</p>
+    <p className="subscription-admin-note">Account status and subscription expiry are separate. The complimentary window does not override age, account activation, current terms or guardian-verification requirements. After 31 January 2027, normal trial and paid-plan rules resume. To change a learner's tier or extend access after payment, open Learners and edit that learner's subscription details.</p>
   </div>;
 }

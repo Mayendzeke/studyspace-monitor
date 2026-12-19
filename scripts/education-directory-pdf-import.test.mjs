@@ -54,12 +54,15 @@ test("the PDF importer accepts only the full 993-record EMIS baseline", () => {
   assert.match(source, /No records were imported/);
 });
 
-test("all three institution entry paths populate the unique normalized-name key", () => {
-  assert.match(source, /normalizeInstitutionName/);
-  assert.match(source, /name:institutionNameValue,normalized_name:normalizeInstitutionName\(institutionNameValue\)/);
-  assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:level"));
-  assert.match(source, /const normalizedName=normalizeInstitutionName\(name\)/);
-  assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:type"));
+test("institution writes leave the generated normalized-name key to PostgreSQL and retain source identity", () => {
+  assert.match(source, /name:institutionNameValue,institution_type:institutionType/);
+  assert.ok(source.includes("name,institution_type:level,region:row.region"));
+  assert.ok(source.includes("name,institution_type:type,region:regionValue"));
+  assert.match(source, /source_identity:row\\.code\\|\\|null/);
+  assert.match(source, /source_identity:\\(isSchool\\|\\|isCandidate\\)\\?\\(sourceIdentity\\|\\|null\\):null/);
+  assert.ok(source.includes("normalizeInstitutionName(name)+(row.code?' [emis:'+row.code.toLowerCase()+']':'')"));
+  assert.ok(source.includes("sourceNormalizedName+' [emis:'+sourceIdentity.toLowerCase()+']"));
+  assert.doesNotMatch(source, /normalized_name:[^,}]+,institution_type:/);
 });
 
 test("un-numbered official school rows are retained without inventing school codes", () => {

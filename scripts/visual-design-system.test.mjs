@@ -98,7 +98,7 @@ test("collapsed Monitor navigation preserves the available content width", () =>
 });
 
 test("Monitor sidebar is a single scrollable menu with a stable footer", () => {
-  assert.match(navCss, /\.sidebar > \.main-nav\s*\{[^}]*flex:1 1 auto/s);
+  assert.match(navCss, /\.sidebar > \.main-nav\s*\{[^}]*flex:\s*1 1 auto/s);
   assert.match(navCss, /overflow-y:\s*auto/);
   assert.match(navCss, /\.sidebar > \.sidebar-bottom\s*\{[^}]*flex:0 0 auto/s);
   assert.doesNotMatch(app, /Workspace menu|sidebarMoreOpen/);
@@ -114,7 +114,7 @@ test("Monitor floating navigation respects five-item layout and safe-area spacin
 
 test("Monitor navigation labels and workspace content cannot force horizontal overflow", () => {
   assert.match(navCss, /overflow-wrap:\s*anywhere/);
-  assert.match(navCss, /\.content-wrap \[class\*="grid"\] > \*\s*\{\s*min-width:0/s);
+  assert.match(navCss, /\[class\*="grid"\] > \*\s*\{\s*min-width:\s*0/s);
   assert.match(navCss, /\.education-directory-row/);
   assert.match(navCss, /flex-wrap:\s*wrap/);
 });

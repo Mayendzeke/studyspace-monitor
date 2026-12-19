@@ -79,13 +79,12 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
 ]
 
 const navigationGroups:{title:string;labels:Page[]}[]=[
-  {title:"COMMAND",labels:["Overview","Operations Center","Today's Session","Access control"]},
-  {title:"PEOPLE & ACCESS",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
-  {title:"ACADEMIC OPERATIONS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Book Editorial Review","Annual Awards","Game Content","MIΛ"]},
-  {title:"INTELLIGENCE",labels:["Academic progress","Learning engagement","Student activity"]},
-  {title:"COMMUNICATIONS",labels:["Messages","Testimonials"]},
-  {title:"GOVERNANCE",labels:["Education directory","Timetable","Settings"]},
-  {title:"OWNER",labels:["Documents","Offline Workbench"]},
+  {title:"HOME",labels:["Overview","Operations Center","Today's Session"]},
+  {title:"PEOPLE",labels:["Learners","Guardian verification","Subscriptions","Access PINs"]},
+  {title:"ACADEMICS",labels:["Learning materials","Classroom Studio","Labs","Content Studio","Reading Library","Book Editorial Review","Annual Awards","Game Content","Education directory","Timetable","MIΛ"]},
+  {title:"INSIGHTS",labels:["Academic progress","Learning engagement","Student activity"]},
+  {title:"MESSAGES",labels:["Messages","Testimonials"]},
+  {title:"ADMIN",labels:["Access control","Settings","Documents","Offline Workbench"]},
 ]
 
 async function describeFunctionError(reason: unknown, fallback: string): Promise<string> {

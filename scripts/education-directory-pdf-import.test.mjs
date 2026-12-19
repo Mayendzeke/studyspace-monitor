@@ -92,6 +92,10 @@ test("unclassified private PDF entries remain in the raw unique-row total and st
   assert.match(source, /No records were imported/);
 });
 
+test("section headings are skipped before parsing table cells so singular labels are not schools", () => {
+  assert.ok(source.includes("currentOwnership=section.ownership\n        continue\n      }\n      const values=cells(line)"));
+});
+
 test("the EMIS audit CSV preserves every row and supports an explicit 993-row inclusion review", () => {
   assert.match(source, /buildEmisReconciliationCsv/);
   assert.match(source, /include_in_993_register/);

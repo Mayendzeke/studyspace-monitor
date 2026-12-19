@@ -18,7 +18,7 @@ test("chapter generation checkpoints are isolated from public and learner-access
   assert.match(migration, /create table if not exists private\\.studyspace_book_chapter_generation_sessions/);
   assert.match(migration, /requested_by uuid not null references auth\\.users/);
   assert.match(migration, /status in \\('in_progress', 'prepared', 'saved', 'abandoned'\\)/);
-  assert.match(migration, /revoke all on table private\\.studyspace_book_chapter_generation_sessions from public, anon, authenticated/i);
+  assert.match(migration, /alter table private\\.studyspace_book_chapter_generation_sessions enable row level security/i);\n  assert.match(migration, /revoke all on table private\\.studyspace_book_chapter_generation_sessions from public, anon, authenticated/i);
   assert.match(migration, /grant all on table private\\.studyspace_book_chapter_generation_sessions to service_role/i);
 });
 

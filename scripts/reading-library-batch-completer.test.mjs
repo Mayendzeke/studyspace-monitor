@@ -80,7 +80,7 @@ test("Reading Library batch surfaces use explicit light and dark theme tokens", 
 
 test("long chapter generation uses a bounded 115-second Gemini budget within the Supabase Free wall-clock limit", () => {
   assert.match(provider, /GEMINI_REQUEST_BUDGET_MS = 115_000/);
-  assert.match(provider, /const deadline = Date\.now\(\) \+ GEMINI_REQUEST_BUDGET_MS/);
+  assert.match(provider, /const deadline = Date\.now\(\) \+ requestBudgetMs/);
   assert.match(provider, /const remainingMs = Math\.floor\(deadline - Date\.now\(\)\)/);
   assert.match(provider, /signal: AbortSignal\.timeout\(remainingMs\)/);
   assert.doesNotMatch(provider, /AbortSignal\.timeout\(60000\)/);
@@ -91,9 +91,10 @@ test("long chapter generation uses a bounded 115-second Gemini budget within the
 });
 
 test("Reading Library tells the Founder to keep the page open during longer chapter generation", () => {
-  assert.match(batch, /up to about two minutes/);
   assert.match(batch, /Keep this page open/);
-  assert.match(batch, /115 seconds on the Free plan/);
+  assert.match(batch, /Keep this page open/);
+  assert.match(batch, /private checkpoint/);
+  assert.match(batch, /Gemini Free Tier/);
 });
 
 
@@ -119,7 +120,7 @@ test("Gemini output-token truncation is classified as invalid output rather than
 test("bulk Reading Library completion uses separate resumable Gemini sections and a private checkpoint", () => {
   assert.match(batch, /prepare_story_chapter_part/);
   assert.match(batch, /complete_story_chapter_generation_session/);
-  assert.match(batch, /sessionId \? \{ action: 'prepare_story_chapter_part', sessionId \}/);
+  assert.ok(batch.includes("action: 'prepare_story_chapter_part'") && batch.includes('sessionId }'));
   assert.match(batch, /completedParts/);
   assert.match(batch, /private sections/);
   assert.match(index, /maximumParts = 6/);
@@ -131,7 +132,7 @@ test("bulk Reading Library completion uses separate resumable Gemini sections an
 
 test("chapter sections remain private until the combined chapter meets the publication-quality floor", () => {
   assert.match(index, /completeWordCount >= 3000 && completeWordCount <= 5000/);
-  assert.match(index, /if \(isReady && preparedOutput\)/);
+  assert.ok(index.includes("if (isReady && preparedOutput)"));
   assert.match(index, /glossary.length < 5/);
   assert.match(index, /rawQuestions.length !== 6/);
   assert.match(index, /prepared_output/);

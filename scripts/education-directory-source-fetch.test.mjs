@@ -46,3 +46,8 @@ test("EMIS source retrieval does not require a service-role key or service-role 
   assert.match(endpoint, /const \{ data: actor, error: actorError \} = await caller\.from\("profiles"\)/);
   assert.doesNotMatch(endpoint, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|createClient\(url, service/);
 });
+
+test("Bearer authorization parsing accepts the standard single-space JWT header", () => {
+  assert.match(endpoint, /authorization\\.match\\(\\/\\^Bearer\\\\s\\+\\(\\.\\+\\)\\$\\/i\\)/);
+  assert.doesNotMatch(endpoint, /authorization\\.match\\(\\/\\^Bearer\\\\\\\\s/);
+});

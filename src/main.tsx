@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import './styles.css'
 import './motion-system.css'
+import './navigation-experience.css'
 import { registerSW } from 'virtual:pwa-register'
 
 registerSW({ immediate: true })

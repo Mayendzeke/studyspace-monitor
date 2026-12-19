@@ -435,7 +435,7 @@ export default function EducationDirectoryManager(){
         const townValue=row[index('town')]||''
         const schoolCode=schoolCodeIndex>=0?(row[schoolCodeIndex]||'').trim():''
         const sourceRowId=sourceRowIdIndex>=0?(row[sourceRowIdIndex]||'').trim():''
-        const sourceIdentity=schoolCode||sourceRowId||[regionValue,townValue,normalizeInstitutionName(name)].filter(Boolean).join('-')
+        const sourceIdentity=schoolCode||sourceRowId||[regionValue,townValue,normalizeInstitutionName(candidateImportMode && sourceRowId ? `${name} ${sourceRowId}` : name)].filter(Boolean).join('-')
         const sourceNormalizedName=normalizeInstitutionName(name)
         // The database enforces uniqueness on (country, normalized_name).
         // A stable source identity prevents same-named schools in different regions from merging.

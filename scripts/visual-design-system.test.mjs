@@ -79,7 +79,7 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /full official EMIS register has been imported and reconciled/);
   assert.match(directory, /detailed Ministry tables contain 1,006 source candidates, while the summary states 993/);
   assert.match(directory, /officialSchoolInstitutions=schoolInstitutions\.filter/);
-  assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:schoolInstitutions/);
+  assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
   assert.match(directory, /primarySchoolRows=rows\.filter\(row=>row\.educationLevel==='primary_school'\)/);
   assert.match(directory, /highSchoolRows=rows\.filter\(row=>row\.educationLevel==='secondary_school'\)/);
   assert.match(directory, /primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT/);

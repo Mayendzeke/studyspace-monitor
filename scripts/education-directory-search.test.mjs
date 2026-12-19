@@ -18,6 +18,12 @@ test("Monitor provides a visible, keyboard-submittable school and institution se
   assert.match(styles, /\.education-directory-search-button/);
 });
 
+test("ownership filters distinguish private from non-private EMIS schools", () => {
+  assert.match(manager, /ownershipFilter==='private'&&String\(item\.metadata\?\.ownership\|\|'\'\)\.trim\(\)\.toLowerCase\(\)==='private'/);
+  assert.match(manager, /ownershipFilter==='non_private'&&String\(item\.metadata\?\.ownership\|\|'\'\)\.trim\(\)\.toLowerCase\(\)==='non_private'/);
+  assert.match(manager, /<option value="non_private">Non-private \/ public<\/option>/);
+});
+
 test("institution search indexes locality and region fields", () => {
   assert.match(manager, /item\.name,item\.institution_type,item\.region,item\.town,item\.postal_address,item\.telephone,item\.mobile_phone,item\.registration_status/);
   assert.match(manager, /JSON\.stringify\(item\.metadata\|\|\{\}\)/);

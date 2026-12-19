@@ -193,7 +193,7 @@ export default function EducationDirectoryManager(){
     (institutionFilter==='all'||item.institution_type===institutionFilter)
     &&(regionFilter==='all'||item.region?.trim()===regionFilter)
     &&(townFilter==='all'||item.town?.trim()===townFilter)
-    &&(ownershipFilter==='all'||String(item.metadata?.ownership||'').trim().toLowerCase().includes(ownershipFilter))
+    &&(ownershipFilter==='all'||(ownershipFilter==='private'&&String(item.metadata?.ownership||'').trim().toLowerCase()==='private')||(ownershipFilter==='non_private'&&String(item.metadata?.ownership||'').trim().toLowerCase()==='non_private'))
     &&[item.name,item.institution_type,item.region,item.town,item.postal_address,item.telephone,item.mobile_phone,item.registration_status,JSON.stringify(item.metadata||{})].join(' ').toLowerCase().includes(query.toLowerCase())
   ),[institutions,query,institutionFilter,regionFilter,townFilter,ownershipFilter])
   const groupedInstitutions=useMemo(()=>{
@@ -512,7 +512,7 @@ export default function EducationDirectoryManager(){
           <option value="all">All towns / localities</option>{availableTowns.map(value=><option key={value} value={value}>{value}</option>)}
         </select>
         <select className="education-directory-filter" aria-label="Filter by ownership" value={ownershipFilter} onChange={event=>setOwnershipFilter(event.target.value)}>
-          <option value="all">All ownership</option><option value="public">Public</option><option value="private">Private</option>
+          <option value="all">All ownership</option><option value="non_private">Non-private / public</option><option value="private">Private</option>
         </select>
         <select className="education-directory-filter" aria-label="Group institutions by" value={groupBy} onChange={event=>setGroupBy(event.target.value as 'region'|'type')}>
           <option value="region">Group by region</option><option value="type">Group by institution type</option>

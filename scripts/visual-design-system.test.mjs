@@ -90,6 +90,7 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /import_candidate_for_review/);
   assert.match(directory, /Imported.*EMIS source candidates into the review queue/);
   assert.match(directory, /No candidate is verified or published to learners until the MFA-protected finalisation RPC/);
+  assert.match(directory, /finalize_studyspace_emis_national_register/);
   assert.match(directory, /nonCandidateSchoolInstitutions/);
   assert.match(directory, /schoolCoverage=officialSchoolInstitutions.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
   assert.match(directory, /EMIS source candidates awaiting review/);

@@ -91,6 +91,8 @@ test("Education Directory exposes the complete EMIS school baseline and a high-s
   assert.match(directory, /schoolCoverage=officialSchoolInstitutions.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
   assert.match(directory, /EMIS source candidates awaiting review/);
   assert.match(directory, /verification_status:isCandidate/);
+  assert.match(directory, /item\.metadata\?\.dataset===/);
+  assert.match(directory, /disabled=\{busy\|\|item\.metadata\?\.dataset===/);
   assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
 });
 

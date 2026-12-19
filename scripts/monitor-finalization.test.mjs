@@ -244,12 +244,12 @@ test('Monitor navigation uses grouped sections, a collapsible desktop rail and a
   const app = read('src/App.tsx');
   const styles = read('src/styles.css');
   assert.match(app, /navigationGroups\.map/);
-  assert.match(app, /COMMAND/);
-  assert.match(app, /PEOPLE & ACCESS/);
-  assert.match(app, /ACADEMIC OPERATIONS/);
-  assert.match(app, /INTELLIGENCE/);
-  assert.match(app, /COMMUNICATIONS/);
-  assert.match(app, /GOVERNANCE/);
+  assert.match(app, /HOME/);
+  assert.match(app, /PEOPLE/);
+  assert.match(app, /ACADEMICS/);
+  assert.match(app, /INSIGHTS/);
+  assert.match(app, /MESSAGES/);
+  assert.match(app, /ADMIN/);
   assert.match(app, /desktop-sidebar-toggle/);
   assert.match(app, /studyspace-monitor-sidebar-collapsed/);
   assert.match(app, /monitor-mobile-bottom-nav/);
@@ -273,10 +273,10 @@ test('Monitor exposes the education directory for school imports and curriculum 
   assert.match(app, /import EducationDirectoryManager from '\.\/components\/EducationDirectoryManager'/);
   assert.match(app, /'Education directory'/);
   assert.match(app, /page === 'Education directory' && <EducationDirectoryManager \/>/);
-  assert.match(app, /labels:\["Education directory","Timetable","Settings"\]/);
+  assert.match(app, /title:"ACADEMICS",labels:\[[^\]]*Education directory/);
   assert.match(manager, /Import from official source/);
   assert.match(manager, /Upload PDF/);
-  assert.match(manager, /Import CSV/);
+  assert.match(manager, /Import reconciliation CSV/);
   assert.match(manager, /Subjects &amp; programmes/);
 });
 

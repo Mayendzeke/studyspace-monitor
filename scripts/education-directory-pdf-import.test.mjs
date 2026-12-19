@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
-const identityMigration = readFileSync("supabase/migrations/20261219235000_emis_source_identity_generated_normalization.sql", "utf8");
+const identityMigration = readFileSync("supabase/migrations/20261219204026_emis_source_identity_generated_normalization.sql", "utf8");
 
 test("Monitor can fetch the official EMIS PDF automatically and retain manual PDF and CSV fallbacks", () => {
   assert.match(source, /import \* as pdfjs from 'pdfjs-dist'/);

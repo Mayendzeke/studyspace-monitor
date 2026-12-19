@@ -316,6 +316,8 @@ export default function EducationDirectoryManager(){
       const nameIndex=index('name','institution_name','school_name')
       const includeInRegisterIndex=index('include_in_993_register','include_in_register')
       const selectedCsvRows=includeInRegisterIndex>=0?rows.slice(1).filter(row=>['yes','true','1','y'].includes((row[includeInRegisterIndex]||'').trim().toLowerCase())):rows.slice(1)
+      const schoolCodeIndex=index('school_code','emis_school_code','code')
+      const ownershipIndex=index('ownership','school_ownership')
       const typeIndex=index('institution_type','school_type','type')
       const postalIndex=index('postal_address','postal','address')
       const telephoneIndex=index('telephone','phone','landline')
@@ -332,7 +334,7 @@ export default function EducationDirectoryManager(){
           source_title:isSchool?'Eswatini Schools List 2023/2024':'ESHEC Institution Directory',
           source_version:isSchool?'2023/2024':'2026',
           verification_status:'pending_verification',source_checked_at:new Date().toISOString(),
-          notes:'CSV import; verify against the original authority source before publishing.'}]
+          notes:'CSV import; verify against the original authority source before publishing.',metadata:{dataset:isSchool?'emis_school_directory_csv_reconciled':'manual_directory_csv',school_code:schoolCodeIndex>=0?(row[schoolCodeIndex]||null):null,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,source_year:isSchool?'2023/2024':null,include_in_993_register:includeInRegisterIndex>=0?true:null}}]
       })
       if(!records.length)throw new Error(includeInRegisterIndex>=0?'The reconciliation CSV has no rows marked yes in include_in_993_register. After checking the Ministry source, mark yes for the 993 accepted school rows and set their institution_type to primary_school or secondary_school. Leave excluded rows blank or mark them no.':'No valid institution rows were found.')
       const csvSchoolRows=records.filter(record=>['primary_school','secondary_school','combined_school'].includes(record.institution_type))

@@ -24,7 +24,8 @@ test("chapter generation checkpoints are isolated from public and learner-access
 });
 
 test("the server resumes only the requesting MFA administrator's own unfinished session", () => {
-  assert.ok(edge.includes("sessionId?: unknown"));\n  assert.ok(edge.includes("auth.internal || !auth.userId"));
+  assert.ok(edge.includes("sessionId?: unknown"));
+  assert.ok(edge.includes("auth.internal || !auth.userId"));
   assert.ok(edge.includes('eq("requested_by", auth.userId)'));
   assert.ok(edge.includes('session.status === "prepared" && session.prepared_output'));
   assert.ok(edge.includes("expires_at"));

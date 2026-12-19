@@ -244,7 +244,8 @@
     "20261214141000_reading_room_word_count_regex_fix.sql",
     "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
     "20261216093000_studyspace_google_drive_folder_registry.sql",
-    "20261216170000_studyspace_google_drive_file_operations.sql"
+    "20261216170000_studyspace_google_drive_file_operations.sql",
+    "20261219210000_emis_legacy_source_identity_bridge.sql"
   ],
   "remoteApplied": [
     "20261211204122",

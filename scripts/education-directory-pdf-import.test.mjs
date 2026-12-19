@@ -78,7 +78,7 @@ test("import progress does not incorrectly label the source-verified school name
   assert.match(source, /Saving all .*verified EMIS name records/);
   assert.match(source, /School names and levels are verified/);
   assert.match(source, /records\.length\+' of '\+EXPECTED_EMIS_SCHOOL_COUNT\+' official EMIS school names imported/);
-  assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
+  assert.match(source, /verification_status:isCandidate\\?'needs_review':'pending_verification'/);
 });
 
 test("repeated PDF column headers are skipped and do not pollute school names", () => {
@@ -102,7 +102,7 @@ test("the EMIS audit CSV preserves every row and supports an explicit 993-row in
   assert.match(source, /buildEmisReconciliationCsv/);
   assert.match(source, /include_in_993_register/);
   assert.match(source, /selectedCsvRows=candidateImportMode\?candidateCsvRows:includeInRegisterIndex>=0/);
-  assert.match(source, /include_in_993_register:isCandidate\?null:includeInRegisterIndex>=0\?true:null/);
+  assert.match(source, /include_in_993_register:isCandidate\\?inclusionDecision:includeInRegisterIndex>=0\\?true:null/);
   assert.match(source, /Download reconciliation CSV/);
   assert.match(source, /school_code:schoolCode\|\|null/);
   assert.match(source, /source_display_name:sourceDisplayNameIndex/);

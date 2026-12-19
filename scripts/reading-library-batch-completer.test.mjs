@@ -80,18 +80,21 @@ test("Reading Library batch surfaces use explicit light and dark theme tokens", 
 
 test("long chapter generation uses a bounded 115-second Gemini budget within the Supabase Free wall-clock limit", () => {
   assert.match(provider, /GEMINI_REQUEST_BUDGET_MS = 115_000/);
-  assert.match(provider, /const deadline = Date\.now\(\) \+ GEMINI_REQUEST_BUDGET_MS/);
+  assert.match(provider, /const deadline = Date\.now\(\) \+ requestBudgetMs/);
   assert.match(provider, /const remainingMs = Math\.floor\(deadline - Date\.now\(\)\)/);
   assert.match(provider, /signal: AbortSignal\.timeout\(remainingMs\)/);
   assert.doesNotMatch(provider, /AbortSignal\.timeout\(60000\)/);
-  assert.match(provider, /115-second generation budget/);
+  assert.match(provider, /const requestBudgetMs = Math\.max\(10_000, Math\.min\(GEMINI_REQUEST_BUDGET_MS/);
+  assert.match(provider, /Math\.round\(requestBudgetMs \/ 1000\)/);
+  assert.match(provider, /requestBudgetMs: Math\.max\(10_000, Math\.min\(GEMINI_REQUEST_BUDGET_MS/);
   assert.match(provider, /nothing was saved; resume the batch/i);
 });
 
 test("Reading Library tells the Founder to keep the page open during longer chapter generation", () => {
-  assert.match(batch, /up to about two minutes/);
   assert.match(batch, /Keep this page open/);
-  assert.match(batch, /115 seconds on the Free plan/);
+  assert.match(batch, /Keep this page open/);
+  assert.match(batch, /private checkpoint/);
+  assert.match(batch, /Gemini Free Tier/);
 });
 
 
@@ -111,4 +114,33 @@ test("Gemini output-token truncation is classified as invalid output rather than
   assert.match(classifier, /MAX_TOKENS\|output\[- \]token limit\|reached its output-token limit/i);
   assert.match(classifier, /\? "invalid_output"/);
   assert.ok(classifier.indexOf("MAX_TOKENS") < classifier.indexOf('"provider_unavailable"'));
+});
+
+
+test("bulk Reading Library completion uses separate resumable Gemini sections and a private checkpoint", () => {
+  assert.match(batch, /prepare_story_chapter_part/);
+  assert.match(batch, /complete_story_chapter_generation_session/);
+  assert.ok(batch.includes("action: 'prepare_story_chapter_part'") && batch.includes('sessionId }'));
+  assert.match(batch, /completedParts/);
+  assert.match(batch, /private sections/);
+  assert.match(index, /maximumParts = 6/);
+  assert.match(index, /maxTokens: 16_384, requestBudgetMs: 55_000/);
+  assert.match(index, /studyspace_book_chapter_generation_sessions/);
+  assert.match(index, /status: isReady \? "prepared" : "in_progress"/);
+  assert.match(index, /status: "saved"/);
+});
+
+test("chapter sections remain private until the combined chapter meets the publication-quality floor", () => {
+  assert.match(index, /completeWordCount >= 3000 && completeWordCount <= 5000/);
+  assert.ok(index.includes("if (isReady && preparedOutput)"));
+  assert.match(index, /glossary.length < 5/);
+  assert.match(index, /rawQuestions.length !== 6/);
+  assert.match(index, /prepared_output/);
+  assert.match(index, /Private section .* saved/);
+  assert.match(batch, /saveGeneratedChapter\(book, target, preparedChapter\)/);
+  const migration = readFileSync("supabase/migrations/20261219120000_studyspace_resumable_book_chapter_generation.sql", "utf8");
+  assert.match(migration, /private\.studyspace_book_chapter_generation_sessions/);
+  assert.match(migration, /alter table .* enable row level security/i);
+  assert.match(migration, /revoke all on table .* from public, anon, authenticated/i);
+  assert.match(migration, /grant all on table .* to service_role/i);
 });

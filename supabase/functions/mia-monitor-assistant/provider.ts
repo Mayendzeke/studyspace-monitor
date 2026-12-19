@@ -21,7 +21,7 @@ export type ProviderStatus = {
   gemma: { configured: boolean; model: string };
 };
 
-type GenerationOptions = { maxTokens?: number; jsonMode?: boolean; systemPrompt?: string; requiredJsonKeys?: string[]; googleSearch?: boolean; lowThinking?: boolean };
+type GenerationOptions = { maxTokens?: number; jsonMode?: boolean; systemPrompt?: string; requiredJsonKeys?: string[]; googleSearch?: boolean; lowThinking?: boolean; requestBudgetMs?: number };
 
 class ProviderSafetyError extends Error {
   constructor(message: string) {
@@ -132,12 +132,14 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
   // structured-output validation and the audit response.
   // One transient 502/503/504 or network retry shares this single deadline;
   // quotas, auth, safety and content errors are never retried or paid-fallback.
-  const deadline = Date.now() + GEMINI_REQUEST_BUDGET_MS;
+  // The default path retains the 115-second generation budget; resumable chapter sections can request a smaller per-call budget.
+  const requestBudgetMs = Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS)));
+  const deadline = Date.now() + requestBudgetMs;
   let response: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const remainingMs = Math.floor(deadline - Date.now());
     if (remainingMs < 1000) {
-      throw new Error("Gemini did not finish within the 115-second generation budget. Nothing was saved; resume the batch to retry the first incomplete chapter.");
+      throw new Error("Gemini did not finish within the " + Math.round(requestBudgetMs / 1000) + "-second generation budget. Nothing was saved; resume the batch to retry the first incomplete segment.");
     }
     try {
       const received = await fetch(requestUrl, {
@@ -152,7 +154,7 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
       try { await received.body?.cancel(); } catch { /* Ignore an already-closed response body. */ }
     } catch (error) {
       if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
-        throw new Error("Gemini did not finish within the 115-second generation budget. Nothing was saved; resume the batch to retry the first incomplete chapter.");
+        throw new Error("Gemini did not finish within the " + Math.round(requestBudgetMs / 1000) + "-second generation budget. Nothing was saved; resume the batch to retry the first incomplete segment.");
       }
       if (attempt === 1) throw new Error("Gemini could not be reached after one bounded retry.");
       console.warn("[MIΛ Provider] Gemini network request failed; retrying once within the shared 115-second deadline.");
@@ -239,6 +241,7 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
     requiredJsonKeys: Array.isArray(options.requiredJsonKeys) ? options.requiredJsonKeys.filter(key => typeof key === "string").slice(0, 20) : [],
     googleSearch: options.googleSearch === true,
     lowThinking: options.lowThinking === true,
+    requestBudgetMs: Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS))),
   };
 
   let primaryFailure = "";
@@ -290,6 +293,7 @@ export async function generateWithGeminiOnly(prompt: string, options: Generation
     requiredJsonKeys: Array.isArray(options.requiredJsonKeys) ? options.requiredJsonKeys.filter(key => typeof key === "string").slice(0, 20) : [],
     googleSearch: options.googleSearch === true,
     lowThinking: options.lowThinking === true,
+    requestBudgetMs: Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS))),
   };
   if (!geminiKey()) throw new Error("GEMINI_API_KEY is not configured. Story generation uses Gemini Free Tier only and will not switch to a paid backup.");
   const generated = await callGemini(prompt, config);

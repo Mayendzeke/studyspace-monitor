@@ -457,6 +457,298 @@ Deno.serve(async (request: Request) => {
     }
 
 
+
+    if (body.action === "prepare_story_chapter_part") {
+      if (auth.internal || !auth.userId) return json(403, { error: "Only an MFA-verified Study Space administrator can prepare manuscript chapters." });
+
+      const requestedSessionId = String(body.sessionId ?? "").trim();
+      if (requestedSessionId && !/^[0-9a-f-]{36}$/i.test(requestedSessionId)) return json(400, { error: "The chapter-generation checkpoint identifier is invalid." });
+
+      let session: any = null;
+      if (requestedSessionId) {
+        const { data, error } = await admin.from("studyspace_book_chapter_generation_sessions")
+          .select("id,book_id,chapter_number,requested_by,is_revision,status,parts,prepared_output,expires_at")
+          .eq("id", requestedSessionId).eq("requested_by", auth.userId).maybeSingle();
+        if (error || !data) return json(404, { error: "The private chapter-generation checkpoint could not be found. Resume from the Reading Library batch." });
+        session = data;
+      }
+
+      const bookId = String(session?.book_id ?? body.bookId ?? "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(bookId)) return json(400, { error: "Choose a saved Study Space manuscript first." });
+      const { data: book, error: bookError } = await admin.from("studyspace_books")
+        .select("id,title,author,language,genre,education_level,age_min,age_max,reading_length,synopsis,learning_outcomes,status,language_review_status")
+        .eq("id", bookId).maybeSingle();
+      if (bookError || !book) return json(404, { error: "The selected manuscript could not be found." });
+      if (book.status !== "draft") return json(409, { error: "Only draft manuscripts can receive generated chapters. Return the manuscript to draft before editing it." });
+      if (String(book.synopsis || "").trim().length < 40 || !Array.isArray(book.learning_outcomes) || book.learning_outcomes.length < 2) {
+        return json(422, { error: "Add a synopsis of at least 40 characters and at least two learning outcomes before generating a chapter." });
+      }
+      if (!["English", "siSwati"].includes(String(book.language))) return json(422, { error: "Choose English or siSwati as the manuscript language." });
+
+      const { data: previousChapters, error: chapterError } = await admin.from("studyspace_book_chapters")
+        .select("chapter_number,title,body").eq("book_id", bookId).order("chapter_number", { ascending: true });
+      if (chapterError) return json(503, { error: "The existing manuscript chapters could not be checked." });
+      const existing = previousChapters ?? [];
+      const countWords = (value: unknown) => String(value || "").trim().split(/\s+/).filter(Boolean).length;
+      const firstShortChapter = existing.find((row: { chapter_number: number; body: string }) => countWords(row.body) < 3000);
+      const nextAvailableChapterNumber = existing.length ? Math.max(...existing.map((row: { chapter_number: number }) => row.chapter_number)) + 1 : 1;
+      const requestedChapterNumber = Number(session?.chapter_number ?? body.chapterNumber ?? firstShortChapter?.chapter_number ?? nextAvailableChapterNumber);
+      if (!Number.isInteger(requestedChapterNumber) || requestedChapterNumber < 1 || requestedChapterNumber > 300) return json(400, { error: "The chapter number must be between 1 and 300." });
+      const existingTarget = existing.find((row: { chapter_number: number }) => row.chapter_number === requestedChapterNumber);
+      const isRevision = Boolean(existingTarget && countWords(existingTarget.body) < 3000);
+      if (existingTarget && !isRevision) return json(409, { error: "This chapter already meets the 3,000-word minimum. Select a short chapter or generate the next chapter." });
+      if (!existingTarget && requestedChapterNumber !== nextAvailableChapterNumber) return json(409, { error: "Generate chapters in sequence. The next available chapter is " + nextAvailableChapterNumber + "." });
+
+      if (session && (session.book_id !== bookId || Number(session.chapter_number) !== requestedChapterNumber || Boolean(session.is_revision) !== isRevision)) {
+        return json(409, { error: "The saved generation checkpoint no longer matches this chapter. Refresh the batch before continuing." });
+      }
+
+      if (!session) {
+        const { data: activeSession, error: activeError } = await admin.from("studyspace_book_chapter_generation_sessions")
+          .select("id,book_id,chapter_number,requested_by,is_revision,status,parts,prepared_output,expires_at")
+          .eq("book_id", bookId).eq("chapter_number", requestedChapterNumber).eq("requested_by", auth.userId)
+          .in("status", ["in_progress", "prepared"]).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+        if (activeError) return json(503, { error: "The saved chapter-generation checkpoint could not be loaded." });
+        session = activeSession;
+      }
+
+      if (session && new Date(session.expires_at).getTime() < Date.now()) {
+        await admin.from("studyspace_book_chapter_generation_sessions").update({ status: "abandoned", updated_at: new Date().toISOString() }).eq("id", session.id);
+        session = null;
+      }
+
+      if (!session) {
+        const { data: created, error: createError } = await admin.from("studyspace_book_chapter_generation_sessions")
+          .insert({
+            book_id: bookId, chapter_number: requestedChapterNumber, requested_by: auth.userId,
+            is_revision: isRevision, status: "in_progress", parts: [],
+            expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+          })
+          .select("id,book_id,chapter_number,requested_by,is_revision,status,parts,prepared_output,expires_at").single();
+        if (createError || !created) {
+          const { data: recovered } = await admin.from("studyspace_book_chapter_generation_sessions")
+            .select("id,book_id,chapter_number,requested_by,is_revision,status,parts,prepared_output,expires_at")
+            .eq("book_id", bookId).eq("chapter_number", requestedChapterNumber).eq("requested_by", auth.userId)
+            .eq("status", "in_progress").maybeSingle();
+          if (!recovered) return json(503, { error: "A private chapter-generation checkpoint could not be created. Retry the batch." });
+          session = recovered;
+        } else session = created;
+      }
+
+      if (session.status === "prepared" && session.prepared_output) {
+        return json(200, { ...session.prepared_output, success: true, ready: true, sessionId: session.id, resumedPreparedChapter: true });
+      }
+      if (session.status !== "in_progress") return json(409, { error: "This chapter-generation checkpoint is no longer active. Resume the batch to create a fresh checkpoint." });
+
+      const parts = Array.isArray(session.parts) ? session.parts as Array<Record<string, unknown>> : [];
+      const partNumber = parts.length + 1;
+      const maximumParts = 6;
+      if (partNumber > maximumParts) return json(409, { error: "The chapter needs editorial attention before another automatic generation attempt. Its private checkpoints have been retained." });
+
+      const readingLength = String(book.reading_length);
+      const targetWords = readingLength === "long" ? 4000 : 3500;
+      const plannedChapters = readingLength === "long" ? 20 : readingLength === "medium" ? 15 : 13;
+      const previousContext = existing.filter((row: { chapter_number: number }) => row.chapter_number < requestedChapterNumber).slice(-3).map((row: { chapter_number: number; title: string; body: string }) =>
+        "Chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(-900)
+      ).join("\n\n");
+      const futureContext = isRevision ? existing.filter((row: { chapter_number: number }) => row.chapter_number > requestedChapterNumber).slice(0, 2).map((row: { chapter_number: number; title: string; body: string }) =>
+        "Later chapter " + row.chapter_number + " — " + row.title + "\n" + String(row.body || "").slice(0, 700)
+      ).join("\n\n") : "";
+      const revisionSource = isRevision && existingTarget ? String(existingTarget.body || "") : "";
+      const priorPartsText = parts.map((part, index) =>
+        "Previously generated section " + (index + 1) + ":\n" + String(part.body || "") + "\nContinuity note: " + String(part.continuity_summary || "")
+      ).join("\n\n");
+      const wordsAlreadyGenerated = parts.reduce((sum, part) => sum + countWords(part.body), 0);
+      const remainingTarget = Math.max(450, targetWords - wordsAlreadyGenerated);
+      const segmentTarget = parts.length < 3 ? Math.round(targetWords / 4) : Math.max(450, Math.min(1200, remainingTarget));
+      const hasMetadata = parts.some(part => Array.isArray(part.glossary) && Array.isArray(part.comprehension_questions));
+      const includeMetadata = !hasMetadata && parts.length >= 3;
+      const language = String(book.language);
+      const existingTitle = typeof parts[0]?.chapter_title === "string" ? String(parts[0].chapter_title) : "";
+      const systemPrompt = [
+        "You are the senior original-fiction editor for Study Space, an education library in Eswatini.",
+        "Write wholly original, age-appropriate educational fiction. Never imitate a living author, reproduce copyrighted plots, or use existing protected characters.",
+        "Write only in the requested manuscript language. For siSwati, use clear standard siSwati orthography and grammar; for English, use clear, engaging English suited to the stated age and education level.",
+        "Use respectful Eswatini and Southern African settings where they naturally serve the story. Avoid stereotypes. Build believable characters, a clear conflict, a meaningful resolution and a memorable life lesson. Integrate the learning outcomes naturally.",
+        "Never include exact personal dates, contact details, student identifiers, real learner or guardian details, credentials or private information.",
+        "Return one valid JSON object only, without markdown fences or commentary. Do not repeat material from earlier sections. Do not add section headings, part labels or a recap inside the story body.",
+        "The sections will be joined into one continuous chapter. Keep names, facts, chronology, viewpoint and writing style consistent. Do not resolve the central conflict before the final section.",
+        "Every comprehension question and explanation must use the manuscript language. Multiple-choice answer_key must exactly match one option. Short-answer accepted_answers must contain reasonable equivalent responses.",
+        "If this is the final metadata section, provide 5–8 glossary terms with term, definition, example and translation, and exactly six chapter-based comprehension questions with the required skill coverage."
+      ].join(" ");
+      const prompt = [
+        isRevision
+          ? "Expand and rewrite the existing short chapter as a continuous multi-section chapter. Preserve its core characters, events, conflict, setting, learning lesson and ending. Use the old text as a story outline, not as text to pad. Do not contradict later chapters."
+          : "Write the next chapter of this original Study Space manuscript as one section of a larger continuous chapter.",
+        "Book title: " + book.title,
+        "Chapter: " + requestedChapterNumber + " of approximately " + plannedChapters,
+        "Chapter title: " + (existingTitle || "Create a concise chapter title in the manuscript language."),
+        "Author credit: " + (book.author || "Study Space Editorial"),
+        "Genre: " + book.genre,
+        "Language: " + language,
+        "Education level: " + book.education_level,
+        "Learner age range: " + book.age_min + "–" + book.age_max,
+        "Chapter target: " + targetWords + " words. Generate this section at approximately " + segmentTarget + " words. Keep it within 450–1,250 words.",
+        "This is section " + partNumber + " of a resumable chapter. " + (includeMetadata ? "This is the final story section. Complete the chapter's conflict and resolution, then include the glossary and six comprehension questions." : hasMetadata ? "This is an additional closing section after the story resolution. Add a meaningful epilogue that deepens the characters and learning lesson without introducing a new unresolved conflict, padding or repetition. Return story content only plus a concise continuity summary." : "Continue the story naturally, but do not finish the chapter's central conflict or resolution yet. Return story content only plus a concise continuity summary."),
+        "Synopsis: " + book.synopsis,
+        "Learning outcomes: " + book.learning_outcomes.join("; "),
+        previousContext ? "Continuity context from earlier chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting and central story question.",
+        revisionSource ? "Original short chapter to expand:\n" + revisionSource.slice(0, 7000) : "",
+        futureContext ? "Events in later chapters that must remain consistent:\n" + futureContext : "",
+        priorPartsText ? "Previously completed sections of this same chapter. Continue from the end without repeating them:\n" + priorPartsText : "",
+        "Return JSON with chapter_title, part_body and continuity_summary" + (includeMetadata ? ", glossary and comprehension_questions." : "."),
+        "part_body must contain only the new story section, not the earlier sections.",
+        includeMetadata
+          ? "glossary: 5–8 objects with term, definition, example, translation. comprehension_questions: exactly 6 objects. Use question_type from multiple_choice, short_answer, true_false, fill_blank, matching. Use skill from literal, inferential, vocabulary, critical_thinking, grammar, sequence. Each object must include question_type, prompt, options (array), language, skill, difficulty (easy/medium/hard), answer_key, accepted_answers (array), explanation. Include at least two literal, two inferential, one vocabulary and one critical-thinking question. Multiple-choice must have four distinct options and answer_key must exactly match one option. True/false must have two language-appropriate options. Short-answer and fill-blank must have accepted_answers."
+          : ""
+      ].filter(Boolean).join("\n");
+      const generationStartedAt = Date.now();
+      if (!getProviderStatus().gemini.configured) return json(503, { error: "Gemini Free Tier is not configured. Chapter generation will not switch to a paid fallback." });
+      let generated: Awaited<ReturnType<typeof generateWithGeminiOnly>>;
+      const requiredKeys = includeMetadata
+        ? ["chapter_title", "part_body", "continuity_summary", "glossary", "comprehension_questions"]
+        : ["chapter_title", "part_body", "continuity_summary"];
+      try {
+        generated = await generateWithGeminiOnly(prompt, {
+          maxTokens: 16_384, requestBudgetMs: 55_000, jsonMode: true, lowThinking: true,
+          requiredJsonKeys: requiredKeys, systemPrompt,
+        });
+      } catch (error) {
+        await recordProviderEvent("prepare_story_chapter", generationStartedAt, undefined, error);
+        throw error;
+      }
+      await recordProviderEvent("prepare_story_chapter", generationStartedAt, generated);
+      let segment: Record<string, unknown>;
+      try { segment = JSON.parse(generated.text); }
+      catch { return json(502, { error: "Gemini returned invalid structured content for section " + partNumber + ". The earlier private sections remain saved; resume to retry this section." }); }
+
+      const chapterTitle = typeof segment.chapter_title === "string" ? segment.chapter_title.trim() : existingTitle;
+      const segmentBody = typeof segment.part_body === "string" ? segment.part_body.trim() : "";
+      const segmentWords = countWords(segmentBody);
+      if (chapterTitle.length < 3 || chapterTitle.length > 180 || segmentWords < 450 || segmentWords > 1700) {
+        return json(422, { error: "Chapter section " + partNumber + " did not meet its length or title check. Earlier private sections remain saved; resume to retry this section." });
+      }
+      try { assertNoPersonalIdentifiers([chapterTitle, segmentBody, JSON.stringify(segment.glossary || []), JSON.stringify(segment.comprehension_questions || [])].join("\n")); }
+      catch (error) { return json(422, { error: error instanceof Error ? error.message : "Generated content contains information that cannot be used." }); }
+
+      let glossary: unknown[] = [];
+      let rawQuestions: unknown[] = [];
+      if (includeMetadata) {
+        glossary = Array.isArray(segment.glossary) ? segment.glossary.slice(0, 8) : [];
+        rawQuestions = Array.isArray(segment.comprehension_questions) ? segment.comprehension_questions : [];
+        if (glossary.length < 5 || glossary.some((item: unknown) => !item || typeof item !== "object" || !["term", "definition", "example", "translation"].every(key => typeof (item as Record<string, unknown>)[key] === "string" && String((item as Record<string, unknown>)[key]).trim()))) {
+          return json(422, { error: "The chapter glossary did not pass its completeness check. Earlier private sections remain saved; resume to retry the final section." });
+        }
+        const allowedTypes = new Set(["multiple_choice", "short_answer", "true_false", "fill_blank", "matching"]);
+        const allowedSkills = new Set(["literal", "inferential", "vocabulary", "critical_thinking", "grammar", "sequence"]);
+        if (rawQuestions.length !== 6 || rawQuestions.some((item: unknown) => {
+          if (!item || typeof item !== "object") return true;
+          const q = item as Record<string, unknown>;
+          const options = Array.isArray(q.options) ? q.options : [];
+          const accepted = Array.isArray(q.accepted_answers) ? q.accepted_answers : [];
+          return !allowedTypes.has(String(q.question_type)) || !allowedSkills.has(String(q.skill))
+            || typeof q.prompt !== "string" || q.prompt.trim().length < 5
+            || String(q.language) !== language
+            || !["easy", "medium", "hard"].includes(String(q.difficulty))
+            || q.answer_key === undefined || q.answer_key === null
+            || typeof q.explanation !== "string" || q.explanation.trim().length < 5
+            || !Array.isArray(q.accepted_answers)
+            || (q.question_type === "multiple_choice" && (options.length < 4 || typeof q.answer_key !== "string" || !options.includes(q.answer_key)))
+            || (q.question_type === "true_false" && options.length !== 2)
+            || (["short_answer", "fill_blank"].includes(String(q.question_type)) && accepted.length === 0)
+            || (q.question_type === "matching" && options.length < 2);
+        })) return json(422, { error: "The six comprehension questions did not pass their answer-key, language or question-type checks. Earlier private sections remain saved; resume to retry the final section." });
+        const skillCounts = rawQuestions.reduce((counts: Record<string, number>, item: unknown) => {
+          const skill = String((item as Record<string, unknown>).skill);
+          counts[skill] = (counts[skill] || 0) + 1;
+          return counts;
+        }, {});
+        if ((skillCounts.literal || 0) < 2 || (skillCounts.inferential || 0) < 2 || (skillCounts.vocabulary || 0) < 1 || (skillCounts.critical_thinking || 0) < 1) {
+          return json(422, { error: "The six questions must include literal, inferential, vocabulary and critical-thinking coverage. Earlier private sections remain saved; resume to retry the final section." });
+        }
+      }
+
+      const nextParts = [...parts, {
+        chapter_title: chapterTitle,
+        body: segmentBody,
+        continuity_summary: String(segment.continuity_summary || "").slice(0, 1200),
+        ...(includeMetadata ? { glossary, comprehension_questions: rawQuestions } : {}),
+      }];
+      const completeBody = nextParts.map(part => String(part.body || "")).join("\n\n");
+      const completeWordCount = countWords(completeBody);
+      if (completeWordCount > 5000) {
+        await admin.from("studyspace_book_chapter_generation_sessions").update({ status: "abandoned", updated_at: new Date().toISOString() }).eq("id", session.id);
+        return json(422, { error: "The assembled chapter exceeded 5,000 words. Its private sections were retained for review, but a fresh generation is required." });
+      }
+      const metadataPart = [...nextParts].reverse().find(part => Array.isArray(part.glossary) && Array.isArray(part.comprehension_questions));
+      const isReady = Boolean(metadataPart && completeWordCount >= 3000 && completeWordCount <= 5000);
+      if (partNumber >= maximumParts && !isReady) {
+        await admin.from("studyspace_book_chapter_generation_sessions").update({ status: "abandoned", parts: nextParts, updated_at: new Date().toISOString() }).eq("id", session.id);
+        return json(422, { error: "The chapter could not reach the 3,000-word minimum within six safe generation sections. Its private sections were retained; review the manuscript and retry." });
+      }
+
+      let preparedOutput: Record<string, unknown> | null = null;
+      if (isReady && metadataPart) {
+        const title = String(nextParts[0]?.chapter_title || metadataPart.chapter_title || chapterTitle).trim();
+        const questions = (metadataPart.comprehension_questions as Array<Record<string, unknown>>).map(item => ({
+          question_type: String(item.question_type), prompt: String(item.prompt).trim(),
+          options: Array.isArray(item.options) ? item.options : [], language,
+          skill: String(item.skill), difficulty: String(item.difficulty),
+          answer_key: item.answer_key, accepted_answers: Array.isArray(item.accepted_answers) ? item.accepted_answers : [],
+          explanation: String(item.explanation || "").slice(0, 2000),
+        }));
+        preparedOutput = {
+          success: true, bookId, chapterNumber: requestedChapterNumber, isRevision,
+          chapter: { title, body: completeBody, word_count: completeWordCount, estimated_read_minutes: Math.max(1, Math.ceil(completeWordCount / 200)), glossary: metadataPart.glossary },
+          questions,
+          continuity_summary: String(metadataPart.continuity_summary || "").slice(0, 1200),
+          languageReviewRequired: language === "siSwati",
+        };
+      }
+
+      const { error: saveSessionError } = await admin.from("studyspace_book_chapter_generation_sessions").update({
+        parts: nextParts,
+        status: isReady ? "prepared" : "in_progress",
+        prepared_output: preparedOutput,
+        updated_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+      }).eq("id", session.id).eq("status", "in_progress");
+      if (saveSessionError) return json(503, { error: "The private chapter checkpoint could not be saved. Retry the batch; this section will be generated again safely." });
+
+      if (isReady && preparedOutput && metadataPart) {
+        const audit = await admin.from("audit_events").insert({
+          actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
+          target_type: "studyspace_book", target_id: bookId,
+          details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: completeWordCount, segment_count: nextParts.length, glossary_count: Array.isArray(metadataPart.glossary) ? metadataPart.glossary.length : 0, question_count: (preparedOutput.questions as unknown[]).length, fallback_used: false },
+        });
+        if (audit.error) {
+          await admin.from("studyspace_book_chapter_generation_sessions").update({ status: "in_progress", prepared_output: null, updated_at: new Date().toISOString() }).eq("id", session.id).eq("status", "prepared");
+          return json(503, { error: "The generation audit could not be recorded. Private sections remain saved; resume to retry finalization." });
+        }
+      }
+
+      if (isReady && preparedOutput) return json(200, { ...preparedOutput, ready: true, sessionId: session.id });
+      return json(200, {
+        success: true, ready: false, sessionId: session.id, chapterNumber: requestedChapterNumber,
+        completedParts: nextParts.length, nextPart: nextParts.length + 1, partLimit: maximumParts,
+        accumulatedWords: completeWordCount,
+        message: "Private section " + nextParts.length + " saved. Continue to the next section; the public Reading Library chapter has not been changed.",
+      });
+    }
+
+    if (body.action === "complete_story_chapter_generation_session") {
+      if (auth.internal || !auth.userId) return json(403, { error: "Only an MFA-verified Study Space administrator can complete a manuscript generation checkpoint." });
+      const sessionId = String(body.sessionId ?? "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return json(400, { error: "A valid generation checkpoint is required." });
+      const { data: session, error: sessionError } = await admin.from("studyspace_book_chapter_generation_sessions")
+        .select("id,status,requested_by,prepared_output").eq("id", sessionId).eq("requested_by", auth.userId).maybeSingle();
+      if (sessionError || !session || session.status !== "prepared" || !session.prepared_output) return json(409, { error: "The prepared chapter checkpoint could not be confirmed." });
+      const { error } = await admin.from("studyspace_book_chapter_generation_sessions")
+        .update({ status: "saved", updated_at: new Date().toISOString() }).eq("id", sessionId).eq("requested_by", auth.userId).eq("status", "prepared");
+      if (error) return json(503, { error: "The chapter was saved, but its private generation checkpoint could not be closed." });
+      return json(200, { success: true, sessionId, message: "The private chapter-generation checkpoint is complete." });
+    }
+
     if (body.action === "prepare_story_chapter") {
       if (auth.internal || !auth.userId) return json(403, { error: "Only an MFA-verified Study Space administrator can prepare manuscript chapters." });
       const bookId = String(body.bookId ?? "").trim();

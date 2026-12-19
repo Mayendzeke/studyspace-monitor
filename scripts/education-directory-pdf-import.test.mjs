@@ -58,7 +58,8 @@ test("all three institution entry paths populate the unique normalized-name key"
   assert.match(source, /normalizeInstitutionName/);
   assert.match(source, /name:institutionNameValue,normalized_name:normalizeInstitutionName\(institutionNameValue\)/);
   assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:level"));
-  assert.match(source, /name,normalized_name:normalizeInstitutionName\(name\),institution_type:type/);
+  assert.match(source, /const normalizedName=normalizeInstitutionName\(name\)/);
+  assert.ok(source.includes("name,normalized_name:normalizedName,institution_type:type"));
 });
 
 test("un-numbered official school rows are retained without inventing school codes", () => {

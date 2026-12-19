@@ -252,10 +252,9 @@ export default function EducationDirectoryManager(){
           ...item,
           verification_status:'verified',
           registration_status:'School name and level included in the 2023/2024 EMIS national register; current operating status has not been independently confirmed.',
-          notes:[item.notes,'Accepted into the 993-row register after administrator reconciliation. This verifies the source-list entry and level only, not the school current operating status.'].filter(Boolean).join('\\n'),
           metadata:{...(item.metadata||{}),dataset:'emis_school_directory',accepted_in_993_register:true,active_status_individually_confirmed:false}
         }
-        return {...item,registration_status:'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.',notes:[item.notes,'Preserved as an excluded source candidate after administrator reconciliation; no record was deleted.'].filter(Boolean).join('\\n'),metadata:{...(item.metadata||{}),accepted_in_993_register:false,active_status_individually_confirmed:false}}
+        return {...item,registration_status:'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.',metadata:{...(item.metadata||{}),accepted_in_993_register:false,active_status_individually_confirmed:false}}
       }))
       const result=typeof data==='string'?JSON.parse(data):data
       setNotice('National register finalised: '+(result?.accepted??993)+' schools accepted ('+(result?.primary??670)+' primary, '+(result?.high_secondary??323)+' high/secondary); '+(result?.excluded_preserved??13)+' source candidates preserved in review. Current operating status is not implied.')

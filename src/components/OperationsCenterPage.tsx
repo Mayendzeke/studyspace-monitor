@@ -381,7 +381,7 @@ function IntegrationsPanel({isFounder}:{isFounder:boolean}) {
         <button className="primary-button" type="submit" disabled={saving==='github'||!githubToken.trim()}>{saving==='github'?'Validating and storing…':credentials.githubActions?'Replace GitHub token':'Connect GitHub'}</button>
       </form>
       <form className="operations-record-form" onSubmit={event=>{event.preventDefault();void saveBackupSetup()}}>
-        <strong>Encrypted backup credentials</strong><a href="https://github.com/Mayendzeke/studyspace-monitor/blob/main/docs/DISASTER_RECOVERY.md" target="_blank" rel="noreferrer">Open the backup and restore runbook</a>
+        <strong>Encrypted backup credentials</strong><a href="https://github.com/Mayendzeke/studyspace-monitor/blob/main/docs/BACKUP_RECOVERY.md" target="_blank" rel="noreferrer">Open the backup and restore runbook</a>
         <p>These are encrypted to the repository's GitHub public key and stored as Actions secrets. They are not saved in the browser or returned. Keep the age private identity offline; generate it with age-keygen on a trusted computer.</p>
         <label>Supabase PostgreSQL connection string<input type="password" autoComplete="off" value={backupDbUrl} onChange={event=>setBackupDbUrl(event.target.value)} placeholder="postgresql://…"/></label>
         <label>Supabase service role / secret API key<input type="password" autoComplete="off" value={backupServiceRoleKey} onChange={event=>setBackupServiceRoleKey(event.target.value)} placeholder="Production Storage service key"/></label>

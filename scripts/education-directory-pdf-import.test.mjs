@@ -59,8 +59,8 @@ test("institution writes leave the generated normalized-name key to PostgreSQL a
   assert.match(source, /name:institutionNameValue,institution_type:institutionType/);
   assert.ok(source.includes("name,institution_type:level,region:row.region"));
   assert.ok(source.includes("name,institution_type:type,region:regionValue"));
-  assert.match(source, /source_identity:row\\.code\\|\\|null/);
-  assert.match(source, /source_identity:\\(isSchool\\|\\|isCandidate\\)\\?\\(sourceIdentity\\|\\|null\\):null/);
+  assert.ok(source.includes("source_identity:row.code||null"));
+  assert.ok(source.includes("source_identity:(isSchool||isCandidate)?(sourceIdentity||null):null"));
   assert.ok(source.includes("normalizeInstitutionName(name)+(row.code?' [emis:'+row.code.toLowerCase()+']':'')"));
   assert.ok(source.includes("sourceNormalizedName+' [emis:'+sourceIdentity.toLowerCase()+']"));
   assert.doesNotMatch(source, /normalized_name:[^,}]+,institution_type:/);

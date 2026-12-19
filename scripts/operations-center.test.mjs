@@ -83,6 +83,7 @@ test("Monitor sidebar uses one grouped destination list and a single mobile More
   assert.match(app, /<nav className="main-nav"/);
   assert.match(app, /monitor-mobile-bottom-nav/);
   assert.match(app, /aria-label="Monitor navigation"/);
+  for (const group of ["HOME","PEOPLE","ACADEMICS","INSIGHTS","MESSAGES","ADMIN"]) assert.ok(app.includes('title:"'+group+'"'), "Missing navigation group: "+group);
   assert.match(app, /aria-controls="monitor-navigation-drawer"/);
   assert.doesNotMatch(app, /sidebar-utility-row|sidebar-more-button|Workspace menu/);
   assert.match(app, /sidebar-bottom-toggle/);

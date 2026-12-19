@@ -589,7 +589,7 @@ Deno.serve(async (request: Request) => {
         "Education level: " + book.education_level,
         "Learner age range: " + book.age_min + "–" + book.age_max,
         "Chapter target: " + targetWords + " words. Generate this section at approximately " + segmentTarget + " words. Keep it within 450–1,250 words.",
-        "This is section " + partNumber + " of a resumable chapter. " + (includeMetadata ? "This is the final story section. Complete the chapter's conflict and resolution, then include the glossary and six comprehension questions." : "Continue the story naturally, but do not finish the chapter's central conflict or resolution yet. Return story content only plus a concise continuity summary."),
+        "This is section " + partNumber + " of a resumable chapter. " + (includeMetadata ? "This is the final story section. Complete the chapter's conflict and resolution, then include the glossary and six comprehension questions." : hasMetadata ? "This is an additional closing section after the story resolution. Add a meaningful epilogue that deepens the characters and learning lesson without introducing a new unresolved conflict, padding or repetition. Return story content only plus a concise continuity summary." : "Continue the story naturally, but do not finish the chapter's central conflict or resolution yet. Return story content only plus a concise continuity summary."),
         "Synopsis: " + book.synopsis,
         "Learning outcomes: " + book.learning_outcomes.join("; "),
         previousContext ? "Continuity context from earlier chapters:\n" + previousContext : "This is the opening chapter. Establish the main characters, setting and central story question.",
@@ -689,7 +689,7 @@ Deno.serve(async (request: Request) => {
 
       let preparedOutput: Record<string, unknown> | null = null;
       if (isReady && metadataPart) {
-        const title = String(metadataPart.chapter_title || chapterTitle).trim();
+        const title = String(nextParts[0]?.chapter_title || metadataPart.chapter_title || chapterTitle).trim();
         const questions = (metadataPart.comprehension_questions as Array<Record<string, unknown>>).map(item => ({
           question_type: String(item.question_type), prompt: String(item.prompt).trim(),
           options: Array.isArray(item.options) ? item.options : [], language,
@@ -697,12 +697,6 @@ Deno.serve(async (request: Request) => {
           answer_key: item.answer_key, accepted_answers: Array.isArray(item.accepted_answers) ? item.accepted_answers : [],
           explanation: String(item.explanation || "").slice(0, 2000),
         }));
-        const audit = await admin.from("audit_events").insert({
-          actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
-          target_type: "studyspace_book", target_id: bookId,
-          details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: completeWordCount, segment_count: nextParts.length, glossary_count: metadataPart.glossary.length, question_count: questions.length, fallback_used: false },
-        });
-        if (audit.error) return json(503, { error: "The generation audit could not be recorded. Private sections remain saved; resume to retry finalization." });
         preparedOutput = {
           success: true, bookId, chapterNumber: requestedChapterNumber, isRevision,
           chapter: { title, body: completeBody, word_count: completeWordCount, estimated_read_minutes: Math.max(1, Math.ceil(completeWordCount / 200)), glossary: metadataPart.glossary },
@@ -720,6 +714,18 @@ Deno.serve(async (request: Request) => {
         expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
       }).eq("id", session.id).eq("status", "in_progress");
       if (saveSessionError) return json(503, { error: "The private chapter checkpoint could not be saved. Retry the batch; this section will be generated again safely." });
+
+      if (isReady && preparedOutput && metadataPart) {
+        const audit = await admin.from("audit_events").insert({
+          actor_id: auth.userId, event_type: "studyspace_book_chapter_ai_prepared",
+          target_type: "studyspace_book", target_id: bookId,
+          details: { chapter_number: requestedChapterNumber, is_revision: isRevision, language, word_count: completeWordCount, segment_count: nextParts.length, glossary_count: metadataPart.glossary.length, question_count: (preparedOutput.questions as unknown[]).length, fallback_used: false },
+        });
+        if (audit.error) {
+          await admin.from("studyspace_book_chapter_generation_sessions").update({ status: "in_progress", prepared_output: null, updated_at: new Date().toISOString() }).eq("id", session.id).eq("status", "prepared");
+          return json(503, { error: "The generation audit could not be recorded. Private sections remain saved; resume to retry finalization." });
+        }
+      }
 
       if (isReady && preparedOutput) return json(200, { ...preparedOutput, ready: true, sessionId: session.id });
       return json(200, {

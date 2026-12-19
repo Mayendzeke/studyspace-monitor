@@ -103,3 +103,12 @@ test("book chapter generation has sufficient response budget and diagnoses outpu
   assert.match(provider, /usageMetadata\?\.thoughtsTokenCount/);
   assert.match(provider, /Nothing was saved/);
 });
+
+test("Gemini output-token truncation is classified as invalid output rather than provider outage", () => {
+  const start = index.indexOf("const recordProviderEvent");
+  const end = index.indexOf("const { error } = await admin.from", start);
+  const classifier = index.slice(start, end);
+  assert.match(classifier, /MAX_TOKENS\|output\[- \]token limit\|reached its output-token limit/i);
+  assert.match(classifier, /\? "invalid_output"/);
+  assert.ok(classifier.indexOf("MAX_TOKENS") < classifier.indexOf('"provider_unavailable"'));
+});

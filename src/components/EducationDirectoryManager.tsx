@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { Building2, BookOpen, Download, FileUp, Search, ShieldCheck } from 'lucide-react'
 import * as pdfjs from 'pdfjs-dist'
+import { inferPrivateSchoolLevel, parseEmisSectionHeading } from '../lib/emisSchoolClassification'
 import './EducationDirectoryManager.css'
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
@@ -14,14 +15,22 @@ const ESHEC_URL='https://eshec.org.sz/wp-content/uploads/2026/08/ESHEC-HEI-List-
 const EXPECTED_EMIS_SCHOOL_COUNT=993
 const EXPECTED_EMIS_HIGH_SCHOOL_COUNT=323
 const EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT=670
+const EXPECTED_EMIS_REGION_COUNTS={
+  Hhohho:{publicPrimary:163,publicHigh:73,privatePrimary:16,privateHigh:5},
+  Lubombo:{publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2},
+  Manzini:{publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22},
+  Shiselweni:{publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
+} as const
 const normalizeInstitutionName=(value:string)=>value.trim().toLocaleLowerCase().replace(/\s+/g,' ')
 const institutionForNormalizedName=(name:string,items:Institution[])=>items.find(item=>item.normalized_name===name)
 type EmisPdfRow = { code:string; name:string; region:string|null; educationLevel:'primary_school'|'secondary_school'|'combined_school'|null; ownership:'private'|'non_private'; postalAddress:string|null; town:string|null; telephone:string|null; cellPhone:string|null; inkhundla:string|null; schoolType:string|null; urbanRural:string|null }
 
-async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<EmisPdfRow[]> {
+type EmisUnresolvedPrivateRow={name:string;region:string|null;code:string|null}
+async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<{rows:EmisPdfRow[];unresolvedPrivateRows:EmisUnresolvedPrivateRow[]}> {
   const bytes=new Uint8Array(await file.arrayBuffer())
   const pdf=await pdfjs.getDocument({data:bytes}).promise
   const all:EmisPdfRow[]=[]
+  const unresolvedPrivateRows:EmisUnresolvedPrivateRow[]=[]
   let currentRegion:string|null=null
   let currentEducationLevel:EmisPdfRow['educationLevel']=null
   let currentOwnership:EmisPdfRow['ownership']='non_private'
@@ -47,22 +56,27 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     for(const line of lines){
       const heading=line.map(item=>item.str).join(' ').replace(/\s+/g,' ').trim()
       if(/sch\.?\s*code/i.test(heading)&&/sch\.?\s*name/i.test(heading))continue
-      const section=heading.match(/\b(HHOHHO|LUBOMBO|MANZINI|SHISELWENI)\s+(?:REGION\s+)?(PRIVATE\s+)?(PRIMARY|HIGH|SECONDARY|COMBINED)\s+SCHOOLS?\b/i)
+      const section=parseEmisSectionHeading(heading)
       if(section){
-        currentRegion=section[1][0]+section[1].slice(1).toLowerCase()
-        currentEducationLevel=section[3].toUpperCase()==='PRIMARY'?'primary_school':section[3].toUpperCase()==='COMBINED'?'combined_school':'secondary_school'
-        currentOwnership=section[2]?'private':'non_private'
+        currentRegion=section.region
+        currentEducationLevel=section.educationLevel
+        currentOwnership=section.ownership
       }
       const values=cells(line)
       const codeMatch=values[0].match(/\b(\d{3,4})\b/)
       const candidateName=values[1].trim()
-      const looksLikeSchoolName=candidateName.length>=9&&/\b(primary|high|secondary|school|academy|college|centre)\s*$/i.test(candidateName)
+      const looksLikeSchoolName=candidateName.length>=9&&/\b(primary|high|secondary|school|academy|college|centre|pr\.?)\s*$/i.test(candidateName)
+      const privateLevel=currentOwnership==='private'?inferPrivateSchoolLevel(candidateName):null
+      const rowEducationLevel=currentOwnership==='private'?privateLevel:currentEducationLevel
+      const unresolvedName=candidateName||`School code ${codeMatch?.[1]||'unknown'} (name missing)`
       if(codeMatch){
         if(current?.name)all.push(current)
-        current={code:codeMatch[1].padStart(4,"0"),name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
+        if(currentOwnership==='private'&&!privateLevel){unresolvedPrivateRows.push({name:unresolvedName,region:currentRegion,code:codeMatch[1].padStart(4,'0')});current=null;continue}
+        current={code:codeMatch[1].padStart(4,"0"),name:candidateName,region:currentRegion,educationLevel:rowEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
       }else if(values[1]&&looksLikeSchoolName){
         if(current?.name)all.push(current)
-        current={code:"",name:candidateName,region:currentRegion,educationLevel:currentEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
+        if(currentOwnership==='private'&&!privateLevel){unresolvedPrivateRows.push({name:candidateName,region:currentRegion,code:null});current=null;continue}
+        current={code:"",name:candidateName,region:currentRegion,educationLevel:rowEducationLevel,ownership:currentOwnership,postalAddress:values[2].trim()||null,town:values[3].trim()||null,telephone:values[4].trim()||null,cellPhone:values[5].trim()||null,inkhundla:values[6].trim()||null,schoolType:values[7].trim()||null,urbanRural:values[8].trim()||null}
       }else if(current){
         if(values[1])current.name=[current.name,values[1]].filter(Boolean).join(' ').trim()
         if(values[2])current.postalAddress=[current.postalAddress,values[2]].filter(Boolean).join(' ').trim()
@@ -83,7 +97,7 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
     const key=row.code?"CODE:"+row.code:"NAME:"+normalizeInstitutionName(name)
     unique.set(key,{...row,name})
   }
-  return [...unique.values()]
+  return {rows:[...unique.values()],unresolvedPrivateRows:[...new Map(unresolvedPrivateRows.map(row=>[`${row.region||''}|${row.code||''}|${normalizeInstitutionName(row.name)}`,row])).values()]}
 }
 
 const csvRows=(input:string):string[][]=>{
@@ -211,11 +225,24 @@ export default function EducationDirectoryManager(){
     if(!supabase||!file)return
     setBusy(true);setNotice('Preparing the official EMIS PDF…')
     try{
-      const rows=await readEmisSchoolPdf(file,setNotice)
+      const parsed=await readEmisSchoolPdf(file,setNotice)
+      const rows=parsed.rows
       const primarySchoolRows=rows.filter(row=>row.educationLevel==='primary_school').length
       const highSchoolRows=rows.filter(row=>row.educationLevel==='secondary_school').length
-      if(rows.length!==EXPECTED_EMIS_SCHOOL_COUNT||primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT||highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT){
-        throw new Error('The EMIS parser read '+rows.length+' of 993 unique school rows ('+highSchoolRows+' of 323 high schools; '+primarySchoolRows+' of 670 primary schools). No records were imported. Check the original PDF or use the CSV import after reconciling every entry; the directory will not accept a partial national register.')
+      const regionalAudit=Object.entries(EXPECTED_EMIS_REGION_COUNTS).map(([region,expected])=>{
+        const actual=rows.filter(row=>row.region===region)
+        const publicPrimary=actual.filter(row=>row.ownership==='non_private'&&row.educationLevel==='primary_school').length
+        const publicHigh=actual.filter(row=>row.ownership==='non_private'&&row.educationLevel==='secondary_school').length
+        const privatePrimary=actual.filter(row=>row.ownership==='private'&&row.educationLevel==='primary_school').length
+        const privateHigh=actual.filter(row=>row.ownership==='private'&&row.educationLevel==='secondary_school').length
+        const matches=publicPrimary===expected.publicPrimary&&publicHigh===expected.publicHigh&&privatePrimary===expected.privatePrimary&&privateHigh===expected.privateHigh
+        return {region,publicPrimary,publicHigh,privatePrimary,privateHigh,expected,matches}
+      })
+      const regionalMismatch=regionalAudit.filter(item=>!item.matches)
+      if(rows.length!==EXPECTED_EMIS_SCHOOL_COUNT||primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT||highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT||parsed.unresolvedPrivateRows.length>0||regionalMismatch.length>0){
+        const regionalText=regionalAudit.map(item=>`${item.region}: public P ${item.publicPrimary}/${item.expected.publicPrimary}, H ${item.publicHigh}/${item.expected.publicHigh}; private P ${item.privatePrimary}/${item.expected.privatePrimary}, H ${item.privateHigh}/${item.expected.privateHigh}`).join(' | ')
+        const unresolvedText=parsed.unresolvedPrivateRows.length?parsed.unresolvedPrivateRows.map(row=>`${row.region||'Unknown region'}: ${row.name}${row.code?` [${row.code}]`:''}`).join('; '):'none'
+        throw new Error(`EMIS reconciliation stopped before saving. Parsed ${rows.length}/993 classified unique rows (${primarySchoolRows}/670 primary; ${highSchoolRows}/323 high). Regional audit: ${regionalText}. Private entries needing a level decision: ${unresolvedText}. No records were imported. The source list must reconcile to its national and regional totals before the upsert is allowed.`)
       }
       const records=rows.map(row=>{
         const name=row.code==='0244'?"Setsembiso Sebunye Bahá'í High School":row.name.trim()
@@ -297,6 +324,15 @@ export default function EducationDirectoryManager(){
           notes:'CSV import; verify against the original authority source before publishing.'}]
       })
       if(!records.length)throw new Error('No valid institution rows were found.')
+      const csvSchoolRows=records.filter(record=>['primary_school','secondary_school','combined_school'].includes(record.institution_type))
+      if(csvSchoolRows.length){
+        const uniqueSchoolNames=new Set(csvSchoolRows.map(record=>record.normalized_name))
+        const csvPrimaryCount=csvSchoolRows.filter(record=>record.institution_type==='primary_school').length
+        const csvHighCount=csvSchoolRows.filter(record=>record.institution_type==='secondary_school').length
+        if(csvSchoolRows.length!==EXPECTED_EMIS_SCHOOL_COUNT||uniqueSchoolNames.size!==EXPECTED_EMIS_SCHOOL_COUNT||csvPrimaryCount!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT||csvHighCount!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT){
+          throw new Error(`CSV school import stopped before saving. Found ${uniqueSchoolNames.size} unique school names from ${csvSchoolRows.length} school rows (${csvHighCount}/323 high; ${csvPrimaryCount}/670 primary). The national school CSV must contain all 993 unique schools with the correct 670/323 split; no records were imported.`)
+        }
+      }
       const {error}=await supabase.from('studyspace_institutions').upsert(records,{onConflict:'country,normalized_name'})
       if(error)throw error
       setNotice(records.length+' institutions imported as pending verification.')

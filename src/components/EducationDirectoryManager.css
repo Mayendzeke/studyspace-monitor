@@ -81,3 +81,101 @@
   .education-directory-import-button { flex-basis:100%; }
   .education-directory-stats strong { font-size:20px; }
 }
+
+
+/* The directory remains readable with a full set of filters and thousands of rows. */
+.education-directory-search{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.education-directory-search input{
+  flex:2 1 230px;
+  min-width:180px;
+}
+.education-directory-search .education-directory-filter{
+  flex:1 1 148px;
+  min-width:130px;
+  max-width:none;
+  min-height:40px;
+}
+.education-directory-search-button,
+.education-directory-clear-button{
+  min-height:40px;
+}
+.education-directory-groups{
+  display:grid;
+  gap:14px;
+  min-width:0;
+}
+.education-directory-results-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:var(--muted);
+  font-size:10px;
+}
+.education-directory-results-summary strong{
+  color:var(--text);
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+.education-directory-group{
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:15px;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);
+}
+.education-directory-group>header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:2px 2px 11px;
+}
+.education-directory-group>header h3{
+  margin:0;
+  color:var(--text);
+  font-size:13px;
+  font-weight:850;
+  text-transform:capitalize;
+}
+.education-directory-group>header span{
+  flex:0 0 auto;
+  padding:4px 8px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  background:var(--panel-strong);
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+.education-directory-group .education-directory-list{
+  gap:7px;
+}
+.education-directory-row{
+  min-width:0;
+  box-shadow:none;
+}
+.education-directory-row>div{
+  flex:1 1 auto;
+  min-width:0;
+}
+.education-directory-row select{
+  flex:0 0 170px;
+  min-width:0;
+}
+@media(max-width:760px){
+  .education-directory-search input{flex:1 1 100%;min-width:0}
+  .education-directory-search .education-directory-filter{flex:1 1 calc(50% - 8px);min-width:0}
+  .education-directory-groups{gap:10px}
+  .education-directory-group{padding:9px}
+}
+@media(max-width:480px){
+  .education-directory-search .education-directory-filter{flex-basis:100%}
+  .education-directory-results-summary{align-items:flex-start;flex-direction:column}
+}

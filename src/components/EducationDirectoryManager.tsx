@@ -193,7 +193,7 @@ export default function EducationDirectoryManager(){
     (institutionFilter==='all'||item.institution_type===institutionFilter)
     &&(regionFilter==='all'||item.region?.trim()===regionFilter)
     &&(townFilter==='all'||item.town?.trim()===townFilter)
-    &&(ownershipFilter==='all'||String(item.metadata?.ownership||'').trim().toLowerCase()===ownershipFilter)
+    &&(ownershipFilter==='all'||String(item.metadata?.ownership||'').trim().toLowerCase().includes(ownershipFilter))
     &&[item.name,item.institution_type,item.region,item.town,item.postal_address,item.telephone,item.mobile_phone,item.registration_status,JSON.stringify(item.metadata||{})].join(' ').toLowerCase().includes(query.toLowerCase())
   ),[institutions,query,institutionFilter,regionFilter,townFilter,ownershipFilter])
   const groupedInstitutions=useMemo(()=>{
@@ -255,7 +255,7 @@ export default function EducationDirectoryManager(){
           notes:[item.notes,'Accepted into the 993-row register after administrator reconciliation. This verifies the source-list entry and level only, not the school current operating status.'].filter(Boolean).join('\\n'),
           metadata:{...(item.metadata||{}),dataset:'emis_school_directory',accepted_in_993_register:true,active_status_individually_confirmed:false}
         }
-        return {...item,registration_status:'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.'}
+        return {...item,registration_status:'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.',notes:[item.notes,'Preserved as an excluded source candidate after administrator reconciliation; no record was deleted.'].filter(Boolean).join('\\n'),metadata:{...(item.metadata||{}),accepted_in_993_register:false,active_status_individually_confirmed:false}}
       }))
       const result=typeof data==='string'?JSON.parse(data):data
       setNotice('National register finalised: '+(result?.accepted??993)+' schools accepted ('+(result?.primary??670)+' primary, '+(result?.high_secondary??323)+' high/secondary); '+(result?.excluded_preserved??13)+' source candidates preserved in review. Current operating status is not implied.')

@@ -330,6 +330,8 @@ export default function EducationDirectoryManager(){
       const schoolListTypeIndex=index('school_list_type','emis_school_type','school_type')
       const urbanRuralIndex=index('urban_rural','urbanrural')
       const reviewNoteIndex=index('review_note','reconciliation_note')
+      const sourceGroupCountIndex=index('source_group_count')
+      const sourceSummaryGroupCountIndex=index('source_summary_group_count')
       const typeIndex=index('institution_type','school_type','type')
       const postalIndex=index('postal_address','postal','address')
       const telephoneIndex=index('telephone','phone','landline')
@@ -360,7 +362,7 @@ export default function EducationDirectoryManager(){
           source_version:isCandidate?'2023/2024':isSchool?'2023/2024':'2026',
           verification_status:isCandidate?'needs_review':'pending_verification',source_checked_at:new Date().toISOString(),
           notes:isCandidate?'Administrative review candidate only. Do not mark verified or publish to learners until the Ministry confirms the individual entry and its level. '+reviewNote:'CSV import; verify against the original authority source before publishing.',
-          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?null:includeInRegisterIndex>=0?true:null,review_note:reviewNote||null,import_candidate_for_review:isCandidate}}]
+          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?null:includeInRegisterIndex>=0?true:null,review_note:reviewNote||null,source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:isCandidate}}]
       })
       if(!records.length)throw new Error(candidateImportMode?'No rows marked yes were found in import_candidate_for_review.':'The CSV has no valid institution rows.')
       if(candidateImportMode){

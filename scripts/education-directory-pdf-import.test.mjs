@@ -12,7 +12,7 @@ test("Monitor can fetch the official EMIS PDF automatically and retain manual PD
   assert.match(source, /verification_status:'verified'/);
   assert.match(source, /Import from official source/);
   assert.match(source, /Upload PDF/);
-  assert.match(source, /Import CSV/);
+  assert.match(source, /Import reconciliation CSV/);
   assert.match(source, /studyspace_institutions/);
 });
 
@@ -125,3 +125,30 @@ test("EMIS refresh preserves existing institution aliases and linked exam-centre
   assert.ok(source.includes("source_display_name:row.name"));
   assert.ok(source.includes("select('id,name,normalized_name,institution_type"));
 });
+
+test("the 1,006-row EMIS candidate CSV preserves every source row with a stable source identity", () => {
+  assert.match(source, /source_row_id/);
+  assert.match(source, /import_candidate_for_review/);
+  assert.match(source, /EMIS-2023-24-/);
+  assert.match(source, /rows\.map\(\(row,index\)=>/);
+  assert.match(source, /sourceIdentity=schoolCode\|\|sourceRowId/);
+  assert.match(source, /sourceNormalizedName\+' \[emis:'/);
+});
+
+test("the candidate import requires all 1,006 rows and keeps them needs_review", () => {
+  assert.match(source, /candidateImportMode/);
+  assert.match(source, /rows\.length!==1007\|\|candidateCsvRows\.length!==1006/);
+  assert.match(source, /primary!==674\|\|high!==329\|\|other!==3/);
+  assert.match(source, /verification_status:isCandidate\?'needs_review'/);
+  assert.match(source, /dataset:isCandidate\?'emis_school_directory_candidates'/);
+  assert.match(source, /Imported 1,006 EMIS source candidates for administrator review/);
+  assert.match(source, /include_in_993_register:isCandidate\?null/);
+});
+
+test("same-named candidates in different regions remain separate and are not learner-verified", () => {
+  assert.match(source, /stable source identity prevents same-named schools in different regions from merging/);
+  assert.match(source, /source_normalized_name:sourceNormalizedName/);
+  assert.match(source, /Do not mark verified or publish to learners/);
+  assert.match(source, /active_status_individually_confirmed:false/);
+});
+

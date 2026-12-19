@@ -25,6 +25,7 @@ create index if not exists studyspace_book_generation_sessions_expiry_idx
   on private.studyspace_book_chapter_generation_sessions(expires_at)
   where status in ('in_progress', 'prepared');
 
-alter table private.studyspace_book_chapter_generation_sessions enable row level security;\nrevoke all on table private.studyspace_book_chapter_generation_sessions from public, anon, authenticated;
+alter table private.studyspace_book_chapter_generation_sessions enable row level security;
+revoke all on table private.studyspace_book_chapter_generation_sessions from public, anon, authenticated;
 grant usage on schema private to service_role;
 grant all on table private.studyspace_book_chapter_generation_sessions to service_role;

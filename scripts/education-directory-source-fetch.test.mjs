@@ -47,7 +47,8 @@ test("EMIS source retrieval does not require a service-role key or service-role 
   assert.doesNotMatch(endpoint, /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|createClient\(url, service/);
 });
 
+
 test("Bearer authorization parsing accepts the standard single-space JWT header", () => {
-  assert.match(endpoint, /authorization\\.match\\(\\/\\^Bearer\\\\s\\+\\(\\.\\+\\)\\$\\/i\\)/);
-  assert.doesNotMatch(endpoint, /authorization\\.match\\(\\/\\^Bearer\\\\\\\\s/);
+  assert.ok(endpoint.includes('authorization.match(/^Bearer\\s+(.+)$/i)'), "The endpoint must parse a standard Bearer token header.");
+  assert.ok(!endpoint.includes('authorization.match(/^Bearer\\\\s+(.+)$/i)'), "The endpoint must not search for a literal backslash-s.");
 });

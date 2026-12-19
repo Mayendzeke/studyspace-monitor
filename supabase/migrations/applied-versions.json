@@ -244,11 +244,7 @@
     "20261214141000_reading_room_word_count_regex_fix.sql",
     "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
     "20261216093000_studyspace_google_drive_folder_registry.sql",
-    "20261216170000_studyspace_google_drive_file_operations.sql",
-    "20261219221500_student_academic_progression_history.sql",
-    "20261219223000_allow_adult_game_participation.sql",
-    "20261219230000_emis_batch_review_and_finalize.sql",
-    "20261219235000_emis_source_identity_generated_normalization.sql"
+    "20261216170000_studyspace_google_drive_file_operations.sql"
   ],
   "remoteApplied": [
     "20261211204122",
@@ -260,7 +256,11 @@
     "20261218155230",
     "20261218155501",
     "20261219100916",
-    "20261219101604"
+    "20261219101604",
+    "20261219194816",
+    "20261219195309",
+    "20261219195521",
+    "20261219204026"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
@@ -271,7 +271,11 @@
     "20261218155230": "supabase/migrations/20261218155230_studyspace_reading_catalog_fk_indexes.sql",
     "20261218155501": "supabase/migrations/20261218155501_studyspace_monitor_documents_rls_initplan.sql",
     "20261219100916": "supabase/migrations/20261219100916_studyspace_resumable_book_chapter_generation.sql",
-    "20261219101604": "supabase/migrations/20261219101604_studyspace_chapter_generation_checkpoint_public_rest.sql"
+    "20261219101604": "supabase/migrations/20261219101604_studyspace_chapter_generation_checkpoint_public_rest.sql",
+    "20261219194816": "supabase/migrations/20261219221500_student_academic_progression_history.sql",
+    "20261219195309": "supabase/migrations/20261219223000_allow_adult_game_participation.sql",
+    "20261219195521": "supabase/migrations/20261219230000_emis_batch_review_and_finalize.sql",
+    "20261219204026": "supabase/migrations/20261219235000_emis_source_identity_generated_normalization.sql"
   },
   "remoteUnmapped": [
     "20261216071547"

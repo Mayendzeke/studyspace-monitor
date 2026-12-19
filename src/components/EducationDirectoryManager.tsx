@@ -68,6 +68,7 @@ async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Pr
         currentRegion=section.region
         currentEducationLevel=section.educationLevel
         currentOwnership=section.ownership
+        continue
       }
       const values=cells(line)
       const codeMatch=values[0].match(/\b(\d{3,4})\b/)

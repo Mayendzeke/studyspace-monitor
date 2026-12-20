@@ -4,6 +4,7 @@ import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb,
 import { supabase } from '../lib/supabase'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import './missing-materials-generator.css'
+import './mia-studio-premium.css'
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
 type SavedMiaConversation = { id: string; title: string; updatedAt: string; messages: ChatMessage[] }

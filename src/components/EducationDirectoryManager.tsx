@@ -255,15 +255,18 @@ export default function EducationDirectoryManager(){
   },[institutions])
   const candidateRegionReconciliation=useMemo(()=>EMIS_2024_REGION_SUMMARY.map(summary=>{
     const rows=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.region===summary.region)
-    const nonPrivateRows=rows.filter(item=>item.metadata?.ownership==='non_private')
-    const privateRows=rows.filter(item=>item.metadata?.ownership==='private')
+    const sourceMismatchRows=rows.filter(item=>item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf')
+    const ministryListedCandidates=rows.filter(item=>item.metadata?.source_reconciliation_status!=='not_found_in_ministry_pdf')
+    const nonPrivateRows=ministryListedCandidates.filter(item=>item.metadata?.ownership==='non_private')
+    const privateRows=ministryListedCandidates.filter(item=>item.metadata?.ownership==='private')
     const nonPrivatePrimarySource=nonPrivateRows.filter(item=>item.institution_type==='primary_school').length
     const nonPrivateHighSource=nonPrivateRows.filter(item=>item.institution_type==='secondary_school').length
     const privatePrimarySource=privateRows.filter(item=>item.institution_type==='primary_school').length
     const privateHighSource=privateRows.filter(item=>item.institution_type==='secondary_school').length
     const college=rows.filter(item=>item.institution_type==='college').length
     const unclassified=rows.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
-    return {...summary,nonPrivatePrimarySource,nonPrivateHighSource,privatePrimarySource,privateHighSource,college,unclassified}
+    const sourceMismatch=sourceMismatchRows.length
+    return {...summary,nonPrivatePrimarySource,nonPrivateHighSource,privatePrimarySource,privateHighSource,college,unclassified,sourceMismatch}
   }),[institutions])
   const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)&&item.metadata?.source_reconciliation_status!=='not_found_in_ministry_pdf'&&item.metadata?.include_in_993_register!==true&&item.metadata?.include_in_993_register!==false),[filteredInstitutions])
   const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.sourceMismatchUndecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
@@ -598,7 +601,7 @@ export default function EducationDirectoryManager(){
       <div className="education-directory-review-counts">
         <span>{filteredCandidateRows.length.toLocaleString()} undecided candidates in the current filtered group</span>
         <span>{candidateReviewCounts.primary}/670 primary accepted · {candidateReviewCounts.high}/323 high accepted</span>
-        <span>Source composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</span>
+        <span>Candidate CSV composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</span>
         {candidateReviewCounts.sourceMismatchTotal>0&&<span>{candidateReviewCounts.sourceMismatchTotal} source mismatch flagged · {candidateReviewCounts.sourceMismatchUndecided} still unresolved and excluded from group actions</span>}
       </div>
       <div className="education-directory-source-reconciliation">
@@ -608,7 +611,7 @@ export default function EducationDirectoryManager(){
         </div>
         <div className="education-directory-source-reconciliation-table-wrap">
           <table>
-            <thead><tr><th scope="col">Region</th><th scope="col">Summary public P / H</th><th scope="col">Source non-private P / H</th><th scope="col">Summary private P / H</th><th scope="col">Source private P / H</th><th scope="col">Other rows</th></tr></thead>
+            <thead><tr><th scope="col">Region</th><th scope="col">Summary public P / H</th><th scope="col">PDF-listed non-private P / H</th><th scope="col">Summary private P / H</th><th scope="col">PDF-listed private P / H</th><th scope="col">College / unclassified / CSV mismatch</th></tr></thead>
             <tbody>
               {candidateRegionReconciliation.map(row=><tr key={row.region}>
                 <th scope="row">{row.region}</th>
@@ -616,20 +619,20 @@ export default function EducationDirectoryManager(){
                 <td>{row.nonPrivatePrimarySource} / {row.nonPrivateHighSource}</td>
                 <td>{row.privatePrimary} / {row.privateHigh}</td>
                 <td>{row.privatePrimarySource} / {row.privateHighSource}</td>
-                <td>{row.college} college · {row.unclassified} unclassified</td>
+                <td>{row.college} / {row.unclassified} / {row.sourceMismatch}</td>
               </tr>)}
               <tr className="education-directory-source-reconciliation-total">
                 <th scope="row">National total</th>
                 <td>607 / 290</td>
                 <td>607 / 291</td>
                 <td>63 / 33</td>
-                <td>67 / 38</td>
-                <td>{candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</td>
+                <td>67 / 37</td>
+                <td>{candidateReviewCounts.collegeSource} / {candidateReviewCounts.unclassified} / {candidateReviewCounts.sourceMismatchTotal}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <small>Variance: +1 non-private high, +4 private primary and +5 private high entries, plus 1 college and 2 unclassified rows. The PDF does not identify row-level exclusions, so these counts do not justify removing a named school. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
+        <small>After setting aside the one CSV candidate not found in the PDF (Wisdom Academy High, code 9005), the detailed named-school rows exceed the Ministry summary by 1 non-private high, 4 private primary and 4 private high entries. The candidate CSV also retains 1 college and 2 unclassified records. The Ministry publication does not identify which of the 9 remaining school entries account for its summary difference; no school is excluded automatically. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       <div className="education-directory-review-actions">

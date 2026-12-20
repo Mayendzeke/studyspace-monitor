@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 const identityMigration = readFileSync("supabase/migrations/20261219205446_emis_legacy_source_identity_bridge.sql", "utf8");
+const sourceMismatchMigration = readFileSync("supabase/migrations/20261220210000_emis_source_mismatch_server_guard.sql", "utf8");
 
 test("Monitor can fetch the official EMIS PDF automatically and retain manual PDF and CSV fallbacks", () => {
   assert.match(source, /import \* as pdfjs from 'pdfjs-dist'/);
@@ -246,10 +247,10 @@ test("source reconciliation flags are preserved in the 1,006-row review export",
 test("source mismatch candidates are excluded from bulk include/exclude groups and cannot be included individually",()=>{
   assert.match(source,/source_reconciliation_status!=='not_found_in_ministry_pdf'/);
   assert.match(source,/blockedInclude=include&&rows\.some/);
-  assert.match(source,/sourceReconciliationStatus==='not_found_in_ministry_pdf'/);
-  assert.match(source,/source mismatch/);
-  assert.match(source,/source-mismatch/);
-  assert.match(source,/Cannot include until confirmed in another authoritative register/);
+  assert.match(source,/item\.metadata\?\.source_reconciliation_status==='not_found_in_ministry_pdf'/);
+  assert.match(source,/Source mismatch — not in the Ministry PDF/);
+  assert.match(source,/education-directory-source-mismatch/);
+  assert.match(source,/An administrator must verify it against another authoritative register before it can be included/);
 });
 
 test("source mismatch decisions must be resolved before the 993-row finalisation gate unlocks",()=>{
@@ -262,4 +263,19 @@ test("CSV re-import preserves existing source reconciliation flags when columns 
   assert.match(source,/sourceReconciliationReasonIndex/);
   assert.match(source,/existing\?\.metadata\?\.source_reconciliation_status/);
   assert.match(source,/existing\?\.metadata\?\.source_reconciliation_reason/);
+});
+
+
+test("the database batch RPC rejects include decisions for source-mismatched candidates",()=>{
+  assert.match(sourceMismatchMigration,/p_include is true and exists/);
+  assert.match(sourceMismatchMigration,/source_reconciliation_status' = 'not_found_in_ministry_pdf'/);
+  assert.match(sourceMismatchMigration,/A source-mismatched candidate cannot be included/);
+  assert.match(sourceMismatchMigration,/is_studyspace_admin/);
+});
+
+test("the database finaliser blocks unresolved source mismatches before changing any institution",()=>{
+  assert.match(sourceMismatchMigration,/v_unresolved_source_mismatches/);
+  assert.match(sourceMismatchMigration,/include_in_993_register' is distinct from 'false'/);
+  assert.match(sourceMismatchMigration,/if v_unresolved_source_mismatches > 0 then/);
+  assert.match(sourceMismatchMigration,/No institutions were changed/);
 });

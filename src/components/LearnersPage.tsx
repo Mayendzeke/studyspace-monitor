@@ -502,7 +502,7 @@ export default function LearnersPage({ onCreatePin }: { onCreatePin: () => void 
               <small>{learner.subscription_tier
                 ? "Paid plan: " + learner.subscription_tier + (learner.subscription_expires_at ? " · expires " + new Date(learner.subscription_expires_at).toLocaleString() : " · no expiry")
                 : learner.trial_expires_at
-                  ? "48-hour trial · " + (new Date(learner.trial_expires_at).getTime() <= Date.now() ? "expired" : "ends " + new Date(learner.trial_expires_at).toLocaleString())
+                  ? "7-day free trial · " + (new Date(learner.trial_expires_at).getTime() <= Date.now() ? "expired" : "ends " + new Date(learner.trial_expires_at).toLocaleString())
                   : "No active trial or paid plan"}</small>
             </div>
             <span className={"pin-status " + learner.account_status}>{learner.account_status}</span>

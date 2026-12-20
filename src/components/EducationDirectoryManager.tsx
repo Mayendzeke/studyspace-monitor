@@ -237,7 +237,7 @@ export default function EducationDirectoryManager(){
     const collegeSource=candidates.filter(item=>item.institution_type==='college').length
     const unclassified=candidates.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
     const sourceMismatchRows=candidates.filter(item=>item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf')
-    const sourceMismatchUndecided=sourceMismatchRows.filter(item=>item.metadata?.include_in_993_register!=='false').length
+    const sourceMismatchUndecided=sourceMismatchRows.filter(item=>item.metadata?.include_in_993_register!==false).length
     return {
       total:candidates.length,
       included,

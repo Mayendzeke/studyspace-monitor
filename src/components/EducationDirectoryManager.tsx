@@ -22,6 +22,12 @@ const EXPECTED_EMIS_REGION_COUNTS={
   Manzini:{publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22},
   Shiselweni:{publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
 } as const
+const EMIS_2024_REGION_SUMMARY=[
+  {region:'Hhohho',primary:179,high:78},
+  {region:'Lubombo',primary:140,high:72},
+  {region:'Manzini',primary:207,high:98},
+  {region:'Shiselweni',primary:144,high:75},
+] as const
 const normalizeInstitutionName=(value:string)=>value.trim().toLocaleLowerCase().replace(/\s+/g,' ')
 const institutionForNormalizedName=(name:string,items:Institution[])=>items.find(item=>item.normalized_name===name)
 type EmisPdfRow = { code:string; name:string; region:string|null; educationLevel:'primary_school'|'secondary_school'|'combined_school'|null; ownership:'private'|'non_private'; postalAddress:string|null; town:string|null; telephone:string|null; cellPhone:string|null; inkhundla:string|null; schoolType:string|null; urbanRural:string|null }
@@ -142,6 +148,13 @@ const normalizeInstitutionType=(value:string)=>{
   return ['primary_school','secondary_school','combined_school','university','college','tvet','adult_learning','other'].includes(v)?v:'other';
 }
 
+const normalizeEmisCandidateType=(name:string,value:string)=>{
+  const normalized=normalizeInstitutionType(value)
+  // A source row explicitly named as a college is retained as a post-school institution,
+  // not counted as a primary or high school and never auto-accepted into the 993 register.
+  return normalized==='other'&&/\bcollege\b/i.test(name)?'college':normalized
+}
+
 export default function EducationDirectoryManager(){
   const [view,setView]=useState<'institutions'|'curriculum'>('institutions')
   const [institutions,setInstitutions]=useState<Institution[]>([])
@@ -221,6 +234,8 @@ export default function EducationDirectoryManager(){
     const excluded=candidates.filter(item=>item.metadata?.include_in_993_register===false).length
     const primarySource=candidates.filter(item=>item.institution_type==='primary_school').length
     const highSource=candidates.filter(item=>item.institution_type==='secondary_school').length
+    const collegeSource=candidates.filter(item=>item.institution_type==='college').length
+    const unclassified=candidates.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
     return {
       total:candidates.length,
       included,
@@ -230,9 +245,18 @@ export default function EducationDirectoryManager(){
       high:candidates.filter(item=>item.metadata?.include_in_993_register===true&&item.institution_type==='secondary_school').length,
       primarySource,
       highSource,
-      unclassified:candidates.length-primarySource-highSource
+      collegeSource,
+      unclassified
     }
   },[institutions])
+  const candidateRegionReconciliation=useMemo(()=>EMIS_2024_REGION_SUMMARY.map(summary=>{
+    const rows=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.region===summary.region)
+    const primarySource=rows.filter(item=>item.institution_type==='primary_school').length
+    const highSource=rows.filter(item=>item.institution_type==='secondary_school').length
+    const college=rows.filter(item=>item.institution_type==='college').length
+    const unclassified=rows.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
+    return {...summary,primarySource,highSource,college,unclassified}
+  }),[institutions])
   const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)&&item.metadata?.include_in_993_register!==true&&item.metadata?.include_in_993_register!==false),[filteredInstitutions])
   const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
 
@@ -459,7 +483,7 @@ export default function EducationDirectoryManager(){
       if(candidateImportMode&&hasReviewDecisions&&reviewFlags.some(value=>value===null))throw new Error('Complete the review decision for every source row: use yes for inclusion in the 993 register and no for a row that remains outside it. No records were imported.')
       const records=selectedCsvRows.flatMap(row=>{
         const name=row[nameIndex]?.trim();if(!name)return []
-        const type=normalizeInstitutionType(row[typeIndex]||'other')
+        const type=candidateImportMode?normalizeEmisCandidateType(name||'',row[typeIndex]||'other'):normalizeInstitutionType(row[typeIndex]||'other')
         const isSchool=['primary_school','secondary_school','combined_school'].includes(type)
         const regionValue=row[index('region')]||''
         const townValue=row[index('town')]||''
@@ -492,9 +516,10 @@ export default function EducationDirectoryManager(){
         if(!hasReviewDecisions){
           const primary=records.filter(record=>record.institution_type==='primary_school').length
           const high=records.filter(record=>record.institution_type==='secondary_school').length
+          const college=records.filter(record=>record.institution_type==='college').length
           const other=records.filter(record=>record.institution_type==='other').length
-          if(primary!==674||high!==329||other!==3||records.some(record=>record.verification_status!=='needs_review'||record.metadata?.include_in_993_register!==null)){
-            throw new Error('The unreviewed source file failed the 1,006-row integrity check (674 primary, 329 high/secondary, 3 unclassified). No records were imported.')
+          if(primary!==674||high!==329||college!==1||other!==2||records.some(record=>record.verification_status!=='needs_review'||record.metadata?.include_in_993_register!==null)){
+            throw new Error('The unreviewed source file failed the 1,006-row integrity check (674 primary, 329 high/secondary, 1 college, 2 unclassified). No records were imported.')
           }
         }else{
           const accepted=records.filter(record=>record.metadata?.include_in_993_register===true)
@@ -561,7 +586,33 @@ export default function EducationDirectoryManager(){
       <div className="education-directory-review-counts">
         <span>{filteredCandidateRows.length.toLocaleString()} undecided candidates in the current filtered group</span>
         <span>{candidateReviewCounts.primary}/670 primary accepted · {candidateReviewCounts.high}/323 high accepted</span>
-        <span>Source composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.unclassified} unclassified</span>
+        <span>Source composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</span>
+      </div>
+      <div className="education-directory-source-reconciliation">
+        <div className="education-directory-source-reconciliation-heading">
+          <strong>Why the detailed list has 1,006 rows while the Ministry summary says 993</strong>
+          <p>The 2023/2024 Ministry PDF's regional summary totals 670 primary and 323 high schools. Its detailed named-school tables contain 1,006 entries. The publication does not identify which individual rows explain the difference, so no school is excluded automatically.</p>
+        </div>
+        <div className="education-directory-source-reconciliation-table-wrap">
+          <table>
+            <thead><tr><th scope="col">Region</th><th scope="col">Ministry summary (P / H)</th><th scope="col">Detailed rows (P / H)</th><th scope="col">Additional rows</th></tr></thead>
+            <tbody>
+              {candidateRegionReconciliation.map(row=><tr key={row.region}>
+                <th scope="row">{row.region}</th>
+                <td>{row.primary} / {row.high}</td>
+                <td>{row.primarySource} / {row.highSource}</td>
+                <td>{row.college} college · {row.unclassified} unclassified</td>
+              </tr>)}
+              <tr className="education-directory-source-reconciliation-total">
+                <th scope="row">National total</th>
+                <td>670 / 323</td>
+                <td>{candidateReviewCounts.primarySource} / {candidateReviewCounts.highSource}</td>
+                <td>{candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <small>Detailed rows exceed the Ministry summary by 4 primary and 6 high-school entries, with 1 college and 2 unclassified records retained separately. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       <div className="education-directory-review-actions">

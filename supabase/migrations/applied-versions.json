@@ -262,7 +262,7 @@
     "20261219195521",
     "20261219204026",
     "20261219205446",
-    "20261220210000"
+    "20261220173754"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
@@ -279,7 +279,7 @@
     "20261219195521": "supabase/migrations/20261219195521_emis_batch_review_and_finalize.sql",
     "20261219204026": "supabase/migrations/20261219204026_emis_source_identity_generated_normalization.sql",
     "20261219205446": "supabase/migrations/20261219205446_emis_legacy_source_identity_bridge.sql",
-    "20261220210000": "supabase/migrations/20261220210000_emis_source_mismatch_server_guard.sql"
+    "20261220173754": "supabase/migrations/20261220173754_emis_source_mismatch_server_guard.sql"
   },
   "remoteUnmapped": [
     "20261216071547"

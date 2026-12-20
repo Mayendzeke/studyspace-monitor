@@ -11,13 +11,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['studyspace-monitor.svg', 'monitor-icon-192.png', 'monitor-icon-512.png'],
+      includeAssets: ['favicon.svg', 'monitor-icon-192.png', 'monitor-icon-512.png'],
       manifest: {
         name: 'Study Space Monitor',
         short_name: 'Study Space',
         description: 'Study Space Monitor — operations and academic management workspace.',
-        theme_color: '#F4F0EC',
-        background_color: '#F4F0EC',
+        theme_color: '#0A1931',
+        background_color: '#0A1931',
         display: 'standalone',
         display_override: ['standalone'],
         orientation: 'any',
@@ -26,7 +26,7 @@ export default defineConfig({
         scope: '/studyspace-monitor/',
         prefer_related_applications: false,
         icons: [
-          { src: '/studyspace-monitor/studyspace-monitor.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: '/studyspace-monitor/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
           { src: '/studyspace-monitor/monitor-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/studyspace-monitor/monitor-icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
           { src: '/studyspace-monitor/monitor-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

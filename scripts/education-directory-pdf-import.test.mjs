@@ -266,6 +266,8 @@ test("CSV re-import preserves existing source reconciliation flags when columns 
   assert.match(source,/sourceReconciliationReasonIndex/);
   assert.match(source,/existing\?\.metadata\?\.source_reconciliation_status/);
   assert.match(source,/existing\?\.metadata\?\.source_reconciliation_reason/);
+  assert.match(source,/historicalEmisSourceStatusIndex/);
+  assert.match(source,/existing\?\.metadata\?\.historical_emis_source_url/);
 });
 
 
@@ -281,4 +283,11 @@ test("the database finaliser blocks unresolved source mismatches before changing
   assert.match(sourceMismatchMigration,/include_in_993_register' is distinct from 'false'/);
   assert.match(sourceMismatchMigration,/if v_unresolved_source_mismatches > 0 then/);
   assert.match(sourceMismatchMigration,/No institutions were changed/);
+});
+
+
+test("historical Ministry evidence is presented separately from current 2023/2024 register confirmation",()=>{
+  assert.match(source,/Historical Ministry record: listed in the 2011 pay-code register as code 9005/);
+  assert.match(source,/historical_emis_source_url/);
+  assert.match(source,/does not confirm inclusion in the 2023\/2024 list or current operation/);
 });

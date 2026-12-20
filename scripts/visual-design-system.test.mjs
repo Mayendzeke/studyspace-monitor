@@ -120,17 +120,6 @@ test("Monitor navigation labels and workspace content cannot force horizontal ov
 });
 
 
-test("Monitor's shared 3D finish reaches textboxes, selects, icon wells and MIΛ controls", () => {
-  assert.match(premium, /input:not\\(\\[type="checkbox"\\]\\):not\\(\\[type="radio"\\]\\):not\\(\\[type="range"\\]\\)/);
-  assert.match(premium, /select,textarea/);
-  assert.match(premium, /inset 3px 3px 9px rgba\\(0,0,0,.28\\)/);
-  assert.match(premium, /\\.icon-button/);
-  assert.match(premium, /\\.mia-history-toggle/);
-  assert.match(premium, /\\.mia-message-avatar/);
-  assert.match(premium, /prefers-reduced-motion:reduce/);
-});
-
-
 test("Monitor 3D finish covers input surfaces, icon wells and MIΛ controls", () => {
   for (const rule of [
     'input:not([type="checkbox"]):not([type="radio"]):not([type="range"])',

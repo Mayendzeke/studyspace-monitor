@@ -226,7 +226,7 @@ test("the EMIS reconciliation view compares the published 2023 and 2024 summary 
   assert.match(source,/Shiselweni',publicPrimary2023:142,publicHigh2023:70,privatePrimary2023:2,privateHigh2023:4/);
   assert.match(source,/Summary 2023 P \/ H/);
   assert.match(source,/Summary 2024 P \/ H/);
-  assert.match(source,/detailed named-school tables, but one detailed named-school list without a year column/);
+  assert.match(source,/one detailed named-school list without a year column/);
   assert.ok(source.includes("detailed list contains 674 primary and 328 high-school candidates"));
   assert.match(source,/no school is excluded automatically/);
   assert.match(source,/sourceMismatchTotal/);

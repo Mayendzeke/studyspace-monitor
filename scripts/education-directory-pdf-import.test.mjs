@@ -81,7 +81,7 @@ test("official names are searchable while present-day operating status remains e
 
 test("import progress does not incorrectly label the source-verified school names as pending", () => {
   assert.match(source, /Saving all .*verified EMIS name records/);
-  assert.match(source, /existence verification source/);
+  assert.match(source, /existence_verified/);
   assert.match(source, /records\.length\+' of '\+EXPECTED_EMIS_SCHOOL_COUNT\+' official EMIS school names imported/);
   assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
 });

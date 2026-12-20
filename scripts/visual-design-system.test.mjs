@@ -69,37 +69,26 @@ test("Monitor topbar, headings and controls wrap at narrow widths instead of ove
   assert.match(css, /@media\(max-width:480px\)/);
 });
 
-test("Education Directory exposes the complete EMIS school baseline and a high-school-only filter", () => {
+test("Education Directory exposes approved EMIS names, school filters and source-verification safeguards", () => {
   const directory = readFileSync(new URL("../src/components/EducationDirectoryManager.tsx", import.meta.url), "utf8");
   assert.match(directory, /EXPECTED_EMIS_SCHOOL_COUNT=993/);
   assert.match(directory, /EXPECTED_EMIS_HIGH_SCHOOL_COUNT=323/);
   assert.match(directory, /EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT=670/);
   assert.match(directory, /value="secondary_school">High schools/);
-  assert.match(directory, /Import from official source \(all 993 schools\)/);
-  assert.match(directory, /remainingHighSchoolNames/);
-  assert.match(directory, /counts above are current directory entries, not a claim that they have all been matched or re-verified/);
-  assert.match(directory, /full official EMIS register has been imported and reconciled/);
-  assert.match(directory, /detailed Ministry tables contain 1,006 source candidates, while the summary states 993/);
-  assert.match(directory, /officialSchoolInstitutions=schoolInstitutions\.filter/);
-  assert.match(directory, /officialSchoolInstitutions\.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
-  assert.match(directory, /primarySchoolRows=rows\.filter\(row=>row\.educationLevel==='primary_school'\)/);
-  assert.match(directory, /highSchoolRows=rows\.filter\(row=>row\.educationLevel==='secondary_school'\)/);
-  assert.match(directory, /primarySchoolRows!==EXPECTED_EMIS_PRIMARY_SCHOOL_COUNT/);
-  assert.match(directory, /highSchoolRows!==EXPECTED_EMIS_HIGH_SCHOOL_COUNT/);
-  assert.match(directory, /No records were imported/);
-  assert.match(directory, /import_candidate_for_review/);
-  assert.match(directory, /Imported.*EMIS source candidates into the review queue/);
-  assert.match(directory, /No candidate is verified or published to learners until the MFA-protected finalisation RPC/);
-  assert.match(directory, /nonCandidateSchoolInstitutions/);
-  assert.match(directory, /schoolCoverage=officialSchoolInstitutions.length\?officialSchoolInstitutions:nonCandidateSchoolInstitutions/);
-  assert.match(directory, /EMIS source candidates awaiting review/);
-  assert.match(directory, /verification_status:isCandidate/);
-  assert.match(directory, /item\.metadata\?\.dataset===/);
-  assert.match(directory, /disabled=\{busy\|\|item\.metadata\?\.dataset===/);
-  assert.match(directory, /including '\+highSchoolRows\+' high schools and '\+primarySchoolRows\+'/);
+  assert.match(directory, /value="primary_school">Primary schools/);
+  assert.match(directory, /Ministry-listed school directory · existence verification/);
+  assert.match(directory, /verifiedEmisEntries/);
+  assert.match(directory, /Refresh approved directory/);
+  assert.match(directory, /Check latest Ministry source/);
+  assert.match(directory, /1,005 Ministry-listed entries/);
+  assert.match(directory, /Wisdom Academy High, code 9005/);
+  assert.match(directory, /current operation/);
+  assert.match(directory, /993-school national summary/);
+  assert.match(directory, /officialSchoolInstitutions=schoolInstitutions/);
+  assert.match(directory, /metadata\\?\\.existence_verified===true/);
+  assert.match(directory, /sourceMismatchTotal/);
+  assert.match(directory, /only import a future replacement source/);
 });
-
-
 test("collapsed Monitor navigation preserves the available content width", () => {
   assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{\s*width:calc\(100% - 76px\)/);
   assert.match(css, /@media\(max-width:760px\)\s*\{\s*\.app-shell\.app-shell-sidebar-collapsed > \.main-area \{ width:100%; \}/);

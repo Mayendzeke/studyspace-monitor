@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const navCss = readFileSync(new URL("../src/navigation-experience.css", import.meta.url), "utf8");
+const premium = readFileSync(new URL("../src/monitor-premium-3d.css", import.meta.url), "utf8");
+
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {
@@ -115,4 +117,20 @@ test("Monitor navigation labels and workspace content cannot force horizontal ov
   assert.match(navCss, /min-width:\s*0;/);
   assert.match(navCss, /\.education-directory-row/);
   assert.match(navCss, /flex-wrap:\s*wrap/);
+});
+
+
+test("Monitor 3D finish covers input surfaces, icon wells and MIΛ controls", () => {
+  for (const rule of [
+    'input:not([type="checkbox"]):not([type="radio"]):not([type="range"])',
+    'select,textarea',
+    'inset 3px 3px 9px rgba(0,0,0,.28)',
+    '.icon-button',
+    '.mia-history-toggle',
+    '.mia-message-avatar',
+    '.mia-page .mia-compose textarea',
+    'prefers-reduced-motion:reduce',
+  ]) {
+    assert.ok(premium.includes(rule), "Missing Monitor 3D control treatment: " + rule);
+  }
 });

@@ -40,7 +40,7 @@ import {
   Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, Database,
   CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
-  SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon, Sun,
+  SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 

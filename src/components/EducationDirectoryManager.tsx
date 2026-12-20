@@ -41,12 +41,12 @@ function buildEmisReconciliationCsv(rows:EmisPdfRow[]){
 }
 
 function buildEmisCandidateReviewCsv(rows:Institution[]){
-  const headers=['source_row_id','school_code','name','source_display_name','institution_type','region','ownership','postal_address','town','telephone','mobile_phone','inkhundla','school_type','urban_rural','import_candidate_for_review','include_in_993_register','review_note']
+  const headers=['source_row_id','school_code','name','source_display_name','institution_type','region','ownership','postal_address','town','telephone','mobile_phone','inkhundla','school_type','urban_rural','import_candidate_for_review','include_in_993_register','review_note','source_reconciliation_status','source_reconciliation_reason','historical_emis_source_status','historical_emis_source_year','historical_emis_source_url']
   const sorted=[...rows].sort((a,b)=>String(a.metadata?.source_row_id||'').localeCompare(String(b.metadata?.source_row_id||'')))
   const body=sorted.map(item=>{
     const metadata=item.metadata||{}
     const decision=metadata.include_in_993_register
-    return [metadata.source_row_id,metadata.school_code,item.name,metadata.source_display_name||item.name,item.institution_type,item.region,metadata.ownership,item.postal_address,item.town,item.telephone,item.mobile_phone,metadata.inkhundla,metadata.school_type,metadata.urban_rural,'yes',decision===true?'yes':decision===false?'no':'',metadata.review_note]
+    return [metadata.source_row_id,metadata.school_code,item.name,metadata.source_display_name||item.name,item.institution_type,item.region,metadata.ownership,item.postal_address,item.town,item.telephone,item.mobile_phone,metadata.inkhundla,metadata.school_type,metadata.urban_rural,'yes',decision===true?'yes':decision===false?'no':'',metadata.review_note,metadata.source_reconciliation_status,metadata.source_reconciliation_reason,metadata.historical_emis_source_status,metadata.historical_emis_source_year,metadata.historical_emis_source_url]
   })
   return '\uFEFF'+[headers,...body].map(row=>row.map(csvExportCell).join(',')).join('\r\n')
 }
@@ -236,6 +236,8 @@ export default function EducationDirectoryManager(){
     const highSource=candidates.filter(item=>item.institution_type==='secondary_school').length
     const collegeSource=candidates.filter(item=>item.institution_type==='college').length
     const unclassified=candidates.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
+    const sourceMismatchRows=candidates.filter(item=>item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf')
+    const sourceMismatchUndecided=sourceMismatchRows.filter(item=>item.metadata?.include_in_993_register!=='false').length
     return {
       total:candidates.length,
       included,
@@ -246,23 +248,28 @@ export default function EducationDirectoryManager(){
       primarySource,
       highSource,
       collegeSource,
-      unclassified
+      unclassified,
+      sourceMismatchTotal:sourceMismatchRows.length,
+      sourceMismatchUndecided
     }
   },[institutions])
   const candidateRegionReconciliation=useMemo(()=>EMIS_2024_REGION_SUMMARY.map(summary=>{
     const rows=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.region===summary.region)
-    const nonPrivateRows=rows.filter(item=>item.metadata?.ownership==='non_private')
-    const privateRows=rows.filter(item=>item.metadata?.ownership==='private')
+    const sourceMismatchRows=rows.filter(item=>item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf')
+    const ministryListedCandidates=rows.filter(item=>item.metadata?.source_reconciliation_status!=='not_found_in_ministry_pdf')
+    const nonPrivateRows=ministryListedCandidates.filter(item=>item.metadata?.ownership==='non_private')
+    const privateRows=ministryListedCandidates.filter(item=>item.metadata?.ownership==='private')
     const nonPrivatePrimarySource=nonPrivateRows.filter(item=>item.institution_type==='primary_school').length
     const nonPrivateHighSource=nonPrivateRows.filter(item=>item.institution_type==='secondary_school').length
     const privatePrimarySource=privateRows.filter(item=>item.institution_type==='primary_school').length
     const privateHighSource=privateRows.filter(item=>item.institution_type==='secondary_school').length
     const college=rows.filter(item=>item.institution_type==='college').length
     const unclassified=rows.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
-    return {...summary,nonPrivatePrimarySource,nonPrivateHighSource,privatePrimarySource,privateHighSource,college,unclassified}
+    const sourceMismatch=sourceMismatchRows.length
+    return {...summary,nonPrivatePrimarySource,nonPrivateHighSource,privatePrimarySource,privateHighSource,college,unclassified,sourceMismatch}
   }),[institutions])
-  const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)&&item.metadata?.include_in_993_register!==true&&item.metadata?.include_in_993_register!==false),[filteredInstitutions])
-  const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
+  const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)&&item.metadata?.source_reconciliation_status!=='not_found_in_ministry_pdf'&&item.metadata?.include_in_993_register!==true&&item.metadata?.include_in_993_register!==false),[filteredInstitutions])
+  const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.sourceMismatchUndecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
 
   const downloadEmisCandidateReviewSheet=()=>{
     const candidates=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates')
@@ -282,6 +289,8 @@ export default function EducationDirectoryManager(){
   const applyCandidateBatchDecision=async(include:boolean,rows:Institution[]=filteredCandidateRows)=>{
     if(!supabase||!rows.length)return
     if(batchReviewNote.trim().length<5){setNotice('Add a short reason (at least 5 characters) for this individual or group decision.');return}
+    const blockedInclude=include&&rows.some(item=>item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf')
+    if(blockedInclude){setNotice('This candidate is not present in the official Ministry PDF. An administrator must verify it against another authoritative register before it can be included. It is excluded from group review.');return}
     const sourceIds=[...new Set(rows.map(item=>String(item.metadata?.source_row_id)).filter(Boolean))]
     if(!sourceIds.length)return
     setBatchReviewBusy(true)
@@ -476,6 +485,11 @@ export default function EducationDirectoryManager(){
       const schoolListTypeIndex=index('school_list_type','emis_school_type','school_type')
       const urbanRuralIndex=index('urban_rural','urbanrural')
       const reviewNoteIndex=index('review_note','reconciliation_note')
+      const sourceReconciliationStatusIndex=index('source_reconciliation_status')
+      const sourceReconciliationReasonIndex=index('source_reconciliation_reason')
+      const historicalEmisSourceStatusIndex=index('historical_emis_source_status')
+      const historicalEmisSourceYearIndex=index('historical_emis_source_year')
+      const historicalEmisSourceUrlIndex=index('historical_emis_source_url')
       const sourceGroupCountIndex=index('source_group_count')
       const sourceSummaryGroupCountIndex=index('source_summary_group_count')
       const typeIndex=index('institution_type','school_type','type')
@@ -511,7 +525,7 @@ export default function EducationDirectoryManager(){
           source_version:isCandidate?'2023/2024':isSchool?'2023/2024':'2026',
           verification_status:isCandidate?'needs_review':'pending_verification',source_checked_at:new Date().toISOString(),
           notes:isCandidate?'Source candidate retained in the review queue. Do not mark verified or publish to learners from CSV; the MFA-protected finalisation RPC must validate the complete 1,006-row set. '+reviewNote:'CSV import; verify against the original authority source before publishing.',
-          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_identity:(isSchool||isCandidate)?(sourceIdentity||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?inclusionDecision:includeInRegisterIndex>=0?true:null,accepted_in_993_register:false,active_status_individually_confirmed:false,review_note:reviewNote||null,source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:candidateImportMode}}]
+          metadata:{...(existing?.metadata||{}),dataset:isCandidate?'emis_school_directory_candidates':isSchool?'emis_school_directory':'manual_directory_csv',source_row_id:sourceRowId||null,school_code:schoolCode||null,source_display_name:sourceDisplayNameIndex>=0?(row[sourceDisplayNameIndex]||name):name,source_normalized_name:sourceNormalizedName,ownership:ownershipIndex>=0?(row[ownershipIndex]||null):null,inkhundla:inkhundlaIndex>=0?(row[inkhundlaIndex]||null):null,school_type:schoolListTypeIndex>=0?(row[schoolListTypeIndex]||null):null,urban_rural:urbanRuralIndex>=0?(row[urbanRuralIndex]||null):null,source_identity:(isSchool||isCandidate)?(sourceIdentity||null):null,source_year:isSchool||isCandidate?'2023/2024':null,include_in_993_register:isCandidate?inclusionDecision:includeInRegisterIndex>=0?true:null,accepted_in_993_register:false,active_status_individually_confirmed:false,review_note:reviewNote||null,source_reconciliation_status:sourceReconciliationStatusIndex>=0?(row[sourceReconciliationStatusIndex]||existing?.metadata?.source_reconciliation_status||null):(existing?.metadata?.source_reconciliation_status||null),source_reconciliation_reason:sourceReconciliationReasonIndex>=0?(row[sourceReconciliationReasonIndex]||existing?.metadata?.source_reconciliation_reason||null):(existing?.metadata?.source_reconciliation_reason||null),historical_emis_source_status:historicalEmisSourceStatusIndex>=0?(row[historicalEmisSourceStatusIndex]||existing?.metadata?.historical_emis_source_status||null):(existing?.metadata?.historical_emis_source_status||null),historical_emis_source_year:historicalEmisSourceYearIndex>=0?(row[historicalEmisSourceYearIndex]||existing?.metadata?.historical_emis_source_year||null):(existing?.metadata?.historical_emis_source_year||null),historical_emis_source_url:historicalEmisSourceUrlIndex>=0?(row[historicalEmisSourceUrlIndex]||existing?.metadata?.historical_emis_source_url||null):(existing?.metadata?.historical_emis_source_url||null),source_group_count:sourceGroupCountIndex>=0?(row[sourceGroupCountIndex]||null):null,source_summary_group_count:sourceSummaryGroupCountIndex>=0?(row[sourceSummaryGroupCountIndex]||null):null,import_candidate_for_review:candidateImportMode}}]
       })
       if(!records.length)throw new Error(candidateImportMode?'No rows marked yes were found in import_candidate_for_review.':'The CSV has no valid institution rows.')
       if(candidateImportMode){
@@ -590,7 +604,8 @@ export default function EducationDirectoryManager(){
       <div className="education-directory-review-counts">
         <span>{filteredCandidateRows.length.toLocaleString()} undecided candidates in the current filtered group</span>
         <span>{candidateReviewCounts.primary}/670 primary accepted · {candidateReviewCounts.high}/323 high accepted</span>
-        <span>Source composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</span>
+        <span>Candidate CSV composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</span>
+        {candidateReviewCounts.sourceMismatchTotal>0&&<span>{candidateReviewCounts.sourceMismatchTotal} source mismatch flagged · {candidateReviewCounts.sourceMismatchUndecided} still unresolved and excluded from group actions</span>}
       </div>
       <div className="education-directory-source-reconciliation">
         <div className="education-directory-source-reconciliation-heading">
@@ -599,7 +614,7 @@ export default function EducationDirectoryManager(){
         </div>
         <div className="education-directory-source-reconciliation-table-wrap">
           <table>
-            <thead><tr><th scope="col">Region</th><th scope="col">Summary public P / H</th><th scope="col">Source non-private P / H</th><th scope="col">Summary private P / H</th><th scope="col">Source private P / H</th><th scope="col">Other rows</th></tr></thead>
+            <thead><tr><th scope="col">Region</th><th scope="col">Summary public P / H</th><th scope="col">PDF-listed non-private P / H</th><th scope="col">Summary private P / H</th><th scope="col">PDF-listed private P / H</th><th scope="col">College / unclassified / CSV mismatch</th></tr></thead>
             <tbody>
               {candidateRegionReconciliation.map(row=><tr key={row.region}>
                 <th scope="row">{row.region}</th>
@@ -607,20 +622,20 @@ export default function EducationDirectoryManager(){
                 <td>{row.nonPrivatePrimarySource} / {row.nonPrivateHighSource}</td>
                 <td>{row.privatePrimary} / {row.privateHigh}</td>
                 <td>{row.privatePrimarySource} / {row.privateHighSource}</td>
-                <td>{row.college} college · {row.unclassified} unclassified</td>
+                <td>{row.college} / {row.unclassified} / {row.sourceMismatch}</td>
               </tr>)}
               <tr className="education-directory-source-reconciliation-total">
                 <th scope="row">National total</th>
                 <td>607 / 290</td>
                 <td>607 / 291</td>
                 <td>63 / 33</td>
-                <td>67 / 38</td>
-                <td>{candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</td>
+                <td>67 / 37</td>
+                <td>{candidateReviewCounts.collegeSource} / {candidateReviewCounts.unclassified} / {candidateReviewCounts.sourceMismatchTotal}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <small>Variance: +1 non-private high, +4 private primary and +5 private high entries, plus 1 college and 2 unclassified rows. The PDF does not identify row-level exclusions, so these counts do not justify removing a named school. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
+        <small>After setting aside the one CSV candidate not found in the PDF (Wisdom Academy High, code 9005), the detailed named-school rows exceed the Ministry summary by 1 non-private high, 4 private primary and 4 private high entries. The candidate CSV also retains 1 college and 2 unclassified records. The Ministry publication does not identify which of the 9 remaining school entries account for its summary difference; no school is excluded automatically. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       <div className="education-directory-review-actions">
@@ -650,13 +665,15 @@ export default function EducationDirectoryManager(){
                 <small>{[item.institution_type.replace(/_/g,' '),item.region,item.town,item.registration_status].filter(Boolean).join(' · ')}</small>
                 <small>{[item.postal_address,item.telephone?'Tel: '+item.telephone:null,item.mobile_phone?'Mobile: '+item.mobile_phone:null].filter(Boolean).join(' · ')}</small>
                 {isEmisCandidate&&<small className="education-directory-candidate-source">EMIS code: {String(item.metadata?.school_code||'Not supplied')} · Source row: {String(item.metadata?.source_row_id||'')}</small>}
+                {isEmisCandidate&&item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf'&&<small className="education-directory-source-mismatch"><strong>Source mismatch — not in the Ministry PDF.</strong> {String(item.metadata?.source_reconciliation_reason||'Verify this candidate against another authoritative register before inclusion.')}</small>}
+                {isEmisCandidate&&item.metadata?.historical_emis_source_status==='listed_in_2011_ministry_paycode_register'&&<small className="education-directory-historical-source">Historical Ministry record: listed in the 2011 pay-code register as code 9005. <a href={String(item.metadata?.historical_emis_source_url||'https://www.gov.sz/images/stories/edupolicies/schools%20lists%20by%20pay%20code%202011.pdf#page=41')} target="_blank" rel="noreferrer">Open 2011 register</a>. This does not confirm inclusion in the 2023/2024 list or current operation.</small>}
                 {item.source_url&&<a href={item.source_url} target="_blank" rel="noreferrer">{item.source_title||'Source reference'}</a>}
               </div>
               <div className="education-directory-row-controls">
                 {isEmisCandidate&&<div className="education-directory-row-review">
                   <span className={'education-directory-review-state '+(decision===true?'is-included':decision===false?'is-excluded':'is-undecided')}>{decision===true?'Decision: include':decision===false?'Decision: exclude':'Undecided'}</span>
                   <div className="education-directory-row-review-actions">
-                    <button type="button" disabled={batchReviewBusy||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(true,[item])} aria-label={'Include '+item.name}>Include</button>
+                    <button type="button" disabled={batchReviewBusy||batchReviewNote.trim().length<5||item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf'} title={item.metadata?.source_reconciliation_status==='not_found_in_ministry_pdf'?'Cannot include until confirmed in another authoritative register.':undefined} onClick={()=>void applyCandidateBatchDecision(true,[item])} aria-label={'Include '+item.name}>Include</button>
                     <button type="button" className="secondary" disabled={batchReviewBusy||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(false,[item])} aria-label={'Exclude '+item.name}>Exclude</button>
                   </div>
                 </div>}

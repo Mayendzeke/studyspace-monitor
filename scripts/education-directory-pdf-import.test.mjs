@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync("src/components/EducationDirectoryManager.tsx", "utf8");
 const identityMigration = readFileSync("supabase/migrations/20261219205446_emis_legacy_source_identity_bridge.sql", "utf8");
+const sourceMismatchMigration = readFileSync("supabase/migrations/20261220210000_emis_source_mismatch_server_guard.sql", "utf8");
 
 test("Monitor can fetch the official EMIS PDF automatically and retain manual PDF and CSV fallbacks", () => {
   assert.match(source, /import \* as pdfjs from 'pdfjs-dist'/);
@@ -202,7 +203,7 @@ test("EMIS review progress separates source composition from accepted-school tot
   assert.match(source, /unclassified=candidates\.filter/);
   assert.match(source, /EMIS_2024_REGION_SUMMARY/);
   assert.match(source, /candidateRegionReconciliation/);
-  assert.match(source, /Source composition:/);
+  assert.match(source, /Candidate CSV composition:/);
   assert.match(source, /Why the detailed list has 1,006 rows while the Ministry summary says 993/);
   assert.match(source, /Open the Ministry source PDF/);
   assert.match(source, /670 primary accepted/);
@@ -223,8 +224,11 @@ test("the EMIS reconciliation view preserves Ministry regional ownership totals 
   assert.match(source,/Lubombo',publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2/);
   assert.match(source,/Manzini',publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22/);
   assert.match(source,/Shiselweni',publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4/);
-  assert.ok(source.includes("Variance: +1 non-private high, +4 private primary and +5 private high entries"));
+  assert.ok(source.includes("1 non-private high, 4 private primary and 4 private high entries"));
   assert.match(source,/no school is excluded automatically/);
+  assert.match(source,/PDF-listed private P \/ H/);
+  assert.match(source,/sourceMismatchTotal/);
+  assert.match(source,/Wisdom Academy High, code 9005/);
   assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
 });
 
@@ -233,4 +237,57 @@ test("a source entry explicitly named Metropolitan College is classified outside
   assert.match(source,/normalized==='other'&&/);
   assert.match(source,/return normalized==='other'&&/);
   assert.match(source,/collegeSource=candidates\.filter/);
+});
+
+
+test("source reconciliation flags are preserved in the 1,006-row review export",()=>{
+  assert.match(source,/source_reconciliation_status/);
+  assert.match(source,/source_reconciliation_reason/);
+  assert.match(source,/metadata\.source_reconciliation_status/);
+  assert.match(source,/metadata\.source_reconciliation_reason/);
+});
+
+test("source mismatch candidates are excluded from bulk include/exclude groups and cannot be included individually",()=>{
+  assert.match(source,/source_reconciliation_status!=='not_found_in_ministry_pdf'/);
+  assert.match(source,/blockedInclude=include&&rows\.some/);
+  assert.match(source,/item\.metadata\?\.source_reconciliation_status==='not_found_in_ministry_pdf'/);
+  assert.match(source,/Source mismatch — not in the Ministry PDF/);
+  assert.match(source,/education-directory-source-mismatch/);
+  assert.match(source,/An administrator must verify it against another authoritative register before it can be included/);
+});
+
+test("source mismatch decisions must be resolved before the 993-row finalisation gate unlocks",()=>{
+  assert.match(source,/sourceMismatchUndecided/);
+  assert.match(source,/candidateReviewCounts\.sourceMismatchUndecided===0/);
+});
+
+test("CSV re-import preserves existing source reconciliation flags when columns are blank or absent",()=>{
+  assert.match(source,/sourceReconciliationStatusIndex/);
+  assert.match(source,/sourceReconciliationReasonIndex/);
+  assert.match(source,/existing\?\.metadata\?\.source_reconciliation_status/);
+  assert.match(source,/existing\?\.metadata\?\.source_reconciliation_reason/);
+  assert.match(source,/historicalEmisSourceStatusIndex/);
+  assert.match(source,/existing\?\.metadata\?\.historical_emis_source_url/);
+});
+
+
+test("the database batch RPC rejects include decisions for source-mismatched candidates",()=>{
+  assert.match(sourceMismatchMigration,/p_include is true and exists/);
+  assert.match(sourceMismatchMigration,/source_reconciliation_status' = 'not_found_in_ministry_pdf'/);
+  assert.match(sourceMismatchMigration,/A source-mismatched candidate cannot be included/);
+  assert.match(sourceMismatchMigration,/is_studyspace_admin/);
+});
+
+test("the database finaliser blocks unresolved source mismatches before changing any institution",()=>{
+  assert.match(sourceMismatchMigration,/v_unresolved_source_mismatches/);
+  assert.match(sourceMismatchMigration,/include_in_993_register' is distinct from 'false'/);
+  assert.match(sourceMismatchMigration,/if v_unresolved_source_mismatches > 0 then/);
+  assert.match(sourceMismatchMigration,/No institutions were changed/);
+});
+
+
+test("historical Ministry evidence is presented separately from current 2023/2024 register confirmation",()=>{
+  assert.match(source,/Historical Ministry record: listed in the 2011 pay-code register as code 9005/);
+  assert.match(source,/historical_emis_source_url/);
+  assert.match(source,/does not confirm inclusion in the 2023\/2024 list or current operation/);
 });

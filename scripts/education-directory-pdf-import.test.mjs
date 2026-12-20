@@ -204,7 +204,10 @@ test("EMIS review progress separates source composition from accepted-school tot
   assert.match(source, /EMIS_2024_REGION_SUMMARY/);
   assert.match(source, /candidateRegionReconciliation/);
   assert.match(source, /Candidate CSV composition:/);
-  assert.match(source, /Why the detailed list has 1,006 rows while the Ministry summary says 993/);
+  assert.match(source, /Comparing the Ministry’s 2023 and 2024 summaries with its detailed named-school tables/);
+  assert.match(source, /Summary 2023 P \/ H/);
+  assert.match(source, /Summary 2024 P \/ H/);
+  assert.match(source, /detailed named-school list without a year column/);
   assert.match(source, /Open the Ministry source PDF/);
   assert.match(source, /670 primary accepted/);
   assert.match(source, /323 high accepted/);

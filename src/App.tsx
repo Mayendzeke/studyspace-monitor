@@ -223,25 +223,15 @@ function App() {
     if (choice.outcome === 'accepted') setInstallPrompt(null)
   }
 
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      return localStorage.getItem('studyspace-monitor-theme') === 'dark' ? 'dark' : 'light'
-    } catch {
-      return 'light'
-    }
-  })
+  const theme: Theme = 'dark'
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
+    document.documentElement.dataset.theme = 'dark'
+    document.documentElement.style.colorScheme = 'dark'
     const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    if (themeMeta) themeMeta.content = theme === 'dark' ? '#0A1931' : '#F4F0EC'
-    try {
-      localStorage.setItem('studyspace-monitor-theme', theme)
-    } catch {
-      // Theme still works for this session if browser storage is unavailable.
-    }
-  }, [theme])
+    if (themeMeta) themeMeta.content = '#0A1931'
+    try { localStorage.setItem('studyspace-monitor-theme', 'dark') } catch { /* Dark mode remains active for this session. */ }
+  }, [])
 
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return }
@@ -558,9 +548,6 @@ function App() {
           </div>
           <div className="topbar-actions">
             <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>
-            <button className="theme-switch" role="switch" aria-checked={theme === 'dark'} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')}>
-              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}<span>{theme === 'light' ? 'Light' : 'Dark'}</span><i className={theme === 'dark' ? 'switch-knob is-dark' : 'switch-knob'} />
-            </button>
             {isFounder && <NotificationCenter />}
             <div className="top-avatar" aria-label={isFounder ? 'Signed in Founder' : 'Signed in department staff'}>{adminName.slice(0,1).toUpperCase()}</div>
             <button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={16} /></button>
@@ -594,7 +581,7 @@ function App() {
           {isFounder && page === 'Documents' && <MonitorDocumentsPage />}
           {isFounder && page === 'Offline Workbench' && <MonitorOfflineWorkspace theme={theme} />}
           {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
-          {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} theme={theme} onThemeChange={setTheme} onOpenTimetable={() => navigate('Timetable')} />}
+          {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} onOpenTimetable={() => navigate('Timetable')} />}
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>
@@ -1313,10 +1300,8 @@ function PinPage() {
   </div>;
 }
 
-function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetable }: {
+function SettingsPage({ supabaseConfigured, onOpenTimetable }: {
   supabaseConfigured: boolean;
-  theme: Theme;
-  onThemeChange: (theme: Theme) => void;
   onOpenTimetable: () => void;
 }) {
   const [checking, setChecking] = useState(false);
@@ -1596,15 +1581,9 @@ function SettingsPage({ supabaseConfigured, theme, onThemeChange, onOpenTimetabl
     <h1>Workspace settings</h1>
     <p className="page-subtitle">Control your Monitor workspace, inspect the shared StudySpace services and review the safeguards applied to learner accounts.</p>
 
-    <div className="panel settings-card">
-      <div className="panel-heading"><div><h2>Appearance</h2><p>Set the Monitor display theme on this device.</p></div><Sun size={19}/></div>
-      <div className="theme-options" role="group" aria-label="Monitor appearance">
-        <button type="button" className={theme === "light" ? "chosen" : ""} aria-pressed={theme === "light"} onClick={() => onThemeChange("light")}><Sun size={15}/> Light</button>
-        <button type="button" className={theme === "dark" ? "chosen" : ""} aria-pressed={theme === "dark"} onClick={() => onThemeChange("dark")}><Moon size={15}/> Dark</button>
-      </div>
-    </div>
+    <div className="panel settings-card monitor-dark-appearance"><div className="panel-heading"><div><h2>Appearance</h2><p>Study Space Monitor uses the same high-contrast dark interface on every device.</p></div><Moon size={19}/></div><span className="connection-pill"><i/> Dark theme active</span></div>
 
-    <NotificationPreferencesPanel />
+        <NotificationPreferencesPanel />
 
     <div className="panel settings-card">
       <div className="panel-heading"><div><h2>Administrator security</h2><p>Change the password for the account that controls StudySpace Monitor. MFA remains mandatory.</p></div><LockKeyhole size={19}/></div>

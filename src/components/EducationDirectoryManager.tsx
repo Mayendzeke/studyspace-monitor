@@ -23,10 +23,10 @@ const EXPECTED_EMIS_REGION_COUNTS={
   Shiselweni:{publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
 } as const
 const EMIS_2024_REGION_SUMMARY=[
-  {region:'Hhohho',primary:179,high:78},
-  {region:'Lubombo',primary:140,high:72},
-  {region:'Manzini',primary:207,high:98},
-  {region:'Shiselweni',primary:144,high:75},
+  {region:'Hhohho',publicPrimary:163,publicHigh:73,privatePrimary:16,privateHigh:5},
+  {region:'Lubombo',publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2},
+  {region:'Manzini',publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22},
+  {region:'Shiselweni',publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
 ] as const
 const normalizeInstitutionName=(value:string)=>value.trim().toLocaleLowerCase().replace(/\s+/g,' ')
 const institutionForNormalizedName=(name:string,items:Institution[])=>items.find(item=>item.normalized_name===name)
@@ -251,11 +251,15 @@ export default function EducationDirectoryManager(){
   },[institutions])
   const candidateRegionReconciliation=useMemo(()=>EMIS_2024_REGION_SUMMARY.map(summary=>{
     const rows=institutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.region===summary.region)
-    const primarySource=rows.filter(item=>item.institution_type==='primary_school').length
-    const highSource=rows.filter(item=>item.institution_type==='secondary_school').length
+    const nonPrivateRows=rows.filter(item=>item.metadata?.ownership==='non_private')
+    const privateRows=rows.filter(item=>item.metadata?.ownership==='private')
+    const nonPrivatePrimarySource=nonPrivateRows.filter(item=>item.institution_type==='primary_school').length
+    const nonPrivateHighSource=nonPrivateRows.filter(item=>item.institution_type==='secondary_school').length
+    const privatePrimarySource=privateRows.filter(item=>item.institution_type==='primary_school').length
+    const privateHighSource=privateRows.filter(item=>item.institution_type==='secondary_school').length
     const college=rows.filter(item=>item.institution_type==='college').length
     const unclassified=rows.filter(item=>!['primary_school','secondary_school','college'].includes(item.institution_type)).length
-    return {...summary,primarySource,highSource,college,unclassified}
+    return {...summary,nonPrivatePrimarySource,nonPrivateHighSource,privatePrimarySource,privateHighSource,college,unclassified}
   }),[institutions])
   const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)&&item.metadata?.include_in_993_register!==true&&item.metadata?.include_in_993_register!==false),[filteredInstitutions])
   const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
@@ -595,24 +599,28 @@ export default function EducationDirectoryManager(){
         </div>
         <div className="education-directory-source-reconciliation-table-wrap">
           <table>
-            <thead><tr><th scope="col">Region</th><th scope="col">Ministry summary (P / H)</th><th scope="col">Detailed rows (P / H)</th><th scope="col">Additional rows</th></tr></thead>
+            <thead><tr><th scope="col">Region</th><th scope="col">Summary public P / H</th><th scope="col">Source non-private P / H</th><th scope="col">Summary private P / H</th><th scope="col">Source private P / H</th><th scope="col">Other rows</th></tr></thead>
             <tbody>
               {candidateRegionReconciliation.map(row=><tr key={row.region}>
                 <th scope="row">{row.region}</th>
-                <td>{row.primary} / {row.high}</td>
-                <td>{row.primarySource} / {row.highSource}</td>
+                <td>{row.publicPrimary} / {row.publicHigh}</td>
+                <td>{row.nonPrivatePrimarySource} / {row.nonPrivateHighSource}</td>
+                <td>{row.privatePrimary} / {row.privateHigh}</td>
+                <td>{row.privatePrimarySource} / {row.privateHighSource}</td>
                 <td>{row.college} college · {row.unclassified} unclassified</td>
               </tr>)}
               <tr className="education-directory-source-reconciliation-total">
                 <th scope="row">National total</th>
-                <td>670 / 323</td>
-                <td>{candidateReviewCounts.primarySource} / {candidateReviewCounts.highSource}</td>
+                <td>607 / 290</td>
+                <td>607 / 291</td>
+                <td>63 / 33</td>
+                <td>67 / 38</td>
                 <td>{candidateReviewCounts.collegeSource} college · {candidateReviewCounts.unclassified} unclassified</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <small>Detailed rows exceed the Ministry summary by 4 primary and 6 high-school entries, with 1 college and 2 unclassified records retained separately. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
+        <small>Variance: +1 non-private high, +4 private primary and +5 private high entries, plus 1 college and 2 unclassified rows. The PDF does not identify row-level exclusions, so these counts do not justify removing a named school. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       <div className="education-directory-review-actions">

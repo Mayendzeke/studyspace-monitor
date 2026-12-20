@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const navCss = readFileSync(new URL("../src/navigation-experience.css", import.meta.url), "utf8");
 const premium = readFileSync(new URL("../src/monitor-premium-3d.css", import.meta.url), "utf8");
-const premium = readFileSync(new URL("../src/monitor-premium-3d.css", import.meta.url), "utf8");
+
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {

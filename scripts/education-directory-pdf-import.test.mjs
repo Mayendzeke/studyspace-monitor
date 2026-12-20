@@ -224,8 +224,11 @@ test("the EMIS reconciliation view preserves Ministry regional ownership totals 
   assert.match(source,/Lubombo',publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2/);
   assert.match(source,/Manzini',publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22/);
   assert.match(source,/Shiselweni',publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4/);
-  assert.ok(source.includes("Variance: +1 non-private high, +4 private primary and +5 private high entries"));
+  assert.ok(source.includes("1 non-private high, 4 private primary and 4 private high entries"));
   assert.match(source,/no school is excluded automatically/);
+  assert.match(source,/PDF-listed private P \/ H/);
+  assert.match(source,/sourceMismatchTotal/);
+  assert.match(source,/Wisdom Academy High, code 9005/);
   assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
 });
 

@@ -231,7 +231,7 @@ test("the EMIS reconciliation view compares the published 2023 and 2024 summary 
   assert.match(source,/Summary 2024 P \/ H/);
   assert.match(source,/one detailed named-school list without a year column/);
   assert.ok(source.includes("detailed list contains 674 primary and 328 high-school candidates"));
-  assert.match(source,/no school is excluded automatically/);
+  assert.match(source,/no school is excluded automatically/i);
   assert.match(source,/sourceMismatchTotal/);
   assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
 });

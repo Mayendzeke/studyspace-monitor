@@ -291,7 +291,7 @@ test('the Monitor institution manager loads all school and tertiary rows past th
 test('EMIS source-mismatch finalisation guard recognises explicit boolean exclusions', () => {
   const manager = read('src/components/EducationDirectoryManager.tsx');
   const migration = read('supabase/migrations/20261220173754_emis_source_mismatch_server_guard.sql');
-  assert.match(manager, /sourceMismatchRows\\.filter\\(item=>item\\.metadata\\?\\.include_in_993_register!==false\\)/);
+  assert.match(manager, /sourceMismatchRows\.filter\(item=>item\.metadata\?\.include_in_993_register!==false\)/);
   assert.doesNotMatch(manager, /include_in_993_register!=='false'/);
   assert.ok(migration.includes("metadata->>'include_in_993_register' is distinct from 'false'"));
 });

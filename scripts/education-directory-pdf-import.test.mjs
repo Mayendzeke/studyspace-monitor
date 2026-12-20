@@ -196,24 +196,20 @@ test("an administrator can record a single EMIS row decision using the same MFA-
   assert.match(source, /Undecided/);
 });
 
-test("EMIS review progress separates source composition from accepted-school totals", () => {
-  assert.match(source, /primarySource/);
-  assert.match(source, /highSource/);
-  assert.match(source, /collegeSource=candidates\.filter/);
-  assert.match(source, /unclassified=candidates\.filter/);
-  assert.match(source, /EMIS_2024_REGION_SUMMARY/);
+test("EMIS directory summaries distinguish source existence from the annual national totals", () => {
+  assert.match(source, /verifiedEmisEntries=/);
+  assert.match(source, /verifiedEmisOtherEntries=/);
+  assert.match(source, /reconciliationTotals=/);
   assert.match(source, /candidateRegionReconciliation/);
-  assert.match(source, /verifiedEmisEntries/);\n  assert.match(source, /reconciliationTotals/);\n  assert.match(source, /1,005 named EMIS entries/);
-  assert.match(source, /Comparing the Ministry’s 2023 and 2024 summaries with its detailed named-school tables/);
-  assert.match(source, /Summary 2023 P \/ H/);
-  assert.match(source, /Summary 2024 P \/ H/);
+  assert.match(source, /Ministry-listed school directory · existence verification/);
+  assert.match(source, /verifiedEmisEntries\\.length\\.toLocaleString\\(\\)\\} named EMIS entries/);
+  assert.match(source, /Summary 2023 P \\/ H/);
+  assert.match(source, /Summary 2024 P \\/ H/);
   assert.match(source, /detailed named-school list without a year column/);
-  assert.match(source, /Open the Ministry source PDF/);
-  assert.match(source, /674 primary-school names/);
-  assert.match(source, /328 high \/ secondary names/);
+  assert.match(source, /993-school national summary/);
+  assert.match(source, /sourceMismatchTotal/);
+  assert.ok(source.includes("detailed Ministry list contains 674 primary and 328 high / secondary names"));
 });
-
-
 test("batch EMIS review only changes undecided rows while individual controls can amend a prior choice", () => {
   assert.match(source, /include_in_993_register!==true&&item\.metadata\?\.include_in_993_register!==false/);
   assert.match(source, /individual row controls to deliberately change one/);

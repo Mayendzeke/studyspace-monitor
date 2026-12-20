@@ -162,7 +162,9 @@
 
 /* Avoid full-screen GPU blur filters on content. Decorative shadows remain. */
 :root[data-theme="dark"] .ambient,
-:root[data-theme="dark"] .splash-glow{filter:none!important}
+:root[data-theme="dark"] .splash-glow,
+:root[data-theme="dark"] .monitor-splash-glow,
+:root[data-theme="dark"] .studyspace-splash-glow{filter:none!important}
 :root[data-theme="dark"] .glass-panel,
 :root[data-theme="dark"] .modal-backdrop,
 :root[data-theme="dark"] .bottom-note,
@@ -170,7 +172,12 @@
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-:root[data-theme="dark"] .mobile-scrim{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+:root[data-theme="dark"] .mobile-scrim,
+:root[data-theme="dark"] .learner-modal-backdrop,
+:root[data-theme="dark"] .monitor-install-backdrop,
+:root[data-theme="dark"] .monitor-labs-review-backdrop{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
 @media(prefers-reduced-motion:reduce){
   :root[data-theme="dark"] *,:root[data-theme="dark"] *::before,:root[data-theme="dark"] *::after{
     scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important

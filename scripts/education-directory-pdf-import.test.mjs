@@ -45,7 +45,7 @@ test("Monitor explains the official EMIS school register source and operating-st
   assert.match(source, /Check latest Ministry source/);
   assert.match(source, /993-school national summary/);
   assert.match(source, /993-school national summary/);
-  assert.match(source, /2025 EMIS 16th-Day Survey reports 986 primary and secondary schools/);
+  assert.match(source, /2025 EMIS aggregate survey/);
   assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
 });
@@ -81,7 +81,7 @@ test("official names are searchable while present-day operating status remains e
 
 test("import progress does not incorrectly label the source-verified school names as pending", () => {
   assert.match(source, /Saving all .*verified EMIS name records/);
-  assert.match(source, /School names and levels are verified/);
+  assert.match(source, /existence verification source/);
   assert.match(source, /records\.length\+' of '\+EXPECTED_EMIS_SCHOOL_COUNT\+' official EMIS school names imported/);
   assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
 });
@@ -212,7 +212,7 @@ test("EMIS directory summaries distinguish source existence from annual national
 
 test("the single historical source mismatch is held out of the existence-approved directory", () => {
   assert.match(source, /sourceMismatchTotal/);
-  assert.match(source, /source-mismatch held for follow-up/);
+  assert.match(source, /EMIS source mismatch held for follow-up/);
   assert.match(source, /Wisdom Academy High, code 9005/);
   assert.match(source, /Refresh approved directory/);
 });

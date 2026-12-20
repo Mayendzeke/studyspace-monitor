@@ -87,7 +87,7 @@ test("Education Directory exposes approved EMIS names, school filters and source
   assert.match(directory, /officialSchoolInstitutions=schoolInstitutions/);
   assert.ok(directory.includes("metadata?.existence_verified===true"));
   assert.match(directory, /sourceMismatchTotal/);
-  assert.match(directory, /only import a future replacement source/);
+  assert.match(directory, /Only import a future replacement source/);
 });
 test("collapsed Monitor navigation preserves the available content width", () => {
   assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{\s*width:calc\(100% - 76px\)/);

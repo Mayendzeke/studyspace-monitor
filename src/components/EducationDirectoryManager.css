@@ -294,3 +294,32 @@
     min-width:0;
   }
 }
+
+
+/* Regional evidence makes the published 993 vs detailed 1,006-row variance explicit. */
+.education-directory-source-reconciliation{
+  display:grid;
+  gap:10px;
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:var(--panel-strong);
+}
+.education-directory-source-reconciliation-heading{display:grid;gap:5px;min-width:0}
+.education-directory-source-reconciliation-heading strong{font-size:12px;line-height:1.35}
+.education-directory-source-reconciliation-heading p,
+.education-directory-source-reconciliation>small{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.education-directory-source-reconciliation-table-wrap{width:100%;overflow-x:auto}
+.education-directory-source-reconciliation table{width:100%;min-width:760px;border-collapse:collapse;font-size:10px}
+.education-directory-source-reconciliation th,
+.education-directory-source-reconciliation td{padding:8px 7px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;white-space:normal}
+.education-directory-source-reconciliation thead th{color:var(--muted);font-size:9px;font-weight:800}
+.education-directory-source-reconciliation tbody th{font-weight:750}
+.education-directory-source-reconciliation-total th,
+.education-directory-source-reconciliation-total td{border-top:1px solid var(--border);border-bottom:0;font-weight:850}
+.education-directory-source-reconciliation a{color:var(--purple);font-weight:750;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:640px){
+  .education-directory-source-reconciliation{padding:9px}
+  .education-directory-source-reconciliation table{min-width:740px}
+}

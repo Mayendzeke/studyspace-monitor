@@ -183,3 +183,9 @@
     scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important
   }
 }
+
+/* Prevent component-specific dialogs and overlays from applying blur to app screens. */
+:root[data-theme="dark"] :where([class*="backdrop"],[class*="overlay"],.monitor-mobile-bottom-nav){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:root[data-theme="dark"] :where([class*="glow"],.monitor-splash-glow,.studyspace-splash-glow){filter:none!important}

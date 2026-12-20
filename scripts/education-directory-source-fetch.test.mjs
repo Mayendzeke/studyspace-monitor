@@ -26,7 +26,7 @@ test("official source retrieval requires an authenticated active MFA administrat
 test("Monitor offers a one-click source fetch and keeps manual PDF and CSV fallbacks", () => {
   assert.match(manager, /importOfficialEmisPdf/);
   assert.match(manager, /functions\.invoke\('fetch-emis-school-directory'/);
-  assert.match(manager, /Import from official source/);
+  assert.match(manager, /Check latest Ministry source/);
   assert.match(manager, /Upload PDF/);
   assert.match(manager, /Import CSV/);
 });

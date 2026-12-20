@@ -218,12 +218,12 @@ test("batch EMIS review only changes undecided rows while individual controls ca
 });
 
 
-test("the EMIS reconciliation view preserves the Ministry regional totals without inventing row exclusions",()=>{
-  assert.match(source,/Hhohho',primary:179,high:78/);
-  assert.match(source,/Lubombo',primary:140,high:72/);
-  assert.match(source,/Manzini',primary:207,high:98/);
-  assert.match(source,/Shiselweni',primary:144,high:75/);
-  assert.match(source,/Detailed rows exceed the Ministry summary by 4 primary and 6 high-school entries/);
+test("the EMIS reconciliation view preserves Ministry regional ownership totals without inventing row exclusions",()=>{
+  assert.match(source,/Hhohho',publicPrimary:163,publicHigh:73,privatePrimary:16,privateHigh:5/);
+  assert.match(source,/Lubombo',publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2/);
+  assert.match(source,/Manzini',publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22/);
+  assert.match(source,/Shiselweni',publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4/);
+  assert.match(source,/Variance: \\+1 non-private high, \\+4 private primary and \\+5 private high entries/);
   assert.match(source,/no school is excluded automatically/);
   assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
 });

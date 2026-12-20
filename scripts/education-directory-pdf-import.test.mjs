@@ -201,3 +201,11 @@ test("EMIS review progress separates source composition from accepted-school tot
   assert.match(source, /670 primary accepted/);
   assert.match(source, /323 high accepted/);
 });
+
+
+test("batch EMIS review only changes undecided rows while individual controls can amend a prior choice", () => {
+  assert.match(source, /include_in_993_register!==true&&item\.metadata\?\.include_in_993_register!==false/);
+  assert.match(source, /individual row controls to deliberately change one/);
+  assert.match(source, /applyCandidateBatchDecision\(true,\[item\]\)/);
+  assert.match(source, /applyCandidateBatchDecision\(false,\[item\]\)/);
+});

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library } from 'lucide-react'
+import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeft } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import './missing-materials-generator.css'
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
+type SavedMiaConversation = { id: string; title: string; updatedAt: string; messages: ChatMessage[] }
 type AcademicProfile = { id: string; education_level: string | null; grade: string | null; curriculum: string | null; course: string | null }
 type SubjectRow = { learner_id: string; name: string }
 type MiaActivity = 'lesson' | 'assessment' | 'schedule' | 'worksheet' | 'teaching' | 'support' | 'research'
@@ -52,7 +53,17 @@ const initialGuided = (): GuidedDraft => ({
   resourceStyle: 'Low-cost resources', worksheetType: 'Practice worksheet', questionCount: '10',
 })
 const storageKey = (userId: string) => 'studyspace-monitor-mia-chat:' + userId
+const conversationsKey = (userId: string) => 'studyspace-monitor-mia-conversations:' + userId
+function normaliseMessages(value: unknown): ChatMessage[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((item): item is ChatMessage =>
+    !!item && typeof item.id === 'string'
+    && ['user', 'assistant'].includes(item.role)
+    && typeof item.content === 'string'
+  ).slice(-30)
+}
 function loadMessages(userId: string): ChatMessage[] {
+
   try {
     const parsed = JSON.parse(localStorage.getItem(storageKey(userId)) || '[]')
     if (Array.isArray(parsed)) {
@@ -64,6 +75,30 @@ function loadMessages(userId: string): ChatMessage[] {
     }
   } catch { /* Start a clean local conversation if storage is unavailable. */ }
   return []
+}
+function titleForMessages(messages: ChatMessage[]): string {
+  const first = messages.find(message => message.role === 'user')?.content?.trim() || ''
+  return first ? (first.length > 46 ? first.slice(0, 43).trimEnd() + '…' : first) : 'New chat'
+}
+function loadConversations(userId: string): SavedMiaConversation[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(conversationsKey(userId)) || 'null')
+    if (Array.isArray(parsed)) {
+      return parsed.filter((item): item is SavedMiaConversation =>
+        !!item && typeof item.id === 'string' && typeof item.title === 'string'
+        && typeof item.updatedAt === 'string' && Array.isArray(item.messages)
+      ).map(item => ({ ...item, messages: normaliseMessages(item.messages) }))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 40)
+    }
+  } catch { /* Migrate the earlier single-chat store below. */ }
+  const legacy = loadMessages(userId)
+  if (!legacy.length) return []
+  return [{
+    id: 'legacy-' + userId,
+    title: titleForMessages(legacy),
+    updatedAt: new Date().toISOString(),
+    messages: legacy,
+  }]
 }
 function withTimeout<T>(operation: Promise<T>, timeoutMs: number, message: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -117,6 +152,10 @@ const unique = (values: (string | null | undefined)[]) => Array.from(new Set(val
 export default function MiaStudio() {
   const [userId, setUserId] = useState('')
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [conversations, setConversations] = useState<SavedMiaConversation[]>([])
+  const [selectedConversationId, setSelectedConversationId] = useState('')
+  const [conversationSearch, setConversationSearch] = useState('')
+  const [historyOpen, setHistoryOpen] = useState(() => window.matchMedia('(min-width: 900px)').matches)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -165,7 +204,12 @@ export default function MiaStudio() {
       if (!alive) return
       if (authError || !data.user) { setError('Sign in again to use MIΛ.'); return }
       setUserId(data.user.id)
-      setMessages(loadMessages(data.user.id))
+      const savedConversations = loadConversations(data.user.id)
+      setConversations(savedConversations)
+      if (savedConversations[0]) {
+        setSelectedConversationId(savedConversations[0].id)
+        setMessages(savedConversations[0].messages)
+      }
       if (!profileError) setProfiles((profileData ?? []) as AcademicProfile[])
       else setProfileNotice('Some learner profile options could not be loaded. Standard education-level options are still available.')
       if (!subjectsError) setSubjectRows(((subjectsData ?? []) as SubjectRow[]).filter(row => !!row.name?.trim()))
@@ -198,9 +242,70 @@ export default function MiaStudio() {
 
   const saveMessages = (next: ChatMessage[]) => {
     setMessages(next)
-    if (userId) {
-      try { localStorage.setItem(storageKey(userId), JSON.stringify(next.slice(-30))) }
-      catch { /* The conversation remains available for this session. */ }
+    if (!userId) return
+    const id = selectedConversationId || crypto.randomUUID()
+    setSelectedConversationId(id)
+    const existing = conversations.find(item => item.id === id)
+    const firstUserMessage = next.find(item => item.role === 'user')?.content || ''
+    const title = existing?.title && existing.title !== 'New chat'
+      ? existing.title
+      : titleForMessages(firstUserMessage ? [{ id: 'title', role: 'user', content: firstUserMessage }] : next)
+    const saved: SavedMiaConversation = {
+      id,
+      title,
+      updatedAt: new Date().toISOString(),
+      messages: next.slice(-30),
+    }
+    const updated = [saved, ...conversations.filter(item => item.id !== id)]
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 40)
+    setConversations(updated)
+    try {
+      localStorage.setItem(conversationsKey(userId), JSON.stringify(updated))
+      localStorage.setItem(storageKey(userId), JSON.stringify(next.slice(-30)))
+    } catch { /* The current conversation remains available for this session. */ }
+  }
+
+  const startNewConversation = () => {
+    if (busy) return
+    const fresh: SavedMiaConversation = {
+      id: crypto.randomUUID(), title: 'New chat', updatedAt: new Date().toISOString(), messages: [],
+    }
+    const updated = [fresh, ...conversations].slice(0, 40)
+    setConversations(updated)
+    setSelectedConversationId(fresh.id)
+    setMessages([])
+    setDraft('')
+    setError('')
+    setLessonHandoff(null)
+    setHomeworkHandoff(null)
+    try { if (userId) localStorage.setItem(conversationsKey(userId), JSON.stringify(updated)) } catch { /* Session remains usable. */ }
+    inputRef.current?.focus()
+  }
+
+  const openSavedConversation = (conversation: SavedMiaConversation) => {
+    if (busy || conversation.id === selectedConversationId) return
+    setSelectedConversationId(conversation.id)
+    setMessages(conversation.messages)
+    setDraft('')
+    setError('')
+    setLessonHandoff(null)
+    setHomeworkHandoff(null)
+    setActiveGuide(null)
+  }
+
+  const deleteSavedConversation = (id: string) => {
+    if (busy) return
+    const updated = conversations.filter(item => item.id !== id)
+    setConversations(updated)
+    try { if (userId) localStorage.setItem(conversationsKey(userId), JSON.stringify(updated)) } catch { /* The visible list is still updated. */ }
+    if (id === selectedConversationId) {
+      const next = updated[0]
+      setSelectedConversationId(next?.id || '')
+      setMessages(next?.messages || [])
+      setDraft('')
+      setError('')
+      setLessonHandoff(null)
+      setHomeworkHandoff(null)
     }
   }
 
@@ -364,6 +469,8 @@ export default function MiaStudio() {
   const clearConversation = () => {
     saveMessages([])
     setError('')
+    setLessonHandoff(null)
+    setHomeworkHandoff(null)
   }
 
   return (
@@ -397,18 +504,29 @@ export default function MiaStudio() {
         {providerHealth.providerNotice && <p>{providerHealth.providerNotice}</p>}
       </div>}
       {providerHealthError && <p className="mia-error" role="alert">{providerHealthError}</p>}
-      <MissingMaterialsGenerator />
-
-      <div className="mia-capabilities">
-        <article><BookOpen size={18}/><strong>Lesson preparation</strong><span>Objectives, timed teaching steps, learner activities, differentiation and checks for understanding.</span></article>
-        <article><Brain size={18}/><strong>Assessments</strong><span>Quizzes, class tests, exam practice, answer keys and marking guidance.</span></article>
-        <article><GraduationCap size={18}/><strong>Learner support</strong><span>Targeted intervention ideas, revision plans and support for difficult topics.</span></article>
-        <article><MessageCircle size={18}/><strong>StudySpace guidance</strong><span>Help with teaching workflows, classroom preparation and practical admin questions.</span></article>
-      </div>
-
-      <div className="mia-workspace">
+      <div className={"mia-workspace mia-chat-workspace" + (historyOpen ? " history-open" : " history-collapsed")}>
+        <aside className="mia-chat-history" aria-label="MIΛ conversation history">
+          <div className="mia-chat-history-top"><div><span>YOUR WORKSPACE</span><strong>Conversations</strong></div><button type="button" className="mia-history-new" onClick={startNewConversation} disabled={busy} aria-label="Start a new conversation" title="New chat"><Plus size={17}/></button></div>
+          <label className="mia-chat-history-search"><Search size={15}/><input value={conversationSearch} onChange={event => setConversationSearch(event.target.value)} placeholder="Search conversations…" aria-label="Search MIΛ conversations"/></label>
+          <div className="mia-chat-history-label"><span>RECENT</span><span>{conversations.length}</span></div>
+          <div className="mia-chat-history-list">
+            {conversations.filter(item => item.title.toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase())).map(item => (
+              <div className={"mia-chat-history-row" + (item.id === selectedConversationId ? " is-active" : "")} key={item.id}>
+                <button type="button" className="mia-chat-history-open" onClick={() => openSavedConversation(item)} disabled={busy} title={item.title}>
+                  <MessageCircle size={15}/>
+                  <span><strong>{item.title}</strong><small><Clock3 size={11}/> {new Date(item.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></span>
+                </button>
+                <button type="button" className="mia-chat-history-delete" onClick={() => deleteSavedConversation(item.id)} disabled={busy} aria-label={"Delete " + item.title} title="Delete conversation"><Trash2 size={13}/></button>
+              </div>
+            ))}
+            {!conversations.length && <p className="mia-chat-history-empty">Your saved conversations will appear here.</p>}
+            {!!conversations.length && !conversations.some(item => item.title.toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase())) && <p className="mia-chat-history-empty">No conversations match your search.</p>}
+          </div>
+          <div className="mia-chat-history-footer"><span className="mia-history-status-dot"/><span>Saved on this Monitor device</span></div>
+        </aside>
+        <section className="mia-chat-main-column">
         <div className="mia-chat-heading">
-          <div><strong><Bot size={18}/> MIΛ conversation</strong><small>Choose a guided task below, or type a custom request when you need to.</small></div>
+          <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeft size={17}/></button><span><strong><Bot size={18}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
           <div className="mia-chat-tools">
             <button type="button" className="secondary-button" onClick={() => void checkProviderHealth()} disabled={checkingProviders || !userId}><Activity size={14}/>{checkingProviders ? 'Checking AI…' : 'Test AI providers'}</button>
             <button type="button" className="secondary-button" onClick={clearConversation}><Trash2 size={14}/> Clear chat</button>
@@ -461,7 +579,15 @@ export default function MiaStudio() {
           </div>
         </form>
         <p className="mia-disclaimer">Guided choices use academic profile details and registered subjects already in StudySpace. Only selected academic details, the topic and task settings are included in a guided request; learner names and IDs are not sent. MIΛ does not change accounts, subscriptions, timetables or assessments. Review generated teaching material before sharing it.</p>
+        </section>
       </div>
+      <div className="mia-capabilities">
+        <article><BookOpen size={18}/><strong>Lesson preparation</strong><span>Objectives, timed teaching steps, learner activities, differentiation and checks for understanding.</span></article>
+        <article><Brain size={18}/><strong>Assessments</strong><span>Quizzes, class tests, exam practice, answer keys and marking guidance.</span></article>
+        <article><GraduationCap size={18}/><strong>Learner support</strong><span>Targeted intervention ideas, revision plans and support for difficult topics.</span></article>
+        <article><MessageCircle size={18}/><strong>StudySpace guidance</strong><span>Help with teaching workflows, classroom preparation and practical admin questions.</span></article>
+      </div>
+      <MissingMaterialsGenerator />
 
       {activeGuide && (
         <div className="mia-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setActiveGuide(null) }}>

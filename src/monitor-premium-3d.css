@@ -1,0 +1,191 @@
+/* Study Space Monitor — dark, layered workspace surfaces.
+   This stylesheet intentionally uses solid surfaces instead of backdrop blur so
+   text remains crisp on integrated and lower-power displays. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --surface:#0A1931;
+  --surface-soft:#142B4A;
+  --ink:#F3F6FC;
+  --muted:#B5C4D9;
+  --page-bg:#0A1931;
+  --panel:#102343;
+  --panel-strong:#162B4B;
+  --border:rgba(217,225,239,.18);
+  --text:#F3F6FC;
+  --purple:#A99AFB;
+  --purple-dark:#927DF5;
+  --blue:#A99AFB;
+  --mint:#70D7B6;
+  --danger:#FF9CA8;
+  --raised:0 18px 40px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.06),inset 0 -1px 0 rgba(0,0,0,.16);
+  --raised-small:0 8px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.055);
+  --inset:inset 3px 3px 9px rgba(0,0,0,.3),inset -2px -2px 8px rgba(255,255,255,.035);
+  background:#0A1931;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] .main-area{background:#0A1931;color:#F3F6FC}
+:root[data-theme="dark"] :where(h1,h2,h3,h4,strong,label,legend,th){color:#F3F6FC}
+:root[data-theme="dark"] :where(p,small,figcaption,.page-subtitle,.breadcrumb,.subtle-note){color:var(--muted)}
+:root[data-theme="dark"] :where(input,select,textarea){
+  background-color:#0D203B;
+  color:#F3F6FC;
+  border-color:rgba(217,225,239,.22);
+  caret-color:#70D7B6;
+}
+:root[data-theme="dark"] :where(input,select,textarea)::placeholder{color:#9EB0C9;opacity:1}
+:root[data-theme="dark"] :where(option){background:#102343;color:#F3F6FC}
+:root[data-theme="dark"] :where(button,a):focus-visible{outline:3px solid rgba(169,154,251,.9);outline-offset:3px}
+:root[data-theme="dark"] .sidebar{
+  background:linear-gradient(180deg,#112744 0%,#0A1931 100%);
+  border-right-color:rgba(217,225,239,.15);
+  box-shadow:12px 0 36px rgba(0,0,0,.22),inset -1px 0 0 rgba(255,255,255,.035);
+}
+:root[data-theme="dark"] .brand-mark,
+:root[data-theme="dark"] .settings-symbol,
+:root[data-theme="dark"] .stat-icon,
+:root[data-theme="dark"] .quick-icon,
+:root[data-theme="dark"] .large-empty-icon{
+  background:linear-gradient(145deg,#1C385C,#102343);
+  box-shadow:0 9px 18px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.11),inset 0 -2px 3px rgba(0,0,0,.22);
+}
+:root[data-theme="dark"] .brand-copy strong,
+:root[data-theme="dark"] .workspace-copy strong,
+:root[data-theme="dark"] .profile-copy strong,
+:root[data-theme="dark"] .breadcrumb strong,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .stat-value,
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] .quick-action strong,
+:root[data-theme="dark"] .settings-row strong{color:#F3F6FC}
+:root[data-theme="dark"] .brand-copy small,
+:root[data-theme="dark"] .workspace-copy small,
+:root[data-theme="dark"] .profile-copy small,
+:root[data-theme="dark"] .nav-label,
+:root[data-theme="dark"] .breadcrumb,
+:root[data-theme="dark"] .stat-top,
+:root[data-theme="dark"] .stat-detail,
+:root[data-theme="dark"] .page-subtitle,
+:root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .quick-action small,
+:root[data-theme="dark"] .settings-row p{color:#B5C4D9}
+:root[data-theme="dark"] .nav-item{color:#BDCAE0}
+:root[data-theme="dark"] .nav-item.active{
+  color:#F3F6FC;
+  background:linear-gradient(110deg,rgba(169,154,251,.19),rgba(112,215,182,.055));
+  box-shadow:inset 3px 0 0 #A99AFB,0 7px 17px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] .topbar{
+  background:#0C203B!important;
+  background-color:#0C203B!important;
+  border-bottom-color:rgba(217,225,239,.14);
+  box-shadow:0 8px 20px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .settings-card,
+:root[data-theme="dark"] .activity-panel,
+:root[data-theme="dark"] .quick-panel,
+:root[data-theme="dark"] .help-card{
+  border:1px solid rgba(217,225,239,.15);
+  background:linear-gradient(145deg,#162D4C 0%,#0E2240 65%,#0C1D36 100%);
+  box-shadow:0 16px 34px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.22);
+}
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .settings-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+:root[data-theme="dark"] .stat-card:hover,
+:root[data-theme="dark"] .panel:hover,
+:root[data-theme="dark"] .settings-card:hover{
+  border-color:rgba(169,154,251,.3);
+  box-shadow:0 20px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.09);
+}
+:root[data-theme="dark"] .setup-banner,
+:root[data-theme="dark"] .warning-banner,
+:root[data-theme="dark"] .security-note,
+:root[data-theme="dark"] .subtle-button,
+:root[data-theme="dark"] .connection-pill{
+  background:linear-gradient(145deg,#1A3456,#122744);
+  border-color:rgba(217,225,239,.16);
+  color:#DDE7F5;
+}
+:root[data-theme="dark"] .primary-button{
+  color:#101D36;
+  background:linear-gradient(145deg,#B8ACFF,#8979EE);
+  border:1px solid rgba(221,215,255,.38);
+  box-shadow:0 10px 20px rgba(76,58,168,.25),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 3px rgba(55,43,123,.22);
+}
+:root[data-theme="dark"] .secondary-button,
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .theme-switch{
+  color:#E9EEF8;
+  background:linear-gradient(145deg,#193456,#102440);
+  border:1px solid rgba(217,225,239,.17);
+  box-shadow:0 6px 14px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.075);
+}
+:root[data-theme="dark"] .primary-button:hover,
+:root[data-theme="dark"] .secondary-button:hover,
+:root[data-theme="dark"] .icon-button:hover{transform:translateY(-2px)}
+:root[data-theme="dark"] .primary-button:active,
+:root[data-theme="dark"] .secondary-button:active,
+:root[data-theme="dark"] .icon-button:active{transform:translateY(0) scale(.985)}
+:root[data-theme="dark"] .page-footer,
+:root[data-theme="dark"] .sidebar-profile,
+:root[data-theme="dark"] .settings-divider,
+:root[data-theme="dark"] .quick-action{border-color:rgba(217,225,239,.15)}
+:root[data-theme="dark"] .mobile-scrim{background:rgba(2,8,20,.78)}
+:root[data-theme="dark"] .monitor-mobile-bottom-nav{
+  background:linear-gradient(145deg,#183251,#0A1931)!important;
+  border-color:rgba(217,225,239,.2)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+:root[data-theme="dark"] .monitor-mobile-bottom-nav button{color:#C8D5E8}
+:root[data-theme="dark"] .monitor-mobile-bottom-nav button.active{color:#D8D0FF;background:rgba(169,154,251,.14)}
+:root[data-theme="dark"] .platform-legal-footer{color:#9DB0CA}
+:root[data-theme="dark"] .mia-provider-banner,
+:root[data-theme="dark"] .mia-provider-health-panel,
+:root[data-theme="dark"] .mia-guided-dialog,
+:root[data-theme="dark"] .mia-lesson-handoff{
+  color:#F3F6FC;
+  background:linear-gradient(145deg,#193455,#102541);
+  border-color:rgba(217,225,239,.19);
+  box-shadow:0 16px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
+}
+:root[data-theme="dark"] .mia-provider-banner strong,
+:root[data-theme="dark"] .mia-provider-health-panel strong,
+:root[data-theme="dark"] .mia-guided-dialog strong,
+:root[data-theme="dark"] .mia-lesson-handoff strong{color:#F3F6FC}
+:root[data-theme="dark"] .mia-provider-banner span,
+:root[data-theme="dark"] .mia-provider-health-panel small,
+:root[data-theme="dark"] .mia-guided-dialog p,
+:root[data-theme="dark"] .mia-guided-hint{color:#BDCAE0}
+
+/* Avoid full-screen GPU blur filters on content. Decorative shadows remain. */
+:root[data-theme="dark"] .ambient,
+:root[data-theme="dark"] .splash-glow,
+:root[data-theme="dark"] .monitor-splash-glow,
+:root[data-theme="dark"] .studyspace-splash-glow{filter:none!important}
+:root[data-theme="dark"] .glass-panel,
+:root[data-theme="dark"] .modal-backdrop,
+:root[data-theme="dark"] .bottom-note,
+:root[data-theme="dark"] .connection-toast{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+:root[data-theme="dark"] .mobile-scrim,
+:root[data-theme="dark"] .learner-modal-backdrop,
+:root[data-theme="dark"] .monitor-install-backdrop,
+:root[data-theme="dark"] .monitor-labs-review-backdrop{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme="dark"] *,:root[data-theme="dark"] *::before,:root[data-theme="dark"] *::after{
+    scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important
+  }
+}
+
+/* Prevent component-specific dialogs and overlays from applying blur to app screens. */
+:root[data-theme="dark"] :where([class*="backdrop"],[class*="overlay"],.monitor-mobile-bottom-nav){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+:root[data-theme="dark"] :where([class*="glow"],.monitor-splash-glow,.studyspace-splash-glow){filter:none!important}

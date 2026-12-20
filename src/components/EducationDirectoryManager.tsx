@@ -584,7 +584,7 @@ export default function EducationDirectoryManager(){
       <article><strong>{verifiedEmisEntries.length.toLocaleString()}</strong><span>Ministry-listed entries · existence verified</span></article>
       <article><strong>{primarySchoolCount.toLocaleString()}</strong><span>Primary-school names in detailed list</span></article>
       <article><strong>{highSchoolCount.toLocaleString()}</strong><span>High / secondary names in detailed list</span></article>
-      <article><strong>{verifiedEmisOtherEntries.length.toLocaleString()}</strong><span>Other EMIS entries · level to be confirmed</span></article>
+      <article><strong>{verifiedEmisOtherEntries.length.toLocaleString()}</strong><span>College / unclassified EMIS entries</span></article>
       <article><strong>{emisCandidateInstitutions.length.toLocaleString()}</strong><span>Source mismatches held for follow-up</span></article>
     </div>
     <div className="education-directory-tabs"><button className={view==='institutions'?'active':''} onClick={()=>setView('institutions')}><Building2 size={15}/> Institutions</button><button className={view==='curriculum'?'active':''} onClick={()=>setView('curriculum')}><BookOpen size={15}/> Subjects &amp; programmes</button></div>

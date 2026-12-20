@@ -85,7 +85,7 @@ test("Education Directory exposes approved EMIS names, school filters and source
   assert.match(directory, /current operation/);
   assert.match(directory, /993-school national summary/);
   assert.match(directory, /officialSchoolInstitutions=schoolInstitutions/);
-  assert.match(directory, /metadata\\?\\.existence_verified===true/);
+  assert.ok(directory.includes("metadata?.existence_verified===true"));
   assert.match(directory, /sourceMismatchTotal/);
   assert.match(directory, /only import a future replacement source/);
 });

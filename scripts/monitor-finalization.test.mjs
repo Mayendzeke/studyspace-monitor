@@ -295,3 +295,10 @@ test('EMIS source-mismatch finalisation guard recognises explicit boolean exclus
   assert.doesNotMatch(manager, /include_in_993_register!=='false'/);
   assert.ok(migration.includes("metadata->>'include_in_993_register' is distinct from 'false'"));
 });
+
+
+test('Learner management displays the configured seven-day free trial accurately', () => {
+  const page = read('src/components/LearnersPage.tsx');
+  assert.match(page, /7-day free trial/);
+  assert.doesNotMatch(page, /48-hour trial/);
+});

@@ -274,7 +274,7 @@ test('Monitor exposes the education directory for school imports and curriculum 
   assert.match(app, /'Education directory'/);
   assert.match(app, /page === 'Education directory' && <EducationDirectoryManager \/>/);
   assert.match(app, /title:"ACADEMICS",labels:\[[^\]]*Education directory/);
-  assert.match(manager, /Import from official source/);
+  assert.match(manager, /Refresh approved directory/);
   assert.match(manager, /Upload PDF/);
   assert.match(manager, /Import reconciliation CSV/);
   assert.match(manager, /Subjects &amp; programmes/);

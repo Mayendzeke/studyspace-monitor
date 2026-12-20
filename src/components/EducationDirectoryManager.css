@@ -343,3 +343,13 @@
   color:var(--warning,#b8822e);
   font-weight:850;
 }
+
+
+/* Directory verification summary: source existence is distinct from active operation. */
+.education-directory-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.education-directory-stats article{min-width:0}
+.education-directory-stats strong{font-variant-numeric:tabular-nums}
+.education-directory-import-primary{flex:1 1 190px}
+.education-directory-review-hint{display:block;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--panel-strong)}
+@media(max-width:760px){.education-directory-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.education-directory-stats{grid-template-columns:1fr}.education-directory-stats article{grid-template-columns:minmax(0,1fr) auto;align-items:center}.education-directory-stats article span{grid-column:1/-1}}

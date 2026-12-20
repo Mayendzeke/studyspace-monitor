@@ -12,7 +12,7 @@ test("Monitor can fetch the official EMIS PDF automatically and retain manual PD
   assert.match(source, /pdf\.numPages/);
   assert.match(source, /school_code:row\.code\|\|null/);
   assert.match(source, /verification_status:'verified'/);
-  assert.match(source, /Import from official source/);
+  assert.match(source, /Check latest Ministry source/);
   assert.match(source, /Upload PDF/);
   assert.match(source, /Import reconciliation CSV/);
   assert.match(source, /studyspace_institutions/);
@@ -42,10 +42,10 @@ test("EMIS import preserves region and school level from the official section he
 });
 
 test("Monitor explains the official EMIS school register source and operating-status limitation", () => {
-  assert.match(source, /Import from official source/);
-  assert.match(source, /993 school names/);
-  assert.match(source, /993 school names/);
-  assert.match(source, /2025 EMIS 16th-Day Survey reports 986 primary and secondary schools/);
+  assert.match(source, /Check latest Ministry source/);
+  assert.match(source, /993-school national summary/);
+  assert.match(source, /993-school national summary/);
+  assert.match(source, /2025 EMIS aggregate survey/);
   assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
 });
@@ -81,7 +81,7 @@ test("official names are searchable while present-day operating status remains e
 
 test("import progress does not incorrectly label the source-verified school names as pending", () => {
   assert.match(source, /Saving all .*verified EMIS name records/);
-  assert.match(source, /School names and levels are verified/);
+  assert.match(source, /existence_verified/);
   assert.match(source, /records\.length\+' of '\+EXPECTED_EMIS_SCHOOL_COUNT\+' official EMIS school names imported/);
   assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
 });
@@ -196,44 +196,25 @@ test("an administrator can record a single EMIS row decision using the same MFA-
   assert.match(source, /Undecided/);
 });
 
-test("EMIS review progress separates source composition from accepted-school totals", () => {
-  assert.match(source, /primarySource/);
-  assert.match(source, /highSource/);
-  assert.match(source, /collegeSource=candidates\.filter/);
-  assert.match(source, /unclassified=candidates\.filter/);
-  assert.match(source, /EMIS_2024_REGION_SUMMARY/);
+test("EMIS directory summaries distinguish source existence from annual national totals", () => {
+  assert.match(source, /verifiedEmisEntries=/);
+  assert.match(source, /verifiedEmisOtherEntries=/);
+  assert.match(source, /reconciliationTotals=/);
   assert.match(source, /candidateRegionReconciliation/);
-  assert.match(source, /Candidate CSV composition:/);
-  assert.match(source, /Comparing the Ministry’s 2023 and 2024 summaries with its detailed named-school tables/);
-  assert.match(source, /Summary 2023 P \/ H/);
-  assert.match(source, /Summary 2024 P \/ H/);
-  assert.match(source, /detailed named-school list without a year column/);
-  assert.match(source, /Open the Ministry source PDF/);
-  assert.match(source, /670 primary accepted/);
-  assert.match(source, /323 high accepted/);
+  assert.match(source, /Ministry-listed school directory · existence verification/);
+  assert.ok(source.includes("{verifiedEmisEntries.length.toLocaleString()} named EMIS entries"));
+  assert.ok(source.includes("Summary 2023 P / H"));
+  assert.ok(source.includes("Summary 2024 P / H"));
+  assert.match(source, /993-school national summary/);
+  assert.match(source, /sourceMismatchTotal/);
+  assert.ok(source.includes("The detailed Ministry list contains 674 primary and 328 high / secondary names."));
 });
 
-
-test("batch EMIS review only changes undecided rows while individual controls can amend a prior choice", () => {
-  assert.match(source, /include_in_993_register!==true&&item\.metadata\?\.include_in_993_register!==false/);
-  assert.match(source, /individual row controls to deliberately change one/);
-  assert.match(source, /applyCandidateBatchDecision\(true,\[item\]\)/);
-  assert.match(source, /applyCandidateBatchDecision\(false,\[item\]\)/);
-});
-
-
-test("the EMIS reconciliation view compares the published 2023 and 2024 summary totals against unyearmarked detailed rows",()=>{
-  assert.match(source,/Hhohho',publicPrimary2023:162,publicHigh2023:73,privatePrimary2023:19,privateHigh2023:7/);
-  assert.match(source,/Lubombo',publicPrimary2023:133,publicHigh2023:68,privatePrimary2023:5,privateHigh2023:3/);
-  assert.match(source,/Manzini',publicPrimary2023:168,publicHigh2023:75,privatePrimary2023:38,privateHigh2023:23/);
-  assert.match(source,/Shiselweni',publicPrimary2023:142,publicHigh2023:70,privatePrimary2023:2,privateHigh2023:4/);
-  assert.match(source,/Summary 2023 P \/ H/);
-  assert.match(source,/Summary 2024 P \/ H/);
-  assert.match(source,/one detailed named-school list without a year column/);
-  assert.ok(source.includes("detailed list contains 674 primary and 328 high-school candidates"));
-  assert.match(source,/no school is excluded automatically/i);
-  assert.match(source,/sourceMismatchTotal/);
-  assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
+test("the single historical source mismatch is held out of the existence-approved directory", () => {
+  assert.match(source, /sourceMismatchTotal/);
+  assert.match(source, /EMIS source mismatch held for follow-up/);
+  assert.match(source, /Wisdom Academy High, code 9005/);
+  assert.match(source, /Refresh approved directory/);
 });
 
 test("a source entry explicitly named Metropolitan College is classified outside primary and high-school totals",()=>{

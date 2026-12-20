@@ -33,6 +33,17 @@ function buildEmisReconciliationCsv(rows:EmisPdfRow[]){
   const body=rows.map((row,index)=>['EMIS-2023-24-'+String(index+1).padStart(4,'0'),row.code,row.name,row.name,row.educationLevel||'',row.region||'',row.ownership,row.postalAddress||'',row.town||'',row.telephone||'',row.cellPhone||'',row.inkhundla||'',row.schoolType||'',row.urbanRural||'','yes','','Retained as an EMIS source candidate. Individual inclusion in the 993 summary and current operating status are not confirmed; administrator review required.'])
   return '\uFEFF'+[headers,...body].map(row=>row.map(csvExportCell).join(',')).join('\r\n')
 }
+
+function buildEmisCandidateReviewCsv(rows:Institution[]){
+  const headers=['source_row_id','school_code','name','source_display_name','institution_type','region','ownership','postal_address','town','telephone','mobile_phone','inkhundla','school_type','urban_rural','import_candidate_for_review','include_in_993_register','review_note']
+  const sorted=[...rows].sort((a,b)=>String(a.metadata?.source_row_id||'').localeCompare(String(b.metadata?.source_row_id||'')))
+  const body=sorted.map(item=>{
+    const metadata=item.metadata||{}
+    const decision=metadata.include_in_993_register
+    return [metadata.source_row_id,metadata.school_code,item.name,metadata.source_display_name||item.name,item.institution_type,item.region,metadata.ownership,item.postal_address,item.town,item.telephone,item.mobile_phone,metadata.inkhundla,metadata.school_type,metadata.urban_rural,'yes',decision===true?'yes':decision===false?'no':'',metadata.review_note]
+  })
+  return '\uFEFF'+[headers,...body].map(row=>row.map(csvExportCell).join(',')).join('\r\n')
+}
 async function readEmisSchoolPdf(file:File,onProgress:(message:string)=>void):Promise<{rows:EmisPdfRow[];unresolvedPrivateRows:EmisUnresolvedPrivateRow[]}> {
   const bytes=new Uint8Array(await file.arrayBuffer())
   const pdf=await pdfjs.getDocument({data:bytes}).promise

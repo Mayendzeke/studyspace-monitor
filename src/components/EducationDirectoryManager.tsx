@@ -233,7 +233,7 @@ export default function EducationDirectoryManager(){
       unclassified:candidates.length-primarySource-highSource
     }
   },[institutions])
-  const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)),[filteredInstitutions])
+  const filteredCandidateRows=useMemo(()=>filteredInstitutions.filter(item=>item.metadata?.dataset==='emis_school_directory_candidates'&&item.verification_status==='needs_review'&&Boolean(item.metadata?.source_row_id)&&item.metadata?.include_in_993_register!==true&&item.metadata?.include_in_993_register!==false),[filteredInstitutions])
   const canFinalizeEmisRegister=candidateReviewCounts.total===1006&&candidateReviewCounts.undecided===0&&candidateReviewCounts.included===993&&candidateReviewCounts.excluded===13&&candidateReviewCounts.primary===670&&candidateReviewCounts.high===323
 
   const downloadEmisCandidateReviewSheet=()=>{
@@ -556,18 +556,18 @@ export default function EducationDirectoryManager(){
       <div className="education-directory-review-heading">
         <strong>EMIS national register review</strong>
         <span>{candidateReviewCounts.included} include · {candidateReviewCounts.excluded} exclude · {candidateReviewCounts.undecided} undecided</span>
-        <small>Use the type, region, town and ownership filters above to review a whole group at once. Batch decisions are recorded with your reason and do not publish any school by themselves.</small>
+        <small>Use the type, region, town and ownership filters above to review undecided rows as a group. Group actions never overwrite a prior decision; use the individual row controls to deliberately change one. All decisions require a reason and do not publish any school by themselves.</small>
       </div>
       <div className="education-directory-review-counts">
-        <span>{filteredCandidateRows.length.toLocaleString()} review candidates in the current filtered group</span>
+        <span>{filteredCandidateRows.length.toLocaleString()} undecided candidates in the current filtered group</span>
         <span>{candidateReviewCounts.primary}/670 primary accepted · {candidateReviewCounts.high}/323 high accepted</span>
         <span>Source composition: {candidateReviewCounts.primarySource} primary · {candidateReviewCounts.highSource} high · {candidateReviewCounts.unclassified} unclassified</span>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       <div className="education-directory-review-actions">
         <button type="button" className="secondary" disabled={batchReviewBusy||candidateReviewCounts.total!==1006} onClick={downloadEmisCandidateReviewSheet}><Download size={14}/> Download 1,006-row review sheet</button>
-        <button type="button" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(true)}>Include filtered group</button>
-        <button type="button" className="secondary" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(false)}>Exclude filtered group</button>
+        <button type="button" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(true)}>Include undecided filtered group</button>
+        <button type="button" className="secondary" disabled={batchReviewBusy||filteredCandidateRows.length===0||batchReviewNote.trim().length<5} onClick={()=>void applyCandidateBatchDecision(false)}>Exclude undecided filtered group</button>
         <button type="button" className="complete" disabled={batchReviewBusy||!canFinalizeEmisRegister} onClick={()=>void finalizeEmisRegister()}>Finalise exact 993 register</button>
       </div>
       {!canFinalizeEmisRegister&&<small className="education-directory-review-hint">Finalisation unlocks only after all 1,006 source rows have yes/no decisions and the accepted set is exactly 670 primary plus 323 high schools, with 13 excluded rows preserved.</small>}

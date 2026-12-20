@@ -311,7 +311,7 @@
 .education-directory-source-reconciliation-heading p,
 .education-directory-source-reconciliation>small{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
 .education-directory-source-reconciliation-table-wrap{width:100%;overflow-x:auto}
-.education-directory-source-reconciliation table{width:100%;min-width:520px;border-collapse:collapse;font-size:10px}
+.education-directory-source-reconciliation table{width:100%;min-width:760px;border-collapse:collapse;font-size:10px}
 .education-directory-source-reconciliation th,
 .education-directory-source-reconciliation td{padding:8px 7px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;white-space:normal}
 .education-directory-source-reconciliation thead th{color:var(--muted);font-size:9px;font-weight:800}
@@ -321,5 +321,5 @@
 .education-directory-source-reconciliation a{color:var(--purple);font-weight:750;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:640px){
   .education-directory-source-reconciliation{padding:9px}
-  .education-directory-source-reconciliation table{min-width:500px}
+  .education-directory-source-reconciliation table{min-width:740px}
 }

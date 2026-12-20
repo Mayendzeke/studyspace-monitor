@@ -124,7 +124,7 @@ begin
   update public.studyspace_institutions
      set verification_status = 'verified',
          registration_status = 'School name and level included in the 2023/2024 EMIS national register; current operating status has not been independently confirmed.',
-         notes = concat_ws(E'\\n', nullif(notes, ''), 'Accepted into the 993-row register after administrator reconciliation. This verifies the source-list entry and level only, not the school''s current operating status.'),
+         notes = concat_ws(E'\n', nullif(notes, ''), 'Accepted into the 993-row register after administrator reconciliation. This verifies the source-list entry and level only, not the school''s current operating status.'),
          metadata = coalesce(metadata, '{}'::jsonb) ||
            jsonb_build_object(
              'dataset', 'emis_school_directory',
@@ -140,7 +140,7 @@ begin
   update public.studyspace_institutions
      set verification_status = 'needs_review',
          registration_status = 'Source candidate excluded from the accepted 993-row register after administrator reconciliation; current operating status remains unconfirmed.',
-         notes = concat_ws(E'\\n', nullif(notes, ''), 'Preserved as an excluded source candidate after administrator reconciliation; no record was deleted.'),
+         notes = concat_ws(E'\n', nullif(notes, ''), 'Preserved as an excluded source candidate after administrator reconciliation; no record was deleted.'),
          metadata = coalesce(metadata, '{}'::jsonb) ||
            jsonb_build_object(
              'accepted_in_993_register', false,

@@ -234,3 +234,32 @@ test("a source entry explicitly named Metropolitan College is classified outside
   assert.match(source,/return normalized==='other'&&/);
   assert.match(source,/collegeSource=candidates\.filter/);
 });
+
+
+test("source reconciliation flags are preserved in the 1,006-row review export",()=>{
+  assert.match(source,/source_reconciliation_status/);
+  assert.match(source,/source_reconciliation_reason/);
+  assert.match(source,/metadata\.source_reconciliation_status/);
+  assert.match(source,/metadata\.source_reconciliation_reason/);
+});
+
+test("source mismatch candidates are excluded from bulk include/exclude groups and cannot be included individually",()=>{
+  assert.match(source,/source_reconciliation_status!=='not_found_in_ministry_pdf'/);
+  assert.match(source,/blockedInclude=include&&rows\.some/);
+  assert.match(source,/sourceReconciliationStatus==='not_found_in_ministry_pdf'/);
+  assert.match(source,/source mismatch/);
+  assert.match(source,/source-mismatch/);
+  assert.match(source,/Cannot include until confirmed in another authoritative register/);
+});
+
+test("source mismatch decisions must be resolved before the 993-row finalisation gate unlocks",()=>{
+  assert.match(source,/sourceMismatchUndecided/);
+  assert.match(source,/candidateReviewCounts\.sourceMismatchUndecided===0/);
+});
+
+test("CSV re-import preserves existing source reconciliation flags when columns are blank or absent",()=>{
+  assert.match(source,/sourceReconciliationStatusIndex/);
+  assert.match(source,/sourceReconciliationReasonIndex/);
+  assert.match(source,/existing\?\.metadata\?\.source_reconciliation_status/);
+  assert.match(source,/existing\?\.metadata\?\.source_reconciliation_reason/);
+});

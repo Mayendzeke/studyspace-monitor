@@ -89,7 +89,7 @@ test('Monitor has exactly one scroll surface for sidebar navigation and one for 
 });
 
 
-test('Monitor uses the canonical Study Space logo and installable standalone manifest', () => {
+test('Monitor uses the same canonical Study Space logo and installable standalone manifest', () => {
   const app = read('src/App.tsx');
   const config = read('vite.config.ts');
   const html = read('index.html');
@@ -100,9 +100,10 @@ test('Monitor uses the canonical Study Space logo and installable standalone man
   assert.match(app, /brand-logo-image/);
   assert.match(app, /favicon\.svg/, 'the Monitor navigation must use the shared StudySpace brand mark');
   assert.match(styles, /\.brand-mark \.brand-logo-image/);
-  assert.match(logo, /#7164d8/);
-  assert.match(sharedLogo, /#927df5/);
-  assert.match(sharedLogo, /M112 215 256 143 400 215/);
+  assert.equal(logo, sharedLogo, 'the Monitor launcher artwork must be byte-for-byte the same canonical graduation-cap logo');
+  assert.match(logo, /#927df5/);
+  assert.match(logo, /#5d45c8/);
+  assert.match(logo, /M112 215 256 143 400 215/);
   assert.match(config, /name: 'Study Space Monitor'/);
   assert.match(config, /display: 'standalone'/);
   assert.match(config, /start_url: '\/studyspace-monitor\/'/);

@@ -203,7 +203,7 @@ test("EMIS review progress separates source composition from accepted-school tot
   assert.match(source, /unclassified=candidates\.filter/);
   assert.match(source, /EMIS_2024_REGION_SUMMARY/);
   assert.match(source, /candidateRegionReconciliation/);
-  assert.match(source, /Source composition:/);
+  assert.match(source, /Candidate CSV composition:/);
   assert.match(source, /Why the detailed list has 1,006 rows while the Ministry summary says 993/);
   assert.match(source, /Open the Ministry source PDF/);
   assert.match(source, /670 primary accepted/);

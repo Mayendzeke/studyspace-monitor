@@ -28,7 +28,7 @@ test("Monitor offers a one-click source fetch and keeps manual PDF and CSV fallb
   assert.match(manager, /functions\.invoke\('fetch-emis-school-directory'/);
   assert.match(manager, /Check latest Ministry source/);
   assert.match(manager, /Upload PDF/);
-  assert.match(manager, /Import CSV/);
+  assert.match(manager, /Import reconciliation CSV/);
 });
 
 test("the deployment workflow type-checks the official EMIS fetch Edge Function", () => {

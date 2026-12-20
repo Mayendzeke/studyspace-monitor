@@ -12,7 +12,7 @@ test("Monitor can fetch the official EMIS PDF automatically and retain manual PD
   assert.match(source, /pdf\.numPages/);
   assert.match(source, /school_code:row\.code\|\|null/);
   assert.match(source, /verification_status:'verified'/);
-  assert.match(source, /Import from official source/);
+  assert.match(source, /Check latest Ministry source/);
   assert.match(source, /Upload PDF/);
   assert.match(source, /Import reconciliation CSV/);
   assert.match(source, /studyspace_institutions/);
@@ -42,9 +42,9 @@ test("EMIS import preserves region and school level from the official section he
 });
 
 test("Monitor explains the official EMIS school register source and operating-status limitation", () => {
-  assert.match(source, /Import from official source/);
-  assert.match(source, /993 school names/);
-  assert.match(source, /993 school names/);
+  assert.match(source, /Check latest Ministry source/);
+  assert.match(source, /993-school national summary/);
+  assert.match(source, /993-school national summary/);
   assert.match(source, /2025 EMIS 16th-Day Survey reports 986 primary and secondary schools/);
   assert.match(source, /current operating status/);
   assert.doesNotMatch(source, /Convert the PDF list to CSV first/);
@@ -203,14 +203,14 @@ test("EMIS review progress separates source composition from accepted-school tot
   assert.match(source, /unclassified=candidates\.filter/);
   assert.match(source, /EMIS_2024_REGION_SUMMARY/);
   assert.match(source, /candidateRegionReconciliation/);
-  assert.match(source, /Candidate CSV composition:/);
+  assert.match(source, /verifiedEmisEntries/);\n  assert.match(source, /reconciliationTotals/);\n  assert.match(source, /1,005 named EMIS entries/);
   assert.match(source, /Comparing the Ministry’s 2023 and 2024 summaries with its detailed named-school tables/);
   assert.match(source, /Summary 2023 P \/ H/);
   assert.match(source, /Summary 2024 P \/ H/);
   assert.match(source, /detailed named-school list without a year column/);
   assert.match(source, /Open the Ministry source PDF/);
-  assert.match(source, /670 primary accepted/);
-  assert.match(source, /323 high accepted/);
+  assert.match(source, /674 primary-school names/);
+  assert.match(source, /328 high \/ secondary names/);
 });
 
 
@@ -230,7 +230,7 @@ test("the EMIS reconciliation view compares the published 2023 and 2024 summary 
   assert.match(source,/Summary 2023 P \/ H/);
   assert.match(source,/Summary 2024 P \/ H/);
   assert.match(source,/one detailed named-school list without a year column/);
-  assert.ok(source.includes("detailed list contains 674 primary and 328 high-school candidates"));
+  assert.ok(source.includes("detailed Ministry list contains 674 primary and 328 high \/ secondary names"));
   assert.match(source,/no school is excluded automatically/i);
   assert.match(source,/sourceMismatchTotal/);
   assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);

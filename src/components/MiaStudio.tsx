@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeft } from 'lucide-react'
+import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import './missing-materials-generator.css'
@@ -527,7 +527,7 @@ export default function MiaStudio() {
         </aside>
         <section className="mia-chat-main-column">
         <div className="mia-chat-heading">
-          <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeft size={17}/></button><span><strong><Bot size={18}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
+          <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeftClose size={17}/></button><span><strong><Bot size={18}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
           <div className="mia-chat-tools">
             <button type="button" className="secondary-button" onClick={() => void checkProviderHealth()} disabled={checkingProviders || !userId}><Activity size={14}/>{checkingProviders ? 'Checking AI…' : 'Test AI providers'}</button>
             <button type="button" className="secondary-button" onClick={clearConversation}><Trash2 size={14}/> Clear chat</button>

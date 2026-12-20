@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const navCss = readFileSync(new URL("../src/navigation-experience.css", import.meta.url), "utf8");
+const premium = readFileSync(new URL("../src/monitor-premium-3d.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
 test("Monitor retains its enhanced neumorphic identity in both themes", () => {
@@ -115,4 +116,15 @@ test("Monitor navigation labels and workspace content cannot force horizontal ov
   assert.match(navCss, /min-width:\s*0;/);
   assert.match(navCss, /\.education-directory-row/);
   assert.match(navCss, /flex-wrap:\s*wrap/);
+});
+
+
+test("Monitor's shared 3D finish reaches textboxes, selects, icon wells and MIΛ controls", () => {
+  assert.match(premium, /input:not\\(\\[type="checkbox"\\]\\):not\\(\\[type="radio"\\]\\):not\\(\\[type="range"\\]\\)/);
+  assert.match(premium, /select,textarea/);
+  assert.match(premium, /inset 3px 3px 9px rgba\\(0,0,0,.28\\)/);
+  assert.match(premium, /\\.icon-button/);
+  assert.match(premium, /\\.mia-history-toggle/);
+  assert.match(premium, /\\.mia-message-avatar/);
+  assert.match(premium, /prefers-reduced-motion:reduce/);
 });

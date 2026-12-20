@@ -649,7 +649,7 @@ export default function EducationDirectoryManager(){
             </tbody>
           </table>
         </div>
-        <small>The detailed Ministry list contains 674 primary and 328 high / secondary names. These 1,002 school names, plus one college and two entries whose school level is unclassified, are now approved for existence in the directory. The separate 2024 summary reports 670 primary / 323 high; the 2023 summary reports 669 / 323. The named rows have no year column, so these summary differences cannot be assigned to specific schools. The records do not certify current operation. Code 9005 remains held separately. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
+        <small>The detailed Ministry list contains 674 primary and 328 high / secondary names. These 1,002 school names, plus one college and two entries whose school level is unclassified, are now approved for existence in the directory. The separate 2024 summary reports 670 primary / 323 high; the 2023 summary reports 669 / 323. The named rows have no year column, so these summary differences cannot be assigned to specific schools. Missing source fields remain blank. The records do not certify current operation. Code 9005 remains held separately. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       {candidateReviewCounts.total===1006&&<div className="education-directory-review-actions">

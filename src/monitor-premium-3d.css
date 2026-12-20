@@ -195,7 +195,7 @@
 /* Shared tactile controls — keep the Monitor's raised / inset language consistent
    across navigation, icons, form fields, dialogs and the MIΛ workspace. */
 :root[data-theme="dark"] :where(
-  input:not([type="checkbox]):not([type="radio]):not([type="range]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,textarea
 ){
   color:#F3F6FC;
@@ -207,11 +207,11 @@
   transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
 }
 :root[data-theme="dark"] :where(
-  input:not([type="checkbox]):not([type="radio]):not([type="range]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,textarea
 )::placeholder{color:#9EB0C9;opacity:1}
 :root[data-theme="dark"] :where(
-  input:not([type="checkbox]):not([type="radio]):not([type="range]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,textarea
 ):focus{
   outline:none;
@@ -219,7 +219,7 @@
   box-shadow:0 0 0 3px rgba(169,154,251,.12),inset 3px 3px 9px rgba(0,0,0,.22);
 }
 :root[data-theme="light"] :where(
-  input:not([type="checkbox]):not([type="radio]):not([type="range]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,textarea
 ){
   color:#0A1931;
@@ -231,7 +231,7 @@
   transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
 }
 :root[data-theme="light"] :where(
-  input:not([type="checkbox]):not([type="radio]):not([type="range]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,textarea
 ):focus{
   outline:none;

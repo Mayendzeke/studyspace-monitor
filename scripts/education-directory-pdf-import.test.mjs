@@ -143,7 +143,9 @@ test("the 1,006-row EMIS candidate CSV preserves every source row with a stable 
 test("the candidate import requires all 1,006 rows and keeps them needs_review", () => {
   assert.match(source, /candidateImportMode/);
   assert.match(source, /rows\.length!==1007\|\|candidateCsvRows\.length!==1006/);
-  assert.match(source, /primary!==674\|\|high!==329\|\|other!==3/);
+  assert.match(source, /primary!==674\|\|high!==329\|\|college!==1\|\|other!==2/);
+  assert.match(source, /normalizeEmisCandidateType/);
+  assert.match(source, /1 college, 2 unclassified/);
   assert.match(source, /verification_status:isCandidate\?'needs_review':'pending_verification'/);
   assert.match(source, /dataset:isCandidate\?'emis_school_directory_candidates'/);
   assert.match(source, /Imported.*EMIS source candidates into the review queue/);
@@ -196,8 +198,13 @@ test("an administrator can record a single EMIS row decision using the same MFA-
 test("EMIS review progress separates source composition from accepted-school totals", () => {
   assert.match(source, /primarySource/);
   assert.match(source, /highSource/);
-  assert.match(source, /unclassified:candidates\.length-primarySource-highSource/);
+  assert.match(source, /collegeSource=candidates\.filter/);
+  assert.match(source, /unclassified=candidates\.filter/);
+  assert.match(source, /EMIS_2024_REGION_SUMMARY/);
+  assert.match(source, /candidateRegionReconciliation/);
   assert.match(source, /Source composition:/);
+  assert.match(source, /Why the detailed list has 1,006 rows while the Ministry summary says 993/);
+  assert.match(source, /Open the Ministry source PDF/);
   assert.match(source, /670 primary accepted/);
   assert.match(source, /323 high accepted/);
 });
@@ -208,4 +215,22 @@ test("batch EMIS review only changes undecided rows while individual controls ca
   assert.match(source, /individual row controls to deliberately change one/);
   assert.match(source, /applyCandidateBatchDecision\(true,\[item\]\)/);
   assert.match(source, /applyCandidateBatchDecision\(false,\[item\]\)/);
+});
+
+
+test("the EMIS reconciliation view preserves the Ministry regional totals without inventing row exclusions",()=>{
+  assert.match(source,/Hhohho',primary:179,high:78/);
+  assert.match(source,/Lubombo',primary:140,high:72/);
+  assert.match(source,/Manzini',primary:207,high:98/);
+  assert.match(source,/Shiselweni',primary:144,high:75/);
+  assert.match(source,/Detailed rows exceed the Ministry summary by 4 primary and 6 high-school entries/);
+  assert.match(source,/no school is excluded automatically/);
+  assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
+});
+
+test("a source entry explicitly named Metropolitan College is classified outside primary and high-school totals",()=>{
+  assert.match(source,/normalizeEmisCandidateType/);
+  assert.match(source,/normalized==='other'&&/);
+  assert.match(source,/return normalized==='other'&&/);
+  assert.match(source,/collegeSource=candidates\.filter/);
 });

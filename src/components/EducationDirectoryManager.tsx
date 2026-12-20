@@ -23,10 +23,10 @@ const EXPECTED_EMIS_REGION_COUNTS={
   Shiselweni:{publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
 } as const
 const EMIS_2024_REGION_SUMMARY=[
-  {region:'Hhohho',publicPrimary:163,publicHigh:73,privatePrimary:16,privateHigh:5},
-  {region:'Lubombo',publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2},
-  {region:'Manzini',publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22},
-  {region:'Shiselweni',publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
+  {region:'Hhohho',publicPrimary2023:162,publicHigh2023:73,privatePrimary2023:19,privateHigh2023:7,publicPrimary:163,publicHigh:73,privatePrimary:16,privateHigh:5},
+  {region:'Lubombo',publicPrimary2023:133,publicHigh2023:68,privatePrimary2023:5,privateHigh2023:3,publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2},
+  {region:'Manzini',publicPrimary2023:168,publicHigh2023:75,privatePrimary2023:38,privateHigh2023:23,publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22},
+  {region:'Shiselweni',publicPrimary2023:142,publicHigh2023:70,privatePrimary2023:2,privateHigh2023:4,publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4},
 ] as const
 const normalizeInstitutionName=(value:string)=>value.trim().toLocaleLowerCase().replace(/\s+/g,' ')
 const institutionForNormalizedName=(name:string,items:Institution[])=>items.find(item=>item.normalized_name===name)
@@ -609,33 +609,33 @@ export default function EducationDirectoryManager(){
       </div>
       <div className="education-directory-source-reconciliation">
         <div className="education-directory-source-reconciliation-heading">
-          <strong>Why the detailed list has 1,006 rows while the Ministry summary says 993</strong>
-          <p>The 2023/2024 Ministry PDF's regional summary totals 670 primary and 323 high schools. Its detailed named-school tables contain 1,006 entries. The publication does not identify which individual rows explain the difference, so no school is excluded automatically.</p>
+          <strong>Comparing the Ministry’s 2023 and 2024 summaries with its detailed named-school tables</strong>
+          <p>The Ministry PDF publishes separate regional summary totals for 2023 and 2024, but one detailed named-school list without a year column on individual entries. The totals below therefore show the published two-year context separately from the names; they cannot identify which individual entries account for each annual change.</p>
         </div>
         <div className="education-directory-source-reconciliation-table-wrap">
           <table>
-            <thead><tr><th scope="col">Region</th><th scope="col">Summary public P / H</th><th scope="col">PDF-listed non-private P / H</th><th scope="col">Summary private P / H</th><th scope="col">PDF-listed private P / H</th><th scope="col">College / unclassified / CSV mismatch</th></tr></thead>
+            <thead><tr><th scope="col">Region</th><th scope="col">Summary 2023 P / H</th><th scope="col">Summary 2024 P / H</th><th scope="col">PDF-listed non-private P / H</th><th scope="col">PDF-listed private P / H</th><th scope="col">College / unclassified / CSV mismatch</th></tr></thead>
             <tbody>
               {candidateRegionReconciliation.map(row=><tr key={row.region}>
                 <th scope="row">{row.region}</th>
-                <td>{row.publicPrimary} / {row.publicHigh}</td>
+                <td>{row.publicPrimary2023+row.privatePrimary2023} / {row.publicHigh2023+row.privateHigh2023}</td>
+                <td>{row.publicPrimary+row.privatePrimary} / {row.publicHigh+row.privateHigh}</td>
                 <td>{row.nonPrivatePrimarySource} / {row.nonPrivateHighSource}</td>
-                <td>{row.privatePrimary} / {row.privateHigh}</td>
                 <td>{row.privatePrimarySource} / {row.privateHighSource}</td>
                 <td>{row.college} / {row.unclassified} / {row.sourceMismatch}</td>
               </tr>)}
               <tr className="education-directory-source-reconciliation-total">
                 <th scope="row">National total</th>
-                <td>607 / 290</td>
+                <td>669 / 323</td>
+                <td>670 / 323</td>
                 <td>607 / 291</td>
-                <td>63 / 33</td>
                 <td>67 / 37</td>
                 <td>{candidateReviewCounts.collegeSource} / {candidateReviewCounts.unclassified} / {candidateReviewCounts.sourceMismatchTotal}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <small>After setting aside the one CSV candidate not found in the PDF (Wisdom Academy High, code 9005), the detailed named-school rows exceed the Ministry summary by 1 non-private high, 4 private primary and 4 private high entries. The candidate CSV also retains 1 college and 2 unclassified records. The Ministry publication does not identify which of the 9 remaining school entries account for its summary difference; no school is excluded automatically. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
+        <small>The detailed list contains 674 primary and 328 high-school candidates after setting aside the CSV-only code 9005 row. Against the 2024 summary (670 primary / 323 high), that is 4 more primary and 5 more high entries. Against the 2023 summary (669 / 323), it is 5 more primary and 5 more high entries. The source does not provide year labels per named row or identify individual exclusions. One college and two unclassified rows remain separate. No school is excluded automatically. <a href={EMIS_URL} target="_blank" rel="noreferrer">Open the Ministry source PDF</a>.</small>
       </div>
       <input value={batchReviewNote} onChange={event=>setBatchReviewNote(event.target.value)} maxLength={240} placeholder="Reason for each individual or group decision (required)" aria-label="Reason for EMIS review decision"/>
       <div className="education-directory-review-actions">

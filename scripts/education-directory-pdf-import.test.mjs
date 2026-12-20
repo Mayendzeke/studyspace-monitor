@@ -219,16 +219,17 @@ test("batch EMIS review only changes undecided rows while individual controls ca
 });
 
 
-test("the EMIS reconciliation view preserves Ministry regional ownership totals without inventing row exclusions",()=>{
-  assert.match(source,/Hhohho',publicPrimary:163,publicHigh:73,privatePrimary:16,privateHigh:5/);
-  assert.match(source,/Lubombo',publicPrimary:134,publicHigh:70,privatePrimary:6,privateHigh:2/);
-  assert.match(source,/Manzini',publicPrimary:168,publicHigh:76,privatePrimary:39,privateHigh:22/);
-  assert.match(source,/Shiselweni',publicPrimary:142,publicHigh:71,privatePrimary:2,privateHigh:4/);
-  assert.ok(source.includes("1 non-private high, 4 private primary and 4 private high entries"));
+test("the EMIS reconciliation view compares the published 2023 and 2024 summary totals against unyearmarked detailed rows",()=>{
+  assert.match(source,/Hhohho',publicPrimary2023:162,publicHigh2023:73,privatePrimary2023:19,privateHigh2023:7/);
+  assert.match(source,/Lubombo',publicPrimary2023:133,publicHigh2023:68,privatePrimary2023:5,privateHigh2023:3/);
+  assert.match(source,/Manzini',publicPrimary2023:168,publicHigh2023:75,privatePrimary2023:38,privateHigh2023:23/);
+  assert.match(source,/Shiselweni',publicPrimary2023:142,publicHigh2023:70,privatePrimary2023:2,privateHigh2023:4/);
+  assert.match(source,/Summary 2023 P \/ H/);
+  assert.match(source,/Summary 2024 P \/ H/);
+  assert.match(source,/detailed named-school tables, but one detailed named-school list without a year column/);
+  assert.ok(source.includes("detailed list contains 674 primary and 328 high-school candidates"));
   assert.match(source,/no school is excluded automatically/);
-  assert.match(source,/PDF-listed private P \/ H/);
   assert.match(source,/sourceMismatchTotal/);
-  assert.match(source,/Wisdom Academy High, code 9005/);
   assert.match(source,/canFinalizeEmisRegister=candidateReviewCounts\.total===1006/);
 });
 

@@ -1,31 +1,31 @@
-import ContentStudio from './components/ContentStudio'
-import MonitorDocumentsPage from './components/MonitorDocumentsPage'
-import MonitorOfflineWorkspace from './components/MonitorOfflineWorkspace'
-import ReadingLibraryManager from './components/ReadingLibraryManager'
-import BookEditorialReviewPage from './components/BookEditorialReviewPage'
-import AnnualSchoolAwardsManager from './components/AnnualSchoolAwardsManager'
-import GameContentGovernancePage from './components/GameContentGovernancePage'
-import AccessControlPage from './components/AccessControlPage'
-import OperationsCenterPage from './components/OperationsCenterPage'
-import EducationDirectoryManager from './components/EducationDirectoryManager'
-import LearningMaterialReviewQueue from './components/LearningMaterialReviewQueue'
-import LabsManagementPage from './components/LabsManagementPage'
-import ClassroomStudio from './components/ClassroomStudio'
-import MonitorTodaySession from './components/MonitorTodaySession'
-import HomeworkBuilder from './components/HomeworkBuilder'
-import HomeworkHelpInbox from './components/HomeworkHelpInbox'
-import AssessmentReviewQueue from './components/AssessmentReviewQueue'
-import StudentAssessmentActivityPage from './components/StudentAssessmentActivityPage'
-import LearnerEngagementPage from './components/LearnerEngagementPage'
-import LearnersPage from './components/LearnersPage'
-import TeacherWeeklyTimetable from './components/TeacherWeeklyTimetable'
-import MessagesPage from './components/MessagesPage'
+const ContentStudio = lazy(() => import('./components/ContentStudio'))
+const MonitorDocumentsPage = lazy(() => import('./components/MonitorDocumentsPage'))
+const MonitorOfflineWorkspace = lazy(() => import('./components/MonitorOfflineWorkspace'))
+const ReadingLibraryManager = lazy(() => import('./components/ReadingLibraryManager'))
+const BookEditorialReviewPage = lazy(() => import('./components/BookEditorialReviewPage'))
+const AnnualSchoolAwardsManager = lazy(() => import('./components/AnnualSchoolAwardsManager'))
+const GameContentGovernancePage = lazy(() => import('./components/GameContentGovernancePage'))
+const AccessControlPage = lazy(() => import('./components/AccessControlPage'))
+const OperationsCenterPage = lazy(() => import('./components/OperationsCenterPage'))
+const EducationDirectoryManager = lazy(() => import('./components/EducationDirectoryManager'))
+const LearningMaterialReviewQueue = lazy(() => import('./components/LearningMaterialReviewQueue'))
+const LabsManagementPage = lazy(() => import('./components/LabsManagementPage'))
+const ClassroomStudio = lazy(() => import('./components/ClassroomStudio'))
+const MonitorTodaySession = lazy(() => import('./components/MonitorTodaySession'))
+const HomeworkBuilder = lazy(() => import('./components/HomeworkBuilder'))
+const HomeworkHelpInbox = lazy(() => import('./components/HomeworkHelpInbox'))
+const AssessmentReviewQueue = lazy(() => import('./components/AssessmentReviewQueue'))
+const StudentAssessmentActivityPage = lazy(() => import('./components/StudentAssessmentActivityPage'))
+const LearnerEngagementPage = lazy(() => import('./components/LearnerEngagementPage'))
+const LearnersPage = lazy(() => import('./components/LearnersPage'))
+const TeacherWeeklyTimetable = lazy(() => import('./components/TeacherWeeklyTimetable'))
+const MessagesPage = lazy(() => import('./components/MessagesPage'))
 import NotificationPreferencesPanel from './components/NotificationPreferencesPanel'
 import StudyspaceNotificationListener from './components/StudyspaceNotificationListener'
-import GuardianVerificationPage from './components/GuardianVerificationPage'
-import SubscriptionsPage from './components/SubscriptionsPage'
-import MiaStudio from './components/MiaStudio'
-import TestimonialsInbox from './components/TestimonialsInbox'
+const GuardianVerificationPage = lazy(() => import('./components/GuardianVerificationPage'))
+const SubscriptionsPage = lazy(() => import('./components/SubscriptionsPage'))
+const MiaStudio = lazy(() => import('./components/MiaStudio'))
+const TestimonialsInbox = lazy(() => import('./components/TestimonialsInbox'))
 import SplashScreen from './components/SplashScreen'
 import ConnectionStatus from './components/ConnectionStatus'
 import AuthGate from './components/AuthGate'
@@ -35,7 +35,7 @@ import type { Session } from '@supabase/supabase-js'
 import { runLogoHandoff } from './lib/logoTransition'
 import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
   Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, Database,
   CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
@@ -556,6 +556,7 @@ function App() {
         </header>
 
         <div className="content-wrap ss-motion-reveal">
+          <Suspense fallback={<div className="workspace-route-loading" role="status" aria-live="polite"><span className="workspace-route-loading-mark" aria-hidden="true"/><span>Opening workspace…</span></div>}>
           {isFounder && page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
           {page === 'Operations Center' && <OperationsCenterPage />}
           {isFounder && page === 'Access control' && canManageRoles && <AccessControlPage />}
@@ -583,6 +584,7 @@ function App() {
           {isFounder && page === 'Offline Workbench' && <MonitorOfflineWorkspace theme={theme} />}
           {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
           {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} onOpenTimetable={() => navigate('Timetable')} />}
+          </Suspense>
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>

@@ -79,3 +79,19 @@
 @media(prefers-reduced-motion:reduce){
   .app-shell *,.app-shell *::before,.app-shell *::after{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* Route-level code splitting keeps the Monitor first view light on mobile. */
+.workspace-route-loading{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  min-height:210px;padding:24px;border:1px solid var(--border);
+  border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 88%,transparent),var(--surface));
+  color:var(--muted);font-size:11px;font-weight:650;
+  box-shadow:var(--raised);
+}
+.workspace-route-loading-mark{
+  width:22px;height:22px;flex:0 0 22px;border:2px solid var(--border);
+  border-top-color:var(--mint);border-radius:50%;animation:monitor-route-spin .8s linear infinite;
+}
+@keyframes monitor-route-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.workspace-route-loading{min-height:155px;padding:16px;border-radius:14px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.workspace-route-loading-mark{animation:none!important}}

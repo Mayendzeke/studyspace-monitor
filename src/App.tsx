@@ -38,7 +38,7 @@ import { normalizeEducationStage, normalizeInstitutionType } from './lib/educati
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
   Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
-  CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
+  CheckCircle2, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList, UserRound,

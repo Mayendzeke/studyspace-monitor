@@ -134,3 +134,23 @@ test("Monitor 3D finish covers input surfaces, icon wells and MIΛ controls", ()
     assert.ok(premium.includes(rule), "Missing Monitor 3D control treatment: " + rule);
   }
 });
+
+
+test("Monitor loads the shared family-wide material system after the 3D foundation", () => {
+  const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
+  const material = readFileSync(new URL("../src/studyspace-visual-system.css", import.meta.url), "utf8");
+  assert.ok(main.indexOf("import './studyspace-visual-system.css'") > main.indexOf("import './monitor-premium-3d.css'"));
+  assert.match(material, /--ss-glass-blur:10px/);
+  assert.match(material, /--ss-radius-card:17px/);
+  assert.match(material, /--ss-neo-raised/);
+});
+
+test("Monitor keeps neumorphism dominant and glass restrained to the app chrome", () => {
+  const material = readFileSync(new URL("../src/studyspace-visual-system.css", import.meta.url), "utf8");
+  assert.match(material, /\.topbar\{[\s\S]*?blur\(var\(--ss-glass-blur\)\)/);
+  assert.match(material, /\.sidebar\{[\s\S]*?blur\(8px\)/);
+  assert.match(material, /:root\[data-theme="light"\] \.topbar/);
+  assert.match(material, /:root\[data-theme="light"\] \.sidebar/);
+  assert.match(material, /\.panel,.stat-card,.settings-card/);
+  assert.match(material, /prefers-reduced-transparency:reduce/);
+});

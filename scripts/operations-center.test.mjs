@@ -87,8 +87,7 @@ test("Monitor sidebar uses one grouped destination list and a single mobile More
   assert.match(app, /aria-controls="monitor-navigation-drawer"/);
   assert.doesNotMatch(app, /sidebar-utility-row|sidebar-more-button|Workspace menu/);
   assert.match(app, /monitor-sidebar-panel-toggle/);
-  assert.match(app, /PanelLeftOpen/);
-  assert.match(app, /PanelLeftClose/);
+  assert.match(app, /<PanelLeftClose size=\\{18\\} className=\\{sidebarCollapsed \? "is-collapsed" : ""\}\\/>/);
   assert.match(app, /<ChevronLeft size=\\{20\\}\/>/);
   assert.doesNotMatch(app, /className=\\\x27[^\\\x27]*sidebar-bottom-toggle/);
   assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed \.brand-copy/);

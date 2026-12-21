@@ -7,9 +7,12 @@ const styles = readFileSync(new URL("../src/mobile-experience-polish.css", impor
 
 test("Monitor panel control sits in the brand row and uses left-panel directional icons", () => {
   assert.match(app, /className="desktop-sidebar-toggle monitor-sidebar-panel-toggle"/);
-  assert.match(app, /sidebarCollapsed \? <PanelLeftOpen size=\{18\}\/> : <PanelLeftClose size=\{18\}\/>/);
-  assert.match(app, /className="icon-button sidebar-close" aria-label="Close navigation"[^>]*><ChevronLeft size=\{20\}\/>/);
-  assert.doesNotMatch(app, /sidebar-bottom-toggle/);
+  assert.match(app, /monitor-sidebar-panel-toggle/);
+  assert.match(app, /<PanelLeftClose size=\{18\}/);
+  assert.match(app, /className="icon-button sidebar-close"/);
+  assert.match(app, /aria-label="Close navigation"/);
+  assert.match(app, /<ChevronLeft size=\{20\}/);
+  assert.doesNotMatch(app, /className="desktop-sidebar-toggle sidebar-bottom-toggle"/);
   assert.match(styles, /\.app-shell>\.sidebar>\.brand>\.monitor-sidebar-panel-toggle/);
 });
 

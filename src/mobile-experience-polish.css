@@ -1,5 +1,5 @@
 /* Study Space Monitor — mobile-first toolbar, drawer and scroll performance refinement. */
- .app-shell>.sidebar{overflow:visible!important}
+ .app-shell>.sidebar{overflow:hidden!important}
 .app-shell .topbar-brand-home{
   display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
   margin:0;padding:3px;border:0;border-radius:12px;background:transparent;
@@ -45,7 +45,7 @@
   .app-shell>.main-area>.topbar .topbar-brand-home .brand-logo-image{width:32px!important;height:32px!important}
   .app-shell>.main-area>.topbar .topbar-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:0 0 auto!important;flex-wrap:nowrap!important;min-width:0!important;max-width:none!important;gap:0!important}
   .app-shell>.main-area>.topbar .monitor-top-profile-button{width:36px!important;height:36px!important;flex-basis:36px!important;border-radius:50%!important}
-  .app-shell>.sidebar{overflow:visible!important;max-height:100dvh!important}
+  .app-shell>.sidebar{overflow:hidden!important;max-height:100dvh!important}
   .app-shell>.sidebar>.main-nav{min-height:0!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
   .app-shell>.sidebar>.sidebar-bottom{gap:6px!important}
   .app-shell .monitor-sidebar-notifications{padding:7px 6px!important}
@@ -95,3 +95,106 @@
 @keyframes monitor-route-spin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.workspace-route-loading{min-height:155px;padding:16px;border-radius:14px;font-size:10px}}
 @media(prefers-reduced-motion:reduce){.workspace-route-loading-mark{animation:none!important}}
+
+
+/* Directional, left-anchored navigation controls and a narrower mobile drawer. */
+.app-shell>.sidebar>.brand{
+  display:flex!important;
+  align-items:center!important;
+  min-width:0!important;
+  gap:8px!important;
+}
+.app-shell>.sidebar>.brand>.brand-home-link{
+  flex:1 1 auto!important;
+  min-width:0!important;
+}
+.app-shell>.sidebar>.brand>.monitor-sidebar-panel-toggle{
+  order:-1!important;
+  position:static!important;
+  flex:0 0 34px!important;
+  width:34px!important;
+  height:34px!important;
+  margin:0 3px 0 0!important;
+  border:1px solid var(--border)!important;
+  border-radius:11px!important;
+  background:var(--surface)!important;
+  color:var(--muted)!important;
+  box-shadow:var(--raised-small)!important;
+}
+.app-shell>.sidebar>.brand>.sidebar-close{
+  display:none!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  height:36px!important;
+}
+@media(min-width:761px){
+  .app-shell.app-shell-sidebar-collapsed>.sidebar>.brand{
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:9px!important;
+  }
+  .app-shell.app-shell-sidebar-collapsed>.sidebar>.brand>.monitor-sidebar-panel-toggle{
+    order:-1!important;
+    align-self:flex-start!important;
+    position:static!important;
+    margin:0 auto 0 0!important;
+  }
+  .app-shell.app-shell-sidebar-collapsed>.sidebar>.brand>.brand-home-link{
+    flex:0 0 auto!important;
+    justify-content:center!important;
+    width:100%!important;
+  }
+}
+@media(max-width:760px){
+  .app-shell>.sidebar{
+    width:min(300px,82vw)!important;
+    max-width:calc(100vw - 48px)!important;
+    min-width:0!important;
+    height:100dvh!important;
+    max-height:100dvh!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+  }
+  .app-shell>.sidebar>.brand{
+    flex:0 0 auto!important;
+    min-height:46px!important;
+    padding:0 2px 10px!important;
+    margin:0 0 10px!important;
+    gap:8px!important;
+  }
+  .app-shell>.sidebar>.brand>.desktop-sidebar-toggle{display:none!important}
+  .app-shell>.sidebar>.brand>.brand-home-link{flex:1 1 auto!important;min-width:0!important}
+  .app-shell>.sidebar>.brand>.sidebar-close{
+    display:grid!important;
+    place-items:center!important;
+    flex:0 0 36px!important;
+    width:36px!important;
+    height:36px!important;
+    border:1px solid var(--border)!important;
+    border-radius:11px!important;
+    background:var(--surface)!important;
+    color:var(--muted)!important;
+    box-shadow:var(--raised-small)!important;
+  }
+  .app-shell>.sidebar>.main-nav{
+    flex:1 1 auto!important;
+    min-height:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  .app-shell>.sidebar>.sidebar-bottom{flex:0 0 auto!important;min-height:0!important}
+  .app-shell>.main-area{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+  .app-shell .content-wrap{padding:15px 13px 18px!important}
+}
+@media(min-width:761px){
+  .app-shell.app-shell-sidebar-collapsed>.sidebar>.brand>.monitor-sidebar-panel-toggle{
+    position:static!important;top:auto!important;left:auto!important;right:auto!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell>.sidebar>.brand>.monitor-sidebar-panel-toggle{transition:none!important}
+}

@@ -87,7 +87,7 @@ test("Monitor and learner apps use the agreed 168-hour future trial without rese
   assert.ok(readFileSync("src/components/SubscriptionsPage.tsx", "utf8").includes("7-day Free Trial"));
 });
 
-test("Monitor toolbar removes redundant breadcrumb and duplicate quick actions", () => {
+test("Monitor toolbar keeps only the brand mark and account control while retaining secure actions in navigation", () => {
   const app = readFileSync("src/App.tsx", "utf8");
   const start = app.indexOf('<header className="topbar"');
   const end = app.indexOf("</header>", start);
@@ -96,9 +96,16 @@ test("Monitor toolbar removes redundant breadcrumb and duplicate quick actions",
   assert.ok(!header.includes("breadcrumb"));
   assert.ok(!header.includes("monitor-install-button"));
   assert.ok(!header.includes("Open messages"));
-  assert.ok(header.includes("MFA verified"));
-  assert.ok(header.includes("NotificationCenter"));
-  assert.ok(header.includes("aria-label=\"Sign out\""));
+  assert.ok(!header.includes("MFA verified"));
+  assert.ok(!header.includes("NotificationCenter"));
+  assert.ok(!header.includes("Sign out"));
+  assert.ok(header.includes("topbar-brand-home"));
+  assert.ok(header.includes("monitor-top-profile-button"));
+  assert.ok(header.includes("brand-logo-image"));
+  assert.ok(app.includes("if (!mfaVerified) return <AdminMfaGate"));
+  assert.ok(app.includes("monitor-sidebar-notifications"));
+  assert.ok(app.includes("<NotificationCenter />"));
+  assert.ok(app.includes('aria-label="Sign out"'));
 });
 
 test("Gemini 3.8 Flash low thinking is scoped to Monitor long-chapter generation", () => {

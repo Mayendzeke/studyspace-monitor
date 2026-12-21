@@ -1,0 +1,99 @@
+/* Study Space family visual system — Monitor.
+   Neumorphic depth remains the primary material. Gentle glass is reserved for
+   the app chrome so long-form dashboards and learner records stay crisp. */
+
+:root{
+  --ss-glass-blur:10px;
+  --ss-radius-control:13px;
+  --ss-radius-card:17px;
+  --ss-radius-shell:22px;
+}
+
+/* Dark Monitor: smoked navy glass, with raised edges and a restrained blur. */
+:root[data-theme="dark"] .topbar{
+  background:linear-gradient(145deg,rgba(21,45,74,.91),rgba(10,25,49,.87))!important;
+  background-color:rgba(12,32,59,.88)!important;
+  border:1px solid rgba(217,225,239,.16)!important;
+  border-bottom-color:rgba(217,225,239,.16)!important;
+  border-radius:0 0 var(--ss-radius-card) var(--ss-radius-card)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.095),inset 0 -1px 0 rgba(0,0,0,.14)!important;
+  -webkit-backdrop-filter:blur(var(--ss-glass-blur)) saturate(1.22)!important;
+  backdrop-filter:blur(var(--ss-glass-blur)) saturate(1.22)!important;
+}
+:root[data-theme="dark"] .sidebar{
+  background:linear-gradient(160deg,rgba(19,46,75,.96),rgba(8,23,44,.94))!important;
+  border-right-color:rgba(217,225,239,.16)!important;
+  box-shadow:12px 0 34px rgba(0,0,0,.22),inset -1px 0 0 rgba(255,255,255,.04),inset 1px 1px 0 rgba(255,255,255,.05)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.12)!important;
+  backdrop-filter:blur(8px) saturate(1.12)!important;
+}
+:root[data-theme="dark"] .monitor-mobile-bottom-nav{
+  background:linear-gradient(145deg,rgba(24,50,81,.94),rgba(10,25,49,.92))!important;
+  -webkit-backdrop-filter:blur(9px) saturate(1.18)!important;
+  backdrop-filter:blur(9px) saturate(1.18)!important;
+}
+
+/* Light Monitor: platinum surfaces with the same relief, highlight and inset. */
+:root[data-theme="light"] .topbar{
+  background:linear-gradient(145deg,rgba(250,247,243,.88),rgba(233,229,223,.84))!important;
+  background-color:rgba(244,240,236,.86)!important;
+  border:1px solid rgba(10,25,49,.13)!important;
+  border-bottom-color:rgba(10,25,49,.13)!important;
+  border-radius:0 0 var(--ss-radius-card) var(--ss-radius-card)!important;
+  box-shadow:0 12px 28px rgba(10,25,49,.10),inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 0 rgba(10,25,49,.045)!important;
+  -webkit-backdrop-filter:blur(var(--ss-glass-blur)) saturate(1.12)!important;
+  backdrop-filter:blur(var(--ss-glass-blur)) saturate(1.12)!important;
+}
+:root[data-theme="light"] .sidebar{
+  background:linear-gradient(160deg,rgba(248,245,240,.95),rgba(233,229,223,.92))!important;
+  border-right-color:rgba(10,25,49,.13)!important;
+  box-shadow:10px 0 30px rgba(10,25,49,.08),inset -1px 0 0 rgba(255,255,255,.78),inset 1px 1px 0 rgba(255,255,255,.84)!important;
+  -webkit-backdrop-filter:blur(8px) saturate(1.08)!important;
+  backdrop-filter:blur(8px) saturate(1.08)!important;
+}
+:root[data-theme="light"] .monitor-mobile-bottom-nav{
+  background:linear-gradient(145deg,rgba(248,245,240,.94),rgba(233,229,223,.92))!important;
+  -webkit-backdrop-filter:blur(9px) saturate(1.1)!important;
+  backdrop-filter:blur(9px) saturate(1.1)!important;
+}
+
+/* Consistent raised cards, compact controls and inset work fields in both themes. */
+:root[data-theme="dark"] :where(.panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card){
+  border-radius:var(--ss-radius-card);
+  box-shadow:0 16px 34px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.07),inset 0 -1px 0 rgba(0,0,0,.2);
+}
+:root[data-theme="light"] :where(.panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card){
+  border-radius:var(--ss-radius-card);
+  box-shadow:7px 7px 17px rgba(10,25,49,.085),-7px -7px 17px rgba(255,255,255,.48),inset 1px 1px 2px rgba(255,255,255,.64);
+}
+:root[data-theme="dark"] :where(.primary-button,.secondary-button,.icon-button,.theme-switch,.desktop-sidebar-toggle){
+  border-radius:var(--ss-radius-control);
+}
+:root[data-theme="light"] :where(.primary-button,.secondary-button,.icon-button,.theme-switch,.desktop-sidebar-toggle){
+  border-radius:var(--ss-radius-control);
+}
+:root[data-theme="dark"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){
+  border-radius:var(--ss-radius-control);
+}
+:root[data-theme="light"] :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea){
+  border-radius:var(--ss-radius-control);
+}
+
+/* Glass is disabled when the user requests reduced transparency. */
+@media(prefers-reduced-transparency:reduce){
+  :root[data-theme="dark"] .topbar,
+  :root[data-theme="dark"] .sidebar,
+  :root[data-theme="dark"] .monitor-mobile-bottom-nav,
+  :root[data-theme="light"] .topbar,
+  :root[data-theme="light"] .sidebar,
+  :root[data-theme="light"] .monitor-mobile-bottom-nav{
+    background:var(--panel-strong,var(--surface))!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :root :where(.topbar,.sidebar,.monitor-mobile-bottom-nav,.panel,.stat-card,.settings-card){
+    transition:none!important;
+  }
+}

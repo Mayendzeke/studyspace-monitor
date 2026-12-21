@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/mobile-experience-polish.css", import.meta.url), "utf8");
+
+test("Monitor panel control sits in the brand row and uses left-panel directional icons", () => {
+  assert.match(app, /className="desktop-sidebar-toggle monitor-sidebar-panel-toggle"/);
+  assert.match(app, /monitor-sidebar-panel-toggle/);
+  assert.match(app, /<PanelLeftClose size=\{18\}/);
+  assert.match(app, /className="icon-button sidebar-close"/);
+  assert.match(app, /aria-label="Close navigation"/);
+  assert.match(app, /<ChevronLeft size=\{20\}/);
+  assert.doesNotMatch(app, /className="desktop-sidebar-toggle sidebar-bottom-toggle"/);
+  assert.match(styles, /\.app-shell>\.sidebar>\.brand>\.monitor-sidebar-panel-toggle/);
+});
+
+test("Monitor mobile drawer stays narrower than the viewport and preserves independent navigation scrolling", () => {
+  assert.match(styles, /width:min\(300px,82vw\)!important/);
+  assert.match(styles, /max-width:calc\(100vw - 48px\)!important/);
+  assert.match(styles, /overflow:hidden!important/);
+  assert.match(styles, /\.app-shell>\.sidebar>\.main-nav\{[\s\S]*?overflow-y:auto!important/);
+});
+
+test("Monitor reserves space for the floating dock without adding a second empty footer region", () => {
+  assert.match(styles, /padding-bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)!important/);
+  assert.match(styles, /\.app-shell \.content-wrap\{padding:15px 13px 18px!important\}/);
+  assert.match(app, /className="monitor-mobile-bottom-nav"/);
+});

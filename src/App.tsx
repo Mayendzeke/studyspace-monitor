@@ -41,7 +41,7 @@ import {
   CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
-  Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
+  Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList, UserRound,
 } from 'lucide-react'
 
 type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Book Editorial Review' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Offline Workbench' | 'Settings'
@@ -532,10 +532,12 @@ function App() {
 
         <div className="sidebar-bottom">
           <button type="button" className="nav-item monitor-sidebar-install" aria-label={isStandalone ? 'Installed' : 'Install app'} onClick={() => void installMonitor()}><Download size={18}/><span>{installPrompt ? 'Install Studyspace Monitor' : 'Install / add to device'}</span></button>
+          {isFounder && <div className="monitor-sidebar-notifications"><span>Notifications</span><NotificationCenter /></div>}
           <div className="sidebar-profile">
             <div className="profile-avatar">{adminInitials}</div>
             <div className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></div>
           </div>
+          <button type="button" className="nav-item monitor-sidebar-signout" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={18}/><span>Sign out</span></button>
           <button type="button" className={'desktop-sidebar-toggle sidebar-bottom-toggle' + (sidebarCollapsed ? ' is-collapsed' : '')} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setSidebarCollapsed(value => !value)}>{sidebarCollapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}<span>{sidebarCollapsed ? 'Expand menu' : 'Collapse menu'}</span></button>
         </div>
       </aside>
@@ -544,13 +546,12 @@ function App() {
       <main className="main-area">
         <header className="topbar" aria-label="Monitor toolbar">
           <div className="topbar-left">
-            <div className="toolbar-context"><span>Study Space Monitor</span><strong>{page}</strong></div>
+            <button type="button" className="topbar-brand-home" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Study Space Monitor home" title="Home">
+              <img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space Monitor"/>
+            </button>
           </div>
           <div className="topbar-actions">
-            <div className="system-status" aria-label="Multi-factor authentication verified"><span className="status-dot" /> MFA verified</div>
-            {isFounder && <NotificationCenter />}
-            <div className="top-avatar" aria-label={isFounder ? 'Signed in Founder' : 'Signed in department staff'}>{adminName.slice(0,1).toUpperCase()}</div>
-            <button className="icon-button" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={16} /></button>
+            <button type="button" className="top-avatar monitor-top-profile-button" onClick={() => navigate('Settings')} aria-label="Open account settings" title="Account settings"><UserRound size={17}/></button>
           </div>
         </header>
 

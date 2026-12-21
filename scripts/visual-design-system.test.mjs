@@ -141,7 +141,7 @@ test("Monitor loads the shared family-wide material system after the 3D foundati
   const material = readFileSync(new URL("../src/studyspace-visual-system.css", import.meta.url), "utf8");
   assert.ok(main.indexOf("import './studyspace-visual-system.css'") > main.indexOf("import './monitor-premium-3d.css'"));
   assert.match(material, /--ss-glass-blur:10px/);
-  assert.match(material, /--ss-radius-card:17px/);
+  assert.match(material, /--ss-radius-card:18px/);
   assert.match(material, /--ss-neo-raised/);
 });
 

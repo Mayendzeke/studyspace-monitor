@@ -37,7 +37,7 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, Database,
+  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, PanelLeftOpen, Database,
   CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
@@ -511,11 +511,14 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Monitor navigation" tabIndex={mobileOpen ? -1 : undefined} className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
+          <button type="button" className="desktop-sidebar-toggle monitor-sidebar-panel-toggle" aria-label={sidebarCollapsed ? 'Expand left navigation' : 'Collapse left navigation'} title={sidebarCollapsed ? 'Expand left navigation' : 'Collapse left navigation'} aria-expanded={!sidebarCollapsed} aria-controls="monitor-navigation-drawer" onClick={() => setSidebarCollapsed(value => !value)}>
+            {sidebarCollapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
+          </button>
           <button type="button" className="brand-home-link" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Go to Study Space Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
             <div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div>
           </button>
-          <button type="button" className="icon-button sidebar-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={18} /></button>
+          <button type="button" className="icon-button sidebar-close" aria-label="Close navigation" title="Close navigation" onClick={() => setMobileOpen(false)}><ChevronLeft size={20}/></button>
         </div>
         <div className="nav-label">{isFounder ? 'COMMAND CENTER' : 'DEPARTMENT WORKSPACE'}</div>
         <nav className="main-nav" aria-label="Main navigation">
@@ -538,7 +541,6 @@ function App() {
             <div className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></div>
           </div>
           <button type="button" className="nav-item monitor-sidebar-signout" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={18}/><span>Sign out</span></button>
-          <button type="button" className={'desktop-sidebar-toggle sidebar-bottom-toggle' + (sidebarCollapsed ? ' is-collapsed' : '')} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setSidebarCollapsed(value => !value)}>{sidebarCollapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}<span>{sidebarCollapsed ? 'Expand menu' : 'Collapse menu'}</span></button>
         </div>
       </aside>
 

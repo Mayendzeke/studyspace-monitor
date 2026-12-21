@@ -28,3 +28,18 @@ test("Monitor reserves space for the floating dock without adding a second empty
   assert.match(styles, /\.app-shell \.content-wrap\{padding:15px 13px 18px!important\}/);
   assert.match(app, /className="monitor-mobile-bottom-nav"/);
 });
+
+test("Monitor mobile workspace uses native page scrolling instead of a clipped fixed-height root", () => {
+  assert.match(styles, /html,body,#root\{height:auto!important;min-height:100%!important\}/);
+  assert.match(styles, /html\{overflow-x:clip!important;overflow-y:auto!important/);
+  assert.match(styles, /body\{min-height:100dvh!important;overflow-x:clip!important;overflow-y:visible!important\}/);
+  assert.match(styles, /#root\{min-height:100dvh!important;overflow:visible!important\}/);
+  assert.match(styles, /\.app-shell\{display:block!important;position:relative!important;height:auto!important;min-height:100dvh!important/);
+  assert.match(styles, /\.app-shell>\.main-area\{[^}]*height:auto!important;[^}]*overflow:visible!important/);
+});
+
+test("Monitor drawer and install help share one balanced scroll lock", () => {
+  assert.match(app, /if \(!mobileOpen && !installHelpOpen\) return/);
+  assert.equal((app.match(/document\.body\.style\.overflow = 'hidden'/g) ?? []).length, 1);
+  assert.equal((app.match(/document\.body\.style\.overflow = previousOverflow/g) ?? []).length, 1);
+});

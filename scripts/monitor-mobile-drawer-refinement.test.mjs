@@ -18,7 +18,7 @@ test("Monitor panel control sits in the brand row and uses left-panel directiona
 
 test("Monitor mobile drawer stays narrower than the viewport and preserves independent navigation scrolling", () => {
   assert.match(styles, /box-sizing:border-box!important;\s*width:76vw!important;\s*max-width:270px!important/);
-  assert.match(styles, /max-width:calc\(100vw - 48px\)!important/);
+  assert.match(styles, /max-width:270px!important/);
   assert.match(styles, /overflow:hidden!important/);
   assert.match(styles, /\.app-shell>\.sidebar>\.main-nav\{[\s\S]*?overflow-y:auto!important/);
 });

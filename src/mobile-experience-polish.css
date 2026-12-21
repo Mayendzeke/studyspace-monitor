@@ -148,8 +148,9 @@
 }
 @media(max-width:760px){
   .app-shell>.sidebar{
-    width:min(300px,82vw)!important;
-    max-width:calc(100vw - 48px)!important;
+    box-sizing:border-box!important;
+    width:76vw!important;
+    max-width:270px!important;
     min-width:0!important;
     height:100dvh!important;
     max-height:100dvh!important;

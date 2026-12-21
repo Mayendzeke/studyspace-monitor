@@ -37,7 +37,7 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, PanelLeftOpen, Database,
+  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
   CheckCircle2, ChevronRight, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
@@ -512,7 +512,7 @@ function App() {
       <aside id="monitor-navigation-drawer" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Monitor navigation" tabIndex={mobileOpen ? -1 : undefined} className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <button type="button" className="desktop-sidebar-toggle monitor-sidebar-panel-toggle" aria-label={sidebarCollapsed ? 'Expand left navigation' : 'Collapse left navigation'} title={sidebarCollapsed ? 'Expand left navigation' : 'Collapse left navigation'} aria-expanded={!sidebarCollapsed} aria-controls="monitor-navigation-drawer" onClick={() => setSidebarCollapsed(value => !value)}>
-            {sidebarCollapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
+            <PanelLeftClose size={18} className={sidebarCollapsed ? "is-collapsed" : ""}/>
           </button>
           <button type="button" className="brand-home-link" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Go to Study Space Monitor home" title="Home">
             <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>

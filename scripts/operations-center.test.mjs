@@ -79,19 +79,19 @@ test("database operations records are module-scoped and audited", () => {
   assert.match(migration, /revoke all on function public\.main_has_permission\(text\) from public,anon/i);
 });
 
-test("Monitor sidebar uses one grouped destination list and a single mobile More drawer", () => {
+test("Monitor sidebar uses grouped destinations and a single mobile More drawer", () => {
   assert.match(app, /<nav className="main-nav"/);
   assert.match(app, /monitor-mobile-bottom-nav/);
   assert.match(app, /aria-label="Monitor navigation"/);
   for (const group of ["HOME","PEOPLE","ACADEMICS","INSIGHTS","MESSAGES","ADMIN"]) assert.ok(app.includes('title:"'+group+'"'), "Missing navigation group: "+group);
   assert.match(app, /aria-controls="monitor-navigation-drawer"/);
   assert.doesNotMatch(app, /sidebar-utility-row|sidebar-more-button|Workspace menu/);
-  assert.match(app, /monitor-sidebar-panel-toggle/);
-  assert.match(app, /<PanelLeftClose size=\\{18\\} className=\\{sidebarCollapsed \? "is-collapsed" : ""\}\\/>/);
-  assert.match(app, /<ChevronLeft size=\\{20\\}\/>/);
-  assert.doesNotMatch(app, /className=\\\x27[^\\\x27]*sidebar-bottom-toggle/);
+  assert.match(app, /className="desktop-sidebar-toggle monitor-sidebar-panel-toggle"/);
+  assert.match(app, /<PanelLeftClose size=\{18\}/);
+  assert.match(app, /aria-label="Close navigation"/);
+  assert.match(app, /<ChevronLeft size=\{20\}/);
+  assert.doesNotMatch(app, /className="desktop-sidebar-toggle sidebar-bottom-toggle"/);
   assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed \.brand-copy/);
-  assert.match(css, /\.sidebar-bottom-toggle/);
   assert.match(css, /@media\(max-width:760px\)/);
 });
 

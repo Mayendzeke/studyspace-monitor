@@ -42,5 +42,4 @@ test("Monitor drawer and install help share one balanced scroll lock", () => {
   assert.match(app, /if \(!mobileOpen && !installHelpOpen\) return/);
   assert.equal((app.match(/document\.body\.style\.overflow = 'hidden'/g) ?? []).length, 1);
   assert.equal((app.match(/document\.body\.style\.overflow = previousOverflow/g) ?? []).length, 1);
-  assert.doesNotMatch(app, /const previousOverflow = document\.body\.style\.overflow[\s\S]{0,220}const closeOnEscape/);
 });

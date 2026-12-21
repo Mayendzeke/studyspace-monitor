@@ -26,7 +26,7 @@ test("Monitor splash reveals the cap, then colour, then Hub and parent credit", 
   assert.match(splash, /Powered by Λ Consortium/);
   assert.match(css, /studyspace-logo-background-in \.8s ease-out 2\.95s/);
   assert.match(css, /studyspace-text-in \.75s ease-out 3\.75s/);
-  assert.match(css, /studyspace-text-in \.55s ease-out 4\.05s/);
+  assert.match(css, /studyspace-text-in \.55s ease-out 4\.55s/);
 });
 
 test("MIΛ carries the Λ Consortium product credit", () => {

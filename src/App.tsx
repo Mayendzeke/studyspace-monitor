@@ -195,24 +195,30 @@ function App() {
     }
   }, [])
 
+  // The mobile workspace has a single document scroll lock shared by the drawer
+  // and install dialog. Keeping one owner avoids stale "hidden" values when
+  // overlay states change in the same React render.
   useEffect(() => {
-    if (!mobileOpen) return
+    if (!mobileOpen && !installHelpOpen) return
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [mobileOpen, installHelpOpen])
+
+  useEffect(() => {
+    if (!mobileOpen) return
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setMobileOpen(false) }
     const closeOnBack = () => setMobileOpen(false)
     window.addEventListener('keydown', closeOnEscape)
     window.addEventListener('popstate', closeOnBack)
-    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', closeOnEscape); window.removeEventListener('popstate', closeOnBack) }
+    return () => { window.removeEventListener('keydown', closeOnEscape); window.removeEventListener('popstate', closeOnBack) }
   }, [mobileOpen])
 
   useEffect(() => {
     if (!installHelpOpen) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setInstallHelpOpen(false) }
     window.addEventListener('keydown', closeOnEscape)
-    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', closeOnEscape) }
+    return () => { window.removeEventListener('keydown', closeOnEscape) }
   }, [installHelpOpen])
 
   const installMonitor = async () => {
@@ -449,8 +455,6 @@ function App() {
     if (!mobileOpen) return
     const drawer = document.getElementById('monitor-navigation-drawer')
     const trigger = document.querySelector<HTMLElement>('.monitor-mobile-bottom-nav [aria-controls="monitor-navigation-drawer"]')
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     const getFocusable = () => Array.from(drawer?.querySelectorAll<HTMLElement>(
       'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
     ) ?? []).filter(element => element.getAttribute('aria-hidden') !== 'true')
@@ -482,7 +486,6 @@ function App() {
     window.addEventListener('keydown', closeOnKeyDown)
     window.addEventListener('popstate', closeOnBack)
     return () => {
-      document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', closeOnKeyDown)
       window.removeEventListener('popstate', closeOnBack)
       if (trigger?.isConnected) trigger.focus()

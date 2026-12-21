@@ -26,10 +26,14 @@
 .app-shell .monitor-sidebar-signout{min-height:36px!important}
 .app-shell .monitor-sidebar-signout span{font-size:10px!important}
 @media(max-width:760px){
-  html,body{scroll-behavior:auto!important;overscroll-behavior-y:auto!important}
-  body{overflow-x:clip!important}
-  .app-shell{display:block!important;position:relative!important;min-height:100dvh!important;overflow-x:clip!important;overflow-y:visible!important}
-  .app-shell>.main-area{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:100dvh!important;margin:0!important;padding:0 0 calc(92px + env(safe-area-inset-bottom))!important;overflow:visible!important;scroll-behavior:auto!important}
+  /* On mobile, let the document grow with the workspace and use native page
+     scrolling. Desktop keeps its fixed-height, independently scrolling shell. */
+  html,body,#root{height:auto!important;min-height:100%!important}
+  html{overflow-x:clip!important;overflow-y:auto!important;scroll-behavior:auto!important;overscroll-behavior-y:auto!important}
+  body{min-height:100dvh!important;overflow-x:clip!important;overflow-y:visible!important}
+  #root{min-height:100dvh!important;overflow:visible!important}
+  .app-shell{display:block!important;position:relative!important;height:auto!important;min-height:100dvh!important;overflow-x:clip!important;overflow-y:visible!important}
+  .app-shell>.main-area{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;min-height:100dvh!important;margin:0!important;padding:0 0 calc(92px + env(safe-area-inset-bottom))!important;overflow:visible!important;scroll-behavior:auto!important}
   .app-shell>.main-area>.topbar{
     position:sticky!important;top:0!important;z-index:24!important;
     display:flex!important;align-items:center!important;justify-content:space-between!important;

@@ -147,8 +147,8 @@ test("Monitor loads the shared family-wide material system after the 3D foundati
 
 test("Monitor keeps neumorphism dominant and glass restrained to the app chrome", () => {
   const material = readFileSync(new URL("../src/studyspace-visual-system.css", import.meta.url), "utf8");
-  assert.match(material, /\.topbar\{[\s\S]*?blur\(var\(--ss-glass-blur\)\)/);
-  assert.match(material, /\.sidebar\{[\s\S]*?blur\(8px\)/);
+  assert.ok(material.includes("backdrop-filter:blur(var(--ss-glass-blur))!important"));
+  assert.ok(material.includes("backdrop-filter:blur(8px) saturate(1.12)!important"));
   assert.match(material, /:root\[data-theme="light"\] \.topbar/);
   assert.match(material, /:root\[data-theme="light"\] \.sidebar/);
   assert.match(material, /\.panel,.stat-card,.settings-card/);

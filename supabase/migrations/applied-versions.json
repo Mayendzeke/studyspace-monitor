@@ -244,9 +244,7 @@
     "20261214141000_reading_room_word_count_regex_fix.sql",
     "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
     "20261216093000_studyspace_google_drive_folder_registry.sql",
-    "20261216170000_studyspace_google_drive_file_operations.sql",
-    "20261222130000_studyspace_backend_reliability_and_homework_worker.sql",
-    "20261222110500_studyspace_require_formal_book_reviews_for_approval.sql"
+    "20261216170000_studyspace_google_drive_file_operations.sql"
   ],
   "remoteApplied": [
     "20261211204122",
@@ -264,7 +262,9 @@
     "20261219195521",
     "20261219204026",
     "20261219205446",
-    "20261220173754"
+    "20261220173754",
+    "20261222050607",
+    "20261222111322"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
@@ -281,7 +281,9 @@
     "20261219195521": "supabase/migrations/20261219195521_emis_batch_review_and_finalize.sql",
     "20261219204026": "supabase/migrations/20261219204026_emis_source_identity_generated_normalization.sql",
     "20261219205446": "supabase/migrations/20261219205446_emis_legacy_source_identity_bridge.sql",
-    "20261220173754": "supabase/migrations/20261220173754_emis_source_mismatch_server_guard.sql"
+    "20261220173754": "supabase/migrations/20261220173754_emis_source_mismatch_server_guard.sql",
+    "20261222050607": "supabase/migrations/20261222050607_studyspace_backend_reliability_and_homework_worker.sql",
+    "20261222111322": "supabase/migrations/20261222111322_studyspace_require_formal_book_reviews_for_approval.sql"
   },
   "remoteUnmapped": [
     "20261216071547"

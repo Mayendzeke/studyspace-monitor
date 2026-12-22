@@ -517,10 +517,6 @@ function App() {
           <button type="button" className="desktop-sidebar-toggle monitor-sidebar-panel-toggle" aria-label={sidebarCollapsed ? 'Expand left navigation' : 'Collapse left navigation'} title={sidebarCollapsed ? 'Expand left navigation' : 'Collapse left navigation'} aria-expanded={!sidebarCollapsed} aria-controls="monitor-navigation-drawer" onClick={() => setSidebarCollapsed(value => !value)}>
             <PanelLeftClose size={18} className={sidebarCollapsed ? "is-collapsed" : ""}/>
           </button>
-          <button type="button" className="brand-home-link" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Go to Study Space Monitor home" title="Home">
-            <div className="brand-mark"><img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/></div>
-            <div className="brand-copy"><strong>Study Space<span>.</span></strong><small>MONITOR</small></div>
-          </button>
           <button type="button" className="icon-button sidebar-close" aria-label="Close navigation" title="Close navigation" onClick={() => setMobileOpen(false)}><ChevronLeft size={20}/></button>
         </div>
         <div className="nav-label">{isFounder ? 'COMMAND CENTER' : 'DEPARTMENT WORKSPACE'}</div>
@@ -535,19 +531,30 @@ function App() {
             </section> : null;
           })}
         </nav>
+        <button type="button" className="nav-item monitor-sidebar-notifications" aria-label="Open notification settings" title="Notifications · Settings" onClick={() => navigate('Settings')}>
+          <Bell size={18}/><span>Notifications</span><small>Settings</small>
+        </button>
 
         <div className="sidebar-bottom">
           <button type="button" className="nav-item monitor-sidebar-install" aria-label={isStandalone ? 'Installed' : 'Install app'} onClick={() => void installMonitor()}><Download size={18}/><span>{installPrompt ? 'Install Studyspace Monitor' : 'Install / add to device'}</span></button>
-          <button type="button" className="sidebar-profile monitor-sidebar-profile" onClick={() => navigate(isFounder ? 'Settings' : 'Operations Center')} aria-label="Open account profile and settings" title="Open account profile and settings">
-            <span className="profile-avatar" aria-hidden="true">{adminInitials}</span>
-            <span className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></span>
-          </button>
           <button type="button" className="nav-item monitor-sidebar-signout" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={18}/><span>Sign out</span></button>
         </div>
       </aside>
 
       {isFounder && <StudyspaceNotificationListener />}
       <main className="main-area">
+        <header className="topbar" aria-label="Monitor toolbar">
+          <div className="topbar-left">
+            <button type="button" className="topbar-brand-home" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Go to Study Space Monitor home" title="Home">
+              <img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt=""/>
+            </button>
+          </div>
+          <div className="topbar-actions">
+            <button type="button" className="monitor-top-profile-button" onClick={() => navigate(isFounder ? 'Settings' : 'Operations Center')} aria-label="Open account profile and settings" title={adminName}>
+              <span className="profile-avatar" aria-hidden="true">{adminInitials}</span>
+            </button>
+          </div>
+        </header>
         <div className="content-wrap ss-motion-reveal">
           <Suspense fallback={<div className="workspace-route-loading" role="status" aria-live="polite"><span className="workspace-route-loading-mark" aria-hidden="true"/><span>Opening workspace…</span></div>}>
           {isFounder && page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
@@ -648,7 +655,7 @@ function NotificationCenter() {
           <RefreshCw size={15}/>{loading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
-      {error && <p className="inline-message error-message" role="alert">{error}</p>}
+      {error && <p className="inline-message error-message notification-error" role="alert">{error}</p>}
       {loading && !loaded ? <p className="notification-empty" role="status">Loading recent activity…</p>
         : items.length ? <ul className="notification-list" aria-label="Recent platform activity">
           {items.map(item => (

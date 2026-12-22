@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type ModuleKey = 'security' | 'telemetry' | 'infrastructure' | 'ai' | 'analytics' | 'finance' | 'hr' | 'deployments' | 'recovery' | 'integrations' | 'operations' | 'support' | 'schools' | 'content' | 'growth' | 'commercial'
+type ModuleKey = 'security' | 'telemetry' | 'reliability' | 'infrastructure' | 'ai' | 'analytics' | 'finance' | 'hr' | 'deployments' | 'recovery' | 'integrations' | 'operations' | 'support' | 'schools' | 'content' | 'growth' | 'commercial'
 type ModuleAccess = { view: boolean; manage: boolean }
 type OperationRecord = {
   id: string
@@ -34,6 +34,7 @@ const modules: {
 }[] = [
   { key: 'security', title: 'Security Operations Center', short: 'SOC', description: 'Security events, incident handling, control evidence and response notes.', viewPermission: 'security.view', managePermission: 'security.manage', icon: ShieldAlert },
   { key: 'telemetry', title: 'Application & server telemetry', short: 'Telemetry', description: 'Application errors, service signals, latency observations and server-side event records.', viewPermission: 'telemetry.view', managePermission: 'infrastructure.manage', icon: Activity },
+  { key: 'reliability', title: 'Backend reliability', short: 'Reliability', description: 'Real background-job runs, retries, stale work recovery and scheduled HTTP failure incidents.', viewPermission: 'telemetry.view', managePermission: 'infrastructure.manage', icon: HeartPulse },
   { key: 'infrastructure', title: 'Infrastructure operations', short: 'Infrastructure', description: 'Database, storage, capacity, availability and infrastructure operations.', viewPermission: 'infrastructure.view', managePermission: 'infrastructure.manage', icon: Server },
   { key: 'ai', title: 'AI Health Center', short: 'AI Health', description: 'Model availability, latency, usage, fallback and quality observations.', viewPermission: 'ai.view', managePermission: 'ai.manage', icon: Brain },
   { key: 'analytics', title: 'Business intelligence', short: 'BI', description: 'Governed business indicators, reporting notes and analysis workflows.', viewPermission: 'analytics.view', managePermission: 'analytics.manage', icon: BarChart3 },
@@ -210,12 +211,12 @@ export default function OperationsCenterPage() {
         <div className="operations-workspace-head">
           <div><span className="eyebrow">{selected.short.toUpperCase()} WORKSPACE</span><h2>{selected.title}</h2><p>{selected.description}</p></div>
           <div className="operations-workspace-actions">
-            {canManage && selectedModule !== 'integrations' && <button className="primary-button" type="button" onClick={() => setShowForm(value => !value)}><Plus size={15}/>{showForm ? 'Close form' : 'Add record'}</button>}
+            {canManage && selectedModule !== 'integrations' && selectedModule !== 'reliability' && <button className="primary-button" type="button" onClick={() => setShowForm(value => !value)}><Plus size={15}/>{showForm ? 'Close form' : 'Add record'}</button>}
             <span className={canManage ? 'operations-access-pill manage' : 'operations-access-pill'}>{canManage ? 'View + manage' : 'Read only'}</span>
           </div>
         </div>
 
-        {showForm && canManage && selectedModule !== 'integrations' && <form className="operations-record-form" onSubmit={saveRecord}>
+        {showForm && canManage && selectedModule !== 'integrations' && selectedModule !== 'reliability' && <form className="operations-record-form" onSubmit={saveRecord}>
           <div className="operations-form-title"><strong>Create {selected.short.toLowerCase()} record</strong><button type="button" className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}><X size={16}/></button></div>
           <label>Title<input required maxLength={180} value={title} onChange={event => setTitle(event.target.value)} placeholder="Short operational record title"/></label>
           <label>Description<textarea maxLength={5000} rows={3} value={description} onChange={event => setDescription(event.target.value)} placeholder="Context, impact, action taken or next step"/></label>
@@ -231,6 +232,7 @@ export default function OperationsCenterPage() {
         </section>}
 
         {selectedModule === 'telemetry' && <div className="operations-source-boundary"><HeartPulse size={18}/><p><strong>Live application telemetry:</strong> authenticated Monitor navigation and browser runtime errors are collected below. Host CPU, memory, network and server traces still require a verified server-side collector.</p></div>}
+        {selectedModule === 'reliability' && <div className="operations-source-boundary"><HeartPulse size={18}/><p><strong>Reliability model:</strong> the scheduled trigger only claims one work item. Generation continues as a bounded background task; the database lease prevents duplicate claims; failed work is re-queued with exponential backoff; expired chapter checkpoints are recovered without deleting saved sections. The feed below shows actual work and captured HTTP failures.</p></div>}
         {selectedModule === 'infrastructure' && <div className="operations-source-boundary"><Database size={18}/><p><strong>Infrastructure boundary:</strong> database reachability is confirmed by this live session. Provider-level host metrics and storage capacity are shown only when a verified telemetry source is connected.</p></div>}
         {selectedModule === 'ai' && <div className="operations-source-boundary"><Brain size={18}/><p><strong>AI usage:</strong> request volume, provider/purpose distribution and input/output character totals are aggregated from the existing AI usage ledger. Provider uptime, latency and fallback rates require additional server-side probes.</p></div>}
         {selectedModule === 'analytics' && <div className="operations-source-boundary"><BarChart3 size={18}/><p><strong>Governed reporting:</strong> learner totals, recent active learners, study sessions, assessment submissions, AI generation volume and posted finance totals are calculated by a permission-checked database aggregate.</p></div>}
@@ -240,13 +242,14 @@ export default function OperationsCenterPage() {
 
         {selectedModule === 'infrastructure' && <InfrastructurePanel />}
         {selectedModule === 'telemetry' && <TelemetryPanel />}
+        {selectedModule === 'reliability' && <ReliabilityPanel />}
         {selectedModule === 'ai' && <AiHealthPanel canManage={canManage} />}
         {selectedModule === 'analytics' && <BusinessIntelligencePanel />}
         {selectedModule === 'finance' && <FinanceLedgerPanel canManage={canManage} />}
         {selectedModule === 'hr' && <HrStaffPanel canManage={canManage} />}
         {selectedModule === 'integrations' && <IntegrationsPanel isFounder={isFounder} />}
         {selectedModule === 'recovery' && <RecoveryPanel isFounder={isFounder} />}
-        {selectedModule !== 'integrations' && <>
+        {!['integrations','reliability'].includes(selectedModule) && <>
         <div className="operations-records-heading"><div><h3>{selectedModule === 'security' ? 'Incident & security records' : 'Operational records'}</h3><p>{selectedRecords.length} record(s) visible under your permissions</p></div>{loading && <span>Refreshing…</span>}</div>
         {selectedRecords.length ? <div className="operations-record-list">{selectedRecords.map(record => <article key={record.id}>
           <span className={'operations-record-severity ' + record.severity}>{record.severity}</span>
@@ -262,6 +265,85 @@ export default function OperationsCenterPage() {
 }
 
 
+
+
+type PlatformJobRun = {
+  id:string;job_key:string;status:string;attempt:number;started_at:string;finished_at:string|null;
+  duration_ms:number|null;items_claimed:number;items_processed:number;items_failed:number;
+  error_code:string|null;error_detail:string|null;details:Record<string,unknown>;
+};
+type ReliabilityEvent = {
+  id:number;event_key:string;job_key:string;event_type:string;severity:string;status:string;
+  title:string;detail:string;source:string;http_status:number|null;occurred_at:string;
+};
+function ReliabilityPanel() {
+  const [runs,setRuns]=useState<PlatformJobRun[]>([]);
+  const [events,setEvents]=useState<ReliabilityEvent[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  const refresh=useCallback(async()=>{
+    if(!supabase){setError('The shared Study Space backend is not configured.');setLoading(false);return}
+    setLoading(true);setError('');
+    try{
+      const [runResult,eventResult]=await Promise.all([
+        supabase.from('monitor_platform_job_runs')
+          .select('id,job_key,status,attempt,started_at,finished_at,duration_ms,items_claimed,items_processed,items_failed,error_code,error_detail,details')
+          .order('started_at',{ascending:false}).limit(40),
+        supabase.from('monitor_platform_reliability_events')
+          .select('id,event_key,job_key,event_type,severity,status,title,detail,source,http_status,occurred_at')
+          .order('occurred_at',{ascending:false}).limit(40),
+      ]);
+      if(runResult.error)throw runResult.error;
+      if(eventResult.error)throw eventResult.error;
+      setRuns((runResult.data??[]) as PlatformJobRun[]);
+      setEvents((eventResult.data??[]) as ReliabilityEvent[]);
+    }catch(reason){setError(reason instanceof Error?reason.message:'Reliability history could not be loaded.')}
+    finally{setLoading(false)}
+  },[]);
+  useEffect(()=>{void refresh()},[refresh]);
+  const recent=runs.filter(run=>Date.now()-Date.parse(run.started_at)<86_400_000);
+  const successful=recent.filter(run=>run.status==='succeeded').length;
+  const retrying=recent.filter(run=>run.status==='retry_wait').length;
+  const failed=recent.filter(run=>run.status==='failed').length;
+  const openEvents=events.filter(event=>event.status==='open').length;
+  const latest=runs[0];
+  const date=(value:string|null)=>value?new Date(value).toLocaleString():'—';
+  return <section className="operations-special-panel operations-reliability-panel">
+    <div className="operations-records-heading">
+      <div><h3>Live backend reliability</h3><p>Work-unit history and scheduled HTTP failure signals from the production database.</p></div>
+      <button className="subtle-button" type="button" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={14}/>{loading?'Refreshing…':'Refresh signals'}</button>
+    </div>
+    {error&&<p className="inline-message error-message" role="alert">{error}</p>}
+    <div className="operations-mini-kpis operations-reliability-kpis">
+      <article><span>Latest worker run</span><strong>{loading?'…':latest?.status?.replaceAll('_',' ')??'No run yet'}</strong><small>{latest?date(latest.started_at):'Waiting for a queued homework request'}</small></article>
+      <article><span>Completed · 24h</span><strong>{loading?'…':successful}</strong><small>Work items acknowledged and delivered</small></article>
+      <article><span>Retrying · 24h</span><strong>{loading?'…':retrying}</strong><small>Returned to the queue with backoff</small></article>
+      <article><span>Open incidents</span><strong>{loading?'…':openEvents+failed}</strong><small>{openEvents} captured endpoint events · {failed} terminal worker failures</small></article>
+    </div>
+    <div className="operations-reliability-flow">
+      <div><span>01</span><strong>Scheduled trigger</strong><small>Runs once per minute</small></div>
+      <div><span>02</span><strong>Atomic claim</strong><small>One request · lease protected</small></div>
+      <div><span>03</span><strong>Background execution</strong><small>Provider timeout is bounded</small></div>
+      <div><span>04</span><strong>Save or retry</strong><small>Exponential backoff · max 5 attempts</small></div>
+    </div>
+    <div className="operations-records-heading"><div><h3>Background job history</h3><p>{runs.length} latest recorded work units · empty cron ticks are not counted as completed work.</p></div></div>
+    {runs.length?<div className="operations-record-list">{runs.slice(0,20).map(run=><article key={run.id}>
+      <span className={'operations-record-severity '+(run.status==='succeeded'?'low':run.status==='failed'?'high':run.status==='retry_wait'?'medium':'info')}>{run.status.replaceAll('_',' ')}</span>
+      <div className="operations-record-content"><strong>{run.job_key.replaceAll('-',' ')}</strong>
+        <p>Attempt {run.attempt} · {run.items_processed} completed · {run.items_failed} failed{run.duration_ms===null?'':' · '+(run.duration_ms/1000).toFixed(1)+' s'}</p>
+        <small>{date(run.started_at)}{run.error_code?' · '+run.error_code:''}</small>
+        {run.error_detail&&<p className="operations-reliability-error-detail">{run.error_detail}</p>}
+      </div>
+    </article>)}</div>:<div className="operations-no-records"><Activity size={20}/><strong>{loading?'Loading worker history…':'No background work has run yet'}</strong><p>The worker history appears when a due learner request is claimed. An empty queue is not treated as a successful work item.</p></div>}
+    <div className="operations-records-heading"><div><h3>Reliability incidents</h3><p>Deduplicated scheduled HTTP failures and exhausted work-item retries.</p></div></div>
+    {events.length?<div className="operations-record-list">{events.slice(0,20).map(event=><article key={event.id}>
+      <span className={'operations-record-severity '+event.severity}>{event.status}</span>
+      <div className="operations-record-content"><strong>{event.title}</strong><p>{event.detail||'No additional diagnostic detail was captured.'}</p>
+        <small>{event.job_key.replaceAll('-',' ')} · {event.source}{event.http_status?' · HTTP '+event.http_status:''} · {date(event.occurred_at)}</small>
+      </div>
+    </article>)}</div>:<div className="operations-no-records"><ShieldCheck size={20}/><strong>{loading?'Checking incidents…':'No captured incidents'}</strong><p>The database-side HTTP sweep has not recorded a scheduled endpoint failure in this event history.</p></div>}
+  </section>
+}
 
 type IntegrationCheck = { provider_key:string; check_type:string; status:string; checked_at:string; latency_ms:number|null; http_status:number|null; details:Record<string,any> }
 type SupabaseProviderCheck = {

@@ -211,3 +211,266 @@
 @media(prefers-reduced-motion:reduce){
   .app-shell>.sidebar>.brand>.monitor-sidebar-panel-toggle{transition:none!important}
 }
+
+/* Final workspace shell alignment — the sidebar is the only persistent desktop header. */
+.app-shell .monitor-sidebar-profile {
+  display: flex !important;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 8px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.app-shell .monitor-sidebar-profile:hover {
+  border-color: color-mix(in srgb, var(--purple) 24%, var(--border));
+  background: color-mix(in srgb, var(--purple) 8%, var(--surface));
+}
+.app-shell .monitor-sidebar-profile:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
+}
+.app-shell .monitor-sidebar-profile .profile-avatar {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+.app-shell .monitor-sidebar-profile .profile-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.app-shell .monitor-sidebar-profile .profile-copy strong,
+.app-shell .monitor-sidebar-profile .profile-copy small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .monitor-recent-activity .panel-heading > div { min-width: 0; }
+.app-shell .monitor-recent-activity .notification-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-shell .monitor-recent-activity .notification-list li {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 11px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell .monitor-recent-activity .notification-list li:last-child { border-bottom: 0; }
+.app-shell .monitor-recent-activity .notification-list li > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.app-shell .monitor-recent-activity .notification-list strong,
+.app-shell .monitor-recent-activity .notification-list time {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-shell .monitor-recent-activity .notification-list time {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+/* The broad legacy dock rule must never turn a mobile-only control on at desktop widths. */
+@media (min-width: 761px) {
+  .app-shell .monitor-mobile-bottom-nav,
+  .app-shell .monitor-floating-nav,
+  .app-shell .quick-access-dock {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .app-shell.app-shell-sidebar-collapsed > .sidebar {
+    width: 76px !important;
+    min-width: 76px !important;
+    padding: 13px 7px 12px !important;
+    gap: 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .brand {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    gap: 9px !important;
+    padding: 0 0 13px !important;
+    margin: 0 0 10px !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .brand > .monitor-sidebar-panel-toggle {
+    order: -1 !important;
+    position: static !important;
+    align-self: center !important;
+    margin: 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .brand > .brand-home-link {
+    display: flex !important;
+    justify-content: center !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    flex: 0 0 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .brand .brand-mark,
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .brand .brand-logo-image {
+    display: grid !important;
+    width: 40px !important;
+    height: 40px !important;
+    flex: 0 0 40px !important;
+    object-fit: contain !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .brand .brand-copy { display: none !important; }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .nav-label,
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .nav-group-label {
+    display: none !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .main-nav {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 0 !important;
+    gap: 5px !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-nav-group {
+    display: grid !important;
+    justify-items: center !important;
+    width: 100% !important;
+    gap: 5px !important;
+    margin: 0 0 7px !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-nav-group .nav-item {
+    display: grid !important;
+    place-items: center !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 13px !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-nav-group .nav-item > span {
+    display: none !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-nav-group .nav-item > svg {
+    display: block !important;
+    width: 19px !important;
+    height: 19px !important;
+    flex: 0 0 19px !important;
+    margin: 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar > .sidebar-bottom {
+    display: grid !important;
+    justify-items: center !important;
+    width: 100% !important;
+    gap: 7px !important;
+    margin-top: auto !important;
+    padding: 9px 0 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-install,
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-signout {
+    display: grid !important;
+    place-items: center !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    height: 43px !important;
+    min-height: 43px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-install > span,
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-signout > span {
+    display: none !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-profile {
+    display: flex !important;
+    justify-content: center !important;
+    width: 46px !important;
+    min-width: 46px !important;
+    max-width: 46px !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    margin: 0 auto !important;
+    padding: 4px !important;
+    border-radius: 14px !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-profile .profile-copy {
+    display: none !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .monitor-sidebar-profile .profile-avatar {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    margin: 0 !important;
+  }
+  .app-shell.app-shell-sidebar-collapsed > .sidebar .sidebar-profile {
+    display: flex !important;
+  }
+}
+
+/* Mobile follows the Student drawer and keeps its More dock; no desktop profile/header is needed. */
+@media (max-width: 760px) {
+  .app-shell .monitor-mobile-bottom-nav {
+    display: grid !important;
+    position: fixed !important;
+    z-index: 32 !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    width: min(520px, calc(100vw - 20px)) !important;
+    min-height: 64px !important;
+    transform: translateX(-50%) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+    padding: 7px 8px !important;
+    border-radius: 20px !important;
+  }
+  .app-shell .monitor-mobile-bottom-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    gap: 4px !important;
+    padding: 5px 2px !important;
+    white-space: normal !important;
+  }
+  .app-shell .monitor-mobile-bottom-item > span {
+    max-width: 100% !important;
+    text-align: center !important;
+    overflow-wrap: anywhere !important;
+  }
+  .app-shell .monitor-mobile-bottom-item > svg {
+    flex: 0 0 auto !important;
+    width: 18px !important;
+    height: 18px !important;
+  }
+}

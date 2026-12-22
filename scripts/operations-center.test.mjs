@@ -58,7 +58,7 @@ test("department accounts enter Monitor through database-backed RBAC", () => {
 });
 
 test("Operations Center has real module permission checks and persistent records", () => {
-  for (const module of ["security", "telemetry", "infrastructure", "ai", "analytics", "finance", "hr", "deployments", "recovery", "integrations"]) {
+  for (const module of ["security", "telemetry", "reliability", "infrastructure", "ai", "analytics", "finance", "hr", "deployments", "recovery", "integrations"]) {
     assert.ok(page.includes("key: '" + module + "'"), "missing module " + module);
   }
   assert.match(page, /main_has_permission/);
@@ -118,6 +118,9 @@ test("Live SOC ingestion, telemetry, AI health, BI, Finance and HR are backed by
   assert.match(telemetryMigration, /monitor_finance_entries/);
   assert.match(telemetryMigration, /monitor_hr_staff_records/);
   assert.match(page, /<TelemetryPanel \/>/);
+  assert.match(page, /<ReliabilityPanel \/>/);
+  assert.match(page, /monitor_platform_job_runs/);
+  assert.match(page, /monitor_platform_reliability_events/);
   assert.match(page, /<AiHealthPanel canManage=\{canManage\} \/>/);
   assert.match(page, /<BusinessIntelligencePanel \/>/);
   assert.match(page, /<FinanceLedgerPanel canManage=\{canManage\} \/>/);

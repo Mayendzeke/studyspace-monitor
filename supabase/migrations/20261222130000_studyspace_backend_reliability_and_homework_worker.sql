@@ -31,6 +31,7 @@ create policy monitor_platform_job_runs_read
 grant select on public.monitor_platform_job_runs to authenticated;
 revoke all on public.monitor_platform_job_runs from anon;
 revoke insert, update, delete on public.monitor_platform_job_runs from anon, authenticated;
+grant select, insert, update on public.monitor_platform_job_runs to service_role;
 
 create table if not exists public.monitor_platform_reliability_events (
   id bigint generated always as identity primary key,
@@ -62,6 +63,8 @@ create policy monitor_platform_reliability_events_read
 grant select on public.monitor_platform_reliability_events to authenticated;
 revoke all on public.monitor_platform_reliability_events from anon;
 revoke insert, update, delete on public.monitor_platform_reliability_events from anon, authenticated;
+grant select, insert, update on public.monitor_platform_reliability_events to service_role;
+grant usage, select on sequence public.monitor_platform_reliability_events_id_seq to service_role;
 
 comment on table public.monitor_platform_job_runs is
   'Server-side work-unit history. A run is written only after a work item has been atomically claimed; an empty cron tick is not reported as completed work.';

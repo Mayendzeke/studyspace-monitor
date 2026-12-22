@@ -11,12 +11,14 @@ type GlossaryItem = { term:string; definition:string; example?:string }
 type ChapterQuestion = { id:string; question_type:string; prompt:string; options:string[]; language:string; skill:string; difficulty:string; sort_order:number; status:string }
 type Chapter = { id?: string; book_id: string; chapter_number: number; title: string; body: string; word_count: number; glossary:GlossaryItem[]; studyspace_book_chapter_questions?:ChapterQuestion[]; version?: number }
 type Revision = { id:number; version:number; created_at:string; snapshot:{book?:{title?:string;status?:string};chapters?:Array<{chapter_number:number;title:string;word_count:number}>} }
+type BookEditorialReviewRecord = { id:string; review_scope:'manuscript'|'assessment'; recommendation:'approve'|'revise'|'reject'; reviewed_at:string; created_at:string }
 type Book = {
   id: string; slug: string; title: string; author: string; collection_type: 'long_novel' | 'short_novel' | 'children_story'; language: 'English' | 'siSwati'; genre: string
   education_level: string; audience_levels: string[]; audience_grades: string[]; age_min: number; age_max: number
   reading_length: 'short' | 'medium' | 'long'; synopsis: string; learning_outcomes: string[]
   estimated_read_minutes: number; editorial_notes: string; language_review_status:'not_required'|'pending'|'approved'|'rejected'; language_review_notes:string; language_reviewer_name?: string | null; language_reviewed_at?: string | null; status: BookStatus; version: number
   studyspace_book_chapters?: Chapter[]
+  studyspace_book_editorial_reviews?: BookEditorialReviewRecord[]
 }
 type Draft = Omit<Book, 'id' | 'version' | 'status' | 'studyspace_book_chapters'> & { id?: string }
 const blank = (): Draft => ({
@@ -27,6 +29,27 @@ const blank = (): Draft => ({
 const slugify = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const splitLines = (value: string) => value.split('\n').map(x => x.trim()).filter(Boolean)
 const countWords = (value: string) => value.trim() ? value.trim().split(/\s+/).length : 0
+
+function latestBookReview(book: Book, scope: BookEditorialReviewRecord['review_scope']) {
+  return [...(book.studyspace_book_editorial_reviews || [])]
+    .filter(review => review.review_scope === scope)
+    .sort((a,b) => Date.parse(b.reviewed_at) - Date.parse(a.reviewed_at)
+      || Date.parse(b.created_at) - Date.parse(a.created_at)
+      || b.id.localeCompare(a.id))[0]
+}
+
+function bookHasFormalApprovals(book: Book) {
+  return latestBookReview(book,'manuscript')?.recommendation === 'approve'
+    && latestBookReview(book,'assessment')?.recommendation === 'approve'
+}
+
+function bookReviewSummary(book: Book) {
+  const status = (scope: BookEditorialReviewRecord['review_scope']) => {
+    const review = latestBookReview(book,scope)
+    return review ? review.recommendation.replace('_',' ') : 'not recorded'
+  }
+  return 'Manuscript: ' + status('manuscript') + ' · Assessment: ' + status('assessment')
+}
 
 export default function ReadingLibraryManager() {
   const [books, setBooks] = useState<Book[]>([])
@@ -61,7 +84,7 @@ export default function ReadingLibraryManager() {
     if (!supabase) { setError('Supabase is not configured.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: loadError } = await supabase.from('studyspace_books')
-      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version,glossary,studyspace_book_chapter_questions(id,question_type,prompt,options,language,skill,difficulty,sort_order,status))')
+      .select('*, studyspace_book_chapters(id,book_id,chapter_number,title,body,word_count,version,glossary,studyspace_book_chapter_questions(id,question_type,prompt,options,language,skill,difficulty,sort_order,status)), studyspace_book_editorial_reviews(id,review_scope,recommendation,reviewed_at,created_at)')
       .order('updated_at', { ascending: false })
     if (loadError) setError(loadError.message)
     else {
@@ -296,6 +319,14 @@ export default function ReadingLibraryManager() {
     if (status === 'published' && targetBook.status !== 'approved') {
       setError('A book must be approved before it can be published.'); return
     }
+    if (status === 'approved' || status === 'published') {
+      const missingScopes = (['manuscript','assessment'] as const)
+        .filter(scope => latestBookReview(targetBook,scope)?.recommendation !== 'approve')
+      if (missingScopes.length) {
+        setError('Formal educator approval is required for both the complete manuscript and the 60-question assessment set. Missing or non-approved review(s): ' + missingScopes.join(', ') + '. Record the verified educator’s seven-criterion review and evidence in Book Editorial Review first.')
+        return
+      }
+    }
     if ((status === 'approved' || status === 'published') && targetBook.language === 'siSwati' && targetBook.language_review_status !== 'approved') {
       setError('siSwati manuscripts require an independent language review before publication or approval.'); return
     }
@@ -348,11 +379,12 @@ export default function ReadingLibraryManager() {
         {books.filter(book => book.status === 'in_review').map(book => {
           const chapterCount = book.studyspace_book_chapters?.length || 0
           const languageReady = book.language !== 'siSwati' || book.language_review_status === 'approved'
+          const formalReviewsReady = bookHasFormalApprovals(book)
           return <div className="saved-draft" key={book.id}>
-            <div><strong>{book.title}</strong><small>{book.author} · {book.language} · {book.genre}</small><small>{chapterCount} chapter(s) · Ages {book.age_min}–{book.age_max} · {book.reading_length}</small>{book.language === 'siSwati' && <small>Independent language review: {book.language_review_status.replace('_',' ')}</small>}</div>
+            <div><strong>{book.title}</strong><small>{book.author} · {book.language} · {book.genre}</small><small>{chapterCount} chapter(s) · Ages {book.age_min}–{book.age_max} · {book.reading_length}</small><small>{bookReviewSummary(book)}</small>{book.language === 'siSwati' && <small>Independent language review: {book.language_review_status.replace('_',' ')}</small>}</div>
             <div className="studio-actions">
               <button type="button" className="secondary-button" onClick={() => selectBook(book)}>Review details</button>
-              <button type="button" className="primary-button" onClick={() => void changeStatus('approved', book.id)} disabled={busy || !languageReady} title={!languageReady ? 'Independent siSwati review must be approved first' : 'Approve this manuscript'}><Check size={15}/> Approve</button>
+              <button type="button" className="primary-button" onClick={() => void changeStatus('approved', book.id)} disabled={busy || !languageReady || !formalReviewsReady} title={!languageReady ? 'Independent siSwati review must be approved first' : !formalReviewsReady ? 'Both formal educator reviews must recommend approval' : 'Approve this manuscript'}><Check size={15}/> Approve</button>
             </div>
           </div>
         })}

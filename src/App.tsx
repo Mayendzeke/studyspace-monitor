@@ -648,7 +648,7 @@ function NotificationCenter() {
           <RefreshCw size={15}/>{loading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
-      {error && <p className="inline-message error-message" role="alert">{error}</p>}
+      {error && <p className="notification-error" role="alert">{error}</p>}
       {loading && !loaded ? <p className="notification-empty" role="status">Loading recent activity…</p>
         : items.length ? <ul className="notification-list" aria-label="Recent platform activity">
           {items.map(item => (

@@ -121,6 +121,13 @@ comment on function public.claim_next_studyspace_homework_fallback() is
 
 -- Capture pg_net failures after the request completes. The unique external key prevents
 -- repeated sweeps from creating duplicate incidents.
+create table if not exists private.studyspace_reliability_http_requests (
+  request_id bigint primary key,
+  job_key text not null,
+  created_at timestamptz not null default now()
+);
+revoke all on private.studyspace_reliability_http_requests from public, anon, authenticated;
+
 create or replace function private.capture_studyspace_http_failures()
 returns integer
 language plpgsql
@@ -135,31 +142,39 @@ begin
     http_status, occurred_at, details
   )
   select
-    'pg-net-http:' || response.id::text,
-    'studyspace-homework-fallbacks',
-    'scheduled_http_failure',
-    case when response.status_code >= 500 or response.timed_out then 'high' else 'medium' end,
+    'pg-net-http:' || request.request_id::text,
+    request.job_key,
+    case when response.id is null then 'scheduled_http_no_response' else 'scheduled_http_failure' end,
+    case when response.status_code >= 500 or coalesce(response.timed_out, false) or response.id is null then 'high' else 'medium' end,
     'open',
     case
-      when response.timed_out then 'Scheduled homework worker request timed out'
-      when response.status_code is null then 'Scheduled homework worker did not return an HTTP response'
+      when response.id is null then 'Scheduled homework worker did not return an HTTP response'
+      when coalesce(response.timed_out, false) then 'Scheduled homework worker request timed out'
+      when response.status_code is null then 'Scheduled homework worker did not return an HTTP status'
       else 'Scheduled homework worker returned HTTP ' || response.status_code::text
     end,
     left(coalesce(response.error_msg, ''), 250),
     'supabase-pg-net',
     response.status_code,
-    coalesce(response.created, now()),
+    coalesce(response.created, request.created_at),
     jsonb_build_object(
+      'request_id', request.request_id,
       'timed_out', coalesce(response.timed_out, false),
-      'error_message', left(coalesce(response.error_msg, ''), 250)
+      'error_message', left(coalesce(response.error_msg, ''), 250),
+      'no_response_after_seconds', case when response.id is null then extract(epoch from (now() - request.created_at))::integer else null end
     )
-  from net._http_response as response
-  where response.created >= now() - interval '30 days'
-    and (
+  from private.studyspace_reliability_http_requests as request
+  left join net._http_response as response on response.id = request.request_id
+  where (
+    response.id is not null and (
       coalesce(response.timed_out, false)
       or response.status_code is null
       or response.status_code >= 500
     )
+  ) or (
+    response.id is null
+    and request.created_at <= now() - interval '3 minutes'
+  )
   on conflict (event_key) do nothing;
 
   get diagnostics v_inserted = row_count;
@@ -223,6 +238,7 @@ as $function$
 begin
   delete from public.monitor_platform_job_runs where created_at < now() - interval '60 days';
   delete from public.monitor_platform_reliability_events where created_at < now() - interval '180 days';
+  delete from private.studyspace_reliability_http_requests where created_at < now() - interval '30 days';
 end;
 $function$;
 
@@ -280,16 +296,21 @@ select cron.schedule(
   'studyspace-homework-fallbacks',
   '* * * * *',
   $cron$
-    select net.http_post(
-      url := (select decrypted_secret from vault.decrypted_secrets where name = 'studyspace_homework_project_url') || '/functions/v1/process-homework-fallbacks',
-      headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'studyspace_homework_publishable_key'),
-        'x-studyspace-cron-token', (select decrypted_secret from vault.decrypted_secrets where name = 'studyspace_homework_cron_token')
-      ),
-      body := '{"source":"supabase-cron"}'::jsonb,
-      timeout_milliseconds := 8000
-    );
+    with dispatched as (
+      select net.http_post(
+        url := (select decrypted_secret from vault.decrypted_secrets where name = 'studyspace_homework_project_url') || '/functions/v1/process-homework-fallbacks',
+        headers := jsonb_build_object(
+          'Content-Type', 'application/json',
+          'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'studyspace_homework_publishable_key'),
+          'x-studyspace-cron-token', (select decrypted_secret from vault.decrypted_secrets where name = 'studyspace_homework_cron_token')
+        ),
+        body := '{"source":"supabase-cron"}'::jsonb,
+        timeout_milliseconds := 8000
+      ) as request_id
+    )
+    insert into private.studyspace_reliability_http_requests(request_id, job_key)
+    select request_id, 'studyspace-homework-fallbacks' from dispatched
+    on conflict (request_id) do nothing;
   $cron$
 );
 

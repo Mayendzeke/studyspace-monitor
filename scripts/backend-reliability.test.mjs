@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const worker = readFileSync("supabase/functions/process-homework-fallbacks/index.ts", "utf8");
-const migration = readFileSync("supabase/migrations/20261222130000_studyspace_backend_reliability_and_homework_worker.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261222050607_studyspace_backend_reliability_and_homework_worker.sql", "utf8");
 const page = readFileSync("src/components/OperationsCenterPage.tsx", "utf8");
 const css = readFileSync("src/styles.css", "utf8");
 

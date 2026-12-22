@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync("supabase/migrations/20261222110500_studyspace_require_formal_book_reviews_for_approval.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261222111322_studyspace_require_formal_book_reviews_for_approval.sql", "utf8");
 const manager = readFileSync("src/components/ReadingLibraryManager.tsx", "utf8");
 const editorial = readFileSync("src/components/BookEditorialReviewPage.tsx", "utf8");
 

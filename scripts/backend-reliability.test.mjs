@@ -33,6 +33,8 @@ test("worker and HTTP failures are persisted for the Monitor reliability workspa
   assert.match(migration, /response\.id is null[\s\S]*?interval '3 minutes'/i);
   assert.match(worker, /monitor_platform_job_runs/);
   assert.match(worker, /monitor_platform_reliability_events/);
+  assert.match(worker, /run-ledger-persistence-failed/);
+  assert.match(worker, /The retry limit has been reached; teacher support remains available/);
   assert.match(page, /<ReliabilityPanel \/>/);
   assert.match(page, /monitor_platform_job_runs/);
   assert.match(page, /monitor_platform_reliability_events/);

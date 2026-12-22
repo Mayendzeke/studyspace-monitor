@@ -17,7 +17,7 @@ A worker that dies after claiming an item leaves a lease. After three minutes, a
 
 - `monitor_platform_job_runs`: one record per claimed work item, including attempt number, status, duration and safe error category.
 - `monitor_platform_reliability_events`: deduplicated terminal failures, stale recovery events and scheduled HTTP timeouts/5xx responses.
-- `private.capture_studyspace_http_failures()`: samples pg_net response history every five minutes, so a failure before the Edge Function starts is still visible.
+- `private.studyspace_reliability_http_requests`: records the exact pg_net request ID and job key as the scheduler dispatches. `private.capture_studyspace_http_failures()` joins responses to this private registry every five minutes, so it cannot mislabel an unrelated integration failure as a homework-worker incident. Missing responses are flagged after three minutes.
 - `private.recover_expired_studyspace_chapter_sessions()`: marks expired in-progress chapter checkpoints as `abandoned`, without deleting saved private sections.
 - Monitor → Operations Center → Reliability: permission-scoped, read-only view of job history and incidents.
 

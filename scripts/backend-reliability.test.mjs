@@ -29,8 +29,8 @@ test("worker and HTTP failures are persisted for the Monitor reliability workspa
   assert.match(migration, /create table if not exists public\.monitor_platform_reliability_events/);
   assert.match(migration, /capture_studyspace_http_failures/);
   assert.match(migration, /studyspace_reliability_http_requests/);
-  assert.match(migration, /net\\._http_response as response on response\\.id = request\\.request_id/);
-  assert.match(migration, /response\\.id is null[\\s\\S]*?interval '3 minutes'/);
+  assert.ok(migration.includes("left join net._http_response as response on response.id = request.request_id"));
+  assert.match(migration, /response\.id is null[\s\S]*?interval '3 minutes'/i);
   assert.match(worker, /monitor_platform_job_runs/);
   assert.match(worker, /monitor_platform_reliability_events/);
   assert.match(page, /<ReliabilityPanel \/>/);

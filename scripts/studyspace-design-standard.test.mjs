@@ -4,11 +4,16 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const brandStyles = readFileSync(new URL("../src/brand-home-link.css", import.meta.url), "utf8");
+const appStyles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const standard = readFileSync(new URL("../STUDYSPACE_DEVELOPMENT_STANDARD.md", import.meta.url), "utf8");
 const pullRequest = readFileSync(new URL("../.github/pull_request_template.md", import.meta.url), "utf8");
 
 test("Monitor Study Space brand control returns to the home page", () => {
-  assert.ok(app.includes("className=\"brand-home-link\" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')}"));
+  assert.ok(app.includes('className="topbar-brand-home"'));
+  assert.ok(app.includes('className="monitor-top-profile-button"'));
+  assert.ok(app.includes("monitor-sidebar-notifications"));
+  assert.ok(app.includes("Go to Study Space Monitor home"));
+  assert.ok(appStyles.includes(".app-shell .topbar-brand-home .brand-logo-image"));
   assert.ok(brandStyles.includes(".brand-home-link:focus-visible"));
 });
 

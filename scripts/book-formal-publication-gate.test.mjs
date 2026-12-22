@@ -27,7 +27,8 @@ test("the Reading Library manager blocks approval when a formal scope is missing
 });
 
 test("the formal review workspace requires signed evidence and does not change book status", () => {
-  assert.match(editorial, /A signed review, dated correspondence or other evidence reference/);
+  assert.match(editorial, /Evidence reference/);
+  assert.match(editorial, /Signed review document ID, dated email\/thread reference/);
   assert.match(editorial, /The book status has not been changed/);
   assert.match(editorial, /Only books currently in editorial review can receive a new review record/);
 });

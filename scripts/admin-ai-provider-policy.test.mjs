@@ -87,14 +87,15 @@ test("Monitor and learner apps use the agreed 168-hour future trial without rese
   assert.ok(readFileSync("src/components/SubscriptionsPage.tsx", "utf8").includes("7-day Free Trial"));
 });
 
-test("Monitor keeps brand and account identity in its sidebar without a global toolbar", () => {
+test("Monitor keeps the approved brand and account identity in a compact top toolbar", () => {
   const app = readFileSync("src/App.tsx", "utf8");
-  assert.doesNotMatch(app, /<header className="topbar"/);
-  assert.ok(app.includes('className="brand-home-link"'));
+  assert.match(app, /<header className="topbar"/);
+  assert.ok(app.includes('className="topbar-brand-home"'));
   assert.ok(app.includes("brand-logo-image"));
-  assert.ok(app.includes("monitor-sidebar-profile"));
+  assert.ok(app.includes("monitor-top-profile-button"));
+  assert.ok(!app.includes("monitor-sidebar-profile"));
   assert.ok(app.includes("if (!mfaVerified) return <AdminMfaGate"));
-  assert.ok(!app.includes("monitor-sidebar-notifications"));
+  assert.ok(app.includes("monitor-sidebar-notifications"));
   assert.ok(app.includes("<NotificationCenter />"));
   assert.ok(app.indexOf("function SettingsPage") < app.indexOf("<NotificationCenter />"));
   assert.ok(app.includes('aria-label="Sign out"'));

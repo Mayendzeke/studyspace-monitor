@@ -39,6 +39,6 @@ test("worker and HTTP failures are persisted for the Monitor reliability workspa
 test("expired chapter-generation sessions are recovered without deleting saved work", () => {
   assert.match(migration, /recover_expired_studyspace_chapter_sessions/);
   assert.match(migration, /status = 'abandoned'/);
-  assert.match(migration, /parts were preserved/i);
+  assert.match(migration, /saved private sections were preserved/i);
   assert.match(migration, /studyspace-generation-session-recovery/);
 });

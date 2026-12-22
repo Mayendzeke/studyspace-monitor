@@ -105,7 +105,7 @@ export default function AnnualSchoolAwardsManager() {
     return()=>{stopped=true;window.cancelAnimationFrame(frame)}
   },[scannerOpen,stopScanner,redeemAward])
 
-  return <div className="subpage">
+  return <div className="subpage annual-awards-page">
     <div className="welcome-row"><div><div className="eyebrow"><Award size={14}/> ANNUAL SCHOOL RECOGNITION</div><h1>School awards.</h1><p className="page-subtitle">Top five learners per source-verified Eswatini school, ranked from the official XP ledger at the 19 December cutoff. Redemption is account-bound and single-use.</p></div><button className="secondary-button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
     {notice&&<p className="inline-message" role="status">{notice}</p>}{error&&<p className="inline-message error-message" role="alert">{error}</p>}
     <div className="directory-stats-grid"><article className="panel"><span>SOURCE-VERIFIED EMIS RECORDS</span><strong>{schoolCount.toLocaleString()} / 993</strong><small>EMIS 2023/2024 names are source-verified; current operating status is not individually confirmed.</small></article><article className="panel"><span>AWARDS ISSUED</span><strong>{awards.length.toLocaleString()}</strong><small>Top five learners per school</small></article><article className="panel"><span>REDEEMED</span><strong>{redeemed.toLocaleString()}</strong><small>Single-use awards applied to learner accounts</small></article></div>

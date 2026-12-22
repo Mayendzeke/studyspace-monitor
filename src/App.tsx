@@ -41,7 +41,7 @@ import {
   CheckCircle2, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
-  Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList, UserRound,
+  Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
 type Page = 'Overview' | 'Operations Center' | 'Access control' | "Today's Session" | 'Learners' | 'Labs' | 'Education directory' | 'Timetable' | 'Messages' | 'Guardian verification' | 'Subscriptions' | 'MIΛ' | 'Content Studio' | 'Reading Library' | 'Book Editorial Review' | 'Annual Awards' | 'Game Content' | 'Learning materials' | 'Classroom Studio' | 'Access PINs' | 'Academic progress' | 'Learning engagement' | 'Student activity' | 'Testimonials' | 'Documents' | 'Offline Workbench' | 'Settings'
@@ -538,28 +538,16 @@ function App() {
 
         <div className="sidebar-bottom">
           <button type="button" className="nav-item monitor-sidebar-install" aria-label={isStandalone ? 'Installed' : 'Install app'} onClick={() => void installMonitor()}><Download size={18}/><span>{installPrompt ? 'Install Studyspace Monitor' : 'Install / add to device'}</span></button>
-          {isFounder && <div className="monitor-sidebar-notifications"><span>Notifications</span><NotificationCenter /></div>}
-          <div className="sidebar-profile">
-            <div className="profile-avatar">{adminInitials}</div>
-            <div className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></div>
-          </div>
+          <button type="button" className="sidebar-profile monitor-sidebar-profile" onClick={() => navigate(isFounder ? 'Settings' : 'Operations Center')} aria-label="Open account profile and settings" title="Open account profile and settings">
+            <span className="profile-avatar" aria-hidden="true">{adminInitials}</span>
+            <span className="profile-copy"><strong>{adminName}</strong><small>{isFounder ? 'Founder · full platform authority' : 'Active department account'}</small></span>
+          </button>
           <button type="button" className="nav-item monitor-sidebar-signout" aria-label="Sign out" title="Sign out" onClick={() => void supabase?.auth.signOut()}><LockKeyhole size={18}/><span>Sign out</span></button>
         </div>
       </aside>
 
       {isFounder && <StudyspaceNotificationListener />}
       <main className="main-area">
-        <header className="topbar" aria-label="Monitor toolbar">
-          <div className="topbar-left">
-            <button type="button" className="topbar-brand-home" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Study Space Monitor home" title="Home">
-              <img className="brand-logo-image" src={import.meta.env.BASE_URL + "favicon.svg"} alt="Study Space Monitor"/>
-            </button>
-          </div>
-          <div className="topbar-actions">
-            <button type="button" className="top-avatar monitor-top-profile-button" onClick={() => navigate('Settings')} aria-label="Open account settings" title="Account settings"><UserRound size={17}/></button>
-          </div>
-        </header>
-
         <div className="content-wrap ss-motion-reveal">
           <Suspense fallback={<div className="workspace-route-loading" role="status" aria-live="polite"><span className="workspace-route-loading-mark" aria-hidden="true"/><span>Opening workspace…</span></div>}>
           {isFounder && page === 'Overview' && <Overview navigate={navigate} supabaseConfigured={isSupabaseConfigured} />}
@@ -616,13 +604,12 @@ function App() {
 
 function NotificationCenter() {
   type ActivityItem = { id: number; event_type: string; created_at: string };
-  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     if (!supabase) {
       setError("Notifications are unavailable because Studyspace is not connected.");
       setLoaded(true);
@@ -645,53 +632,39 @@ function NotificationCenter() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next && !loaded) void refresh();
-  };
+  useEffect(() => { void refresh(); }, [refresh]);
 
   return (
-    <div className="notification-wrap">
-      <button
-        type="button"
-        className="icon-button notification-button"
-        aria-label="Notifications and recent activity"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={toggle}
-      >
-        <Bell size={18} />
-        {items.length > 0 && <i />}
-      </button>
-      {open && (
-        <section className="notification-popover" role="dialog" aria-label="Recent Studyspace activity">
-          <div className="notification-popover-head">
-            <div><strong>Recent activity</strong><small>Latest events recorded by Studyspace</small></div>
-            <div>
-              <button type="button" className="notification-refresh" onClick={() => void refresh()} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button>
-              <button type="button" className="notification-close" onClick={() => setOpen(false)} aria-label="Close notifications"><X size={16}/></button>
-            </div>
-          </div>
-          {error && <p className="notification-error" role="alert">{error}</p>}
-          {loading && !loaded ? <p className="notification-empty">Loading activity…</p>
-            : items.length ? <ul className="notification-list">
-              {items.map(item => (
-                <li key={item.id}>
-                  <span className="notification-event-dot"/>
-                  <div><strong>{item.event_type.replaceAll("_", " ")}</strong><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time></div>
-                </li>
-              ))}
-            </ul>
-            : !error && <p className="notification-empty">No recent activity has been recorded yet.</p>}
-        </section>
-      )}
-    </div>
+    <section className="panel settings-card monitor-recent-activity" aria-labelledby="monitor-recent-activity-title">
+      <div className="panel-heading">
+        <div>
+          <span className="eyebrow">ACTIVITY FEED</span>
+          <h2 id="monitor-recent-activity-title">Recent activity</h2>
+          <p>Latest events recorded by Study Space across the platform.</p>
+        </div>
+        <button type="button" className="secondary-button" onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw size={15}/>{loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </div>
+      {error && <p className="inline-message error-message" role="alert">{error}</p>}
+      {loading && !loaded ? <p className="notification-empty" role="status">Loading recent activity…</p>
+        : items.length ? <ul className="notification-list" aria-label="Recent platform activity">
+          {items.map(item => (
+            <li key={item.id}>
+              <span className="notification-event-dot" aria-hidden="true"/>
+              <div>
+                <strong>{item.event_type.replaceAll("_", " ")}</strong>
+                <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>
+              </div>
+            </li>
+          ))}
+        </ul>
+        : !error && <p className="notification-empty">No recent activity has been recorded yet.</p>}
+    </section>
   );
 }
-
 
 function AcademicProgressPage() {
   type Learner = {
@@ -1591,6 +1564,7 @@ function SettingsPage({ supabaseConfigured, onOpenTimetable }: {
 
     <div className="panel settings-card monitor-dark-appearance"><div className="panel-heading"><div><h2>Appearance</h2><p>Study Space Monitor uses the same high-contrast dark interface on every device.</p></div><Moon size={19}/></div><span className="connection-pill"><i/> Dark theme active</span></div>
 
+        <NotificationCenter />
         <NotificationPreferencesPanel />
 
     <div className="panel settings-card">

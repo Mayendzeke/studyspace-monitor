@@ -2636,7 +2636,7 @@ a:focus-visible {
 
 /* Seamless handoff of the pencil-drawn splash logo into Monitor brand positions. */
 .studyspace-splash-logo,
-.app-shell .topbar-brand-home .brand-logo-image,
+.app-shell .brand-home-link .brand-logo-image,
 .auth-screen .auth-brand .brand-logo-image { view-transition-name:studyspace-logo-flight; }
 .auth-screen .auth-brand .brand-mark { background:transparent; box-shadow:none; border-radius:0; }
 .auth-screen .auth-brand .brand-logo-image { display:block; width:100%; height:100%; object-fit:contain; border-radius:inherit; }
@@ -2650,12 +2650,12 @@ a:focus-visible {
 @keyframes studyspace-splash-root-exit { to { opacity:0; } }
 @media(prefers-reduced-motion:reduce) {
   .studyspace-splash-logo,
-  .app-shell .topbar-brand-home .brand-logo-image,
+  .app-shell .brand-home-link .brand-logo-image,
   .auth-screen .auth-brand .brand-logo-image { view-transition-name:none; }
 }
 
 
-/* Preserve the Monitor's dimensional surface language while keeping its toolbar in view. */
+/* Preserve the Monitor's dimensional surface language beneath the persistent sidebar. */
 .topbar {
   position: sticky;
   top: 0;

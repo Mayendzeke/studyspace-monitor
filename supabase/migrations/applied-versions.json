@@ -245,7 +245,8 @@
     "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
     "20261216093000_studyspace_google_drive_folder_registry.sql",
     "20261216170000_studyspace_google_drive_file_operations.sql",
-    "20261222130000_studyspace_backend_reliability_and_homework_worker.sql"
+    "20261222130000_studyspace_backend_reliability_and_homework_worker.sql",
+    "20261222110500_studyspace_require_formal_book_reviews_for_approval.sql"
   ],
   "remoteApplied": [
     "20261211204122",

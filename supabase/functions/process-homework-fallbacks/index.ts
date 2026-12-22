@@ -251,16 +251,32 @@ Deno.serve(async (request: Request) => {
     .single();
 
   if (runError || !run?.id) {
+    const exhausted = Number(row.fallback_attempts || 1) >= 5;
+    const finishedAt = new Date().toISOString();
     const fallbackDueAt = new Date(Date.now() + 60_000).toISOString();
     await admin.from("homework_help_requests")
       .update({
-        status: "waiting_for_teacher",
-        fallback_due_at: fallbackDueAt,
-        last_fallback_error: "The worker could not persist its run record. The request has been returned to the retry queue.",
-        updated_at: new Date().toISOString(),
+        status: exhausted ? "mia_failed" : "waiting_for_teacher",
+        fallback_due_at: exhausted ? undefined : fallbackDueAt,
+        last_fallback_error: "The worker could not persist its run record. " + (exhausted ? "The retry limit has been reached; teacher support remains available." : "The request has been returned to the retry queue."),
+        updated_at: finishedAt,
       })
       .eq("id", row.id)
       .eq("status", "mia_generating");
+    if (exhausted) {
+      await admin.from("monitor_platform_reliability_events").upsert({
+        event_key: "homework-run-ledger-failure:" + row.id,
+        job_key: JOB_KEY,
+        event_type: "work_item_terminal_failure",
+        severity: "high",
+        status: "open",
+        title: "A homework request reached its retry limit before run history could be recorded",
+        detail: "The learner's request has been moved to teacher support because the worker could not persist a run record.",
+        source: "process-homework-fallbacks",
+        occurred_at: finishedAt,
+        details: { error_code: "run_history_persistence_failed", attempts: Number(row.fallback_attempts || 1) },
+      }, { onConflict: "event_key", ignoreDuplicates: true });
+    }
     return json(503, { error: "The worker could not persist its run record." });
   }
 

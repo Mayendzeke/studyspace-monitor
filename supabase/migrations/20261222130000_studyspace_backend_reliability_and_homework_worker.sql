@@ -97,8 +97,8 @@ begin
             and extract(year from age((now() at time zone 'Africa/Mbabane')::date, learner.date_of_birth)) >= 9
        )
      order by request.fallback_due_at asc, request.created_at asc
-     for update of request skip locked
      limit 1
+     for update of request skip locked
   )
   update public.homework_help_requests as request
      set status = 'mia_generating',
@@ -213,15 +213,59 @@ revoke all on function private.recover_expired_studyspace_chapter_sessions() fro
 -- Retention for the monitoring layer. Work-item and learner records are not deleted here.
 create or replace function private.prune_studyspace_reliability_history()
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = pg_catalog, public, private
 as $function$
+begin
   delete from public.monitor_platform_job_runs where created_at < now() - interval '60 days';
   delete from public.monitor_platform_reliability_events where created_at < now() - interval '180 days';
+end;
 $function$;
 
 revoke all on function private.prune_studyspace_reliability_history() from public, anon, authenticated;
+
+-- A worker that dies on its fifth claim must not leave a request locked forever.
+create or replace function private.recover_stale_studyspace_homework_requests()
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private
+as $function$
+declare
+  v_recovered integer := 0;
+begin
+  update public.homework_help_requests
+     set status = 'mia_failed',
+         last_fallback_error = coalesce(nullif(last_fallback_error, ''), 'The homework worker lease expired after the maximum number of attempts. Teacher support remains available.'),
+         updated_at = now()
+   where status = 'mia_generating'
+     and fallback_attempts >= 5
+     and updated_at <= now() - interval '3 minutes';
+
+  get diagnostics v_recovered = row_count;
+  if v_recovered > 0 then
+    insert into public.monitor_platform_reliability_events(
+      event_key, job_key, event_type, severity, status, title, detail, source,
+      occurred_at, details
+    ) values (
+      'homework-stale-terminal-recovery:' || to_char(date_trunc('hour', now()), 'YYYYMMDDHH24'),
+      'studyspace-homework-fallbacks',
+      'stale_work_item_recovered',
+      'high',
+      'open',
+      'Homework requests exceeded the worker lease and retry budget',
+      v_recovered::text || ' stale request(s) were moved to the terminal failure state. Teacher support remains available.',
+      'supabase-database-cron',
+      now(),
+      jsonb_build_object('requests_recovered', v_recovered)
+    )
+    on conflict (event_key) do nothing;
+  end if;
+  return v_recovered;
+end;
+$function$;
+revoke all on function private.recover_stale_studyspace_homework_requests() from public, anon, authenticated;
 
 -- Run the HTTP scheduler every minute. The Edge Function now claims one item and responds
 -- immediately while the bounded AI task continues in EdgeRuntime.waitUntil().
@@ -251,6 +295,7 @@ select cron.unschedule(jobid)
  where jobname in (
    'studyspace-reliability-http-sweep',
    'studyspace-generation-session-recovery',
+   'studyspace-stale-homework-recovery',
    'studyspace-reliability-retention'
  );
 
@@ -264,6 +309,12 @@ select cron.schedule(
   'studyspace-generation-session-recovery',
   '*/15 * * * *',
   'select private.recover_expired_studyspace_chapter_sessions();'
+);
+
+select cron.schedule(
+  'studyspace-stale-homework-recovery',
+  '*/5 * * * *',
+  'select private.recover_stale_studyspace_homework_requests();'
 );
 
 select cron.schedule(

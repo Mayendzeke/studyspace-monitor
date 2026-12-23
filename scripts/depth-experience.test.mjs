@@ -7,7 +7,8 @@ const entry = readFileSync("src/main.tsx", "utf8");
 
 test("Monitor loads the final depth layer after its existing visual layers", () => {
   const imports = [...entry.matchAll(/import ["']\.\/([^"']+\.css)["']/g)].map(match => match[1]);
-  assert.equal(imports.at(-1), "depth-experience.css");
+  assert.equal(imports.at(-2), "depth-experience.css");
+  assert.equal(imports.at(-1), "responsive-shell-audit.css");
   assert.match(source, /:root\[data-theme="dark"\]/);
   assert.match(source, /:root\[data-theme="light"\]/);
   assert.match(source, /--ss-depth-card:/);

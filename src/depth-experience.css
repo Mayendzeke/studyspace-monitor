@@ -1,0 +1,261 @@
+/* Study Space Monitor — family-wide tactile depth system.
+   Deep dark relief and soft platinum neumorphism share one consistent scale.
+   No frosted text, no blanket blur and no loss of content contrast. */
+
+:root[data-theme="dark"]{
+  --ss-depth-card:0 18px 36px rgba(0,0,0,.31),0 4px 10px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.085),inset 0 -2px 3px rgba(0,0,0,.22);
+  --ss-depth-card-hover:0 24px 46px rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.11),inset 0 -2px 3px rgba(0,0,0,.2);
+  --ss-depth-control:0 8px 16px rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.11),inset 0 -2px 3px rgba(0,0,0,.18);
+  --ss-depth-control-hover:0 11px 21px rgba(0,0,0,.3),0 3px 6px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.18);
+  --ss-depth-pressed:inset 3px 3px 8px rgba(0,0,0,.31),inset -2px -2px 6px rgba(255,255,255,.035),0 1px 2px rgba(0,0,0,.14);
+  --ss-depth-inset:inset 4px 4px 10px rgba(0,0,0,.31),inset -2px -2px 7px rgba(255,255,255,.035),0 1px 0 rgba(255,255,255,.025);
+  --ss-depth-icon:0 10px 20px rgba(0,0,0,.30),0 2px 4px rgba(0,0,0,.16),inset 1px 1px 0 rgba(255,255,255,.13),inset -2px -2px 4px rgba(0,0,0,.2);
+  --ss-depth-rim:rgba(217,225,239,.19);
+  --ss-depth-accent:0 9px 22px rgba(123,103,230,.17);
+}
+:root[data-theme="light"]{
+  --ss-depth-card:10px 12px 24px rgba(10,25,49,.12),3px 4px 8px rgba(10,25,49,.055),inset 1px 1px 2px rgba(255,255,255,.95),inset -1px -2px 3px rgba(10,25,49,.055);
+  --ss-depth-card-hover:14px 17px 30px rgba(10,25,49,.15),4px 6px 12px rgba(10,25,49,.07),inset 1px 1px 2px rgba(255,255,255,.98),inset -1px -2px 3px rgba(10,25,49,.06);
+  --ss-depth-control:5px 6px 12px rgba(10,25,49,.12),2px 2px 4px rgba(10,25,49,.055),inset 1px 1px 2px rgba(255,255,255,.93),inset -1px -1px 2px rgba(10,25,49,.05);
+  --ss-depth-control-hover:8px 9px 16px rgba(10,25,49,.15),2px 3px 6px rgba(10,25,49,.06),inset 1px 1px 2px rgba(255,255,255,.96),inset -1px -1px 2px rgba(10,25,49,.05);
+  --ss-depth-pressed:inset 3px 3px 7px rgba(10,25,49,.14),inset -2px -2px 6px rgba(255,255,255,.92);
+  --ss-depth-inset:inset 4px 4px 9px rgba(10,25,49,.11),inset -3px -3px 8px rgba(255,255,255,.94);
+  --ss-depth-icon:6px 7px 13px rgba(10,25,49,.13),2px 2px 4px rgba(10,25,49,.05),inset 1px 1px 2px rgba(255,255,255,.96),inset -1px -2px 3px rgba(10,25,49,.055);
+  --ss-depth-rim:rgba(255,255,255,.82);
+  --ss-depth-accent:0 8px 18px rgba(93,69,200,.12);
+}
+
+/* A single elevation scale for every meaningful Monitor surface. */
+:root[data-theme="dark"] .app-shell :where(
+  .panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+  .content-card,.dashboard-card,.metric-card,.operations-reliability-flow>div,
+  .operations-reliability-kpis>article,.education-directory-stats>article,
+  .security-card,.audit-card,.report-card,.analytics-card,.team-card,
+  .settings-section,.integration-card,.service-card,.status-card,
+  .mia-provider-health-panel,.mia-provider-banner,.mia-guided-dialog,
+  .mia-lesson-handoff,.mia-featured-option,.mia-additional-option,
+  .mia-more-tools-toggle,.mia-prompt-card,.mia-history-item,.mia-message-bubble,
+  .mia-composer,.monitor-recent-activity
+){
+  border-color:var(--ss-depth-rim)!important;
+  box-shadow:var(--ss-depth-card)!important;
+}
+:root[data-theme="light"] .app-shell :where(
+  .panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+  .content-card,.dashboard-card,.metric-card,.operations-reliability-flow>div,
+  .operations-reliability-kpis>article,.education-directory-stats>article,
+  .security-card,.audit-card,.report-card,.analytics-card,.team-card,
+  .settings-section,.integration-card,.service-card,.status-card,
+  .mia-provider-health-panel,.mia-provider-banner,.mia-guided-dialog,
+  .mia-lesson-handoff,.mia-featured-option,.mia-additional-option,
+  .mia-more-tools-toggle,.mia-prompt-card,.mia-history-item,.mia-message-bubble,
+  .mia-composer,.monitor-recent-activity
+){
+  border-color:rgba(10,25,49,.12)!important;
+  box-shadow:var(--ss-depth-card)!important;
+}
+
+/* Raised icon wells are a deliberate second layer, not flat decorations. */
+:root[data-theme="dark"] .app-shell :where(
+  .brand-mark,.workspace-avatar,.profile-avatar,.settings-symbol,.stat-icon,
+  .quick-icon,.large-empty-icon,.setup-banner-icon,.mia-message-avatar,
+  .mia-prompt-card>span,.monitor-sidebar-profile .profile-avatar
+),
+:root[data-theme="light"] .app-shell :where(
+  .brand-mark,.workspace-avatar,.profile-avatar,.settings-symbol,.stat-icon,
+  .quick-icon,.large-empty-icon,.setup-banner-icon,.mia-message-avatar,
+  .mia-prompt-card>span,.monitor-sidebar-profile .profile-avatar
+){
+  box-shadow:var(--ss-depth-icon)!important;
+}
+
+/* Action buttons lift off the surface and press back into it. */
+:root[data-theme="dark"] .app-shell :where(
+  .primary-button,.secondary-button,.icon-button,.subtle-button,
+  .theme-switch,.desktop-sidebar-toggle,.desktop-sidebar-reopen,
+  .monitor-sidebar-profile,.monitor-sidebar-install,.monitor-sidebar-signout,
+  .mia-history-new,.mia-header-new-chat,.mia-navigation-menu,
+  .mia-sidebar-collapse,.mia-history-toggle,.mia-chat-history-delete,
+  .mia-quick-actions button,.mia-attach-button,.mia-send-button,
+  .mia-featured-option,.mia-additional-option,.mia-more-tools-toggle
+),
+:root[data-theme="light"] .app-shell :where(
+  .primary-button,.secondary-button,.icon-button,.subtle-button,
+  .theme-switch,.desktop-sidebar-toggle,.desktop-sidebar-reopen,
+  .monitor-sidebar-profile,.monitor-sidebar-install,.monitor-sidebar-signout,
+  .mia-history-new,.mia-header-new-chat,.mia-navigation-menu,
+  .mia-sidebar-collapse,.mia-history-toggle,.mia-chat-history-delete,
+  .mia-quick-actions button,.mia-attach-button,.mia-send-button,
+  .mia-featured-option,.mia-additional-option,.mia-more-tools-toggle
+){
+  box-shadow:var(--ss-depth-control)!important;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+
+/* Primary controls remain visually distinct from neutral and icon actions. */
+:root[data-theme="dark"] .app-shell .primary-button{
+  border:1px solid rgba(221,215,255,.38)!important;
+  box-shadow:0 11px 22px rgba(76,58,168,.28),0 2px 4px rgba(0,0,0,.18),inset 1px 1px 0 rgba(255,255,255,.43),inset -1px -2px 3px rgba(48,35,120,.25)!important;
+}
+:root[data-theme="light"] .app-shell .primary-button{
+  border:1px solid rgba(255,255,255,.8)!important;
+  box-shadow:7px 9px 16px rgba(10,25,49,.13),2px 3px 5px rgba(10,25,49,.06),inset 1px 1px 2px rgba(255,255,255,.98),inset -1px -2px 3px rgba(75,55,150,.08)!important;
+}
+
+/* Sidebar destinations use an understated recessed rail; the active destination
+   receives a raised, violet-edged surface with a clear current-page state. */
+:root[data-theme="dark"] .app-shell .sidebar .nav-item{
+  border:1px solid rgba(217,225,239,.055)!important;
+  background:linear-gradient(145deg,rgba(29,55,87,.48),rgba(12,30,53,.58))!important;
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.045),inset -1px -2px 3px rgba(0,0,0,.12)!important;
+}
+:root[data-theme="light"] .app-shell .sidebar .nav-item{
+  border:1px solid rgba(10,25,49,.055)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.56),rgba(222,218,212,.52))!important;
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.76),inset -1px -2px 3px rgba(10,25,49,.045)!important;
+}
+:root[data-theme="dark"] .app-shell .sidebar .nav-item.active,
+:root[data-theme="dark"] .app-shell .sidebar .nav-item[aria-current="page"]{
+  border-color:rgba(169,154,251,.3)!important;
+  background:linear-gradient(145deg,rgba(62,69,112,.88),rgba(28,43,76,.96))!important;
+  box-shadow:0 8px 18px rgba(0,0,0,.24),inset 1px 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.2),inset 3px 0 0 #A99AFB!important;
+}
+:root[data-theme="light"] .app-shell .sidebar .nav-item.active,
+:root[data-theme="light"] .app-shell .sidebar .nav-item[aria-current="page"]{
+  border-color:rgba(93,69,200,.24)!important;
+  background:linear-gradient(145deg,#F9F6F2,#E7E2DC)!important;
+  box-shadow:5px 6px 12px rgba(10,25,49,.11),inset 1px 1px 2px rgba(255,255,255,.9),inset 3px 0 0 #5D45C8!important;
+}
+
+/* Search, forms, filters and MIΛ composer wells are visibly inset. */
+:root[data-theme="dark"] .app-shell :where(
+  .search-box,.mia-chat-history-search,.mia-history-search,.mia-compose textarea,
+  .mia-guided-dialog input,.mia-guided-dialog select,.mia-guided-dialog textarea,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea
+),
+:root[data-theme="dark"] .app-shell .monitor-recent-activity input{
+  border-color:rgba(217,225,239,.2)!important;
+  box-shadow:var(--ss-depth-inset)!important;
+}
+:root[data-theme="light"] .app-shell :where(
+  .search-box,.mia-chat-history-search,.mia-history-search,.mia-compose textarea,
+  .mia-guided-dialog input,.mia-guided-dialog select,.mia-guided-dialog textarea,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,textarea
+){
+  border-color:rgba(10,25,49,.16)!important;
+  box-shadow:var(--ss-depth-inset)!important;
+}
+:root[data-theme="dark"] .app-shell :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range]),select,textarea
+):focus{
+  border-color:rgba(169,154,251,.72)!important;
+  box-shadow:0 0 0 3px rgba(169,154,251,.14),var(--ss-depth-inset)!important;
+}
+:root[data-theme="light"] .app-shell :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range]),select,textarea
+):focus{
+  border-color:rgba(93,69,200,.52)!important;
+  box-shadow:0 0 0 3px rgba(93,69,200,.1),var(--ss-depth-inset)!important;
+}
+
+/* Fine controls and pills pick up a small bevel, while their text remains crisp. */
+:root[data-theme="dark"] .app-shell :where(
+  .status-chip,.badge,.pill,.filter-chip,.nav-count,.notification-count,
+  .connection-pill,.connection-status,.tab-button,[role="tab"],
+  button[aria-pressed="true"],button[aria-selected="true"]
+),
+:root[data-theme="light"] .app-shell :where(
+  .status-chip,.badge,.pill,.filter-chip,.nav-count,.notification-count,
+  .connection-pill,.connection-status,.tab-button,[role="tab"],
+  button[aria-pressed="true"],button[aria-selected="true"]
+){
+  box-shadow:0 3px 8px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.18);
+}
+:root[data-theme="dark"] .app-shell .sidebar .monitor-sidebar-profile{
+  border-color:rgba(217,225,239,.17)!important;
+  background:linear-gradient(145deg,#193A60,#102541)!important;
+}
+:root[data-theme="light"] .app-shell .sidebar .monitor-sidebar-profile{
+  border-color:rgba(10,25,49,.12)!important;
+  background:linear-gradient(145deg,#F7F3EE,#E4DED7)!important;
+}
+
+/* Mobile dock is a floating, bevelled surface rather than a flat strip. */
+:root[data-theme="dark"] .app-shell .monitor-mobile-bottom-nav{
+  border-color:rgba(217,225,239,.18)!important;
+  box-shadow:0 18px 38px rgba(0,0,0,.36),0 3px 8px rgba(0,0,0,.18),inset 1px 1px 0 rgba(255,255,255,.12),inset -1px -2px 4px rgba(0,0,0,.22)!important;
+}
+:root[data-theme="light"] .app-shell .monitor-mobile-bottom-nav{
+  border-color:rgba(255,255,255,.8)!important;
+  box-shadow:0 12px 26px rgba(10,25,49,.16),0 3px 7px rgba(10,25,49,.07),inset 1px 1px 2px rgba(255,255,255,.95),inset -1px -2px 4px rgba(10,25,49,.07)!important;
+}
+:root[data-theme="dark"] .app-shell .monitor-mobile-bottom-nav button.active{
+  border-color:rgba(169,154,251,.24)!important;
+  box-shadow:0 5px 12px rgba(0,0,0,.2),inset 1px 1px 0 rgba(255,255,255,.1),inset -1px -2px 3px rgba(0,0,0,.18)!important;
+}
+:root[data-theme="light"] .app-shell .monitor-mobile-bottom-nav button.active{
+  border-color:rgba(93,69,200,.22)!important;
+  box-shadow:3px 4px 8px rgba(10,25,49,.09),inset 1px 1px 2px rgba(255,255,255,.82)!important;
+}
+
+@media(hover:hover) and (pointer:fine){
+  :root[data-theme="dark"] .app-shell :where(
+    .primary-button,.secondary-button,.icon-button,.subtle-button,
+    .desktop-sidebar-toggle,.desktop-sidebar-reopen,.monitor-sidebar-profile,
+    .monitor-sidebar-install,.monitor-sidebar-signout,.mia-quick-actions button,
+    .mia-featured-option,.mia-additional-option,.mia-history-new
+  ):hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--ss-depth-control-hover)!important}
+  :root[data-theme="light"] .app-shell :where(
+    .primary-button,.secondary-button,.icon-button,.subtle-button,
+    .desktop-sidebar-toggle,.desktop-sidebar-reopen,.monitor-sidebar-profile,
+    .monitor-sidebar-install,.monitor-sidebar-signout,.mia-quick-actions button,
+    .mia-featured-option,.mia-additional-option,.mia-history-new
+  ):hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--ss-depth-control-hover)!important}
+  :root[data-theme="dark"] .app-shell :where(
+    .panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+    .content-card,.dashboard-card,.metric-card,.operations-reliability-flow>div,
+    .mia-history-item,.mia-prompt-card,.team-card,.integration-card,.service-card
+  ):hover{box-shadow:var(--ss-depth-card-hover)!important;border-color:rgba(169,154,251,.32)!important}
+  :root[data-theme="light"] .app-shell :where(
+    .panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+    .content-card,.dashboard-card,.metric-card,.operations-reliability-flow>div,
+    .mia-history-item,.mia-prompt-card,.team-card,.integration-card,.service-card
+  ):hover{box-shadow:var(--ss-depth-card-hover)!important;border-color:rgba(93,69,200,.25)!important}
+}
+:root[data-theme="dark"] .app-shell :where(
+  .primary-button,.secondary-button,.icon-button,.subtle-button,
+  .desktop-sidebar-toggle,.desktop-sidebar-reopen,.nav-item,
+  .monitor-sidebar-profile,.monitor-sidebar-install,.monitor-sidebar-signout,
+  .mia-quick-actions button,.mia-history-new,.mia-featured-option,.mia-additional-option
+):active:not(:disabled),
+:root[data-theme="light"] .app-shell :where(
+  .primary-button,.secondary-button,.icon-button,.subtle-button,
+  .desktop-sidebar-toggle,.desktop-sidebar-reopen,.nav-item,
+  .monitor-sidebar-profile,.monitor-sidebar-install,.monitor-sidebar-signout,
+  .mia-quick-actions button,.mia-history-new,.mia-featured-option,.mia-additional-option
+):active:not(:disabled){
+  transform:translateY(1px) scale(.985);
+  box-shadow:var(--ss-depth-pressed)!important;
+}
+
+:root[data-theme="dark"] .app-shell :where(button:disabled,input:disabled,select:disabled,textarea:disabled),
+:root[data-theme="light"] .app-shell :where(button:disabled,input:disabled,select:disabled,textarea:disabled){
+  box-shadow:none!important;
+}
+:root[data-theme="dark"] .app-shell :where(button,a):focus-visible,
+:root[data-theme="light"] .app-shell :where(button,a):focus-visible{
+  outline:2px solid var(--purple,#A99AFB);
+  outline-offset:3px;
+}
+
+/* No extra movement on reduced-motion systems; depth remains visible. */
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme="dark"] .app-shell :where(button,.panel,.stat-card,.settings-card,.nav-item,.mia-history-item),
+  :root[data-theme="light"] .app-shell :where(button,.panel,.stat-card,.settings-card,.nav-item,.mia-history-item){
+    transition:none!important;
+    animation:none!important;
+    transform:none!important;
+  }
+}

@@ -174,6 +174,11 @@ async function verifyResponsiveShell(context) {
       assert.equal(expanded.navOverflow, 'auto', 'Long side navigation must scroll independently at ' + width + 'px.')
 
       await visualPage.evaluate(() => document.querySelector('#responsive-shell-probe').classList.add('app-shell-sidebar-collapsed'))
+      // The shell animates the main-area offset over 220ms; measure the settled state, not the transition midpoint.
+      await visualPage.waitForFunction(() => {
+        const main = document.querySelector('.main-area')
+        return Boolean(main && Math.round(main.getBoundingClientRect().left) === 76)
+      }, undefined, { timeout: 2_500 })
       const collapsed = await visualPage.evaluate(() => {
         const sidebar = document.querySelector('#monitor-navigation-drawer')
         const main = document.querySelector('.main-area')

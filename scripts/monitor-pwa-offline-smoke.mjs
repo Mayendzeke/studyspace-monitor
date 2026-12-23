@@ -34,7 +34,7 @@ async function verifyResponsiveShell(context) {
     if (!response.ok) throw new Error('Could not load compiled Monitor stylesheet: HTTP ' + response.status + ' ' + url)
     return response.text()
   }))
-  if (!cssText.some(stylesheet => stylesheet.includes('.monitor-mobile-bottom-nav') && stylesheet.includes('responsive-shell-audit'))) {
+  if (!cssText.some(stylesheet => stylesheet.includes('.monitor-mobile-bottom-nav') && stylesheet.includes('76vw'))) {
     throw new Error('Compiled Monitor CSS is missing the responsive shell layer.')
   }
 

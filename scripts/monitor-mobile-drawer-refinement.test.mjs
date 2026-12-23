@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/mobile-experience-polish.css", import.meta.url), "utf8");
+const responsive = readFileSync(new URL("../src/responsive-shell-audit.css", import.meta.url), "utf8");
 
 test("Monitor panel control and official home brand sit together in the sidebar row", () => {
   assert.match(app, /monitor-brand-home-link/);
@@ -20,15 +21,15 @@ test("Monitor panel control and official home brand sit together in the sidebar 
 });
 
 test("Monitor mobile drawer stays narrower than the viewport and preserves independent navigation scrolling", () => {
-  assert.match(styles, /box-sizing:border-box!important;\s*width:76vw!important;\s*max-width:270px!important/);
-  assert.match(styles, /max-width:270px!important/);
-  assert.match(styles, /overflow:hidden!important/);
-  assert.match(styles, /\.app-shell>\.sidebar>\.main-nav\{[\s\S]*?overflow-y:auto!important/);
+  assert.match(responsive, /width:min\(270px,76vw\)!important/);
+  assert.match(responsive, /max-height:100dvh!important/);
+  assert.match(responsive, /overflow:hidden!important/);
+  assert.match(responsive, /\.app-shell > \.sidebar > \.main-nav\s*\{[\s\S]*?overflow-y:auto!important/);
 });
 
 test("Monitor reserves space for the floating dock without adding a second empty footer region", () => {
-  assert.match(styles, /padding-bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)!important/);
-  assert.match(styles, /\.app-shell \.content-wrap\{padding:15px 13px 18px!important\}/);
+  assert.match(responsive, /padding:0 0 calc\(92px \+ env\(safe-area-inset-bottom\)\)!important/);
+  assert.match(responsive, /\.app-shell > \.main-area > \.content-wrap\s*\{[\s\S]*?padding:16px 12px 22px!important/);
   assert.match(app, /className="monitor-mobile-bottom-nav"/);
 });
 

@@ -158,6 +158,14 @@ export default function MiaStudio() {
   const [selectedConversationId, setSelectedConversationId] = useState('')
   const [conversationSearch, setConversationSearch] = useState('')
   const [historyOpen, setHistoryOpen] = useState(() => window.matchMedia('(min-width: 900px)').matches)
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 900px)');
+    const syncHistoryForViewport = () => setHistoryOpen(!mobile.matches);
+    mobile.addEventListener('change', syncHistoryForViewport);
+    syncHistoryForViewport();
+    return () => mobile.removeEventListener('change', syncHistoryForViewport);
+  }, []);
+
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

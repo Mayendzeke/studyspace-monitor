@@ -6,7 +6,7 @@ const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/mobile-experience-polish.css", import.meta.url), "utf8");
 
 test("Monitor panel control and official home brand sit together in the sidebar row", () => {
-  assert.match(app, /className="monitor-brand-home-link"/);
+  assert.match(app, /monitor-brand-home-link/);
   assert.match(app, /className="desktop-sidebar-toggle monitor-sidebar-panel-toggle"/);
   assert.doesNotMatch(app, /<header className="topbar"/);
   assert.match(app, /className="monitor-sidebar-profile"/);

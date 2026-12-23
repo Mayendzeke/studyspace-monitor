@@ -5,8 +5,11 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/mobile-experience-polish.css", import.meta.url), "utf8");
 
-test("Monitor panel control sits in the brand row and uses left-panel directional icons", () => {
+test("Monitor panel control and official home brand sit together in the sidebar row", () => {
+  assert.match(app, /className="monitor-brand-home-link"/);
   assert.match(app, /className="desktop-sidebar-toggle monitor-sidebar-panel-toggle"/);
+  assert.doesNotMatch(app, /<header className="topbar"/);
+  assert.match(app, /className="monitor-sidebar-profile"/);
   assert.match(app, /monitor-sidebar-panel-toggle/);
   assert.match(app, /<PanelLeftClose size=\{18\}/);
   assert.match(app, /className="icon-button sidebar-close"/);

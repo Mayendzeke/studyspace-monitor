@@ -8,12 +8,15 @@ const appStyles = readFileSync(new URL("../src/styles.css", import.meta.url), "u
 const standard = readFileSync(new URL("../STUDYSPACE_DEVELOPMENT_STANDARD.md", import.meta.url), "utf8");
 const pullRequest = readFileSync(new URL("../.github/pull_request_template.md", import.meta.url), "utf8");
 
-test("Monitor Study Space brand control returns to the home page", () => {
-  assert.ok(app.includes('className="topbar-brand-home"'));
-  assert.ok(app.includes('className="monitor-top-profile-button"'));
-  assert.ok(app.includes("monitor-sidebar-notifications"));
+test("Monitor keeps the official home brand and account profile in the sidebar", () => {
+  assert.ok(app.includes('className="monitor-brand-home-link"'));
+  assert.ok(app.includes('className="monitor-sidebar-profile"'));
   assert.ok(app.includes("Go to Study Space Monitor home"));
-  assert.ok(appStyles.includes(".app-shell .topbar-brand-home .brand-logo-image"));
+  assert.doesNotMatch(app, /<header className="topbar"/);
+  assert.doesNotMatch(app, /topbar-brand-home|monitor-top-profile-button|monitor-sidebar-notifications/);
+  assert.ok(app.includes("<NotificationCenter />"));
+  assert.ok(app.includes("<NotificationPreferencesPanel />"));
+  assert.ok(appStyles.includes(".app-shell .brand-home-link .brand-logo-image"));
   assert.ok(brandStyles.includes(".brand-home-link:focus-visible"));
 });
 

@@ -492,7 +492,7 @@ export default function MiaStudio() {
       {providerHealthError && <p className="mia-error" role="alert">{providerHealthError}</p>}
       <div className={"mia-workspace mia-chat-workspace" + (historyOpen ? " history-open" : " history-collapsed")}>
         <aside className="mia-chat-history" aria-label="MIΛ conversation history">
-          <div className="mia-chat-history-top"><div><span>YOUR WORKSPACE</span><strong>Conversations</strong></div><button type="button" className="mia-history-new" onClick={startNewConversation} disabled={busy} aria-label="Start a new conversation" title="New chat"><Plus size={17}/></button></div>
+          <div className="mia-chat-history-top"><div><span>YOUR WORKSPACE</span><strong>Conversations</strong></div></div>
           <label className="mia-chat-history-search"><Search size={15}/><input value={conversationSearch} onChange={event => setConversationSearch(event.target.value)} placeholder="Search conversations…" aria-label="Search MIΛ conversations"/></label>
           <div className="mia-chat-history-label"><span>RECENT</span><span>{conversations.length}</span></div>
           <div className="mia-chat-history-list">
@@ -515,6 +515,7 @@ export default function MiaStudio() {
         <div className="mia-chat-heading">
           <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeftClose size={17}/></button><span><strong><Bot size={18}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
           <div className="mia-chat-tools">
+            <button type="button" className="secondary-button mia-new-chat" onClick={startNewConversation} disabled={busy}><Plus size={14}/> New chat</button>
             <button type="button" className="secondary-button mia-tools-toggle" onClick={() => setToolsOpen(value => !value)} aria-expanded={toolsOpen} aria-controls="mia-guided-launch"><Lightbulb size={14}/>{toolsOpen ? 'Hide tools' : 'Guided tools'}</button>
             <button type="button" className="secondary-button" onClick={() => void checkProviderHealth()} disabled={checkingProviders || !userId}><Activity size={14}/>{checkingProviders ? 'Checking AI…' : 'AI status'}</button>
             {messages.length > 0 && <button type="button" className="secondary-button" onClick={clearConversation}><Trash2 size={14}/> Clear chat</button>}

@@ -551,7 +551,6 @@
 }
 @media (max-width:360px) {
   .app-shell .monitor-mobile-bottom-item > span { font-size:6.8px!important; }
-  .app-shell > .sidebar { width:min(260px,82vw)!important; }
 }
 @media(prefers-reduced-motion:reduce) {
   .app-shell > .sidebar,.app-shell .monitor-mobile-bottom-nav,

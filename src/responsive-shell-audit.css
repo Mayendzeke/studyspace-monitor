@@ -415,14 +415,14 @@
 @media (max-width:760px) {
   html,body,#root {
     width:100%!important;
-    min-width:320px!important;
+    min-width:280px!important;
     max-width:100%!important;
   }
   body { overflow-x:clip!important; }
   .app-shell {
     display:block!important;
     width:100%!important;
-    min-width:320px!important;
+    min-width:280px!important;
     max-width:100%!important;
     min-height:100dvh!important;
     overflow-x:clip!important;

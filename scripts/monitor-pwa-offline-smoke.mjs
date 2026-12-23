@@ -156,8 +156,14 @@ async function verifyResponsiveShell(context) {
       assert.equal(expanded.dockDisplay, 'grid', 'The mobile More dock must remain visible at ' + width + 'px.')
       assert.ok(expanded.sidebar.width <= width * .76 + 1, 'Mobile drawer is too wide at ' + width + 'px.')
       await visualPage.evaluate(() => document.querySelector('#monitor-navigation-drawer').classList.add('sidebar-open'))
+      await visualPage.waitForFunction(() => {
+        const drawer = document.querySelector('#monitor-navigation-drawer')
+        if (!drawer) return false
+        const transform = getComputedStyle(drawer).transform
+        return transform === 'none' || Math.abs(new DOMMatrixReadOnly(transform).m41) <= 1
+      }, undefined, { timeout: 1_500 })
       const opened = await visualPage.locator('#monitor-navigation-drawer').boundingBox()
-      assert.ok(opened && Math.abs(opened.x) <= 1, 'The mobile drawer must open flush with the screen at ' + width + 'px.')
+      assert.ok(opened && Math.abs(opened.x) <= 1, 'The mobile drawer must settle flush with the screen at ' + width + 'px: ' + JSON.stringify(opened))
       await visualPage.evaluate(() => document.querySelector('#monitor-navigation-drawer').classList.remove('sidebar-open'))
     } else {
       const expectedExpandedWidth = width <= 1100 ? 230 : 258

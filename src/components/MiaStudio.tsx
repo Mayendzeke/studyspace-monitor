@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
+import MiaStudioMessageContent from './MiaStudioMessageContent'
 import './missing-materials-generator.css'
 import './mia-studio-premium.css'
 
@@ -163,26 +164,11 @@ export default function MiaStudio() {
   const [providerHealth, setProviderHealth] = useState<ProviderHealthSnapshot | null>(null)
   const [providerHealthError, setProviderHealthError] = useState('')
   const [checkingProviders, setCheckingProviders] = useState(false)
-  const [welcomeVisible, setWelcomeVisible] = useState(true)
-  const [welcomeFading, setWelcomeFading] = useState(false)
-  const welcomeFadeTimer = useRef<number | null>(null)
-  const welcomeDismissTimer = useRef<number | null>(null)
-  const dismissWelcome = () => {
-    if (welcomeFadeTimer.current !== null) {
-      window.clearTimeout(welcomeFadeTimer.current)
-      welcomeFadeTimer.current = null
-    }
-    setWelcomeFading(true)
-    if (welcomeDismissTimer.current !== null) window.clearTimeout(welcomeDismissTimer.current)
-    welcomeDismissTimer.current = window.setTimeout(() => {
-      setWelcomeVisible(false)
-      welcomeDismissTimer.current = null
-    }, 450)
-  }
   const [profiles, setProfiles] = useState<AcademicProfile[]>([])
   const [subjectRows, setSubjectRows] = useState<SubjectRow[]>([])
   const [profileNotice, setProfileNotice] = useState('')
   const [activeGuide, setActiveGuide] = useState<MiaActivity | null>(null)
+  const [toolsOpen, setToolsOpen] = useState(false)
   const [guided, setGuided] = useState<GuidedDraft>(initialGuided)
   const [subjectManual, setSubjectManual] = useState(false)
   const [curriculumManual, setCurriculumManual] = useState(false)
@@ -218,14 +204,6 @@ export default function MiaStudio() {
     }
     void restore()
     return () => { alive = false }
-  }, [])
-
-  useEffect(() => {
-    welcomeFadeTimer.current = window.setTimeout(dismissWelcome, 4200)
-    return () => {
-      if (welcomeFadeTimer.current !== null) window.clearTimeout(welcomeFadeTimer.current)
-      if (welcomeDismissTimer.current !== null) window.clearTimeout(welcomeDismissTimer.current)
-    }
   }, [])
 
   useEffect(() => {
@@ -279,6 +257,8 @@ export default function MiaStudio() {
     setError('')
     setLessonHandoff(null)
     setHomeworkHandoff(null)
+    setToolsOpen(true)
+    setActiveGuide(null)
     try { if (userId) localStorage.setItem(conversationsKey(userId), JSON.stringify(updated)) } catch { /* Session remains usable. */ }
     inputRef.current?.focus()
   }
@@ -292,6 +272,7 @@ export default function MiaStudio() {
     setLessonHandoff(null)
     setHomeworkHandoff(null)
     setActiveGuide(null)
+    setToolsOpen(false)
   }
 
   const deleteSavedConversation = (id: string) => {
@@ -442,6 +423,7 @@ export default function MiaStudio() {
     setLessonHandoff(null)
     setHomeworkHandoff(null)
     setActiveGuide(null)
+    setToolsOpen(false)
     void sendMessage(prompt, false, lessonContext, homeworkContext)
   }
 
@@ -472,28 +454,24 @@ export default function MiaStudio() {
     setError('')
     setLessonHandoff(null)
     setHomeworkHandoff(null)
+    setToolsOpen(true)
   }
 
   return (
     <section className="mia-page">
-      {welcomeVisible && <div className={`mia-welcome-toast${welcomeFading ? ' is-fading' : ''}`} role="status" aria-live="polite">
-        <span className="mia-welcome-toast-mark"><Sparkles size={17}/></span>
-        <div><strong>Welcome to MIΛ</strong><span>{welcomeText}</span></div>
-        <button type="button" onClick={dismissWelcome} aria-label="Dismiss welcome message"><X size={15}/></button>
-      </div>}
       <div className="mia-hero">
         <div className="mia-brand-mark"><Sparkles size={25}/></div>
         <div className="mia-hero-copy">
           <span className="eyebrow">MAYENDZEKE'S ARTIFICIAL INTELLIGENCE</span>
           <h1>MIΛ <span>· Your StudySpace companion</span></h1><small className="mia-powered-by">Powered by Λ Consortium</small>
-          <p>Your teaching assistant for lesson planning, assessments, worksheets, study schedules and learner support. Choose an activity and complete a few selections; type only the topic or details that are not already in StudySpace.</p>
+          <p>Prepare lessons, build assessments, support learners and turn curriculum needs into review-ready teaching material.</p>
         </div>
         <div className="mia-availability"><i/> Administrator assistant</div>
       </div>
 
       <div className="mia-provider-banner" role="note">
-        <strong>Hybrid AI · Gemini primary · Gemma 4 backup</strong>
-        <span>Available only to authorised adult administrators in Monitor after multi-factor authentication. MIΛ tries Google Gemini 2.5 Flash first, then automatically switches to the existing Cloudflare Workers AI Gemma 4 model when Gemini is unavailable. Search-grounded research requests still require Gemini so the system never substitutes unverified citations. Use anonymised, non-confidential teaching material only. Never submit learner or guardian names, Student IDs, dates of birth, contact details, private learner records or other sensitive information.</span>
+        <strong>Hybrid AI · Gemini primary · Gemma 4 fallback</strong>
+        <span>For authorised adult administrators only. Use anonymised teaching details, and review every draft before sharing. Search-grounded research retains Gemini verification; provider status can be checked on demand.</span>
       </div>
 
       {providerHealth && <div className="mia-provider-health-panel" role="status">
@@ -525,16 +503,18 @@ export default function MiaStudio() {
           </div>
           <div className="mia-chat-history-footer"><span className="mia-history-status-dot"/><span>Saved on this Monitor device</span></div>
         </aside>
+        {historyOpen && <button type="button" className="mia-history-scrim" aria-label="Close conversation history" onClick={() => setHistoryOpen(false)}/>}
         <section className="mia-chat-main-column">
         <div className="mia-chat-heading">
           <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeftClose size={17}/></button><span><strong><Bot size={18}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
           <div className="mia-chat-tools">
-            <button type="button" className="secondary-button" onClick={() => void checkProviderHealth()} disabled={checkingProviders || !userId}><Activity size={14}/>{checkingProviders ? 'Checking AI…' : 'Test AI providers'}</button>
-            <button type="button" className="secondary-button" onClick={clearConversation}><Trash2 size={14}/> Clear chat</button>
+            <button type="button" className="secondary-button mia-tools-toggle" onClick={() => setToolsOpen(value => !value)} aria-expanded={toolsOpen} aria-controls="mia-guided-launch"><Lightbulb size={14}/>{toolsOpen ? 'Hide tools' : 'Guided tools'}</button>
+            <button type="button" className="secondary-button" onClick={() => void checkProviderHealth()} disabled={checkingProviders || !userId}><Activity size={14}/>{checkingProviders ? 'Checking AI…' : 'AI status'}</button>
+            {messages.length > 0 && <button type="button" className="secondary-button" onClick={clearConversation}><Trash2 size={14}/> Clear chat</button>}
           </div>
         </div>
 
-        <div className="mia-guided-launch">
+        {(!messages.length || toolsOpen) && <div className="mia-guided-launch" id="mia-guided-launch">
           <div><strong>Start a guided task</strong><span>These options stay available while you chat with MIΛ.</span></div>
           <div className="mia-prompt-grid">
             {activities.filter(item => item.id !== 'research' || showResearchSupport).map(({ id, icon: Icon, title, description }) => (
@@ -543,7 +523,7 @@ export default function MiaStudio() {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="mia-message-list" ref={scrollRef} aria-live="polite">
           {messages.map(item => (
@@ -551,7 +531,9 @@ export default function MiaStudio() {
               <span className="mia-message-avatar">{item.role === 'assistant' ? <Sparkles size={15}/> : 'You'}</span>
               <div className="mia-message-bubble">
                 <small>{item.role === 'assistant' ? 'MIΛ' : 'YOU'}</small>
-                <p>{item.content}</p>
+                {item.role === 'assistant'
+                  ? <MiaStudioMessageContent content={item.content}/>
+                  : <p className="monitor-mia-user-content">{item.content}</p>}
               </div>
             </article>
           ))}
@@ -582,13 +564,10 @@ export default function MiaStudio() {
         <p className="mia-disclaimer">Guided choices use academic profile details and registered subjects already in StudySpace. Only selected academic details, the topic and task settings are included in a guided request; learner names and IDs are not sent. MIΛ does not change accounts, subscriptions, timetables or assessments. Review generated teaching material before sharing it.</p>
         </section>
       </div>
-      <div className="mia-capabilities">
-        <article><BookOpen size={18}/><strong>Lesson preparation</strong><span>Objectives, timed teaching steps, learner activities, differentiation and checks for understanding.</span></article>
-        <article><Brain size={18}/><strong>Assessments</strong><span>Quizzes, class tests, exam practice, answer keys and marking guidance.</span></article>
-        <article><GraduationCap size={18}/><strong>Learner support</strong><span>Targeted intervention ideas, revision plans and support for difficult topics.</span></article>
-        <article><MessageCircle size={18}/><strong>StudySpace guidance</strong><span>Help with teaching workflows, classroom preparation and practical admin questions.</span></article>
-      </div>
-      <MissingMaterialsGenerator />
+      <details className="mia-materials-disclosure">
+        <summary><Library size={17}/><span><strong>Prepare missing learner materials</strong><small>Check existing resources and submit a new resource for educator review.</small></span><Plus size={16}/></summary>
+        <MissingMaterialsGenerator />
+      </details>
 
       {activeGuide && (
         <div className="mia-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setActiveGuide(null) }}>

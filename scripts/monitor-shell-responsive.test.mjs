@@ -44,7 +44,7 @@ test("Monitor expanded and collapsed desktop layouts reclaim the correct sidebar
 test("Monitor mobile uses a scrollable drawer, a compact More dock and safe-area spacing", () => {
   assert.match(responsive, /width:min\(270px,76vw\)!important/);
   assert.match(responsive, /overflow-y:auto!important/);
-  assert.match(responsive, /padding:0 0 calc\(92px \+ env\(safe-area-inset-bottom\)\)!important/);
+  assert.ok(responsive.includes("padding:0 0 calc(92px + env(safe-area-inset-bottom))!important"));
   assert.match(responsive, /@media \(max-width:480px\)/);
   assert.match(responsive, /@media \(max-width:360px\)/);
   assert.match(mobile, /monitor-mobile-bottom-nav/);

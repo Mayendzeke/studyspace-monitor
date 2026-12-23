@@ -37,7 +37,7 @@ import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
-  Activity, ArrowUpRight, Award, Bell, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
+  Activity, ArrowUpRight, Award, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
   CheckCircle2, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, Bot, Brain, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose } from 'lucide-react'
+import { Activity, Bot, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import MiaStudioMessageContent from './MiaStudioMessageContent'
@@ -35,7 +35,6 @@ type GuidedDraft = {
   worksheetType: string
   questionCount: string
 }
-const welcomeText = "Welcome to MIΛ. Your StudySpace assistant helps with lesson planning, assessments, worksheets and learner support. Use anonymised, non-confidential teaching material only."
 const activities = [
   { id: 'lesson' as const, icon: BookOpen, title: 'Prepare a lesson', description: 'Build lesson objectives, teaching steps, activities, timings and a quick assessment.' },
   { id: 'assessment' as const, icon: ClipboardCheck, title: 'Create an assessment', description: 'Generate age-appropriate questions, marks, an answer key and marking guidance.' },

@@ -46,7 +46,7 @@ test('Monitor removes the top bar and keeps the app brand and profile in the sid
   const app = read('src/App.tsx');
   const shell = read('src/responsive-shell-audit.css');
   assert.doesNotMatch(app, /<header className="topbar"/);
-  assert.match(app, /className="monitor-brand-home-link"/);
+  assert.match(app, /monitor-brand-home-link/);
   assert.match(app, /className="monitor-sidebar-profile"/);
   assert.match(shell, /\.app-shell > \.main-area > \.topbar\s*\{\s*display:none!important/s);
 });

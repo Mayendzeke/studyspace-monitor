@@ -31,6 +31,7 @@ async function verifyResponsiveShell(context) {
   if (cssUrls.length === 0) throw new Error('The Monitor production preview did not expose a compiled stylesheet.')
 
   const visualPage = await context.newPage()
+  await visualPage.goto(previewUrl, { waitUntil: 'domcontentloaded' })
   const links = cssUrls.map(url => '<link rel="stylesheet" href="' + url + '">').join('')
   const menuItems = Array.from({ length: 18 }, (_, index) =>
     '<button class="nav-item"><span>Workspace section ' + (index + 1) + '</span></button>'

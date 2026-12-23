@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const navCss = readFileSync(new URL("../src/navigation-experience.css", import.meta.url), "utf8");
+const responsiveShell = readFileSync(new URL("../src/responsive-shell-audit.css", import.meta.url), "utf8");
 const premium = readFileSync(new URL("../src/monitor-premium-3d.css", import.meta.url), "utf8");
 
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
@@ -61,14 +62,15 @@ test("Monitor light and dark palettes meet WCAG AA text contrast", () => {
 });
 
 
-test("Monitor topbar, headings and controls wrap at narrow widths instead of overlapping", () => {
-  assert.match(css, /Cross-screen layout hardening/);
-  assert.match(css, /\.topbar\s*\{[^}]*height:auto/s);
-  assert.match(css, /\.topbar-actions\s*\{[^}]*flex-wrap:wrap/s);
-  assert.match(css, /\.toolbar-context strong\s*\{[^}]*white-space:normal/s);
-  assert.match(css, /\.welcome-row,\.panel-heading\s*\{[^}]*flex-wrap:wrap/s);
-  assert.match(css, /overflow-wrap:anywhere/);
-  assert.match(css, /@media\(max-width:480px\)/);
+test("Monitor removes the top toolbar and keeps its content resilient at narrow widths", () => {
+  assert.doesNotMatch(app, /<header className="topbar"/);
+  assert.match(responsiveShell, /\.app-shell > \.main-area > \.topbar\s*\{\s*display:none!important/s);
+  assert.match(responsiveShell, /\.app-shell > \.main-area > \.content-wrap/);
+  assert.match(responsiveShell, /\.content-wrap \[class\*="grid"\] > \*/);
+  assert.match(responsiveShell, /overflow-wrap:anywhere/);
+  assert.match(responsiveShell, /@media \(max-width:760px\)/);
+  assert.match(responsiveShell, /@media \(max-width:480px\)/);
+  assert.match(responsiveShell, /@media \(max-width:360px\)/);
 });
 
 test("Education Directory exposes approved EMIS names, school filters and source-verification safeguards", () => {
@@ -91,9 +93,11 @@ test("Education Directory exposes approved EMIS names, school filters and source
   assert.match(directory, /sourceMismatchTotal/);
   assert.match(directory, /Only import a future replacement source/);
 });
-test("collapsed Monitor navigation preserves the available content width", () => {
-  assert.match(css, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{\s*width:calc\(100% - 76px\)/);
-  assert.match(css, /@media\(max-width:760px\)\s*\{\s*\.app-shell\.app-shell-sidebar-collapsed > \.main-area \{ width:100%; \}/);
+test("collapsed Monitor navigation reclaims the sidebar width and keeps the desktop dock hidden", () => {
+  assert.match(responsiveShell, /\.app-shell\.app-shell-sidebar-collapsed > \.main-area\s*\{[^}]*width:calc\(100% - 76px\)!important;[^}]*margin-left:76px!important/s);
+  assert.match(responsiveShell, /\.app-shell\.app-shell-sidebar-collapsed > \.sidebar\s*\{[^}]*width:76px!important/s);
+  assert.match(responsiveShell, /@media \(min-width:761px\) and \(max-width:1100px\)/);
+  assert.match(responsiveShell, /@media \(max-width:760px\)[\s\S]*?\.app-shell > \.main-area\s*\{[^}]*margin:0!important/s);
 });
 
 test("Monitor sidebar is a single scrollable menu with a stable footer", () => {

@@ -256,11 +256,16 @@
   .app-shell > .main-area {
     display:block!important;
     width:calc(100% - 258px)!important;
+    height:100dvh!important;
     min-width:0!important;
+    min-height:0!important;
     max-width:none!important;
     margin:0 0 0 258px!important;
     padding:0!important;
-    overflow:visible!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    scrollbar-gutter:stable;
   }
   .app-shell.app-shell-sidebar-collapsed > .sidebar {
     width:76px!important;

@@ -42,15 +42,13 @@ test('Monitor two-week subscription price is E180 for fourteen days', () => {
   assert.doesNotMatch(page, /2 Weeks — 14 days — E200/);
 });
 
-test('Monitor top bar remains sticky with a theme-aware surface', () => {
-  const styles = read('src/styles.css');
-  const topbarRules = [...styles.matchAll(/\.topbar\s*\{([^}]*)\}/g)].map(match => match[1]);
-  assert.ok(topbarRules.some(rule =>
-    /position:\s*sticky/.test(rule) &&
-    /top:\s*0/.test(rule) &&
-    /z-index:/.test(rule) &&
-    /background:/.test(rule)
-  ), 'a theme-aware sticky topbar rule must exist');
+test('Monitor removes the top bar and keeps the app brand and profile in the sidebar', () => {
+  const app = read('src/App.tsx');
+  const shell = read('src/responsive-shell-audit.css');
+  assert.doesNotMatch(app, /<header className="topbar"/);
+  assert.match(app, /className="monitor-brand-home-link"/);
+  assert.match(app, /className="monitor-sidebar-profile"/);
+  assert.match(shell, /\.app-shell > \.main-area > \.topbar\s*\{\s*display:none!important/s);
 });
 
 test('deployment workflow runs the complete suite, including the actual teacher timetable checks', () => {
@@ -85,7 +83,7 @@ test('Monitor has exactly one scroll surface for sidebar navigation and one for 
   assert.match(styles, /html,body,#root\s*\{height:100%;min-height:0;overflow:hidden\}/);
   assert.match(styles, /\.app-shell>\.sidebar>\.main-nav\s*\{[^}]*overflow-y:auto/);
   assert.match(styles, /\.app-shell>\.main-area\s*\{[^}]*overflow-y:auto/);
-  assert.match(styles, /\.app-shell>\.main-area>\.topbar\s*\{position:sticky;top:0/);
+  assert.match(read('src/responsive-shell-audit.css'), /\.app-shell > \.main-area > \.topbar\s*\{\s*display:none!important/s);
 });
 
 

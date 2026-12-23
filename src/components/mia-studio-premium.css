@@ -505,3 +505,16 @@
 @media(prefers-reduced-motion:reduce){
   .mia-page .mia-chat-history,.mia-page .mia-prompt-card,.mia-page .mia-history-toggle{transition:none!important}
 }
+
+/* A single, visible place to begin a fresh administrator conversation. */
+.mia-page .mia-chat-tools .mia-new-chat{
+  border-color:rgba(202,193,255,.38)!important;
+  background:linear-gradient(145deg,#BEB2FF,#8D7BEE)!important;
+  color:#101D35!important;
+  box-shadow:0 5px 13px rgba(76,58,168,.2),inset 0 1px 0 rgba(255,255,255,.56)!important;
+  font-weight:850!important;
+}
+.mia-page .mia-chat-tools .mia-new-chat:hover{
+  background:linear-gradient(145deg,#D1C9FF,#A08FF6)!important;
+  color:#101D35!important;
+}

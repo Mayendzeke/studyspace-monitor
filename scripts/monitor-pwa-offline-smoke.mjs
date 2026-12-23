@@ -27,18 +27,25 @@ async function verifyResponsiveShell(context) {
   const html = await htmlResponse.text()
   const cssUrls = [...html.matchAll(/<link[^>]+href=["']([^"']+\.css(?:\?[^"']*)?)["'][^>]*>/g)]
     .map(match => new URL(match[1], previewUrl).href)
-    .map(match => new URL(match[1], previewUrl).href)
   if (cssUrls.length === 0) throw new Error('The Monitor production preview did not expose a compiled stylesheet.')
 
+  const cssText = await Promise.all(cssUrls.map(async url => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('Could not load compiled Monitor stylesheet: HTTP ' + response.status + ' ' + url)
+    return response.text()
+  }))
+  if (!cssText.some(stylesheet => stylesheet.includes('.monitor-mobile-bottom-nav') && stylesheet.includes('responsive-shell-audit'))) {
+    throw new Error('Compiled Monitor CSS is missing the responsive shell layer.')
+  }
+
   const visualPage = await context.newPage()
-  await visualPage.goto(previewUrl, { waitUntil: 'domcontentloaded' })
-  const links = cssUrls.map(url => '<link rel="stylesheet" href="' + url + '">').join('')
+  const styles = cssText.map(stylesheet => '<style>' + stylesheet + '</style>').join('')
   const menuItems = Array.from({ length: 18 }, (_, index) =>
     '<button class="nav-item"><span>Workspace section ' + (index + 1) + '</span></button>'
   ).join('')
   await visualPage.setContent(`<!doctype html>
     <html data-theme="dark">
-      <head><meta name="viewport" content="width=device-width, initial-scale=1">${links}</head>
+      <head><base href="${previewUrl}"><meta name="viewport" content="width=device-width, initial-scale=1">${styles}</head>
       <body><div id="root">
         <div class="app-shell" id="responsive-shell-probe">
           <aside id="monitor-navigation-drawer" class="sidebar glass-panel">

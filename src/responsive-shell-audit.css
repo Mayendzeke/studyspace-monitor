@@ -554,3 +554,15 @@
     transition:none!important;
   }
 }
+
+
+/* A mobile navigation dock is never allowed to cover desktop workspaces. */
+@media (min-width:761px) {
+  .app-shell .monitor-mobile-bottom-nav,
+  .app-shell .monitor-floating-nav,
+  .app-shell .quick-access-dock {
+    display:none!important;
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+}

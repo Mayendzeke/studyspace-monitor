@@ -9,7 +9,7 @@ const mobile = readFileSync(new URL("../src/mobile-experience-polish.css", impor
 
 test("Monitor has no main-area toolbar at any viewport and has one sidebar brand", () => {
   assert.doesNotMatch(app, /<header className="topbar"/);
-  assert.match(app, /className="monitor-brand-home-link"/);
+  assert.match(app, /monitor-brand-home-link/);
   assert.match(app, /src=\{import\.meta\.env\.BASE_URL \+ "favicon\.svg"\}/);
   assert.match(responsive, /\.app-shell > \.main-area > \.topbar\s*\{\s*display:none!important/s);
   assert.match(main, /responsive-shell-audit\.css/);

@@ -126,6 +126,7 @@ async function verifyResponsiveShell(context) {
         sidebar: rect(sidebar),
         sidebarPosition: getComputedStyle(sidebar).position,
         main: rect(main),
+        mainOverflow: getComputedStyle(main).overflowY,
         dockDisplay: getComputedStyle(dock).display,
         toolbarDisplay: getComputedStyle(legacy).display,
         toolbarHeight: legacy.getBoundingClientRect().height,
@@ -156,6 +157,8 @@ async function verifyResponsiveShell(context) {
       assert.equal(Math.round(expanded.sidebar.width), expectedExpandedWidth, 'Expanded sidebar width is incorrect at ' + width + 'px.')
       assert.equal(Math.round(expanded.main.left), expectedExpandedWidth, 'Expanded workspace offset is incorrect at ' + width + 'px.')
       assert.equal(expanded.dockDisplay, 'none', 'The mobile dock must not float over desktop content at ' + width + 'px.')
+      assert.equal(expanded.mainOverflow, 'auto', 'Long desktop workspaces must retain their own vertical scroll area at ' + width + 'px.')
+      assert.equal(expanded.navOverflow, 'auto', 'Long side navigation must scroll independently at ' + width + 'px.')
 
       await visualPage.evaluate(() => document.querySelector('#responsive-shell-probe').classList.add('app-shell-sidebar-collapsed'))
       const collapsed = await visualPage.evaluate(() => {

@@ -58,5 +58,5 @@ test("Monitor MIΛ keeps the anchored composer and compact mobile workspace with
   assert.match(css, /\.mia-materials-disclosure/);
   assert.match(css, /safe-area-inset-bottom/);
   assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(main, /mia-studio-premium\.css/);
+  assert.match(app, /mia-studio-premium\.css/);
 });

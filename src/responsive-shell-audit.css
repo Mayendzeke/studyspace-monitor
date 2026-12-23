@@ -578,9 +578,12 @@
 }
 
 
-/* Final explicit desktop geometry wins over legacy .sidebar sizing rules. */
+/* Final explicit desktop geometry wins over legacy .sidebar sizing rules.
+   The sidebar is fixed; the main column is offset from the viewport with a
+   relative left position so legacy margin rules cannot retain an old offset. */
 @media (min-width:761px) {
   html body #root .app-shell.app-shell-sidebar-collapsed > aside#monitor-navigation-drawer.sidebar {
+    position:fixed!important;
     box-sizing:border-box!important;
     flex:0 0 76px!important;
     width:76px!important;
@@ -588,12 +591,17 @@
     max-width:76px!important;
   }
   html body #root .app-shell.app-shell-sidebar-collapsed > main.main-area {
+    position:relative!important;
+    left:76px!important;
+    right:auto!important;
+    transform:none!important;
     box-sizing:border-box!important;
     width:calc(100% - 76px)!important;
     min-width:0!important;
-    margin-left:76px!important;
+    margin:0!important;
   }
   html body #root .app-shell:not(.app-shell-sidebar-collapsed) > aside#monitor-navigation-drawer.sidebar {
+    position:fixed!important;
     box-sizing:border-box!important;
     flex:0 0 258px!important;
     width:258px!important;
@@ -601,10 +609,14 @@
     max-width:258px!important;
   }
   html body #root .app-shell:not(.app-shell-sidebar-collapsed) > main.main-area {
+    position:relative!important;
+    left:258px!important;
+    right:auto!important;
+    transform:none!important;
     box-sizing:border-box!important;
     width:calc(100% - 258px)!important;
     min-width:0!important;
-    margin-left:258px!important;
+    margin:0!important;
   }
 }
 @media (min-width:761px) and (max-width:1100px) {
@@ -615,7 +627,8 @@
     max-width:230px!important;
   }
   html body #root .app-shell:not(.app-shell-sidebar-collapsed) > main.main-area {
+    left:230px!important;
     width:calc(100% - 230px)!important;
-    margin-left:230px!important;
+    margin:0!important;
   }
 }

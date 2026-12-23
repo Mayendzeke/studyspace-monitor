@@ -22,6 +22,8 @@ test("Monitor MIΛ keeps the educator tools, lesson handoff and missing-material
 
 test("Monitor MIΛ guided tools stay available on demand and do not crowd active conversations", () => {
   assert.match(app, /const \[toolsOpen, setToolsOpen\] = useState\(false\)/);
+  assert.match(app, /className="secondary-button mia-new-chat"/);
+  assert.doesNotMatch(app, /className="mia-history-new"/);
   assert.match(app, /className="secondary-button mia-tools-toggle"/);
   assert.match(app, /\(!messages\.length \|\| toolsOpen\)/);
   assert.match(app, /setToolsOpen\(false\)/);

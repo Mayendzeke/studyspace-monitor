@@ -60,7 +60,7 @@ test("Monitor MIΛ shows both hybrid providers without a daily request counter",
   assert.ok(!source.includes("remainingDailyRequests"));
   assert.ok(!ui.includes("requests left today"));
   assert.ok(!ui.includes("setRemaining("));
-  assert.ok(ui.includes("Hybrid AI · Gemini primary · Gemma 4 backup"));
+  assert.ok(ui.includes("Hybrid AI · Gemini primary · Gemma 4 fallback"));
   assert.ok(ui.includes("Cloudflare Workers AI · Gemma 4"));
   assert.ok(ui.includes("CLOUDFLARE_ACCOUNT_ID"));
 });

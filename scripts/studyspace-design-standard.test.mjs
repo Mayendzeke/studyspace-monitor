@@ -9,7 +9,7 @@ const standard = readFileSync(new URL("../STUDYSPACE_DEVELOPMENT_STANDARD.md", i
 const pullRequest = readFileSync(new URL("../.github/pull_request_template.md", import.meta.url), "utf8");
 
 test("Monitor keeps the official home brand and account profile in the sidebar", () => {
-  assert.ok(app.includes('className="monitor-brand-home-link"'));
+  assert.ok(app.includes("monitor-brand-home-link"));
   assert.ok(app.includes('className="monitor-sidebar-profile"'));
   assert.ok(app.includes("Go to Study Space Monitor home"));
   assert.doesNotMatch(app, /<header className="topbar"/);

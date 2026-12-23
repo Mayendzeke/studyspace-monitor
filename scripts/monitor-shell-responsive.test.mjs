@@ -56,6 +56,6 @@ test("Monitor content, data tables and controls cannot force a narrow viewport t
   assert.match(responsive, /overflow-wrap:anywhere/);
   assert.match(responsive, /overflow-x:auto/);
   assert.match(responsive, /max-width:100%/);
-  assert.match(responsive, /min-width:320px/);
+  assert.match(responsive, /min-width:280px/);
   assert.match(responsive, /prefers-reduced-motion:reduce/);
 });

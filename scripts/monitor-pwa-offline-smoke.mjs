@@ -25,7 +25,8 @@ async function verifyResponsiveShell(context) {
   const htmlResponse = await fetch(previewUrl)
   if (!htmlResponse.ok) throw new Error('Could not inspect the production preview HTML for its compiled styles.')
   const html = await htmlResponse.text()
-  const cssUrls = [...html.matchAll(/<link[^>]+href=["']([^"']+\\.css(?:\\?[^"']*)?)["'][^>]*>/g)]
+  const cssUrls = [...html.matchAll(/<link[^>]+href=["']([^"']+\.css(?:\?[^"']*)?)["'][^>]*>/g)]
+    .map(match => new URL(match[1], previewUrl).href)
     .map(match => new URL(match[1], previewUrl).href)
   if (cssUrls.length === 0) throw new Error('The Monitor production preview did not expose a compiled stylesheet.')
 
@@ -227,7 +228,7 @@ async function main() {
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Download all drafts' }).click()
     const download = await downloadPromise
-    assert.match(download.suggestedFilename(), /study-space-monitor-offline-drafts\\.json$/)
+    assert.match(download.suggestedFilename(), /study-space-monitor-offline-drafts\.json$/)
 
     assert.deepEqual(pageErrors, [], 'The offline Monitor shell must not throw browser runtime errors.')
     console.log('Monitor offline browser smoke passed: service worker controlled the app, offline reload opened the local workbench, a draft survived a second offline restart, and JSON export worked.')

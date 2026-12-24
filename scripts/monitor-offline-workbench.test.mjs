@@ -42,7 +42,7 @@ test('Monitor offline drafts are scoped to the previously verified account and r
 
 test('Monitor exposes device unlock setup only from its signed-in, MFA-protected online workbench', () => {
   assert.match(offline, /<OfflineDeviceLockSetup appId="monitor" userId=\{ownerId\}/)
-  assert.match(app, /page === 'Offline Workbench' && <MonitorOfflineWorkspace key=/);
+  assert.match(app, /page === 'Offline Workbench' && session\\?\\.user\\.id && <MonitorOfflineWorkspace key=/);
 });
 
 test('Monitor offline access requires platform user verification and verifies the signature locally', () => {

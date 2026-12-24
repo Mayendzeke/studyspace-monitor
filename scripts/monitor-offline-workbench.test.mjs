@@ -38,6 +38,6 @@ test('Monitor PWA precaches the app shell and remains installable', () => {
 
 test('Monitor exposes the offline workbench to its Founder and explains install/offline boundaries', () => {
   assert.match(app, /label: 'Offline Workbench'/)
-  assert.match(app, /page === 'Offline Workbench' && <MonitorOfflineWorkspace/)
+  assert.match(app, /page === 'Offline Workbench' && <MonitorOfflineWorkspace key/)
   assert.match(app, /app shell and Offline Workbench are available offline/)
 })

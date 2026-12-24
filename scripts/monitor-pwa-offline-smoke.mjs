@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright'
 
-const previewUrl = 'http://127.0.0.1:4174/studyspace-monitor/'
+const previewUrl = 'http://localhost:4174/studyspace-monitor/'
 
 async function waitForPreview(server) {
   const deadline = Date.now() + 45_000
@@ -204,7 +204,7 @@ async function verifyResponsiveShell(context) {
 
 async function main() {
   const command = process.platform === 'win32' ? 'npm.cmd' : 'npm'
-  const server = spawn(command, ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4174', '--strictPort'], {
+  const server = spawn(command, ['run', 'preview', '--', '--host', 'localhost', '--port', '4174', '--strictPort'], {
     stdio: 'inherit',
     env: process.env,
   })

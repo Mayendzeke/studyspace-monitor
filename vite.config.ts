@@ -36,6 +36,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/studyspace-monitor/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,mjs,wasm,webmanifest}'],
+        globIgnores: ['**/MiaStudio*.js', '**/mia-studio-*.js'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024

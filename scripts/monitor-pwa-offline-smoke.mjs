@@ -317,9 +317,83 @@ async function main() {
     await page.waitForFunction(() => document.documentElement.dataset.qaDeviceUnlockSetup === 'ready', null, { timeout: 10_000 })
     await page.getByRole('button', { name: 'Set up test device unlock' }).evaluate(button => button.remove())
 
+    const authenticatorSession = await context.newCDPSession(page)
+    await authenticatorSession.send('WebAuthn.enable')
+    const virtualAuth = await authenticatorSession.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: false,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+        hasCredentialManagement: false,
+        hasLargeBlob: false,
+      },
+    })
+
     await context.setOffline(true)
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
-    await page.locator('.offline-device-lock').waitFor({ state: 'visible', timeout: 15_000 })
+    await page.getByRole('heading', { name: 'Offline access is not verified' }).waitFor({ state: 'visible', timeout: 15_000 })
+    assert.equal(await page.getByRole('heading', { name: 'Monitor Offline Workbench' }).count(), 0,
+      'An unverified device must not reveal Monitor offline drafts.')
+
+    await context.setOffline(false)
+    const offlineOwnerId = 'monitor-browser-smoke-founder'
+    await page.evaluate(async (userId) => {
+      const challenge = crypto.getRandomValues(new Uint8Array(32))
+      const userDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('studyspace:monitor:' + userId))
+      const credential = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { id: location.hostname, name: 'Study Space' },
+          user: { id: new Uint8Array(userDigest), name: 'monitor-offline-smoke', displayName: 'Monitor offline smoke' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+          timeout: 30_000,
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            residentKey: 'discouraged',
+            userVerification: 'required',
+          },
+          attestation: 'none',
+        },
+      })
+      if (!(credential instanceof PublicKeyCredential)) throw new Error('Could not create the virtual platform credential.')
+      const response = credential.response
+      const publicKey = response.getPublicKey()
+      const authData = response.getAuthenticatorData()
+      if (!publicKey || !authData || (new Uint8Array(authData)[32] & 0x04) === 0) {
+        throw new Error('Virtual authenticator did not confirm user verification.')
+      }
+      const encode = value => {
+        let binary = ''
+        for (const byte of new Uint8Array(value)) binary += String.fromCharCode(byte)
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+      }
+      const record = {
+        version: 1,
+        appId: 'monitor',
+        userId,
+        credentialId: encode(credential.rawId),
+        publicKeySpki: encode(publicKey),
+        rpId: location.hostname,
+        origin: location.origin,
+        algorithm: -7,
+        createdAt: new Date().toISOString(),
+      }
+      localStorage.setItem('studyspace:monitor:offline-device-unlock:v1:' + encodeURIComponent(userId), JSON.stringify(record))
+      localStorage.setItem('studyspace:monitor:verified-offline-identity:v1', JSON.stringify({
+        version: 1,
+        userId,
+        role: 'founder',
+        mfaVerified: true,
+        verifiedAt: new Date().toISOString(),
+      }))
+    }, offlineOwnerId)
+
+    await context.setOffline(true)
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
+    await page.getByRole('heading', { name: 'Unlock your Study Space' }).waitFor({ state: 'visible', timeout: 15_000 })
     await page.getByRole('button', { name: 'Unlock with device screen lock' }).click()
     await page.locator('.offline-device-lock').waitFor({ state: 'detached', timeout: 10_000 })
     await page.getByRole('heading', { name: 'Monitor Offline Workbench' }).waitFor({ state: 'visible', timeout: 15_000 })
@@ -330,6 +404,9 @@ async function main() {
     await page.getByRole('status').filter({ hasText: 'Draft saved on this device' }).waitFor({ state: 'visible' })
 
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
+    await page.getByRole('heading', { name: 'Unlock your Study Space' }).waitFor({ state: 'visible', timeout: 15_000 })
+    await page.getByRole('button', { name: 'Unlock with device screen lock' }).click()
+    await page.locator('.offline-device-lock').waitFor({ state: 'detached', timeout: 10_000 })
     await page.getByRole('heading', { name: 'Monitor Offline Workbench' }).waitFor({ state: 'visible', timeout: 15_000 })
     const savedDraft = page.getByRole('button', { name: /Offline revision lesson/ })
     await savedDraft.waitFor({ state: 'visible' })
@@ -343,7 +420,8 @@ async function main() {
     assert.match(download.suggestedFilename(), /study-space-monitor-offline-drafts\.json$/)
 
     assert.deepEqual(pageErrors, [], 'The offline Monitor shell must not throw browser runtime errors.')
-    console.log('Monitor offline browser smoke passed: service worker controlled the app, the virtual platform authenticator unlocked the previously verified Founder offline, a draft survived a second offline restart, and JSON export worked.')
+    console.log('Monitor offline browser smoke passed: an unverified device stayed locked; a registered platform authenticator unlocked the local-only workbench; the draft survived an offline reload and JSON export worked.')
+    await authenticatorSession.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId: virtualAuth.authenticatorId })
     await context.setOffline(false)
     await context.close()
   } finally {

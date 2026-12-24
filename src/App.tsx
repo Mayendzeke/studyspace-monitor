@@ -277,11 +277,23 @@ function App() {
       setAdminCheckComplete(true)
       return
     }
+    // A failed/offline request is not evidence that the account was revoked.
+    // Keep the local Founder snapshot intact until a real online check can run.
+    if (!isOnline || !navigator.onLine) {
+      setAdminLoading(false)
+      setAdminCheckComplete(true)
+      return
+    }
     let alive = true
     setAdminCheckComplete(false)
     setAdminLoading(true)
     supabase.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single().then(async ({ data, error }) => {
       if (!alive) return
+      if (!navigator.onLine) {
+        setAdminLoading(false)
+        setAdminCheckComplete(true)
+        return
+      }
       if (error || data?.account_status !== 'active') {
         clearVerifiedMonitorOfflineIdentity()
         setAuthError('This account is not active for Study Space Monitor. Ask the Founder to activate the staff account.')
@@ -311,13 +323,16 @@ function App() {
       setAdminCheckComplete(true)
     })
     return () => { alive = false }
-  }, [session])
+  }, [session, isOnline])
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) {
       setFounderCheckComplete(false)
       return
     }
+    // Offline mode keeps only the last locally verified identity; live founder
+    // privileges must be revalidated after connectivity returns.
+    if (!isOnline || !navigator.onLine) return
     const client = supabase
     let alive = true
     setFounderCheckComplete(false)
@@ -326,6 +341,7 @@ function App() {
       client.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single(),
     ]).then(([founderResult, profileResult]) => {
       if (!alive) return
+      if (!navigator.onLine) return
       const profile = profileResult.data
       const activeAdminProfile = !profileResult.error && profile?.account_status === 'active' && profile?.role === 'admin'
       // In this RBAC model, department accounts use role=staff; role=admin is
@@ -353,7 +369,7 @@ function App() {
       setFounderCheckComplete(true)
     })
     return () => { alive = false }
-  }, [session, adminAllowed, mfaVerified])
+  }, [session, adminAllowed, mfaVerified, isOnline])
 
   useEffect(() => {
     if (!supabase || !session || !mfaVerified) {

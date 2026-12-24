@@ -351,6 +351,36 @@ async function main() {
     // Founder identity. Reopening offline must request and validate that key.
     await context.setOffline(true)
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
+    const offlineLockState = await page.evaluate(() => {
+      const identity = localStorage.getItem('studyspace:monitor:verified-offline-identity:v1')
+      const userId = identity ? JSON.parse(identity).userId : null
+      const credential = userId
+        ? localStorage.getItem('studyspace:monitor:offline-device-unlock:v1:' + encodeURIComponent(userId))
+        : null
+      return {
+        online: navigator.onLine,
+        identityPresent: Boolean(identity),
+        identity,
+        credentialPresent: Boolean(credential),
+        credentialSummary: credential ? (() => {
+          const value = JSON.parse(credential)
+          return {
+            version: value.version,
+            appId: value.appId,
+            userId: value.userId,
+            credentialIdLength: value.credentialId?.length,
+            publicKeyLength: value.publicKeySpki?.length,
+            rpId: value.rpId,
+            origin: value.origin,
+            algorithm: value.algorithm,
+          }
+        })() : null,
+        lockVisible: Boolean(document.querySelector('.offline-device-lock')),
+        lockTitle: document.querySelector('#offline-device-lock-title')?.textContent || null,
+        headings: Array.from(document.querySelectorAll('h1')).map(item => item.textContent?.trim()),
+      }
+    })
+    console.log('Monitor offline lock state after reload:', JSON.stringify(offlineLockState))
     await page.getByRole('heading', { name: 'Unlock your Study Space' }).waitFor({ state: 'visible', timeout: 15_000 })
     await page.getByRole('button', { name: 'Unlock with device screen lock' }).click()
     await page.locator('.offline-device-lock').waitFor({ state: 'detached', timeout: 10_000 })

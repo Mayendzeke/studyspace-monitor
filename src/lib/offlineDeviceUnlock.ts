@@ -114,7 +114,7 @@ export function readOfflineDeviceUnlock(
 export async function hasPlatformDeviceUnlock(): Promise<boolean> {
   if (!window.isSecureContext || !window.PublicKeyCredential) return false;
   const check = PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable;
-  if (typeof check !== "function") return false;
+  if (typeof check !== "function") return true;
   try {
     return await check.call(PublicKeyCredential);
   } catch {
@@ -217,11 +217,7 @@ export async function verifyOfflineDeviceUnlock(
     publicKey: {
       challenge,
       rpId: record.rpId,
-      allowCredentials: [{
-        type: "public-key",
-        id: base64UrlToBytes(record.credentialId),
-        transports: ["internal"],
-      }],
+      allowCredentials: [{ type: "public-key", id: base64UrlToBytes(record.credentialId) }],
       userVerification: "required",
       timeout: 60_000,
     },

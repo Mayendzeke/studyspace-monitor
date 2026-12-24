@@ -12,8 +12,8 @@ const offlineIdentity = read('src/lib/monitorOfflineIdentity.ts')
 
 test('Monitor returns to a local-only offline workbench before live admin authentication gates', () => {
   assert.match(app, /const \[isOnline, setIsOnline\] = useState\(/)
-  assert.match(app, /window\.addEventListener\('offline', updateOnline\)/)
-  assert.match(app, /window\.addEventListener\('online', updateOnline\)/)
+  assert.match(app, /window\.addEventListener\("offline", updateOnline\)/)
+  assert.match(app, /window\.addEventListener\("online", updateOnline\)/)
   assert.match(app, /const offlineIdentity = readVerifiedMonitorOfflineIdentity\(\)/)
   assert.match(app, /<OfflineDeviceLock appId="monitor" userId=\{offlineIdentity\?\.userId \?\? null\}/)
   assert.match(app, /<MonitorOfflineWorkspace key=\{offlineIdentity\.userId\} theme=\{theme\} offline ownerId=\{offlineIdentity\.userId\}/)
@@ -42,7 +42,7 @@ test('Monitor offline drafts are scoped to the previously verified account and r
 
 test('Monitor exposes device unlock setup only from its signed-in, MFA-protected online workbench', () => {
   assert.match(offline, /<OfflineDeviceLockSetup appId="monitor" userId=\{ownerId\}/)
-  assert.match(app, /page === 'Offline Workbench' && session\\?\\.user\\.id && <MonitorOfflineWorkspace key=/);
+  assert.match(app, /page === 'Offline Workbench' && session\?\.user\.id && <MonitorOfflineWorkspace key=/)
 });
 
 test('Monitor offline access requires platform user verification and verifies the signature locally', () => {
@@ -65,7 +65,7 @@ test('Monitor PWA caches the app shell while excluding MIΛ assistant code', () 
 
 test('Monitor offline workbench is Founder-only and explains local-only capabilities', () => {
   assert.match(app, /label: 'Offline Workbench'/)
-  assert.match(app, /page === 'Offline Workbench' && session\?\.user\.id/)
+  assert.match(app, /page === 'Offline Workbench' && session\?\.user\.id && <MonitorOfflineWorkspace key=/)
   assert.match(app, /Offline Workbench/)
   assert.match(offline, /Local-only storage/)
 });

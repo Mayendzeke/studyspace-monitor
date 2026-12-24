@@ -1,0 +1,55 @@
+.offline-device-setup{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;
+  padding:15px 16px;margin:14px 0;border:1px solid rgba(150,165,198,.2);border-radius:19px;
+  background:linear-gradient(145deg,rgba(28,47,77,.92),rgba(14,29,51,.96));
+  box-shadow:8px 8px 20px rgba(0,0,0,.18),-5px -5px 16px rgba(255,255,255,.035),inset 1px 1px 0 rgba(255,255,255,.06);
+  color:#edf3ff;
+}
+.offline-device-setup-mark{
+  width:42px;height:42px;display:grid;place-items:center;border-radius:14px;
+  background:linear-gradient(145deg,#263f65,#132a4a);color:#b6a8ff;
+  box-shadow:5px 5px 11px rgba(0,0,0,.24),-3px -3px 9px rgba(255,255,255,.04),inset 1px 1px 0 rgba(255,255,255,.08);
+}
+.offline-device-setup-copy{min-width:0;display:grid;gap:5px}
+.offline-device-setup-copy strong{font-size:.92rem}
+.offline-device-setup-copy p,.offline-device-setup-copy small{margin:0;color:#aebbd0;font-size:.8rem;line-height:1.45}
+.offline-device-setup-action{display:flex;justify-content:flex-end;align-items:center}
+.offline-device-enabled{display:inline-flex;align-items:center;gap:6px;color:#76d8b9;font-size:.78rem;font-weight:800;white-space:nowrap}
+.offline-device-error{display:block;color:#ffb4a8;font-size:.8rem;line-height:1.45}
+.offline-device-notice{display:block;color:#86dfc0;font-size:.8rem;line-height:1.45}
+.offline-device-lock{
+  position:fixed;z-index:2147483000;inset:0;min-height:100dvh;display:grid;place-items:center;
+  padding:max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));
+  overflow:auto;background:radial-gradient(ellipse at 50% 37%,rgba(127,106,225,.22),transparent 48%),#0a1931;color:#edf3ff;
+}
+.offline-device-lock-card{
+  width:min(100%,480px);display:flex;align-items:center;flex-direction:column;text-align:center;
+  padding:clamp(25px,5vw,38px);border:1px solid rgba(176,190,220,.2);border-radius:28px;
+  background:linear-gradient(145deg,rgba(27,47,77,.96),rgba(12,27,49,.98));
+  box-shadow:18px 18px 42px rgba(0,0,0,.32),-9px -9px 28px rgba(255,255,255,.035),inset 1px 1px 0 rgba(255,255,255,.07);
+}
+.offline-device-lock-brand{display:flex;align-items:center;gap:9px;color:#bdc9dc;font-size:.68rem;font-weight:850;letter-spacing:.18em}
+.offline-device-lock-brand img{width:35px;height:35px;border-radius:11px;box-shadow:0 5px 12px rgba(0,0,0,.25)}
+.offline-device-lock-icon{
+  width:66px;height:66px;display:grid;place-items:center;margin:26px 0 15px;border-radius:22px;
+  color:#b6a8ff;background:linear-gradient(145deg,#263f65,#122746);
+  box-shadow:9px 9px 18px rgba(0,0,0,.28),-6px -6px 16px rgba(255,255,255,.04),inset 1px 1px 0 rgba(255,255,255,.08);
+}
+.offline-device-lock-eyebrow{color:#a99aff;font-size:.65rem;font-weight:900;letter-spacing:.17em}
+.offline-device-lock-card h1{margin:9px 0 10px;font-size:clamp(1.55rem,5vw,2rem);letter-spacing:-.035em}
+.offline-device-lock-card>p{margin:0;color:#b6c3d8;font-size:.9rem;line-height:1.6}
+.offline-device-unlock-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;margin:24px 0 0;padding:0 22px;border-radius:15px}
+.offline-device-lock-help{display:flex;align-items:flex-start;gap:9px;margin-top:22px;padding:12px;border:1px solid rgba(170,160,240,.2);border-radius:13px;background:rgba(126,107,224,.09);color:#c5c7e2;text-align:left;font-size:.8rem;line-height:1.5}
+.offline-device-lock-help svg{flex:none;color:#b5a7ff}
+.offline-device-lock-footnote{margin-top:23px;color:#8193b0;font-size:.72rem;line-height:1.5}
+.offline-device-lock-card .offline-device-error{width:100%;margin-top:17px;padding:11px 12px;border-radius:12px;background:rgba(220,91,79,.12);text-align:left}
+@media(max-width:560px){
+  .offline-device-setup{grid-template-columns:auto minmax(0,1fr);align-items:start}
+  .offline-device-setup-action{grid-column:1/-1;justify-content:stretch}
+  .offline-device-setup-action button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .offline-device-lock,.offline-device-lock *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+.offline-device-lock-account{margin-top:6px;color:#d4dcf0;font-size:.8rem;font-weight:750;letter-spacing:.02em}

@@ -30,6 +30,8 @@ import SplashScreen from './components/SplashScreen'
 import ConnectionStatus from './components/ConnectionStatus'
 import AuthGate from './components/AuthGate'
 import AdminMfaGate from './components/AdminMfaGate'
+import OfflineDeviceLock from './components/OfflineDeviceLock'
+import { clearVerifiedMonitorOfflineIdentity, readVerifiedMonitorOfflineIdentity, saveVerifiedMonitorOfflineIdentity } from './lib/monitorOfflineIdentity'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type { Session } from '@supabase/supabase-js'
 import { runLogoHandoff } from './lib/logoTransition'
@@ -145,9 +147,13 @@ function App() {
   },[sidebarCollapsed])
 
   useEffect(() => {
-    const handleOffline = () => setIsOnline(false)
-    window.addEventListener("offline", handleOffline)
-    return () => window.removeEventListener("offline", handleOffline)
+    const updateOnline = () => setIsOnline(navigator.onLine)
+    window.addEventListener("offline", updateOnline)
+    window.addEventListener("online", updateOnline)
+    return () => {
+      window.removeEventListener("offline", updateOnline)
+      window.removeEventListener("online", updateOnline)
+    }
   }, [])
 
   useEffect(() => {
@@ -251,6 +257,13 @@ function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
+      if (event === 'SIGNED_OUT') clearVerifiedMonitorOfflineIdentity()
+      if (nextSession?.user.id) {
+        const previousOfflineIdentity = readVerifiedMonitorOfflineIdentity()
+        if (previousOfflineIdentity && previousOfflineIdentity.userId !== nextSession.user.id) {
+          clearVerifiedMonitorOfflineIdentity()
+        }
+      }
       if (!nextSession) { setAdminAllowed(false); setMfaVerified(false); setPasswordRecovery(false) }
     })
     return () => { alive = false; subscription.unsubscribe() }
@@ -264,18 +277,32 @@ function App() {
       setAdminCheckComplete(true)
       return
     }
+    // A failed/offline request is not evidence that the account was revoked.
+    // Keep the local Founder snapshot intact until a real online check can run.
+    if (!isOnline || !navigator.onLine) {
+      setAdminLoading(false)
+      setAdminCheckComplete(true)
+      return
+    }
     let alive = true
     setAdminCheckComplete(false)
     setAdminLoading(true)
     supabase.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single().then(async ({ data, error }) => {
       if (!alive) return
+      if (!navigator.onLine) {
+        setAdminLoading(false)
+        setAdminCheckComplete(true)
+        return
+      }
       if (error || data?.account_status !== 'active') {
+        clearVerifiedMonitorOfflineIdentity()
         setAuthError('This account is not active for Study Space Monitor. Ask the Founder to activate the staff account.')
         setAdminAllowed(false)
         setIsFounder(false)
       } else {
         const { data: hasMonitorRole, error: roleError } = await supabase!.rpc('main_has_active_monitor_role')
         if (roleError || hasMonitorRole !== true) {
+          clearVerifiedMonitorOfflineIdentity()
           setAuthError(roleError ? 'Monitor access could not be verified. Please retry. If this continues, contact the Founder.' : 'This account has no active Study Space Monitor role.')
           setAdminAllowed(false)
           setIsFounder(false)
@@ -296,13 +323,16 @@ function App() {
       setAdminCheckComplete(true)
     })
     return () => { alive = false }
-  }, [session])
+  }, [session, isOnline])
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) {
       setFounderCheckComplete(false)
       return
     }
+    // Offline mode keeps only the last locally verified identity; live founder
+    // privileges must be revalidated after connectivity returns.
+    if (!isOnline || !navigator.onLine) return
     const client = supabase
     let alive = true
     setFounderCheckComplete(false)
@@ -311,6 +341,7 @@ function App() {
       client.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single(),
     ]).then(([founderResult, profileResult]) => {
       if (!alive) return
+      if (!navigator.onLine) return
       const profile = profileResult.data
       const activeAdminProfile = !profileResult.error && profile?.account_status === 'active' && profile?.role === 'admin'
       // In this RBAC model, department accounts use role=staff; role=admin is
@@ -323,6 +354,7 @@ function App() {
         setAuthError('')
         setPage(current => current === 'Operations Center' ? 'Overview' : current)
       } else {
+        clearVerifiedMonitorOfflineIdentity()
         setAdminName(profile?.preferred_name || profile?.full_name || 'Staff member')
         setPage('Operations Center')
         if (founderResult.error) {
@@ -332,11 +364,12 @@ function App() {
       setFounderCheckComplete(true)
     }).catch(() => {
       if (!alive) return
+      clearVerifiedMonitorOfflineIdentity()
       setAuthError('Your Monitor role could not be resolved. Refresh the page to retry; access has not been elevated.')
       setFounderCheckComplete(true)
     })
     return () => { alive = false }
-  }, [session, adminAllowed, mfaVerified])
+  }, [session, adminAllowed, mfaVerified, isOnline])
 
   useEffect(() => {
     if (!supabase || !session || !mfaVerified) {
@@ -361,13 +394,24 @@ function App() {
     setMfaCheckComplete(false)
     supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data, error }) => {
       if (!alive) return
-      if (!error) setMfaVerified(data.currentLevel === 'aal2')
+      const verified = !error && data.currentLevel === 'aal2'
+      setMfaVerified(verified)
+      if (!verified) clearVerifiedMonitorOfflineIdentity()
       setMfaCheckComplete(true)
     }).catch(() => {
-      if (alive) setMfaCheckComplete(true)
+      if (alive) {
+        clearVerifiedMonitorOfflineIdentity()
+        setMfaCheckComplete(true)
+      }
     })
     return () => { alive = false }
   }, [session]);
+
+  useEffect(() => {
+    if (!session?.user.id || !adminAllowed || !mfaVerified || !founderCheckComplete || !isFounder) return
+    try { saveVerifiedMonitorOfflineIdentity(session.user.id) }
+    catch (reason) { console.warn('Monitor offline identity could not be saved on this device.', reason) }
+  }, [session?.user.id, adminAllowed, mfaVerified, founderCheckComplete, isFounder])
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) return
@@ -498,7 +542,14 @@ function App() {
     setMobileOpen(false)
   }
 
-  if (!isOnline) return <MonitorOfflineWorkspace theme={theme} offline onReconnect={() => window.location.reload()} />
+  if (!isOnline) {
+    const offlineIdentity = readVerifiedMonitorOfflineIdentity()
+    return <OfflineDeviceLock appId="monitor" userId={offlineIdentity?.userId ?? null} displayName={adminName} theme={theme}>
+      <Suspense fallback={<SplashScreen theme={theme} displayName={adminName} />}>
+        {offlineIdentity ? <MonitorOfflineWorkspace key={offlineIdentity.userId} theme={theme} offline ownerId={offlineIdentity.userId} onReconnect={() => window.location.reload()} /> : null}
+      </Suspense>
+    </OfflineDeviceLock>
+  }
   if (!splashElapsed || !splashDestinationReady) return <SplashScreen theme={theme} displayName={adminName} />
   if (passwordRecovery) return <AuthGate mode="recovery" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (!isSupabaseConfigured || !supabase) return <AuthGate mode="unconfigured" error="" onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
@@ -573,7 +624,7 @@ function App() {
           {isFounder && page === 'Student activity' && <StudentAssessmentActivityPage />}
           {isFounder && page === 'Testimonials' && <TestimonialsInbox />}
           {isFounder && page === 'Documents' && <MonitorDocumentsPage />}
-          {isFounder && page === 'Offline Workbench' && <MonitorOfflineWorkspace theme={theme} />}
+          {isFounder && page === 'Offline Workbench' && session?.user.id && <MonitorOfflineWorkspace key={session.user.id} theme={theme} ownerId={session.user.id} />}
           {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
           {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} onOpenTimetable={() => navigate('Timetable')} />}
           </Suspense>

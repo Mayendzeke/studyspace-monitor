@@ -929,18 +929,20 @@ Deno.serve(async (request: Request) => {
     const generationStartedAt = Date.now();
     let generated: Awaited<ReturnType<typeof generateWithFallback>>;
     try {
-      generated = await generateWithFallback(prompt, { maxTokens: 1800, systemPrompt: system });
-      await recordProviderEvent("administrator_assistant", generationStartedAt, generated);
+      generated = await generateWithFallback(prompt, { maxTokens: 1800, systemPrompt: system, lowThinking: true });
     } catch (error) {
       await recordProviderEvent("administrator_assistant", generationStartedAt, undefined, error);
       throw error;
     }
     const reply = generated.text;
-    const { error: auditError } = await admin.from("audit_events").insert({
-      actor_id: auth.userId, event_type: "mia_admin_request", target_type: "ai_usage",
-      details: { provider: generated.provider, model: generated.model, fallback_used: generated.fallbackUsed, primary_provider: "Google Gemini API", backup_provider: "Cloudflare Workers AI · Gemma 4", feature: "administrator_assistant" },
-    });
-    if (auditError) throw new Error("MIΛ could not record the usage audit. The generated response was not returned.");
+    const [auditResult] = await Promise.all([
+      admin.from("audit_events").insert({
+        actor_id: auth.userId, event_type: "mia_admin_request", target_type: "ai_usage",
+        details: { provider: generated.provider, model: generated.model, fallback_used: generated.fallbackUsed, primary_provider: "Google Gemini API", backup_provider: "Cloudflare Workers AI · Gemma 4", feature: "administrator_assistant" },
+      }),
+      recordProviderEvent("administrator_assistant", generationStartedAt, generated),
+    ]);
+    if (auditResult.error) throw new Error("MIΛ could not record the usage audit. The generated response was not returned.");
     return json(200, { success: true, provider: generated.provider, model: generated.model, fallbackUsed: generated.fallbackUsed, providerNotice: generated.providerNotice, reply });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });

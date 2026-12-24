@@ -24,3 +24,11 @@ test("Administrator MIA is restricted to educational purposes", () => {
   assert.ok(source.includes("for educational purposes only"));
   assert.ok(source.includes("not clearly educational, refuse briefly"));
 });
+
+
+test("ordinary Monitor MIΛ chat uses low thinking and keeps required audit logging", () => {
+  assert.match(source, /maxTokens: 1800, systemPrompt: system, lowThinking: true/);
+  assert.match(source, /const \[auditResult\] = await Promise\.all\(/);
+  assert.match(source, /recordProviderEvent\("administrator_assistant", generationStartedAt, generated\)/);
+  assert.match(source, /auditResult\.error/);
+});

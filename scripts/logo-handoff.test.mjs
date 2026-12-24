@@ -14,12 +14,13 @@ test("Monitor sidebar brand sizing and mobile/compact-rail geometry remain consi
 test("Monitor waits for authentication and MFA checks and respects reduced motion",()=>{assert.match(app,/adminCheckComplete/);assert.match(app,/mfaCheckComplete/);assert.match(helper,/prefers-reduced-motion/);});
 
 
-test("Monitor splash raises its 3D plinth before drawing the cap, fills the square last and hands the logo to the app",()=>{
+test("Monitor splash preserves the original pencil-drawn logo while retaining the app handoff",()=>{
   assert.match(splash,/className="studyspace-splash-logo-stage"/);
-  assert.match(css,/studyspace-splash-plinth-rise/);
-  assert.match(css,/studyspace-logo-cap-top\{animation-delay:1\.2s!important\}/);
-  assert.match(css,/studyspace-logo-cap-tassel\{animation-delay:3\.12s!important\}/);
-  assert.match(css,/studyspace-logo-colour\{animation-delay:4s!important\}/);
-  assert.match(css,/view-transition-name:studyspace-logo-flight/);
-  assert.match(css,/prefers-reduced-motion:reduce[\s\S]*?studyspace-splash-logo-stage::before/);
+  assert.match(splash,/<rect className="studyspace-logo-colour" x="0" y="0" width="512" height="512" rx="112"/);
+  assert.match(css,/\.studyspace-splash\{[^}]*radial-gradient\(ellipse at 50% 42%,rgba\(119,100,222/);
+  assert.match(css,/\.studyspace-logo-colour\{opacity:0;animation:studyspace-logo-background-in \.8s ease-out 2\.95s forwards\}/);
+  assert.match(css,/\.studyspace-logo-cap-top\{animation-delay:\.22s\}/);
+  assert.match(css,/@keyframes studyspace-cap-draw/);
+  assert.doesNotMatch(css,/studyspace-splash-plinth-rise|studyspace-logo-tile-rise/);
+  assert.match(css,/studyspace-logo-flight/);
 });

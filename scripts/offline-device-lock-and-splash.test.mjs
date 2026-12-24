@@ -26,7 +26,7 @@ test("Monitor offline device lock requires a platform authenticator and verifies
   assert.match(lock, /userVerification:\s*"required"/);
   assert.match(lock, /getPublicKey\?\./);
   assert.match(lock, /crypto\.subtle\.verify/);
-  assert.match(lock, /authenticatorData\[32\]\s*&\s*0x04/);
+  assert.match(lock, /data\[32\]\s*&\s*0x04/);
   assert.match(lock, /studyspace:\$\{appId\}:offline-device-unlock/);
   assert.match(ui, /verifyOfflineDeviceUnlock\(appId, userId\)/);
   assert.match(ui, /private key and screen-lock secret stay with your device/);

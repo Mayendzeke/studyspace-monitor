@@ -217,6 +217,15 @@ async function main() {
       serviceWorkers: 'allow',
       acceptDownloads: true,
     })
+    await context.addInitScript(() => {
+      try {
+        if (localStorage.getItem('studyspace:qa-force-offline') === 'true') {
+          Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+        }
+      } catch {
+        // The test's normal network emulation remains the fallback.
+      }
+    })
     await verifyResponsiveShell(context)
     const page = await context.newPage()
     const deviceCdp = await context.newCDPSession(page)
@@ -349,6 +358,7 @@ async function main() {
 
     // The main test page has one QA-only credential and previously verified
     // Founder identity. Reopening offline must request and validate that key.
+    await page.evaluate(() => localStorage.setItem('studyspace:qa-force-offline', 'true'))
     await context.setOffline(true)
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
     const offlineLockState = await page.evaluate(() => {

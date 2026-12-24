@@ -3785,3 +3785,101 @@ input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);colo
   .studyspace-logo-colour{opacity:1;animation:none}
   .studyspace-logo-cap-top,.studyspace-logo-cap-base,.studyspace-logo-cap-tassel{stroke-dashoffset:0;animation:none}
 }
+
+
+
+/* Splash refinement: the rounded logo tile itself rises from the existing fog
+   background. No extra platform, card or second square is drawn behind it. */
+.studyspace-splash-logo-stage{
+  perspective:1050px;
+  transform-style:preserve-3d;
+}
+.studyspace-splash-logo-stage::before,
+.studyspace-splash-logo-stage::after{
+  content:none!important;
+  display:none!important;
+}
+.studyspace-splash-logo{
+  opacity:1!important;
+  transform:none!important;
+  animation:none!important;
+  filter:drop-shadow(0 18px 24px rgba(31,22,83,.24))!important;
+}
+.studyspace-splash-halo{
+  z-index:0;
+  border-color:rgba(169,153,255,.18);
+  box-shadow:0 0 34px rgba(139,119,245,.08);
+  animation-delay:.18s!important;
+}
+/* The existing SVG rounded square is the only surface that rises. Its original
+   fill and corner radius are preserved; the cap remains the same white artwork. */
+.studyspace-logo-colour{
+  opacity:0;
+  transform-box:fill-box;
+  transform-origin:center center;
+  transform:translateY(42px) rotateX(72deg) scale(.76);
+  filter:drop-shadow(0 3px 2px rgba(10,13,34,.16));
+  animation:studyspace-logo-tile-rise 1.12s cubic-bezier(.16,.78,.18,1) .18s both!important;
+}
+@keyframes studyspace-logo-tile-rise{
+  0%{
+    opacity:0;
+    transform:translateY(48px) rotateX(74deg) scale(.74);
+    filter:drop-shadow(0 1px 1px rgba(10,13,34,.08));
+  }
+  24%{opacity:1}
+  72%{
+    opacity:1;
+    transform:translateY(-3px) rotateX(-3deg) scale(1.035);
+    filter:drop-shadow(0 20px 18px rgba(10,13,34,.28));
+  }
+  100%{
+    opacity:1;
+    transform:translateY(0) rotateX(0) scale(1);
+    filter:drop-shadow(0 15px 18px rgba(10,13,34,.24));
+  }
+}
+/* Draw the white graduation-cap strokes only after the purple tile has settled. */
+.studyspace-logo-cap-top{
+  stroke-dasharray:1000!important;
+  stroke-dashoffset:1000!important;
+  animation:studyspace-cap-draw 1.05s cubic-bezier(.28,.08,.18,1) 1.48s forwards!important;
+}
+.studyspace-logo-cap-base{
+  stroke-dasharray:1000!important;
+  stroke-dashoffset:1000!important;
+  animation:studyspace-cap-draw 1.02s cubic-bezier(.28,.08,.18,1) 2.42s forwards!important;
+}
+.studyspace-logo-cap-tassel{
+  stroke-dasharray:1000!important;
+  stroke-dashoffset:1000!important;
+  animation:studyspace-cap-draw .68s cubic-bezier(.28,.08,.18,1) 3.28s forwards!important;
+}
+.studyspace-splash-wordmark{animation-delay:4.02s!important}
+.studyspace-splash-app-name{animation-delay:4.57s!important}
+.studyspace-splash-divider{animation-delay:4.98s!important}
+.studyspace-splash-welcome{animation-delay:5.12s!important}
+.studyspace-splash-tagline{animation-delay:5.28s!important}
+.studyspace-splash-status{animation-delay:4.98s!important}
+.studyspace-splash-footnote{animation-delay:5.12s!important}
+.studyspace-splash-progress span{
+  animation-duration:7.1s!important;
+  animation-delay:.12s!important;
+}
+@media(prefers-reduced-motion:reduce){
+  .studyspace-splash-logo-stage::before,
+  .studyspace-splash-logo-stage::after{content:none!important;display:none!important}
+  .studyspace-splash-logo{opacity:1!important;transform:none!important;animation:none!important}
+  .studyspace-logo-colour{opacity:1!important;transform:none!important;animation:none!important;filter:none!important}
+  .studyspace-logo-cap-top,
+  .studyspace-logo-cap-base,
+  .studyspace-logo-cap-tassel{stroke-dashoffset:0!important;animation:none!important}
+  .studyspace-splash-wordmark,
+  .studyspace-splash-app-name,
+  .studyspace-splash-divider,
+  .studyspace-splash-welcome,
+  .studyspace-splash-tagline,
+  .studyspace-splash-status,
+  .studyspace-splash-footnote{opacity:1!important;transform:none!important;animation:none!important}
+  .studyspace-splash-progress span{width:100%!important;animation:none!important}
+}

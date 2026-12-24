@@ -51,3 +51,5 @@
 @media(prefers-reduced-motion:reduce){
   .offline-device-lock,.offline-device-lock *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+.offline-device-lock-account{margin-top:6px;color:#d4dcf0;font-size:.8rem;font-weight:750;letter-spacing:.02em}

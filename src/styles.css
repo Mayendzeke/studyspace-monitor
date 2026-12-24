@@ -3883,3 +3883,23 @@ input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);colo
   .studyspace-splash-footnote{opacity:1!important;transform:none!important;animation:none!important}
   .studyspace-splash-progress span{width:100%!important;animation:none!important}
 }
+
+
+/* Carry the raised cap tile into Monitor's permanent left-hand brand position. */
+@supports (view-transition-name: studyspace-logo-flight) {
+  .studyspace-splash-logo{
+    view-transition-name:studyspace-logo-flight!important;
+  }
+  .app-shell .monitor-brand-home-link .brand-logo-image{
+    view-transition-name:studyspace-logo-flight!important;
+  }
+  ::view-transition-group(studyspace-logo-flight){
+    animation-duration:920ms;
+    animation-timing-function:cubic-bezier(.18,.82,.22,1);
+  }
+  ::view-transition-old(studyspace-logo-flight),
+  ::view-transition-new(studyspace-logo-flight){
+    animation:none;
+    mix-blend-mode:normal;
+  }
+}

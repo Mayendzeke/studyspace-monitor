@@ -285,7 +285,7 @@ async function main() {
           const toBase64Url = bytes => {
             let binary = ''
             for (const byte of bytes) binary += String.fromCharCode(byte)
-            return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+            return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '')
           }
           localStorage.setItem(
             'studyspace:monitor:offline-device-unlock:v1:' + encodeURIComponent(userId),

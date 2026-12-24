@@ -314,7 +314,16 @@ async function main() {
       document.body.append(button)
     })
     await page.getByRole('button', { name: 'Set up test device unlock' }).click()
-    await page.waitForFunction(() => document.documentElement.dataset.qaDeviceUnlockSetup === 'ready', null, { timeout: 10_000 })
+    await page.waitForFunction(
+      () => ['ready', 'error'].includes(document.documentElement.dataset.qaDeviceUnlockSetup || ''),
+      null,
+      { timeout: 10_000 },
+    )
+    const deviceSetupState = await page.evaluate(() => ({
+      state: document.documentElement.dataset.qaDeviceUnlockSetup,
+      error: document.documentElement.dataset.qaDeviceUnlockError || '',
+    }))
+    if (deviceSetupState.state !== 'ready') throw new Error('Monitor QA device unlock registration failed: ' + deviceSetupState.error)
     await page.getByRole('button', { name: 'Set up test device unlock' }).evaluate(button => button.remove())
 
     const authenticatorSession = await context.newCDPSession(page)

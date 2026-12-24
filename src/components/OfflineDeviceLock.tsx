@@ -176,6 +176,7 @@ export default function OfflineDeviceLock({
         </div>
         <div className="offline-device-lock-icon">{offline ? <WifiOff size={25}/> : <LockKeyhole size={25}/>}</div>
         <span className="offline-device-lock-eyebrow">{appId === "student" ? "STUDENT WORKSPACE" : "MONITOR WORKSPACE"}</span>
+        {displayName.trim() && <span className="offline-device-lock-account">{displayName.trim()}</span>}
         <h1 id="offline-device-lock-title">
           {missingIdentity ? "Offline access is not verified" : credentialReady ? "Unlock your Study Space" : "Set up offline device unlock"}
         </h1>

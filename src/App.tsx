@@ -30,6 +30,8 @@ import SplashScreen from './components/SplashScreen'
 import ConnectionStatus from './components/ConnectionStatus'
 import AuthGate from './components/AuthGate'
 import AdminMfaGate from './components/AdminMfaGate'
+import OfflineDeviceLock from './components/OfflineDeviceLock'
+import { clearVerifiedMonitorOfflineIdentity, readVerifiedMonitorOfflineIdentity, saveVerifiedMonitorOfflineIdentity } from './lib/monitorOfflineIdentity'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type { Session } from '@supabase/supabase-js'
 import { runLogoHandoff } from './lib/logoTransition'
@@ -145,9 +147,13 @@ function App() {
   },[sidebarCollapsed])
 
   useEffect(() => {
-    const handleOffline = () => setIsOnline(false)
-    window.addEventListener("offline", handleOffline)
-    return () => window.removeEventListener("offline", handleOffline)
+    const updateOnline = () => setIsOnline(navigator.onLine)
+    window.addEventListener("offline", updateOnline)
+    window.addEventListener("online", updateOnline)
+    return () => {
+      window.removeEventListener("offline", updateOnline)
+      window.removeEventListener("online", updateOnline)
+    }
   }, [])
 
   useEffect(() => {
@@ -251,6 +257,7 @@ function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession)
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
+      if (event === 'SIGNED_OUT') clearVerifiedMonitorOfflineIdentity()
       if (!nextSession) { setAdminAllowed(false); setMfaVerified(false); setPasswordRecovery(false) }
     })
     return () => { alive = false; subscription.unsubscribe() }
@@ -368,6 +375,12 @@ function App() {
     })
     return () => { alive = false }
   }, [session]);
+
+  useEffect(() => {
+    if (!session?.user.id || !adminAllowed || !mfaVerified || !founderCheckComplete || !isFounder) return
+    try { saveVerifiedMonitorOfflineIdentity(session.user.id) }
+    catch (reason) { console.warn('Monitor offline identity could not be saved on this device.', reason) }
+  }, [session?.user.id, adminAllowed, mfaVerified, founderCheckComplete, isFounder])
 
   useEffect(() => {
     if (!supabase || !session || !adminAllowed || !mfaVerified) return
@@ -498,7 +511,12 @@ function App() {
     setMobileOpen(false)
   }
 
-  if (!isOnline) return <MonitorOfflineWorkspace theme={theme} offline onReconnect={() => window.location.reload()} />
+  if (!isOnline) {
+    const offlineIdentity = readVerifiedMonitorOfflineIdentity()
+    return <OfflineDeviceLock appId="monitor" userId={offlineIdentity?.userId ?? null} displayName={adminName} theme={theme}>
+      {offlineIdentity ? <MonitorOfflineWorkspace key={offlineIdentity.userId} theme={theme} offline ownerId={offlineIdentity.userId} onReconnect={() => window.location.reload()} /> : null}
+    </OfflineDeviceLock>
+  }
   if (!splashElapsed || !splashDestinationReady) return <SplashScreen theme={theme} displayName={adminName} />
   if (passwordRecovery) return <AuthGate mode="recovery" error={authError} onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
   if (!isSupabaseConfigured || !supabase) return <AuthGate mode="unconfigured" error="" onError={setAuthError} installAvailable={Boolean(installPrompt)} onInstall={() => void installMonitor()} />
@@ -573,7 +591,7 @@ function App() {
           {isFounder && page === 'Student activity' && <StudentAssessmentActivityPage />}
           {isFounder && page === 'Testimonials' && <TestimonialsInbox />}
           {isFounder && page === 'Documents' && <MonitorDocumentsPage />}
-          {isFounder && page === 'Offline Workbench' && <MonitorOfflineWorkspace theme={theme} />}
+          {isFounder && page === 'Offline Workbench' && session?.user.id && <MonitorOfflineWorkspace key={session.user.id} theme={theme} ownerId={session.user.id} />}
           {isFounder && page === 'Education directory' && <EducationDirectoryManager />}
           {isFounder && page === 'Settings' && <SettingsPage supabaseConfigured={isSupabaseConfigured} onOpenTimetable={() => navigate('Timetable')} />}
           </Suspense>

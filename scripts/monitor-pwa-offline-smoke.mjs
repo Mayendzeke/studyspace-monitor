@@ -219,6 +219,18 @@ async function main() {
     })
     await verifyResponsiveShell(context)
     const page = await context.newPage()
+    const deviceCdp = await context.newCDPSession(page)
+    await deviceCdp.send('WebAuthn.enable')
+    await deviceCdp.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: false,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    })
     const pageErrors = []
     page.on('pageerror', error => pageErrors.push(error.message))
 
@@ -230,8 +242,86 @@ async function main() {
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, { timeout: 20_000 })
 
+    // Seed a QA-only previously verified Founder identity and register a real
+    // Chromium virtual platform credential before disconnecting. The offline
+    // reload must still challenge and verify that credential before showing drafts.
+    await page.evaluate(() => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = 'Set up test device unlock'
+      button.style.cssText = 'position:fixed;z-index:999999;top:8px;left:8px;padding:12px;background:#6655c6;color:white'
+      button.addEventListener('click', async () => {
+        try {
+          const appId = 'monitor'
+          const userId = 'monitor-offline-qa-founder'
+          const challenge = crypto.getRandomValues(new Uint8Array(32))
+          const userDigest = await crypto.subtle.digest(
+            'SHA-256',
+            new TextEncoder().encode('studyspace:' + appId + ':' + userId),
+          )
+          const credential = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { id: location.hostname, name: 'Study Space' },
+              user: {
+                id: new Uint8Array(userDigest),
+                name: 'monitor-offline-qa',
+                displayName: 'Monitor QA Founder',
+              },
+              pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+              timeout: 60000,
+              authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                residentKey: 'discouraged',
+                userVerification: 'required',
+              },
+              attestation: 'none',
+            },
+          })
+          if (!(credential instanceof PublicKeyCredential)) throw new Error('Virtual platform credential was not created.')
+          const response = credential.response
+          const publicKey = response.getPublicKey?.()
+          if (!publicKey || response.getPublicKeyAlgorithm?.() !== -7) throw new Error('Virtual platform public key is unavailable.')
+          const toBase64Url = bytes => {
+            let binary = ''
+            for (const byte of bytes) binary += String.fromCharCode(byte)
+            return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '')
+          }
+          localStorage.setItem(
+            'studyspace:monitor:offline-device-unlock:v1:' + encodeURIComponent(userId),
+            JSON.stringify({
+              version: 1,
+              appId,
+              userId,
+              credentialId: toBase64Url(new Uint8Array(credential.rawId)),
+              publicKeySpki: toBase64Url(new Uint8Array(publicKey)),
+              rpId: location.hostname,
+              origin: location.origin,
+              algorithm: -7,
+              createdAt: new Date().toISOString(),
+            }),
+          )
+          localStorage.setItem(
+            'studyspace:monitor:verified-offline-identity:v1',
+            JSON.stringify({ version: 1, userId, role: 'founder', mfaVerified: true, verifiedAt: new Date().toISOString() }),
+          )
+          document.documentElement.dataset.qaDeviceUnlockSetup = 'ready'
+        } catch (error) {
+          document.documentElement.dataset.qaDeviceUnlockSetup = 'error'
+          document.documentElement.dataset.qaDeviceUnlockError = error instanceof Error ? error.message : String(error)
+        }
+      })
+      document.body.append(button)
+    })
+    await page.getByRole('button', { name: 'Set up test device unlock' }).click()
+    await page.waitForFunction(() => document.documentElement.dataset.qaDeviceUnlockSetup === 'ready', null, { timeout: 10_000 })
+    await page.getByRole('button', { name: 'Set up test device unlock' }).evaluate(button => button.remove())
+
     await context.setOffline(true)
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
+    await page.locator('.offline-device-lock').waitFor({ state: 'visible', timeout: 15_000 })
+    await page.getByRole('button', { name: 'Unlock with device screen lock' }).click()
+    await page.locator('.offline-device-lock').waitFor({ state: 'detached', timeout: 10_000 })
     await page.getByRole('heading', { name: 'Monitor Offline Workbench' }).waitFor({ state: 'visible', timeout: 15_000 })
 
     await page.getByLabel('Draft title').fill('Offline revision lesson')
@@ -253,7 +343,7 @@ async function main() {
     assert.match(download.suggestedFilename(), /study-space-monitor-offline-drafts\.json$/)
 
     assert.deepEqual(pageErrors, [], 'The offline Monitor shell must not throw browser runtime errors.')
-    console.log('Monitor offline browser smoke passed: service worker controlled the app, offline reload opened the local workbench, a draft survived a second offline restart, and JSON export worked.')
+    console.log('Monitor offline browser smoke passed: service worker controlled the app, the virtual platform authenticator unlocked the previously verified Founder offline, a draft survived a second offline restart, and JSON export worked.')
     await context.setOffline(false)
     await context.close()
   } finally {

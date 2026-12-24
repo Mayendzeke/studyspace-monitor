@@ -277,12 +277,14 @@ function App() {
     supabase.from('profiles').select('role,account_status,preferred_name,full_name').eq('id', session.user.id).single().then(async ({ data, error }) => {
       if (!alive) return
       if (error || data?.account_status !== 'active') {
+        clearVerifiedMonitorOfflineIdentity()
         setAuthError('This account is not active for Study Space Monitor. Ask the Founder to activate the staff account.')
         setAdminAllowed(false)
         setIsFounder(false)
       } else {
         const { data: hasMonitorRole, error: roleError } = await supabase!.rpc('main_has_active_monitor_role')
         if (roleError || hasMonitorRole !== true) {
+          clearVerifiedMonitorOfflineIdentity()
           setAuthError(roleError ? 'Monitor access could not be verified. Please retry. If this continues, contact the Founder.' : 'This account has no active Study Space Monitor role.')
           setAdminAllowed(false)
           setIsFounder(false)
@@ -330,6 +332,7 @@ function App() {
         setAuthError('')
         setPage(current => current === 'Operations Center' ? 'Overview' : current)
       } else {
+        clearVerifiedMonitorOfflineIdentity()
         setAdminName(profile?.preferred_name || profile?.full_name || 'Staff member')
         setPage('Operations Center')
         if (founderResult.error) {
@@ -339,6 +342,7 @@ function App() {
       setFounderCheckComplete(true)
     }).catch(() => {
       if (!alive) return
+      clearVerifiedMonitorOfflineIdentity()
       setAuthError('Your Monitor role could not be resolved. Refresh the page to retry; access has not been elevated.')
       setFounderCheckComplete(true)
     })
@@ -368,10 +372,15 @@ function App() {
     setMfaCheckComplete(false)
     supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data, error }) => {
       if (!alive) return
-      if (!error) setMfaVerified(data.currentLevel === 'aal2')
+      const verified = !error && data.currentLevel === 'aal2'
+      setMfaVerified(verified)
+      if (!verified) clearVerifiedMonitorOfflineIdentity()
       setMfaCheckComplete(true)
     }).catch(() => {
-      if (alive) setMfaCheckComplete(true)
+      if (alive) {
+        clearVerifiedMonitorOfflineIdentity()
+        setMfaCheckComplete(true)
+      }
     })
     return () => { alive = false }
   }, [session]);
@@ -514,7 +523,9 @@ function App() {
   if (!isOnline) {
     const offlineIdentity = readVerifiedMonitorOfflineIdentity()
     return <OfflineDeviceLock appId="monitor" userId={offlineIdentity?.userId ?? null} displayName={adminName} theme={theme}>
-      {offlineIdentity ? <MonitorOfflineWorkspace key={offlineIdentity.userId} theme={theme} offline ownerId={offlineIdentity.userId} onReconnect={() => window.location.reload()} /> : null}
+      <Suspense fallback={<SplashScreen theme={theme} displayName={adminName} />}>
+        {offlineIdentity ? <MonitorOfflineWorkspace key={offlineIdentity.userId} theme={theme} offline ownerId={offlineIdentity.userId} onReconnect={() => window.location.reload()} /> : null}
+      </Suspense>
     </OfflineDeviceLock>
   }
   if (!splashElapsed || !splashDestinationReady) return <SplashScreen theme={theme} displayName={adminName} />

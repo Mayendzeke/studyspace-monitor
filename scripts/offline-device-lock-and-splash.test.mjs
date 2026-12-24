@@ -14,7 +14,7 @@ test("Monitor splash preserves its fog background and layers a 3D rounded-square
   assert.match(css, /@keyframes studyspace-plinth-rise/);
   assert.match(css, /perspective:\s*1100px/);
   assert.match(css, /studyspace-logo-background-in \.72s[^}]*\.82s/);
-  assert.ok(css.includes(".studyspace-logo-cap-top {\\n  animation-duration: .82s;\\n  animation-delay: 1.58s;"));
+  assert.ok(css.includes(".studyspace-logo-cap-top {\n  animation-duration: .82s;\n  animation-delay: 1.58s;"));
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.doesNotMatch(css, /water-fill|water-filling/i);
 });

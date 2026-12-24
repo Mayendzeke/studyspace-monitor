@@ -360,6 +360,9 @@ async function main() {
     // Founder identity. Reopening offline must request and validate that key.
     await page.evaluate(() => localStorage.setItem('studyspace:qa-force-offline', 'true'))
     await context.setOffline(true)
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+    })
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20_000 })
     const offlineLockState = await page.evaluate(() => {
       const identity = localStorage.getItem('studyspace:monitor:verified-offline-identity:v1')

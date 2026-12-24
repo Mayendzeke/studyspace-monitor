@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowLeft, Copy, Download, FileText, Plus, Save, ShieldCheck, Trash2, WifiOff } from 'lucide-react'
 import './monitor-offline-workspace.css'
+import { OfflineDeviceLockSetup } from './OfflineDeviceLock'
 
 type DraftKind = 'Lesson plan' | 'Content draft' | 'Operations note'
 type OfflineDraft = {
@@ -11,12 +12,14 @@ type OfflineDraft = {
   updatedAt: string
 }
 
-const STORAGE_KEY = 'studyspace-monitor-offline-drafts-v1'
+const STORAGE_PREFIX = 'studyspace-monitor-offline-drafts-v1:'
+function storageKey(ownerId: string) { return STORAGE_PREFIX + encodeURIComponent(ownerId) }
 const kindOptions: DraftKind[] = ['Lesson plan', 'Content draft', 'Operations note']
 
-function readDrafts(): OfflineDraft[] {
+function readDrafts(ownerId: string): OfflineDraft[] {
+  if (!ownerId) return []
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]')
+    const parsed = JSON.parse(window.localStorage.getItem(storageKey(ownerId)) || '[]')
     if (!Array.isArray(parsed)) return []
     return parsed.filter((item): item is OfflineDraft =>
       item && typeof item.id === 'string' && typeof item.title === 'string' &&
@@ -48,12 +51,14 @@ export default function MonitorOfflineWorkspace({
   theme = 'light',
   offline = false,
   onReconnect,
+  ownerId,
 }: {
   theme?: 'light' | 'dark'
   offline?: boolean
   onReconnect?: () => void
+  ownerId: string
 }) {
-  const [drafts, setDrafts] = useState<OfflineDraft[]>(readDrafts)
+  const [drafts, setDrafts] = useState<OfflineDraft[]>(() => readDrafts(ownerId))
   const [activeId, setActiveId] = useState('')
   const [title, setTitle] = useState('')
   const [kind, setKind] = useState<DraftKind>('Lesson plan')
@@ -90,7 +95,7 @@ export default function MonitorOfflineWorkspace({
 
   const persist = (next: OfflineDraft[]) => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+      window.localStorage.setItem(storageKey(ownerId), JSON.stringify(next))
       setDrafts(next)
       return true
     } catch {
@@ -193,6 +198,7 @@ export default function MonitorOfflineWorkspace({
         <ShieldCheck size={18} />
         <span><strong>Local-only storage.</strong> Do not enter learner names, contact details, passwords, payment information or confidential student records here. This workspace does not sync to the cloud and does not bypass Monitor sign-in or MFA.</span>
       </div>
+      {!offline && ownerId && <OfflineDeviceLockSetup appId="monitor" userId={ownerId} displayName="Mr Zwane" theme={theme} />}
       <div className="monitor-offline-layout">
         <aside className="monitor-offline-list">
           <div className="monitor-offline-list-heading">

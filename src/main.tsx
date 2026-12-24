@@ -9,6 +9,7 @@ import './studyspace-visual-system.css'
 import './mobile-experience-polish.css'
 import './depth-experience.css'
 import './responsive-shell-audit.css'
+import './components/offline-device-lock.css'
 import { registerSW } from 'virtual:pwa-register'
 
 registerSW({ immediate: true })

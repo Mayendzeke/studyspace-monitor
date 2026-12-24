@@ -114,7 +114,10 @@ export default function OfflineDeviceLock({
       setCredentialReady(Boolean(userId && readOfflineDeviceUnlock(appId, userId)));
     };
     const handleOffline = () => { setOffline(true); setLocked(true); setError(""); };
-    const handleOnline = () => setOffline(false);
+    const handleOnline = () => {
+      setOffline(false);
+      if (!credentialReady) setLocked(false);
+    };
     const handleVisibility = () => {
       if (!navigator.onLine && document.visibilityState === "hidden") {
         setLocked(true);
@@ -140,7 +143,7 @@ export default function OfflineDeviceLock({
       window.removeEventListener("studyspace:offline-device-unlock-updated", refreshCredential);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [appId, userId]);
+  }, [appId, userId, credentialReady]);
 
   useEffect(() => {
     setCredentialReady(Boolean(userId && readOfflineDeviceUnlock(appId, userId)));

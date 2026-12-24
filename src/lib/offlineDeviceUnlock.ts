@@ -13,7 +13,7 @@ type OfflineDeviceUnlockRecord = {
 };
 
 function storageKey(appId: StudySpaceOfflineApp, userId: string): string {
-  return \`studyspace:\${appId}:offline-device-unlock:v1:\${encodeURIComponent(userId)}\`;
+  return `studyspace:${appId}:offline-device-unlock:v1:${encodeURIComponent(userId)}`;
 }
 
 function bytesToBase64Url(value: Uint8Array): string {
@@ -142,7 +142,7 @@ export async function registerOfflineDeviceUnlock(
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const userDigest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(\`studyspace:\${appId}:\${userId}\`),
+    new TextEncoder().encode(`studyspace:${appId}:${userId}`),
   );
   const userHandle = new Uint8Array(userDigest);
   const credential = await navigator.credentials.create({
@@ -151,7 +151,7 @@ export async function registerOfflineDeviceUnlock(
       rp: { id: location.hostname, name: "Study Space" },
       user: {
         id: userHandle,
-        name: \`\${appId}-\${userId.slice(0, 8)}\`,
+        name: `${appId}-${userId.slice(0, 8)}`,
         displayName: displayName.trim().slice(0, 64) || "Study Space user",
       },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],

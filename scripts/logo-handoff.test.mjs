@@ -21,6 +21,6 @@ test("Monitor splash retains its original fog background and pencil-drawn rounde
   assert.match(css,/\.studyspace-logo-colour\{opacity:0;animation:studyspace-logo-background-in \.8s ease-out 2\.95s forwards\}/);
   assert.match(css,/\.studyspace-logo-cap-top\{animation-delay:\.22s\}/);
   assert.match(css,/@keyframes studyspace-cap-draw/);
-  assert.doesNotMatch(css,/studyspace-splash-plinth-rise|rotateX\(52deg\)/);
+  assert.doesNotMatch(css,/studyspace-splash-plinth-rise|\.studyspace-splash-logo-stage::before/);
   assert.match(css,/view-transition-name:studyspace-logo-flight/);
 });

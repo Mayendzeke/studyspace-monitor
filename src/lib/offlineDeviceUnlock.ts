@@ -135,16 +135,10 @@ export async function registerOfflineDeviceUnlock(
   if (!userId) throw new Error("Sign in and verify this account before setting up offline device unlock.");
   if (!navigator.onLine) throw new Error("Connect to the internet before registering this device's offline screen lock.");
   assertWebAuthnAvailable();
-  if (!(await hasPlatformDeviceUnlock())) {
-    throw new Error("This device or browser does not offer a supported built-in screen lock. Use a current browser with a device PIN, password, fingerprint or face unlock enabled.");
-  }
-
+  // Do not await a capability probe or crypto operation between the user's
+  // button gesture and navigator.credentials.create: browser activation may expire.
   const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const userDigest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`studyspace:${appId}:${userId}`),
-  );
-  const userHandle = new Uint8Array(userDigest);
+  const userHandle = new TextEncoder().encode(`studyspace:${appId}:${userId}`);
   const credential = await navigator.credentials.create({
     publicKey: {
       challenge,

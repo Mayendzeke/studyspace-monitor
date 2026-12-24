@@ -66,10 +66,10 @@ export function OfflineDeviceLockSetup({
   };
 
   return (
-    <section className="offline-device-setup" data-theme={theme} aria-labelledby={\`\${appId}-offline-device-title\`}>
+    <section className="offline-device-setup" data-theme={theme} aria-labelledby={appId + "-offline-device-title"}>
       <div className="offline-device-setup-mark"><LockKeyhole size={19}/></div>
       <div className="offline-device-setup-copy">
-        <strong id={\`\${appId}-offline-device-title\`}>Offline screen lock</strong>
+        <strong id={appId + "-offline-device-title"}>Offline screen lock</strong>
         <p>
           {enabled
             ? "Enabled on this device. Offline access will ask the device to verify you with its configured unlock method."

@@ -3767,31 +3767,31 @@ input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);colo
   animation: studyspace-logo-background-in .72s cubic-bezier(.2,.8,.2,1) .82s forwards;
 }
 .studyspace-logo-cap-top {
-  animation-duration: .9s;
-  animation-delay: 1.48s;
+  animation-duration: .82s;
+  animation-delay: 1.58s;
 }
 .studyspace-logo-cap-base {
-  animation-duration: .96s;
-  animation-delay: 2.14s;
+  animation-duration: .86s;
+  animation-delay: 2.34s;
 }
 .studyspace-logo-cap-tassel {
-  animation-duration: .52s;
-  animation-delay: 2.98s;
+  animation-duration: .5s;
+  animation-delay: 3.13s;
 }
 .studyspace-splash-wordmark {
-  animation-delay: 3.62s;
+  animation-delay: 3.8s;
 }
 .studyspace-splash-app-name {
-  animation-delay: 4.12s;
+  animation-delay: 4.3s;
 }
 .studyspace-splash-divider {
-  animation-delay: 4.52s;
+  animation-delay: 4.7s;
 }
 .studyspace-splash-welcome {
-  animation-delay: 4.66s;
+  animation-delay: 4.82s;
 }
 .studyspace-splash-tagline {
-  animation-delay: 4.78s;
+  animation-delay: 4.94s;
 }
 .studyspace-splash-progress span {
   background: linear-gradient(90deg, #70D7B6 0%, #A993FF 58%, #D5CBFF 100%);

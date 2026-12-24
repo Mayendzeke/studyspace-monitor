@@ -258,6 +258,12 @@ function App() {
       setSession(nextSession)
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (event === 'SIGNED_OUT') clearVerifiedMonitorOfflineIdentity()
+      if (nextSession?.user.id) {
+        const previousOfflineIdentity = readVerifiedMonitorOfflineIdentity()
+        if (previousOfflineIdentity && previousOfflineIdentity.userId !== nextSession.user.id) {
+          clearVerifiedMonitorOfflineIdentity()
+        }
+      }
       if (!nextSession) { setAdminAllowed(false); setMfaVerified(false); setPasswordRecovery(false) }
     })
     return () => { alive = false; subscription.unsubscribe() }

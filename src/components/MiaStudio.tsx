@@ -383,7 +383,7 @@ export default function MiaStudio() {
       if (homeworkContext) {
         const originalNotes = homeworkContext.sourceNotes?.trim()
         const sourceMaterial = originalNotes
-          ? 'Original user-provided lesson notes (' + (homeworkContext.sourceFileName || 'pasted notes') + '):\\n' + originalNotes
+          ? 'Original user-provided lesson notes (' + (homeworkContext.sourceFileName || 'pasted notes') + '):\n' + originalNotes
           : data.reply
         setHomeworkHandoff({ ...homeworkContext, sourceMaterial: sourceMaterial.slice(0, 26000) })
       }

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const source = readFileSync("supabase/functions/assessment-scheduler/index.ts", "utf8");
 
 test("learners without notes receive a clearly labelled general-revision assessment", () => {
-  assert.match(source, /const hasStudyMaterial=notesText\.trim\(\)\.length>=80/);
+  assert.match(source, /const hasStudyMaterial=evidenceNotesText\.trim\(\)\.length>=80/);
   assert.match(source, /const provenance=hasStudyMaterial\?materialSourceMode:"general_revision"/);
   assert.match(source, /Create a clearly labelled general revision assessment/);
   assert.match(source, /source_reference must be exactly 'General subject knowledge · not teacher-provided'/);

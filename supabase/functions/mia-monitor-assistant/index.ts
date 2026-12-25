@@ -929,7 +929,7 @@ Deno.serve(async (request: Request) => {
     const generationStartedAt = Date.now();
     let generated: Awaited<ReturnType<typeof generateWithFallback>>;
     try {
-      const guidedLongOutput = /Task:\\s*(?:Prepare a lesson|Create an assessment|Make a worksheet)/i.test(message);
+      const guidedLongOutput = /Task:\s*(?:Prepare a lesson|Create an assessment|Make a worksheet)/i.test(message);
       generated = await generateWithFallback(prompt, { maxTokens: guidedLongOutput ? 6000 : 1800, systemPrompt: system, lowThinking: true });
     } catch (error) {
       await recordProviderEvent("administrator_assistant", generationStartedAt, undefined, error);

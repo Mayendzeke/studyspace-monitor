@@ -36,5 +36,5 @@ test("ordinary Monitor MIΛ chat uses low thinking and keeps required audit logg
 test("guided lessons, assessments and worksheets receive a longer completion budget", () => {
   assert.match(source, /message\.length > 24000/);
   assert.match(source, /guidedLongOutput/);
-  assert.match(source, /guidedLongOutput \? 6000 : 1800/);
+  assert.ok(source.includes("maxTokens: guidedLongOutput ? 6000 : 1800"));
 });

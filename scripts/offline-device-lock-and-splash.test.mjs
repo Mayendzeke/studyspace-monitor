@@ -18,3 +18,17 @@ test("Monitor splash preserves its fog background and layers a 3D rounded-square
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.doesNotMatch(css, /water-fill|water-filling/i);
 });
+
+
+test("Monitor splash keeps only the logo, one Study Space wordmark and a minimal loader",()=>{
+  const splash=read("src/components/SplashScreen.tsx");
+  const css=read("src/styles.css");
+  assert.match(splash, /className="studyspace-splash-logo-stage"/);
+  assert.match(splash, /className="studyspace-splash-wordmark">Study Space<\/div>/);
+  assert.match(splash, /className="studyspace-splash-progress"/);
+  for(const removed of ["studyspace-splash-app-name","studyspace-splash-divider","studyspace-splash-welcome","studyspace-splash-tagline","studyspace-daily-content","studyspace-consortium-credit","studyspace-splash-status","studyspace-splash-footnote"]) assert.ok(!splash.includes(removed), "Removed splash clutter: "+removed);
+  assert.match(css, /Minimal splash finish: one logo, one wordmark and one restrained loading line/);
+  assert.match(css, /studyspace-splash-logo-stage::after,[\s\S]*?studyspace-splash-halo \{ display:none !important/);
+  assert.match(css, /studyspace-splash-progress\s*\{\s*width:124px/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});

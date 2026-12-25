@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const css=readFileSync(new URL("../src/styles.css",import.meta.url),"utf8");
+const splashCss=css.slice(css.lastIndexOf("/* One calm entrance"));
 const app=readFileSync(new URL("../src/App.tsx",import.meta.url),"utf8");
 const splash=readFileSync(new URL("../src/components/SplashScreen.tsx",import.meta.url),"utf8");
 const mfa=readFileSync(new URL("../src/components/AdminMfaGate.tsx",import.meta.url),"utf8");
@@ -20,14 +21,14 @@ test("Monitor sidebar brand sizing and mobile/compact-rail geometry remain consi
 test("Monitor waits for authentication and MFA checks and respects reduced motion",()=>{assert.match(app,/adminCheckComplete/);assert.match(app,/mfaCheckComplete/);assert.match(helper,/prefers-reduced-motion/);});
 
 
-test("Monitor splash has a single 3D rounded-square reveal and keeps its greeting and daily quote",()=>{
+test("Monitor splash has one dimensional logo composition and keeps greeting and quote",()=>{
   assert.match(splash,/className="studyspace-splash-logo-stage"/);
   assert.match(splash,/<rect className="studyspace-logo-colour" x="0" y="0" width="512" height="512" rx="112"/);
   assert.match(splash,/studyspace-splash-welcome/);
   assert.match(splash,/studyspace-daily-content/);
-  assert.match(css,/studyspace-splash-single-rise/);
-  assert.match(css,/studyspace-splash-single-colour/);
-  assert.doesNotMatch(css,/studyspace-plinth-rise|studyspace-plinth-sheen/);
+  assert.match(splashCss,/studyspace-splash-composition-in/);
+  assert.doesNotMatch(splashCss,/studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
+  assert.doesNotMatch(splashCss,/studyspace-plinth-rise|studyspace-plinth-sheen/);
   assert.match(css,/studyspace-logo-flight/);
 });
 

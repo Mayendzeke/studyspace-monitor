@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, Bot, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose } from 'lucide-react'
+import { Activity, Bot, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose, FileUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import * as pdfjs from 'pdfjs-dist'
+import { appendMiaSourceMaterial } from '../lib/miaSourceMaterial'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import MiaStudioMessageContent from './MiaStudioMessageContent'
 import './missing-materials-generator.css'
 import './mia-studio-premium.css'
+
+pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
 type SavedMiaConversation = { id: string; title: string; updatedAt: string; messages: ChatMessage[] }
@@ -14,7 +18,7 @@ type SubjectRow = { learner_id: string; name: string }
 type MiaActivity = 'lesson' | 'assessment' | 'schedule' | 'worksheet' | 'teaching' | 'support' | 'research'
 type ProviderHealthSnapshot = { provider?: string; model?: string; fallbackUsed?: boolean; providerNotice?: string | null; providers?: { gemini?: { configured: boolean; model: string }; gemma?: { configured: boolean; model: string }; primary?: string; backup?: string; secondaryModel?: string }; verified?: boolean };
 type LessonHandoff = { title: string; subject: string; level: string; grade: string; course: string; curriculum: string; duration: number; content: string }
-type HomeworkHandoff = { level: string; grade: string; course: string; subject: string; curriculum: string; topic: string; instructions: string; dueDate?: string; questionCount?: number; pointsPerQuestion?: number }
+type HomeworkHandoff = { level: string; grade: string; course: string; subject: string; curriculum: string; topic: string; instructions: string; sourceMaterial?: string; sourceNotes?: string; sourceFileName?: string; dueDate?: string; questionCount?: number; pointsPerQuestion?: number }
 const lessonHandoffKey = 'studyspace-monitor-mia-lesson-handoff-v1'
 const miaHomeworkHandoffKey = 'studyspace-monitor-homework-handoff-v1'
 type GuidedDraft = {
@@ -34,6 +38,8 @@ type GuidedDraft = {
   resourceStyle: string
   worksheetType: string
   questionCount: string
+  sourceNotes: string
+  sourceFileName: string
 }
 const activities = [
   { id: 'lesson' as const, icon: BookOpen, title: 'Prepare a lesson', description: 'Build lesson objectives, teaching steps, activities, timings and a quick assessment.' },
@@ -52,6 +58,7 @@ const initialGuided = (): GuidedDraft => ({
   approach: 'Interactive explanation and guided practice', assessmentType: 'Class test', marks: '30',
   studyHours: '5', studyDays: '5 days', supportFocus: 'Understanding a difficult topic',
   resourceStyle: 'Low-cost resources', worksheetType: 'Practice worksheet', questionCount: '10',
+  sourceNotes: '', sourceFileName: '',
 })
 const storageKey = (userId: string) => 'studyspace-monitor-mia-chat:' + userId
 const conversationsKey = (userId: string) => 'studyspace-monitor-mia-conversations:' + userId
@@ -149,6 +156,38 @@ async function edgeError(reason: unknown): Promise<string> {
   return reason instanceof Error ? reason.message : 'MIΛ could not complete the request. Check your connection and try again.'
 }
 const unique = (values: (string | null | undefined)[]) => Array.from(new Set(values.map(value => value?.trim()).filter((value): value is string => !!value))).sort((a, b) => a.localeCompare(b))
+async function readMiaSourceFile(file: File): Promise<string> {
+  if (file.size > 5 * 1024 * 1024) throw new Error('Choose a source file smaller than 5 MB.')
+  const extension = file.name.split('.').pop()?.toLowerCase() || ''
+  if (['txt', 'md', 'csv'].includes(extension) || file.type.startsWith('text/')) {
+    const text = (await file.text()).trim().slice(0, 18000)
+    if (text.length < 20) throw new Error('This file contains too little readable text. Paste the relevant notes instead.')
+    return text
+  }
+  if (extension === 'pdf' || file.type === 'application/pdf') {
+    const document = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+    try {
+      const pages: string[] = []
+      for (let number = 1; number <= Math.min(document.numPages, 20); number += 1) {
+        const page = await document.getPage(number)
+        const content = await page.getTextContent()
+        const words = content.items.map((item: unknown) => {
+          if (!item || typeof item !== 'object' || !('str' in item)) return ''
+          const value = (item as { str?: unknown }).str
+          return typeof value === 'string' ? value : ''
+        }).filter(Boolean)
+        pages.push(words.join(' '))
+        if (pages.join('\n').length >= 18000) break
+      }
+      const text = pages.join('\n').slice(0, 18000).trim()
+      if (text.length < 30) throw new Error('This PDF has no selectable text. It may be scanned. Paste readable notes here or upload individual page images in Student MIΛ; this Monitor workspace does not perform OCR.')
+      return text
+    } finally {
+      await document.destroy()
+    }
+  }
+  throw new Error('Supported source uploads are PDF, TXT, Markdown and CSV. You can also paste notes directly.')
+}
 
 export default function MiaStudio() {
   const [userId, setUserId] = useState('')
@@ -177,6 +216,8 @@ export default function MiaStudio() {
   const [activeGuide, setActiveGuide] = useState<MiaActivity | null>(null)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [guided, setGuided] = useState<GuidedDraft>(initialGuided)
+  const [sourceFileError, setSourceFileError] = useState('')
+  const sourceFileInputRef = useRef<HTMLInputElement>(null)
   const [subjectManual, setSubjectManual] = useState(false)
   const [curriculumManual, setCurriculumManual] = useState(false)
   const [gradeManual, setGradeManual] = useState(false)
@@ -339,7 +380,13 @@ export default function MiaStudio() {
       const completed = [...next, ...notice, { id: crypto.randomUUID(), role: 'assistant' as const, content: data.reply }]
       saveMessages(completed)
       if (lessonContext) setLessonHandoff({ ...lessonContext, content: data.reply })
-      if (homeworkContext) setHomeworkHandoff({ ...homeworkContext, instructions: (homeworkContext.instructions + '\n\nMIA-generated teaching material to use as the source for the interactive questions:\n' + data.reply).slice(0, 2000) })
+      if (homeworkContext) {
+        const originalNotes = homeworkContext.sourceNotes?.trim()
+        const sourceMaterial = originalNotes
+          ? 'Original user-provided lesson notes (' + (homeworkContext.sourceFileName || 'pasted notes') + '):\n' + originalNotes
+          : data.reply
+        setHomeworkHandoff({ ...homeworkContext, sourceMaterial: sourceMaterial.slice(0, 26000) })
+      }
     } catch (reason) {
       setError(await edgeError(reason))
       setDraft(clean)
@@ -357,6 +404,7 @@ export default function MiaStudio() {
 
   const openGuide = (activity: MiaActivity) => {
     setGuided(initialGuided())
+    setSourceFileError('')
     setSubjectManual(false)
     setCurriculumManual(false)
     setGradeManual(false)
@@ -390,6 +438,15 @@ export default function MiaStudio() {
   const curriculumOptions = unique([...scopedRows.map(item => item.curriculum), ...curriculumDefaults])
 
   const setGuideField = (patch: Partial<GuidedDraft>) => setGuided(current => ({ ...current, ...patch }))
+  const handleGuidedSourceFile = async (file: File) => {
+    setSourceFileError('')
+    try {
+      const notes = await readMiaSourceFile(file)
+      setGuideField({ sourceNotes: notes, sourceFileName: file.name })
+    } catch (reason) {
+      setSourceFileError(reason instanceof Error ? reason.message : 'MIΛ could not read this source file.')
+    }
+  }
   const buildGuidedRequest = () => {
     const activity = activities.find(item => item.id === activeGuide)
     const academic = [
@@ -408,7 +465,8 @@ export default function MiaStudio() {
     if (activeGuide === 'teaching') requirements = 'Suggest at least five practical ways to teach this topic. Resource preference: ' + guided.resourceStyle + '. Include a short activity sequence, materials, learner participation, differentiation and a quick way to check understanding.'
     if (activeGuide === 'support') requirements = 'Design a supportive teaching and learning plan. Main need: ' + guided.supportFocus + '. Include likely learning barriers, a short intervention sequence, accessible practice, ways to check progress and next steps. Avoid labelling or making assumptions about a learner.'
     if (activeGuide === 'research') requirements = 'Act as an academic research coach for a college/university learner, not a ghostwriter. Prioritise a credible source plan and references before writing guidance. First identify the research question and key concepts; then provide a source-search strategy (Google Scholar, subject databases, library catalogue, official and institutional sources as appropriate), search terms, source-evaluation criteria and a shortlist of reliable sources with full bibliographic details, DOI/stable URL only when known and verifiable. Never fabricate references or claim to have verified a source that you cannot verify. Use the referencing style specified by the institution; if unknown, ask or label APA 7 as provisional. Provide example in-text citations and reference-list formatting, explain the evidence and limitations, propose a thesis and outline, and give a brief illustrative example only. Do not write a complete assignment, essay or report for submission. Include a section explaining the concepts, a student-authored work checklist and 2–3 questions to check understanding. The learner must read the sources and write their own analysis.'
-    return 'Act as MIΛ, the StudySpace teaching assistant. Use the following selected academic context and do not ask me to re-enter it:\n' + (academic || 'Education context not yet specified.') + '\n\nTask: ' + (activity?.title || 'Teaching support') + '\n' + requirements + '\n\nWrite in clear, well-structured sections. Keep the material age-appropriate and practical. State any assumptions and ask only for information that is genuinely essential. Do not invent curriculum requirements.'
+    const basePrompt = 'Act as MIΛ, the StudySpace teaching assistant. Use the following selected academic context and do not ask me to re-enter it:\n' + (academic || 'Education context not yet specified.') + '\n\nTask: ' + (activity?.title || 'Teaching support') + '\n' + requirements + '\n\nWrite in clear, well-structured sections. Keep the material age-appropriate and practical. State any assumptions and ask only for information that is genuinely essential. Do not invent curriculum requirements.'
+    return appendMiaSourceMaterial(basePrompt, guided.sourceNotes, guided.sourceFileName)
   }
   const submitGuide = () => {
     if (!activeGuide || !guided.topic.trim()) return
@@ -426,6 +484,8 @@ export default function MiaStudio() {
       instructions: 'MIΛ ' + (activeGuide === 'assessment' ? guided.assessmentType : guided.worksheetType) + ' · ' + (activeGuide === 'assessment' ? guided.marks + ' marks · ' : '') + guided.questionCount + ' requested questions. Use this generated material as source guidance when creating an interactive question set.',
       questionCount: Number(guided.questionCount) || 10,
       pointsPerQuestion: activeGuide === 'assessment' ? Math.max(0.25, Number(guided.marks) / Math.max(1, Number(guided.questionCount) || 10)) : 1,
+      sourceNotes: guided.sourceNotes,
+      sourceFileName: guided.sourceFileName,
     } : undefined
     setLessonHandoff(null)
     setHomeworkHandoff(null)
@@ -599,6 +659,14 @@ export default function MiaStudio() {
 
               <div className="mia-guided-section-title"><strong>What should MIΛ work on?</strong><span>One required detail</span></div>
               <label className="mia-guided-topic">Topic / learning focus<input autoFocus value={guided.topic} onChange={event => setGuideField({ topic: event.target.value })} placeholder="e.g. Linear equations, photosynthesis, essay writing" required/></label>
+              <section className="mia-guided-source" aria-label="Source notes">
+                <div className="mia-guided-source-heading"><div><strong>Use supplied lesson notes</strong><small>Optional · MIΛ will use these as the primary source.</small></div><button type="button" className="secondary-button" onClick={() => sourceFileInputRef.current?.click()}><FileUp size={14}/> Upload PDF or notes</button></div>
+                <input ref={sourceFileInputRef} className="mia-guided-source-file" type="file" accept=".pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv" onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (file) void handleGuidedSourceFile(file) }} aria-label="Upload PDF, text, Markdown or CSV notes"/>
+                <textarea rows={5} value={guided.sourceNotes} onChange={event => { setSourceFileError(""); setGuideField({ sourceNotes: event.target.value, sourceFileName: event.target.value.trim() ? "Pasted notes" : "" }) }} placeholder="Paste lesson notes, teacher instructions or extracts here. You can also upload a selectable-text PDF, TXT, Markdown or CSV file."/>
+                {guided.sourceFileName && <small className="mia-guided-source-file-name">Source loaded: {guided.sourceFileName}</small>}
+                {sourceFileError && <p className="mia-guided-source-error" role="alert">{sourceFileError}</p>}
+                <small className="mia-guided-source-note">The supplied material takes priority. Any extra explanation is kept separate as related context; scanned PDF images are not OCR-read in this workspace.</small>
+              </section>
 
               {activeGuide === 'lesson' && <div className="mia-guided-grid mia-guided-options"><label>Lesson duration<select value={guided.duration} onChange={event => setGuideField({ duration: event.target.value })}>{['30','45','60','75','90','120'].map(value => <option key={value} value={value}>{value} minutes</option>)}</select></label><label>Teaching approach<select value={guided.approach} onChange={event => setGuideField({ approach: event.target.value })}>{['Interactive explanation and guided practice','Direct instruction','Discussion and collaborative learning','Practical / hands-on activity','Revision and exam preparation','Project-based learning'].map(value => <option key={value}>{value}</option>)}</select></label></div>}
               {activeGuide === 'assessment' && <div className="mia-guided-grid mia-guided-options"><label>Assessment type<select value={guided.assessmentType} onChange={event => setGuideField({ assessmentType: event.target.value })}>{['Class test','Short quiz','Diagnostic assessment','End-of-topic test','Exam practice','Practical assessment'].map(value => <option key={value}>{value}</option>)}</select></label><label>Total marks<select value={guided.marks} onChange={event => setGuideField({ marks: event.target.value })}>{['10','15','20','30','40','50','60','80','100'].map(value => <option key={value} value={value}>{value} marks</option>)}</select></label><label>Number of questions<select value={guided.questionCount} onChange={event => setGuideField({ questionCount: event.target.value })}>{['5','8','10','12','15','20','25'].map(value => <option key={value}>{value}</option>)}</select></label></div>}

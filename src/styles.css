@@ -3705,123 +3705,74 @@ input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);colo
 }
 
 
-/* Clean splash: one rounded-square logo, one greeting, one daily quote. */
-.studyspace-splash-glow-two { display:block !important; }
+/* One calm entrance: the complete Study Space splash is a single composition. */
+.studyspace-splash-glow { display:none !important; }
 .studyspace-splash-content {
-  width:min(100%,500px);
-  padding:0 !important;
+  display:flex;align-items:center;flex-direction:column;justify-content:center;
+  width:min(100%,500px);padding:0 !important;gap:0;opacity:1;transform:none;
+  animation:studyspace-splash-composition-in .68s cubic-bezier(.2,.75,.25,1) both !important;
 }
 .studyspace-splash-logo-stage {
-  width:190px;
-  height:190px;
-  margin:0 0 19px !important;
-  perspective:none !important;
-  transform:none !important;
-  transform-style:flat !important;
-  isolation:auto !important;
+  display:grid;place-items:center;width:176px;height:176px;
+  margin:0 0 18px !important;perspective:none !important;transform:none !important;
+  transform-style:flat !important;isolation:auto !important;
 }
 .studyspace-splash-logo-stage::before,
 .studyspace-splash-logo-stage::after,
-.studyspace-splash-halo {
-  content:none !important;
-  display:none !important;
+.studyspace-splash-halo { content:none !important;display:none !important;animation:none !important; }
+.studyspace-splash-logo {
+  display:block;position:relative;z-index:1 !important;width:152px;height:152px;
+  opacity:1 !important;transform:none !important;transform-origin:center;
+  filter:drop-shadow(0 18px 28px rgba(47,34,122,.34)) drop-shadow(0 4px 8px rgba(0,0,0,.16)) !important;
   animation:none !important;
 }
-.studyspace-splash-logo {
-  position:relative;
-  z-index:1 !important;
-  width:164px;
-  height:164px;
-  opacity:0;
-  transform:translate3d(0,18px,0) scale(.91) !important;
-  filter:drop-shadow(0 14px 24px rgba(47,34,122,.3)) !important;
-  animation:studyspace-splash-single-rise .72s cubic-bezier(.2,.82,.25,1.08) .1s forwards !important;
-}
 .studyspace-logo-colour {
-  opacity:1 !important;
-  stroke:rgba(255,255,255,.22);
-  stroke-width:4;
-  filter:brightness(.72) saturate(.78);
-  animation:studyspace-splash-single-colour .52s cubic-bezier(.2,.8,.2,1) .68s forwards !important;
+  opacity:1 !important;stroke:rgba(255,255,255,.26) !important;stroke-width:4 !important;
+  filter:none !important;animation:none !important;
 }
-.studyspace-logo-cap-top,
-.studyspace-logo-cap-base,
-.studyspace-logo-cap-tassel {
-  stroke-dasharray:1000 !important;
-  stroke-dashoffset:1000 !important;
-  animation-name:studyspace-cap-draw !important;
-  animation-timing-function:cubic-bezier(.35,.05,.2,1) !important;
-  animation-fill-mode:forwards !important;
+.studyspace-logo-cap-top,.studyspace-logo-cap-base,.studyspace-logo-cap-tassel {
+  stroke-dasharray:none !important;stroke-dashoffset:0 !important;opacity:1 !important;animation:none !important;
 }
-.studyspace-logo-cap-top { animation-duration:.72s !important; animation-delay:1.2s !important; }
-.studyspace-logo-cap-base { animation-duration:.58s !important; animation-delay:1.74s !important; }
-.studyspace-logo-cap-tassel { animation-duration:.34s !important; animation-delay:2.18s !important; }
-
-.studyspace-splash-wordmark,
-.studyspace-splash-app-name,
-.studyspace-splash-divider,
-.studyspace-splash-tagline,
-.studyspace-splash-progress,
-.studyspace-splash-status,
-.studyspace-splash-footnote,
-.studyspace-consortium-credit {
-  display:none !important;
-}
+.studyspace-splash-wordmark,.studyspace-splash-app-name,.studyspace-splash-divider,
+.studyspace-splash-tagline,.studyspace-splash-progress,.studyspace-splash-status,
+.studyspace-splash-footnote,.studyspace-consortium-credit { display:none !important; }
 .studyspace-splash-welcome {
-  display:block;
-  min-height:0;
-  margin:0 !important;
-  color:var(--splash-ink);
-  font:750 clamp(14px,2vw,16px)/1.35 DM Sans,system-ui,sans-serif;
-  letter-spacing:.08px;
-  opacity:0;
-  transform:translateY(5px);
-  animation:studyspace-text-in .42s cubic-bezier(.2,.8,.2,1) 2.42s forwards !important;
+  display:block;min-height:0;margin:0 !important;color:var(--splash-ink);
+  font:750 clamp(14px,2vw,16px)/1.4 DM Sans,system-ui,sans-serif;letter-spacing:.08px;
+  opacity:1 !important;transform:none !important;animation:none !important;
 }
 .studyspace-daily-content {
-  position:static !important;
-  left:auto !important;
-  bottom:auto !important;
-  width:min(100%,420px) !important;
-  margin:11px auto 0 !important;
-  padding:0 12px;
-  text-align:center !important;
-  opacity:0;
-  transform:translateY(5px);
-  animation:studyspace-text-in .46s cubic-bezier(.2,.8,.2,1) 2.62s forwards !important;
+  position:static !important;left:auto !important;bottom:auto !important;
+  width:min(100%,420px) !important;margin:10px auto 0 !important;padding:0 12px;
+  text-align:center !important;opacity:1 !important;transform:none !important;animation:none !important;
 }
 .studyspace-daily-content-label { display:none !important; }
 .studyspace-daily-content p {
-  max-width:42ch;
-  margin:0 auto;
-  color:var(--splash-muted);
+  max-width:42ch;margin:0 auto;color:var(--splash-muted);
   font:550 clamp(12px,1.65vw,14px)/1.65 DM Sans,system-ui,sans-serif;
-  letter-spacing:.05px;
-  text-align:center;
-  text-wrap:pretty;
+  letter-spacing:.05px;text-align:center;text-wrap:pretty;
 }
-@keyframes studyspace-splash-single-rise {
-  0% { opacity:0; transform:translate3d(0,18px,0) scale(.91); }
-  72% { opacity:1; transform:translate3d(0,-2px,0) scale(1.015); }
-  100% { opacity:1; transform:translate3d(0,0,0) scale(1); }
-}
-@keyframes studyspace-splash-single-colour {
-  from { filter:brightness(.72) saturate(.78); }
-  to { filter:brightness(1.06) saturate(1.12); }
+@keyframes studyspace-splash-composition-in {
+  from { opacity:0;transform:translate3d(0,9px,0) scale(.985); }
+  to { opacity:1;transform:translate3d(0,0,0) scale(1); }
 }
 @media(max-height:660px) {
-  .studyspace-splash-logo-stage { width:154px;height:154px;margin-bottom:13px !important; }
-  .studyspace-splash-logo { width:142px;height:142px; }
+  .studyspace-splash-logo-stage { width:154px;height:154px;margin-bottom:12px !important; }
+  .studyspace-splash-logo { width:136px;height:136px; }
   .studyspace-daily-content { margin-top:8px !important; }
 }
 @media(max-width:380px) {
-  .studyspace-splash-logo-stage { width:166px;height:166px; }
-  .studyspace-splash-logo { width:150px;height:150px; }
+  .studyspace-splash-logo-stage { width:158px;height:158px; }
+  .studyspace-splash-logo { width:140px;height:140px; }
   .studyspace-daily-content p { max-width:34ch;line-height:1.55; }
 }
 @media(prefers-reduced-motion:reduce) {
+  .studyspace-splash-content { opacity:1;transform:none;animation:none !important; }
   .studyspace-splash-logo { opacity:1;transform:none !important;animation:none !important; }
-  .studyspace-logo-colour { filter:none;animation:none !important; }
-  .studyspace-logo-cap-top,.studyspace-logo-cap-base,.studyspace-logo-cap-tassel { stroke-dashoffset:0 !important;animation:none !important; }
   .studyspace-splash-welcome,.studyspace-daily-content { opacity:1;transform:none;animation:none !important; }
 }
+
+
+.homework-source-material{display:grid;gap:7px;margin-top:14px;color:var(--text);font-size:12px;font-weight:750}
+.homework-source-material textarea{min-height:100px;resize:vertical;line-height:1.55}
+.homework-source-material textarea::placeholder{color:var(--muted)}

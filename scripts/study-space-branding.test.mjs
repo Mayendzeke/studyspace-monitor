@@ -7,6 +7,7 @@ const auth = readFileSync(new URL("../src/components/AuthGate.tsx", import.meta.
 const splash = readFileSync(new URL("../src/components/SplashScreen.tsx", import.meta.url), "utf8");
 const mia = readFileSync(new URL("../src/components/MiaStudio.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const splashCss = css.slice(css.lastIndexOf("/* One calm entrance"));
 const pwa = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -20,17 +21,16 @@ test("Study Space Monitor keeps the approved product and parent-company identity
   assert.doesNotMatch(auth, /MΛIN Monitor|MΛIN/);
 });
 
-test("Monitor splash shows one rising logo, the founder greeting and daily quote", () => {
+test("Monitor splash shows one calm logo composition, the founder greeting and daily quote", () => {
   assert.match(splash, /studyspace-logo-cap-top/);
   assert.match(splash, /displayName/);
   assert.match(splash, /studyspace-splash-welcome/);
   assert.match(splash, /today\.text/);
   assert.match(splash, /studyspace-daily-content/);
   assert.doesNotMatch(splash, /studyspace-splash-app-name|studyspace-splash-wordmark|Powered by Λ Consortium/);
-  assert.match(css, /studyspace-splash-single-rise/);
-  assert.match(css, /studyspace-splash-single-colour/);
-  assert.match(css, /studyspace-logo-cap-top \{ animation-duration:\.72s/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.match(splashCss, /studyspace-splash-composition-in/);
+  assert.doesNotMatch(splashCss, /studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
+  assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });
 
 test("MIΛ carries the Λ Consortium product credit", () => {

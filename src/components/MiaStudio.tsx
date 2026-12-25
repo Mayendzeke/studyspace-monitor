@@ -18,7 +18,7 @@ type SubjectRow = { learner_id: string; name: string }
 type MiaActivity = 'lesson' | 'assessment' | 'schedule' | 'worksheet' | 'teaching' | 'support' | 'research'
 type ProviderHealthSnapshot = { provider?: string; model?: string; fallbackUsed?: boolean; providerNotice?: string | null; providers?: { gemini?: { configured: boolean; model: string }; gemma?: { configured: boolean; model: string }; primary?: string; backup?: string; secondaryModel?: string }; verified?: boolean };
 type LessonHandoff = { title: string; subject: string; level: string; grade: string; course: string; curriculum: string; duration: number; content: string }
-type HomeworkHandoff = { level: string; grade: string; course: string; subject: string; curriculum: string; topic: string; instructions: string; sourceMaterial?: string; dueDate?: string; questionCount?: number; pointsPerQuestion?: number }
+type HomeworkHandoff = { level: string; grade: string; course: string; subject: string; curriculum: string; topic: string; instructions: string; sourceMaterial?: string; sourceNotes?: string; sourceFileName?: string; dueDate?: string; questionCount?: number; pointsPerQuestion?: number }
 const lessonHandoffKey = 'studyspace-monitor-mia-lesson-handoff-v1'
 const miaHomeworkHandoffKey = 'studyspace-monitor-homework-handoff-v1'
 type GuidedDraft = {
@@ -180,7 +180,7 @@ async function readMiaSourceFile(file: File): Promise<string> {
         if (pages.join('\n').length >= 18000) break
       }
       const text = pages.join('\n').slice(0, 18000).trim()
-      if (text.length < 30) throw new Error('This PDF has no selectable text. It may be scanned. Paste the readable notes or use the Student MIΛ reader for image-based source material.')
+      if (text.length < 30) throw new Error('This PDF has no selectable text. It may be scanned. Paste readable notes here or upload individual page images in Student MIΛ; this Monitor workspace does not perform OCR.')
       return text
     } finally {
       await document.destroy()
@@ -380,7 +380,13 @@ export default function MiaStudio() {
       const completed = [...next, ...notice, { id: crypto.randomUUID(), role: 'assistant' as const, content: data.reply }]
       saveMessages(completed)
       if (lessonContext) setLessonHandoff({ ...lessonContext, content: data.reply })
-      if (homeworkContext) setHomeworkHandoff({ ...homeworkContext, sourceMaterial: data.reply.slice(0, 26000) })
+      if (homeworkContext) {
+        const originalNotes = homeworkContext.sourceNotes?.trim()
+        const sourceMaterial = originalNotes
+          ? 'Original user-provided lesson notes (' + (homeworkContext.sourceFileName || 'pasted notes') + '):\\n' + originalNotes
+          : data.reply
+        setHomeworkHandoff({ ...homeworkContext, sourceMaterial: sourceMaterial.slice(0, 26000) })
+      }
     } catch (reason) {
       setError(await edgeError(reason))
       setDraft(clean)
@@ -478,6 +484,8 @@ export default function MiaStudio() {
       instructions: 'MIΛ ' + (activeGuide === 'assessment' ? guided.assessmentType : guided.worksheetType) + ' · ' + (activeGuide === 'assessment' ? guided.marks + ' marks · ' : '') + guided.questionCount + ' requested questions. Use this generated material as source guidance when creating an interactive question set.',
       questionCount: Number(guided.questionCount) || 10,
       pointsPerQuestion: activeGuide === 'assessment' ? Math.max(0.25, Number(guided.marks) / Math.max(1, Number(guided.questionCount) || 10)) : 1,
+      sourceNotes: guided.sourceNotes,
+      sourceFileName: guided.sourceFileName,
     } : undefined
     setLessonHandoff(null)
     setHomeworkHandoff(null)

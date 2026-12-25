@@ -398,6 +398,7 @@ export default function MiaStudio() {
 
   const openGuide = (activity: MiaActivity) => {
     setGuided(initialGuided())
+    setSourceFileError('')
     setSubjectManual(false)
     setCurriculumManual(false)
     setGradeManual(false)

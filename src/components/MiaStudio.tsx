@@ -380,7 +380,7 @@ export default function MiaStudio() {
       const completed = [...next, ...notice, { id: crypto.randomUUID(), role: 'assistant' as const, content: data.reply }]
       saveMessages(completed)
       if (lessonContext) setLessonHandoff({ ...lessonContext, content: data.reply })
-      if (homeworkContext) setHomeworkHandoff({ ...homeworkContext, instructions: (homeworkContext.instructions + '\n\nMIA-generated teaching material to use as the source for the interactive questions:\n' + data.reply).slice(0, 2000) })
+      if (homeworkContext) setHomeworkHandoff({ ...homeworkContext, sourceMaterial: data.reply.slice(0, 26000) })
     } catch (reason) {
       setError(await edgeError(reason))
       setDraft(clean)

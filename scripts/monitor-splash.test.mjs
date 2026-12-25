@@ -12,6 +12,6 @@ test("Monitor splash has one calm composition entrance with a named greeting and
   assert.doesNotMatch(splash, /studyspace-splash-glow/);
   assert.match(splashCss, /studyspace-splash-composition-in/);
   assert.doesNotMatch(splashCss, /studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(css, /drop-shadow\(0 18px 28px/);
+  assert.match(splashCss, /prefers-reduced-motion:reduce/);
+  assert.match(splashCss, /drop-shadow\(0 18px 28px/);
 });

@@ -3834,3 +3834,48 @@ input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);colo
   .studyspace-splash-progress span { width:100%; animation:none; }
 }
 
+
+
+/* Minimal splash finish: one logo, one wordmark and one restrained loading line. */
+.studyspace-splash-glow-two { display:none !important; }
+.studyspace-splash-glow-one { opacity:.11; filter:blur(110px); }
+.studyspace-splash-logo-stage { margin-bottom:20px !important; }
+.studyspace-splash-logo-stage::after,
+.studyspace-splash-halo { display:none !important; }
+.studyspace-splash-logo-stage::before {
+  width:164px;
+  height:164px;
+  border-radius:36px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.72),
+    inset 0 -5px 9px rgba(45,31,111,.34),
+    0 4px 0 rgba(72,52,157,.96),
+    0 10px 20px rgba(18,17,48,.24);
+}
+.studyspace-splash-wordmark {
+  margin:0 !important;
+  color:var(--splash-ink);
+  font:750 clamp(22px,4.4vw,27px) DM Sans,system-ui,sans-serif !important;
+  letter-spacing:-.8px !important;
+  line-height:1.1;
+  opacity:0;
+  transform:translateY(5px);
+  animation:studyspace-text-in .5s cubic-bezier(.2,.8,.2,1) 3.75s forwards;
+}
+.studyspace-splash-progress {
+  width:124px !important;
+  height:2px !important;
+  margin-top:17px;
+  background:rgba(142,151,176,.2);
+  opacity:.82;
+}
+.studyspace-splash-progress span {
+  animation-duration:7s !important;
+  animation-timing-function:cubic-bezier(.22,.75,.2,1);
+  background:linear-gradient(90deg,#70D7B6 0%,#A993FF 58%,#D5CBFF 100%);
+  box-shadow:0 0 10px rgba(169,147,255,.24);
+}
+@media(prefers-reduced-motion:reduce) {
+  .studyspace-splash-wordmark { opacity:1; transform:none; animation:none; }
+  .studyspace-splash-progress span { width:100%; animation:none; }
+}

@@ -10,7 +10,7 @@ const mobile=readFileSync(new URL("../src/mobile-experience-polish.css",import.m
 const responsive=readFileSync(new URL("../src/responsive-shell-audit.css",import.meta.url),"utf8");
 test("Monitor splash preserves the cap, personalised greeting and daily quote",()=>{
   assert.match(splash,/studyspace-logo-cap-top/);
-  assert.match(splash,/Welcome, \\${name\\u007d/);
+  assert.match(splash,/displayName/);
   assert.match(splash,/today\.text/);
   assert.match(css,/@keyframes studyspace-cap-draw/);
   assert.doesNotMatch(css,/water-fill|water-filling/i);

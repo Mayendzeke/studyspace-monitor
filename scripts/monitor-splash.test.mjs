@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const splash = readFileSync(new URL("../src/components/SplashScreen.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const splashCss = css.slice(css.lastIndexOf("/* One calm entrance"));
+const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
 test("Monitor splash has one calm composition entrance with a named greeting and daily quote", () => {
   assert.match(splash, /displayName/);
@@ -14,4 +15,5 @@ test("Monitor splash has one calm composition entrance with a named greeting and
   assert.doesNotMatch(splashCss, /studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
   assert.match(splashCss, /prefers-reduced-motion:reduce/);
   assert.match(splashCss, /drop-shadow\(0 18px 28px/);
+  assert.ok(app.includes("setTimeout(() => setSplashDelayElapsed(true), 1400)"));
 });

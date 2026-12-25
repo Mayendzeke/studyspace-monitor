@@ -518,3 +518,25 @@
   background:linear-gradient(145deg,#D1C9FF,#A08FF6)!important;
   color:#101D35!important;
 }
+
+/* Source-first generation inputs: a compact, readable attachment and notes area. */
+.mia-page .mia-guided-source{
+  display:grid;gap:8px;margin:12px 0;padding:12px;
+  border:1px solid rgba(169,154,251,.22);border-radius:13px;
+  background:linear-gradient(145deg,rgba(20,43,72,.88),rgba(12,31,55,.9));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.045),0 7px 16px rgba(0,0,0,.12);
+}
+.mia-page .mia-guided-source-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mia-page .mia-guided-source-heading>div{display:grid;gap:3px;min-width:0}
+.mia-page .mia-guided-source-heading strong{color:#F3F6FC;font-size:10px}
+.mia-page .mia-guided-source-heading small,.mia-page .mia-guided-source-note,.mia-page .mia-guided-source-file-name{color:#B8C8DD;font-size:8px;line-height:1.5}
+.mia-page .mia-guided-source-heading button{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.mia-page .mia-guided-source-file{display:none}
+.mia-page .mia-guided-source textarea{
+  width:100%;min-width:0;min-height:86px;resize:vertical;padding:10px 11px;
+  border:1px solid rgba(217,225,239,.19);border-radius:10px;
+  background:#081A31;color:#F3F6FC;font:500 10px/1.6 'DM Sans',system-ui,sans-serif;
+}
+.mia-page .mia-guided-source textarea::placeholder{color:#9EB0C8}
+.mia-page .mia-guided-source-error{margin:0;color:#FFC5CB;font-size:9px}
+@media(max-width:560px){.mia-page .mia-guided-source-heading{align-items:flex-start;flex-direction:column}}

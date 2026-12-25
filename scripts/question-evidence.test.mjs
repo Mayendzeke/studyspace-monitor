@@ -19,14 +19,14 @@ const notes = [
 const validQuestions = [
   {
     question_type:"short_answer",
-    prompt:"Which four environmental and measurement details did Amara record in her data logs?",
+    prompt:"Which exact measurement details—time, compass bearing, elevation angle and ambient temperature—did Amara record in her data logs?",
     answer:"The exact time, compass bearing, elevation angle and ambient temperature.",
     source_evidence:"noting the exact time, compass bearing, elevation angle and ambient temperature",
     source_reference:"Chapter 2: The 1.37-Second Pulse",
   },
   {
     question_type:"multiple_choice",
-    prompt:"What was the repeated pattern in the waveform?",
+    prompt:"What was the repeated pulse pattern in Amara's signal?",
     options:["Every second pulse was taller","Every fourth pulse was taller","The pulses became steadily weaker","The pulses occurred at random"],
     answer:"Every fourth pulse was taller",
     source_evidence:"Every fourth pulse was slightly taller than the three before it",

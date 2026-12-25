@@ -8,7 +8,10 @@ const homework = read("src/components/HomeworkBuilder.tsx");
 const generator = read("supabase/functions/generate-homework/index.ts");
 
 test("MIΛ hands the complete assessment draft to the homework builder as reference material", () => {
-  assert.match(mia, /sourceMaterial: data\.reply\.slice\(0, 26000\)/);
+  assert.match(mia, /originalNotes/);
+  assert.match(mia, /sourceNotes: guided.sourceNotes/);
+  assert.match(mia, /sourceFileName: guided.sourceFileName/);
+  assert.match(mia, /sourceMaterial: sourceMaterial\.slice\(0, 26000\)/);
   assert.doesNotMatch(mia, /MIA-generated teaching material[\s\S]*?\.slice\(0, 2000\)/);
   assert.match(homework, /sourceMaterial\?: string/);
   assert.match(homework, /setSourceMaterial\(typeof handoff\.sourceMaterial === "string" \? handoff\.sourceMaterial\.slice\(0, 26000\) : ""\)/);

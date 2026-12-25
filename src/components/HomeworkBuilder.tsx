@@ -87,6 +87,7 @@ export default function HomeworkBuilder() {
   const [questionCount, setQuestionCount] = useState(8);
   const [points, setPoints] = useState(1);
   const [instructions, setInstructions] = useState("Answer every question. Show working where appropriate.");
+  const [sourceMaterial, setSourceMaterial] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [recipientMode, setRecipientMode] = useState<"group" | "selected">("group");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -104,7 +105,7 @@ export default function HomeworkBuilder() {
         if (!raw) return;
         const handoff = JSON.parse(raw) as {
           level?: string; grade?: string; course?: string; subject?: string; curriculum?: string;
-          topic?: string; instructions?: string; dueDate?: string; learnerIds?: string[]; questionCount?: number; pointsPerQuestion?: number;
+          topic?: string; instructions?: string; sourceMaterial?: string; dueDate?: string; learnerIds?: string[]; questionCount?: number; pointsPerQuestion?: number;
         };
         if (handoff.level) setLevel(handoff.level);
         if (handoff.grade) setGrade(handoff.grade);
@@ -113,6 +114,7 @@ export default function HomeworkBuilder() {
         if (handoff.curriculum) setCurriculum(handoff.curriculum);
         if (handoff.topic) setTopic(handoff.topic);
         if (handoff.instructions) setInstructions(handoff.instructions.slice(0, 2000));
+        setSourceMaterial(typeof handoff.sourceMaterial === "string" ? handoff.sourceMaterial.slice(0, 26000) : "");
         if (typeof handoff.questionCount === "number" && Number.isFinite(handoff.questionCount)) setQuestionCount(Math.max(1, Math.min(25, Math.round(handoff.questionCount))));
         if (typeof handoff.pointsPerQuestion === "number" && Number.isFinite(handoff.pointsPerQuestion)) setPoints(Math.max(0.25, Math.min(100, handoff.pointsPerQuestion)));
         if (handoff.dueDate) setDueDate(handoff.dueDate);
@@ -200,7 +202,7 @@ export default function HomeworkBuilder() {
     setGenerating(true);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("generate-homework", {
-        body: { subject, topic, educationLevel: level, grade, course, curriculum, format, difficulty, questionCount, pointsPerQuestion: points, instructions }
+        body: { subject, topic, educationLevel: level, grade, course, curriculum, format, difficulty, questionCount, pointsPerQuestion: points, instructions, sourceMaterial }
       });
       if (invokeError) throw invokeError;
       if (!data?.success || !Array.isArray(data.questions)) throw new Error(data?.error || "MIΛ did not return a usable question set.");
@@ -337,6 +339,7 @@ export default function HomeworkBuilder() {
       <label>Marks per question<input type="number" min={0.25} max={100} step={0.25} value={points} onChange={e=>setPoints(Math.max(0.25,Math.min(100,Number(e.target.value)||1)))}/></label>
       <label>Due date<input type="date" value={dueDate} min={new Date().toISOString().slice(0,10)} onChange={e=>setDueDate(e.target.value)}/></label>
     </div>
+    <label className="homework-source-material">Reference material for question generation (not shown to learners)<textarea rows={5} maxLength={26000} value={sourceMaterial} onChange={e=>setSourceMaterial(e.target.value)} placeholder="MIΛ source drafts are loaded here. You can also paste anonymised lesson notes, extracts or key facts to ground the questions."/></label>
     <label className="homework-instructions">Instructions for learners<textarea rows={3} maxLength={2000} value={instructions} onChange={e=>setInstructions(e.target.value)}/></label>
     <div className="homework-generate-row">
       <button className="primary-button" type="button" disabled={generating || loadingLearners} onClick={()=>void generate()}><Sparkles size={16}/>{generating?"Generating with MIΛ…":"Generate with MIΛ"}</button>

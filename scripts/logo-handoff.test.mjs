@@ -31,3 +31,10 @@ test("Monitor splash presents a single brand label and a minimal loader",()=>{
   assert.doesNotMatch(splash,/studyspace-splash-app-name|studyspace-splash-divider|studyspace-splash-welcome|studyspace-splash-tagline|studyspace-daily-content|studyspace-consortium-credit|studyspace-splash-status|studyspace-splash-footnote/);
   assert.match(css,/Minimal splash finish: one logo, one wordmark and one restrained loading line/);
 });
+
+
+test("Monitor splash contains no competing labels or decorative copy below the logo",()=>{
+  assert.match(splash,/studyspace-splash-wordmark">Study Space/);
+  assert.match(splash,/className="studyspace-splash-progress"/);
+  assert.doesNotMatch(splash,/studyspace-splash-app-name|studyspace-splash-divider|studyspace-splash-welcome|studyspace-splash-tagline|studyspace-daily-content|studyspace-consortium-credit|studyspace-splash-status|studyspace-splash-footnote/);
+});

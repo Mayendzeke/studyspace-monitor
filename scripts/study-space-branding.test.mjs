@@ -20,13 +20,17 @@ test("Study Space Monitor keeps the approved product and parent-company identity
   assert.doesNotMatch(auth, /MΛIN Monitor|MΛIN/);
 });
 
-test("Monitor splash reveals the cap, then colour, then Hub and parent credit", () => {
+test("Monitor splash shows one rising logo, the founder greeting and daily quote", () => {
   assert.match(splash, /studyspace-logo-cap-top/);
-  assert.match(splash, /studyspace-splash-app-name">HUB/);
-  assert.match(splash, /Powered by Λ Consortium/);
-  assert.match(css, /studyspace-logo-background-in \.8s ease-out 2\.95s/);
-  assert.match(css, /studyspace-text-in \.75s ease-out 3\.75s/);
-  assert.match(css, /studyspace-text-in \.55s ease-out 4\.55s/);
+  assert.match(splash, /displayName/);
+  assert.match(splash, /studyspace-splash-welcome/);
+  assert.match(splash, /today\.text/);
+  assert.match(splash, /studyspace-daily-content/);
+  assert.doesNotMatch(splash, /studyspace-splash-app-name|studyspace-splash-wordmark|Powered by Λ Consortium/);
+  assert.match(css, /studyspace-splash-single-rise/);
+  assert.match(css, /studyspace-splash-single-colour/);
+  assert.match(css, /studyspace-logo-cap-top \{ animation-duration:\.72s/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
 });
 
 test("MIΛ carries the Λ Consortium product credit", () => {

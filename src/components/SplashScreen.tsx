@@ -22,14 +22,13 @@ function getDailyContent() {
 
 type Props = { theme?: "dark" | "light"; displayName?: string };
 
-export default function SplashScreen({ theme = "light", displayName = "Mr Zwane" }: Props) {
+export default function SplashScreen({ theme = "dark", displayName = "Mr Zwane" }: Props) {
   const name = displayName.trim();
-  const isMonitor = true;
   const today = getDailyContent();
 
   return (
     <main
-      className="studyspace-splash"
+      className="studyspace-splash studyspace-splash-monitor"
       data-theme={theme}
       role="status"
       aria-live="polite"
@@ -54,22 +53,14 @@ export default function SplashScreen({ theme = "light", displayName = "Mr Zwane"
               <path className="studyspace-logo-cap-tassel" pathLength="1000" d="M400 215v112" />
             </g>
           </svg>
-          <span className="studyspace-splash-halo" />
         </div>
-        <div className="studyspace-splash-wordmark">Study Space<span>.</span></div>
-        <div className="studyspace-splash-app-name">HUB</div>
-        <div className="studyspace-splash-divider" />
         <p className="studyspace-splash-welcome">
-          {name ? `Welcome, ${name}` : isMonitor ? "Your teaching workspace" : "Your learning companion"}
+          {name ? `Welcome, ${name}` : "Welcome to Study Space"}
         </p>
-        <div className="studyspace-splash-progress" aria-hidden="true"><span /></div>
-
+        <aside className="studyspace-daily-content" aria-label="Daily quote">
+          <p>“{today.text}”</p>
+        </aside>
       </div>
-      <aside className="studyspace-daily-content" aria-label="Daily inspiration">
-        <span className="studyspace-daily-content-label">{today.category}</span>
-        <p>“{today.text}”</p>
-      </aside>
-      <span className="studyspace-consortium-credit">Powered by Λ Consortium</span>
     </main>
   );
 }

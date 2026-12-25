@@ -3772,3 +3772,7 @@ input,select,textarea{min-width:0;max-width:100%;border-color:var(--border);colo
   .studyspace-splash-welcome,.studyspace-daily-content { opacity:1;transform:none;animation:none !important; }
 }
 
+
+.homework-source-material{display:grid;gap:7px;margin-top:14px;color:var(--text);font-size:12px;font-weight:750}
+.homework-source-material textarea{min-height:100px;resize:vertical;line-height:1.55}
+.homework-source-material textarea::placeholder{color:var(--muted)}

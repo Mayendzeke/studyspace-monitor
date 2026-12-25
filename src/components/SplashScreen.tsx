@@ -35,8 +35,6 @@ export default function SplashScreen({ theme = "dark", displayName = "Mr Zwane" 
       aria-busy="true"
       aria-label="Study Space Monitor is loading"
     >
-      <div className="studyspace-splash-glow studyspace-splash-glow-one" />
-      <div className="studyspace-splash-glow studyspace-splash-glow-two" />
       <div className="studyspace-splash-content">
         <div className="studyspace-splash-logo-stage">
           <svg className="studyspace-splash-logo" viewBox="0 0 512 512" role="img" aria-label="Study Space graduation cap logo">

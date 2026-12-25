@@ -32,3 +32,9 @@ test("ordinary Monitor MIΛ chat uses low thinking and keeps required audit logg
   assert.match(source, /recordProviderEvent\("administrator_assistant", generationStartedAt, generated\)/);
   assert.match(source, /auditResult\.error/);
 });
+
+test("guided lessons, assessments and worksheets receive a longer completion budget", () => {
+  assert.match(source, /message\.length > 24000/);
+  assert.match(source, /guidedLongOutput/);
+  assert.match(source, /guidedLongOutput \? 6000 : 1800/);
+});

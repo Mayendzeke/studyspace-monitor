@@ -105,9 +105,9 @@ function accessActive(profile:Record<string,unknown>) {
   if(profile.subscription_tier) return Boolean(profile.subscription_expires_at&&Date.parse(String(profile.subscription_expires_at))>now);
   return Boolean(profile.trial_started_at&&profile.trial_expires_at&&Date.parse(String(profile.trial_started_at))<=now&&Date.parse(String(profile.trial_expires_at))>now);
 }
-async function generateQuestions(subject:string,difficulty:string,notesText:string,questionCount:number,topic:string,learnerContext:Record<string,string>,language:string,materialSourceMode:string,curriculumReferences:Record<string,unknown>[]=[],examStructureGuidance:string=""):Promise<{questions:Record<string,unknown>[];instructions:string}> {
+async function generateQuestions(subject:string,difficulty:string,notesText:string,questionCount:number,topic:string,learnerContext:Record<string,string>,language:string,materialSourceMode:string,curriculumReferences:Record<string,unknown>[]=[],examStructureGuidance:string="",evidenceNotesText:string=notesText):Promise<{questions:Record<string,unknown>[];instructions:string}> {
   const targetLanguage=normalizeLanguage(language);
-  const hasStudyMaterial=notesText.trim().length>=80;
+  const hasStudyMaterial=evidenceNotesText.trim().length>=80;
   const provenance=hasStudyMaterial?materialSourceMode:"general_revision";
   const hasAssignedTeacherMaterial=provenance==="assigned_teacher_material"||provenance==="mixed_study_material";
   const hasLearnerUploadedMaterial=provenance==="learner_uploaded_material"||provenance==="mixed_study_material";
@@ -135,14 +135,14 @@ async function generateQuestions(subject:string,difficulty:string,notesText:stri
     "Write every learner-visible string in "+targetLanguage+": question prompts, options, matching pairs, clues, scrambles, answers, explanations, topic labels and instructions. Keep JSON property names in English.",
     "Return one valid JSON object with an instructions string and a questions array. Every question must contain question_type, prompt, options, pairs, clue, scramble, answer, explanation, topic, difficulty, source_evidence and source_reference.",
     hasStudyMaterial
-      ?"source_evidence must be a direct exact excerpt copied from supplied notes (at least 28 characters), not a paraphrase. source_reference must identify the exact source title or section shown in those notes."
+      ?"source_evidence must be a direct exact excerpt copied from the original uploaded or assigned source text supplied in verbatim_source_text_for_evidence (at least 28 characters), not a paraphrase. source_reference must identify a title or section that appears in that original source text. The source notes may include generated study-pack summaries for context, but never cite a generated summary as original source evidence."
       :"For general revision, source_evidence must be an empty string and source_reference must be exactly 'General subject knowledge · not teacher-provided'. Never fabricate a citation or reference.",
     "Allowed question_type values: multiple_choice, true_false, short_answer, fill_blank, matching. For multiple_choice include 3 or 4 distinct options and make answer exactly equal to one option. For true_false use answer True or False and options [True,False]. For short_answer and fill_blank provide a concise model answer. For matching include 3 to 6 pairs as objects with left and right strings and provide the answer as a concise mapping.",
     "Use varied question types where suitable, avoid duplicate prompts, make each question unambiguous, and provide a meaningful explanation. Check calculations, units and definitions. Do not fabricate quotations, named sources, statistics or examination-board requirements. Return JSON only, no markdown or commentary.",
   ].join(" ");
   const messages:ProviderMessage[]=[
     {role:"system",content:system},
-    {role:"user",content:JSON.stringify({task:"Generate a stored subject assessment",subject,topic,difficulty,question_count:questionCount,language:targetLanguage,learner_profile:learnerContext,source_mode:provenance,source_notes:hasStudyMaterial?notesText:"",verified_curriculum_reference_metadata:curriculumReferences.map((row:any)=>({title:row.title,authority:row.authority_name,programme:row.curriculum,education_level:row.education_level,grade:row.grade,subject:row.subject_name,subject_code:row.module_code,syllabus_version:row.version_label,academic_year:row.academic_year,source_url:row.source_url})),verified_past_paper_structure:examStructureGuidance||"No approved, rights-cleared historical question structure is available yet."})},
+    {role:"user",content:JSON.stringify({task:"Generate a stored subject assessment",subject,topic,difficulty,question_count:questionCount,language:targetLanguage,learner_profile:learnerContext,source_mode:provenance,source_notes:hasStudyMaterial?notesText:"",verbatim_source_text_for_evidence:hasStudyMaterial?evidenceNotesText:"",verified_curriculum_reference_metadata:curriculumReferences.map((row:any)=>({title:row.title,authority:row.authority_name,programme:row.curriculum,education_level:row.education_level,grade:row.grade,subject:row.subject_name,subject_code:row.module_code,syllabus_version:row.version_label,academic_year:row.academic_year,source_url:row.source_url})),verified_past_paper_structure:examStructureGuidance||"No approved, rights-cleared historical question structure is available yet."})},
   ];
   const generated=await generateWithFallback(messages,{maxTokens:4200,jsonMode:true,requiredJsonKeys:["instructions","questions"]});
   const parsed=JSON.parse(generated.text);
@@ -150,7 +150,7 @@ async function generateQuestions(subject:string,difficulty:string,notesText:stri
   const instructions=String(parsed.instructions||"").trim();
   if(instructions.length<12||instructions.length>1200)throw new Error("The assessment engine returned incomplete instructions in "+targetLanguage+".");
   const evidenceChecked=hasStudyMaterial
-    ?validateAssessmentEvidenceQuestions(parsed.questions,notesText,questionCount)
+    ?validateAssessmentEvidenceQuestions(parsed.questions,evidenceNotesText,questionCount)
     :parsed.questions.map((question:any)=>({...question,source_evidence:"",source_reference:"General subject knowledge · not teacher-provided"}));
   const allowed=new Set(["multiple_choice","true_false","short_answer","fill_blank","matching"]);
   const questions=evidenceChecked.map((raw:any,index:number)=>{
@@ -167,7 +167,7 @@ async function generateQuestions(subject:string,difficulty:string,notesText:stri
   });
   return {questions,instructions};
 }
-async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string,profile:any):Promise<{text:string;sourceMode:string;curriculumReferences:Record<string,unknown>[];examStructureGuidance:string}> {
+async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string,profile:any):Promise<{text:string;evidenceText:string;sourceMode:string;curriculumReferences:Record<string,unknown>[];examStructureGuidance:string}> {
   const [{data:assignments},{data:personal},{data:packs}]=await Promise.all([
     admin.from("resource_assignments").select("resource_id").eq("learner_id",learnerId),
     admin.from("learner_personal_resources").select("title,topic,storage_path,mime_type").eq("learner_id",learnerId).ilike("subject_name",subject).limit(5),
@@ -297,6 +297,7 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     ?paperCount+" verified official past paper(s), "+(patternQuestions||[]).length+" approved interactive question(s). Observed question-type distribution: "+typeSummary+". Total marks represented in the approved sample: "+patternMarks+". Common topic labels: "+(topicSummary||"not supplied")+". Match the broad question-type balance, command-word style, mark weighting and topic coverage where appropriate, but create new questions and never reproduce the source paper."
     :"No verified, rights-cleared interactive past-paper question patterns are available for this subject and learner level yet.";
   const notes:string[]=[];
+  const evidenceNotes:string[]=[];
   let hasTeacherResource=false;
   let hasLearnerResource=false;
   for(const pack of packs||[]) {
@@ -305,7 +306,11 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     const content=pack.content||{};
     const concepts=Array.isArray(content.concept_sections)?content.concept_sections.map((item:any)=>String(item.heading||"")+": "+String(item.explanation||"")).join("\n"):"";
     const terms=Array.isArray(content.key_terms)?content.key_terms.map((item:any)=>String(item.term||"")+": "+String(item.definition||"")).join("\n"):"";
-    notes.push("# "+String(pack.file_name||subject)+"\nTopic: "+String(pack.topic||"")+"\n"+String(pack.source_text||"").slice(0,5000)+"\nStudy summary: "+String(content.summary||"")+"\nKey terms:\n"+terms+"\nConcepts:\n"+concepts);
+    const sourceTitle=String(pack.file_name||subject);
+    const sourceText=String(pack.source_text||"").slice(0,5000);
+    const sourceHeader="# "+sourceTitle+"\nTopic: "+String(pack.topic||"")+"\n";
+    notes.push(sourceHeader+sourceText+"\nStudy summary: "+String(content.summary||"")+"\nKey terms:\n"+terms+"\nConcepts:\n"+concepts);
+    if(sourceText.trim())evidenceNotes.push(sourceHeader+sourceText);
   }
   for(const resource of resources||[]) {
     hasTeacherResource=true;
@@ -313,7 +318,12 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     const {data,error}=await admin.storage.from("studyspace-resources").download(resource.storage_path);
     if(error||!data)continue;
     const text=await data.text();
-    if(text.trim())notes.push("# "+String(resource.title||subject)+"\nTopic: "+String(resource.topic||"")+"\n"+text.slice(0,5000));
+    if(text.trim()){
+      const sourceHeader="# "+String(resource.title||subject)+"\nTopic: "+String(resource.topic||"")+"\n";
+      const excerpt=text.slice(0,5000);
+      notes.push(sourceHeader+excerpt);
+      evidenceNotes.push(sourceHeader+excerpt);
+    }
   }
   for(const resource of personal||[]) {
     hasLearnerResource=true;
@@ -321,12 +331,17 @@ async function assessmentStudyMaterial(admin:any,learnerId:string,subject:string
     const {data,error}=await admin.storage.from("studyspace-resources").download(resource.storage_path);
     if(error||!data)continue;
     const text=await data.text();
-    if(text.trim())notes.push("# "+String(resource.title||subject)+"\nTopic: "+String(resource.topic||"")+"\n"+text.slice(0,5000));
+    if(text.trim()){
+      const sourceHeader="# "+String(resource.title||subject)+"\nTopic: "+String(resource.topic||"")+"\n";
+      const excerpt=text.slice(0,5000);
+      notes.push(sourceHeader+excerpt);
+      evidenceNotes.push(sourceHeader+excerpt);
+    }
   }
   const sourceMode=hasTeacherResource&&hasLearnerResource?"mixed_study_material"
     :hasTeacherResource?"assigned_teacher_material"
     :hasLearnerResource?"learner_uploaded_material":"general_revision";
-  return {text:notes.join("\n\n").slice(0,30000),sourceMode,curriculumReferences,examStructureGuidance};
+  return {text:notes.join("\n\n").slice(0,30000),evidenceText:evidenceNotes.join("\n\n").slice(0,30000),sourceMode,curriculumReferences,examStructureGuidance};
 }
 async function processPracticeRequests(admin:any,learnerId:string,profile:any,subjects:any[],limit=1):Promise<number> {
   const now=new Date();
@@ -360,7 +375,7 @@ async function processPracticeRequests(admin:any,learnerId:string,profile:any,su
       const generated=await generateQuestions(String(subject.name),String(request.difficulty||"adaptive"),notesText,count,topic,{
         country:String(profile.country||""),education_level:String(profile.education_level||""),grade:String(profile.grade||""),
         curriculum:String(profile.curriculum||""),academic_year:String(profile.academic_year||""),course:String(profile.course||""),institution:String(profile.institution||""),institution_type:String(profile.institution_type||""),qualification_level:String(profile.qualification_level||""),
-      },language,material.sourceMode,material.curriculumReferences,material.examStructureGuidance);
+      },language,material.sourceMode,material.curriculumReferences,material.examStructureGuidance,material.evidenceText);
       const questions=generated.questions;
       const title=(String(subject.name)+" Practice"+(topic?" · "+topic:"")).slice(0,150);
       const {data:set,error:setError}=await admin.from("exercise_sets").insert({
@@ -691,7 +706,7 @@ Deno.serve(async request=>{
       }else{
         const material=await assessmentStudyMaterial(admin,learnerId,item.subject_name,profile);
         const notesText=material.text;
-        const generated=await generateQuestions(item.subject_name,String(item.difficulty_score||"adaptive"),notesText,itemQuestionCount,assessmentTopic,{country:String(profile.country||""),education_level:String(profile.education_level||""),grade:String(profile.grade||""),curriculum:String(profile.curriculum||""),academic_year:String(profile.academic_year||""),course:String(profile.course||""),institution:String(profile.institution||""),institution_type:String(profile.institution_type||""),qualification_level:String(profile.qualification_level||"")},itemLanguage,material.sourceMode,material.curriculumReferences,material.examStructureGuidance);
+        const generated=await generateQuestions(item.subject_name,String(item.difficulty_score||"adaptive"),notesText,itemQuestionCount,assessmentTopic,{country:String(profile.country||""),education_level:String(profile.education_level||""),grade:String(profile.grade||""),curriculum:String(profile.curriculum||""),academic_year:String(profile.academic_year||""),course:String(profile.course||""),institution:String(profile.institution||""),institution_type:String(profile.institution_type||""),qualification_level:String(profile.qualification_level||"")},itemLanguage,material.sourceMode,material.curriculumReferences,material.examStructureGuidance,material.evidenceText);
         questions=generated.questions;
         var assessmentInstructions=generated.instructions;
         if(notesText.trim().length>=80&&material.sourceMode==="assigned_teacher_material") {

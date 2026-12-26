@@ -157,7 +157,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 1400)
+    const timer = window.setTimeout(() => setSplashDelayElapsed(true), 10_000)
     return () => window.clearTimeout(timer)
   }, [])
 

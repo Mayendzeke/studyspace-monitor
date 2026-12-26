@@ -24,8 +24,8 @@
   width:min(100%,500px)!important;
   padding:0 0 clamp(78px,12vh,112px)!important;
   text-align:center!important;
-  opacity:1!important;
-  transform:none;
+  opacity:0;
+  transform:translate3d(0,8px,0) scale(.99);
   animation:studyspace-splash-composition-in .58s cubic-bezier(.2,.75,.25,1) both!important;
 }
 .studyspace-splash-logo-stage{

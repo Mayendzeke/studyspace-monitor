@@ -3,17 +3,27 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const splash = readFileSync(new URL("../src/components/SplashScreen.tsx", import.meta.url), "utf8");
-const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-const splashCss = css.slice(css.lastIndexOf("/* One calm entrance"));
+const styles = readFileSync(new URL("../src/splash-experience.css", import.meta.url), "utf8");
+const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 
-test("Monitor splash has one calm composition entrance with a named greeting and daily quote", () => {
-  assert.match(splash, /displayName/);
-  assert.match(splash, /today\.text/);
-  assert.doesNotMatch(splash, /studyspace-splash-glow/);
-  assert.match(splashCss, /studyspace-splash-composition-in/);
-  assert.doesNotMatch(splashCss, /studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
-  assert.match(splashCss, /prefers-reduced-motion:reduce/);
-  assert.match(splashCss, /drop-shadow\(0 18px 28px/);
+test("Monitor restores the full branded splash, named welcome and daily quote", () => {
+  for (const fragment of [
+    "studyspace-splash-wordmark",
+    "studyspace-splash-app-name",
+    "HUB",
+    "studyspace-splash-divider",
+    "studyspace-splash-welcome",
+    "today.category",
+    "today.text",
+    "studyspace-consortium-credit",
+    "displayName",
+  ]) assert.ok(splash.includes(fragment), "Missing Monitor splash content: " + fragment);
+
+  assert.match(styles, /@keyframes studyspace-splash-tile-rise/);
+  assert.match(styles, /studyspace-logo-colour[\s\S]*studyspace-splash-tile-rise/);
+  assert.match(styles, /studyspace-logo-cap-top[\s\S]*studyspace-splash-cap-draw/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
+  assert.ok(main.indexOf("import './splash-experience.css'") > main.indexOf("import './responsive-shell-audit.css'"));
   assert.ok(app.includes("setTimeout(() => setSplashDelayElapsed(true), 1400)"));
 });

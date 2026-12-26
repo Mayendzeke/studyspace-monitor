@@ -4,25 +4,27 @@ import { readFileSync } from "node:fs";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-test("Monitor splash keeps one clean logo composition, the founder greeting and a daily quote",()=>{
-  const css=read("src/styles.css");
-  const splashCss=css.slice(css.lastIndexOf("/* One calm entrance"));
+test("Monitor splash restores the full branded welcome, founder greeting and daily inspiration",()=>{
   const splash=read("src/components/SplashScreen.tsx");
-  assert.ok(css.includes("radial-gradient(ellipse at 50% 42%,rgba(119,100,222"));
-  assert.match(splash,/<rect className="studyspace-logo-colour" x="0" y="0" width="512" height="512" rx="112"/);
-  assert.match(splash,/displayName/);
-  assert.match(splash,/today\.text/);
-  assert.match(splashCss,/studyspace-splash-composition-in/);
-  assert.doesNotMatch(splashCss,/studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
-  assert.ok(splashCss.includes(".studyspace-logo-cap-top,.studyspace-logo-cap-base,.studyspace-logo-cap-tassel {"));
-  assert.ok(splashCss.includes("animation:none !important;"));
-  assert.match(splashCss,/prefers-reduced-motion:reduce/);
+  const styles=read("src/splash-experience.css");
+  const main=read("src/main.tsx");
+  assert.ok(read("src/styles.css").includes("radial-gradient(ellipse at 50% 42%,rgba(119,100,222"));
+  for(const required of ["studyspace-splash-logo-stage","studyspace-logo-colour","studyspace-splash-wordmark","studyspace-splash-app-name","HUB","studyspace-splash-divider","studyspace-splash-welcome","studyspace-daily-content","studyspace-daily-content-label","today.category","today.text","studyspace-consortium-credit","displayName"]) assert.ok(splash.includes(required),"Missing restored splash content: "+required);
+  assert.match(styles,/@keyframes studyspace-splash-composition-in/);
+  assert.match(styles,/@keyframes studyspace-splash-tile-rise/);
+  assert.match(styles,/@keyframes studyspace-splash-cap-draw/);
+  assert.match(styles,/prefers-reduced-motion:\s*reduce/);
+  assert.ok(main.indexOf("import './splash-experience.css'") > main.indexOf("import './responsive-shell-audit.css'"));
+  assert.ok(splash.includes("studyspace-logo-cap-top"));
 });
 
-
-test("Monitor splash removes all extra writing but keeps the founder greeting and daily quote",()=>{
+test("Monitor keeps the real single-tile logo, and reduced motion removes animation without hiding its content",()=>{
+  const styles=read("src/splash-experience.css");
   const splash=read("src/components/SplashScreen.tsx");
-  for(const removed of ["studyspace-splash-wordmark","studyspace-splash-app-name","studyspace-splash-divider","studyspace-splash-tagline","studyspace-splash-progress","studyspace-consortium-credit"]) assert.ok(!splash.includes(removed));
-  assert.match(splash,/studyspace-splash-welcome/);
-  assert.match(splash,/studyspace-daily-content/);
+  assert.equal((splash.match(/<rect className="studyspace-logo-colour"/g)||[]).length,1);
+  assert.doesNotMatch(splash,/studyspace-splash-plinth|second-logo-base/i);
+  assert.match(styles,/\.studyspace-logo-colour[\s\S]*?animation:studyspace-splash-tile-rise/);
+  assert.match(styles,/\.studyspace-logo-cap-top,[\s\S]*?animation:studyspace-splash-cap-draw/);
+  assert.match(styles,/studyspace-splash-credit-in/);
+  assert.match(styles,/studyspace-splash-copy-in/);
 });

@@ -31,5 +31,5 @@ test("Monitor restores the branded splash composition with its single rounded-sq
   assert.match(splashCss,/prefers-reduced-motion:\s*reduce/);
   assert.doesNotMatch(splashCss,/studyspace-plinth-rise|studyspace-plinth-sheen|backdrop-filter:blur\(18px\)/);
   assert.match(css,/studyspace-logo-flight/);
-  assert.ok(app.includes("setTimeout(() => setSplashDelayElapsed(true), 1400)"));
+  assert.ok(app.includes("setTimeout(() => setSplashDelayElapsed(true), 10_000)"));
 });

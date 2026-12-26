@@ -31,7 +31,7 @@ test("Monitor splash shows one calm logo composition, the founder greeting and d
   assert.match(splashCss, /studyspace-splash-composition-in/);
   assert.match(splashCss, /studyspace-splash-tile-rise/);
   assert.match(splashCss, /studyspace-splash-cap-draw/);
-  assert.match(splashCss, /prefers-reduced-motion:\\s*reduce/);
+  assert.match(splashCss, /prefers-reduced-motion:\s*reduce/);
   assert.doesNotMatch(splashCss, /studyspace-plinth-rise|studyspace-plinth-sheen/);
   assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });

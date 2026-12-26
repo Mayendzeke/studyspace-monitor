@@ -7,7 +7,7 @@ const auth = readFileSync(new URL("../src/components/AuthGate.tsx", import.meta.
 const splash = readFileSync(new URL("../src/components/SplashScreen.tsx", import.meta.url), "utf8");
 const mia = readFileSync(new URL("../src/components/MiaStudio.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
-const splashCss = css.slice(css.lastIndexOf("/* One calm entrance"));
+const splashCss = readFileSync(new URL("../src/splash-experience.css", import.meta.url), "utf8");
 const pwa = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -27,9 +27,12 @@ test("Monitor splash shows one calm logo composition, the founder greeting and d
   assert.match(splash, /studyspace-splash-welcome/);
   assert.match(splash, /today\.text/);
   assert.match(splash, /studyspace-daily-content/);
-  assert.doesNotMatch(splash, /studyspace-splash-app-name|studyspace-splash-wordmark|Powered by Λ Consortium/);
+  for (const required of ["studyspace-splash-wordmark", "studyspace-splash-app-name", "HUB", "studyspace-splash-divider", "today.category", "studyspace-consortium-credit", "Powered by Λ Consortium"]) assert.ok(splash.includes(required), "Missing restored splash content: " + required);
   assert.match(splashCss, /studyspace-splash-composition-in/);
-  assert.doesNotMatch(splashCss, /studyspace-splash-single-rise|studyspace-splash-single-colour|animation-delay/);
+  assert.match(splashCss, /studyspace-splash-tile-rise/);
+  assert.match(splashCss, /studyspace-splash-cap-draw/);
+  assert.match(splashCss, /prefers-reduced-motion:\\s*reduce/);
+  assert.doesNotMatch(splashCss, /studyspace-plinth-rise|studyspace-plinth-sheen/);
   assert.match(splashCss, /prefers-reduced-motion:reduce/);
 });
 

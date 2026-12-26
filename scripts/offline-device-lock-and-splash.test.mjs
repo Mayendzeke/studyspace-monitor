@@ -15,6 +15,8 @@ test("Monitor splash restores the full branded welcome, founder greeting and dai
   assert.match(styles,/@keyframes studyspace-splash-cap-draw/);
   assert.match(styles,/prefers-reduced-motion:\s*reduce/);
   assert.ok(main.indexOf("import './splash-experience.css'") > main.indexOf("import './responsive-shell-audit.css'"));
+  assert.match(read("src/App.tsx"), /setTimeout\(\(\) => setSplashDelayElapsed\(true\), 10_000\)/);
+  assert.match(styles,/studyspace-splash-progress-fill 8\.7s/);
   assert.ok(splash.includes("studyspace-logo-cap-top"));
 });
 

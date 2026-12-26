@@ -25,5 +25,6 @@ test("Monitor restores the full branded splash, named welcome and daily quote", 
   assert.match(styles, /studyspace-logo-cap-top[\s\S]*studyspace-splash-cap-draw/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);
   assert.ok(main.indexOf("import './splash-experience.css'") > main.indexOf("import './responsive-shell-audit.css'"));
-  assert.ok(app.includes("setTimeout(() => setSplashDelayElapsed(true), 1400)"));
+  assert.ok(app.includes("setTimeout(() => setSplashDelayElapsed(true), 10_000)"));
+  assert.match(styles, /studyspace-splash-progress-fill 8\.7s/);
 });

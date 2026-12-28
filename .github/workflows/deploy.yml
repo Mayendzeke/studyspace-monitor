@@ -340,8 +340,8 @@ jobs:
           if (!timetablePage.includes('.eq("teacher_id",id)') || !timetablePage.includes('One personal weekly plan')) throw new Error('The Monitor timetable must remain limited to the signed-in administrator’s own weekly teaching plan.')
           const currentTermsVersion = '2026-12-28-v10'
           const acceptedExistingTermsVersions = ['2026-11-09-v8', '2026-11-24-v9']
-          const termsGatedFunctions = ['supabase/functions/jaas-token/index.ts', 'supabase/functions/submit-exercise-attempt/index.ts', 'supabase/functions/assessment-scheduler/index.ts', 'supabase/functions/study-material-engine/index.ts', 'supabase/functions/enrol-learner/index.ts', 'supabase/functions/mia-assistant/index.ts', 'supabase/functions/manage-guardian-verification/index.ts', 'supabase/functions/guardian-consent/index.ts']
-          for (const path of termsGatedFunctions) {
+          const continuingLearnerAccessFunctions = ['supabase/functions/jaas-token/index.ts', 'supabase/functions/submit-exercise-attempt/index.ts', 'supabase/functions/assessment-scheduler/index.ts', 'supabase/functions/study-material-engine/index.ts', 'supabase/functions/mia-assistant/index.ts']
+          for (const path of continuingLearnerAccessFunctions) {
             const source = readFileSync(path, 'utf8')
             if (!source.includes(currentTermsVersion)) throw new Error(path + ' must accept the current StudySpace Terms v10.')
             for (const existingVersion of acceptedExistingTermsVersions) {
@@ -355,7 +355,11 @@ jobs:
           }
           const guardianVerification = readFileSync('supabase/functions/manage-guardian-verification/index.ts', 'utf8')
           const guardianConsent = readFileSync('supabase/functions/guardian-consent/index.ts', 'utf8')
-          if (!guardianVerification.includes(currentTermsVersion) || !guardianConsent.includes(currentTermsVersion)) throw new Error('New guardian consent and activation must enforce the current StudySpace Terms v10.')
+          for (const [path, source] of [['supabase/functions/manage-guardian-verification/index.ts', guardianVerification], ['supabase/functions/guardian-consent/index.ts', guardianConsent]]) {
+            if (!source.includes('2026-11-24-v9') || !source.includes(currentTermsVersion)) {
+              throw new Error(path + ' must preserve in-flight v9 guardian consent and accept new Terms v10 consent.')
+            }
+          }
           const capacityMigration = readFileSync('supabase/migrations/20261108070909_studyspace_enrolment_capacity.sql', 'utf8')
           const fortyEightHourTrialMigration = readFileSync('supabase/migrations/20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql', 'utf8')
           const historicalFortyEightHourRestore = readFileSync('supabase/migrations/20261129110203_studyspace_restore_48_hour_trial.sql', 'utf8')

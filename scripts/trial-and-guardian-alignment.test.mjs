@@ -10,7 +10,7 @@ const guardianUi = read("src/components/GuardianVerificationPage.tsx");
 const subscriptions = read("src/components/SubscriptionsPage.tsx");
 const migration = read("supabase/migrations/20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql");
 const restoreMigration = read("supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql");
-const thirtyDayMigration = read("supabase/migrations/20261228150000_studyspace_30_day_trial_and_terms_v10.sql");
+const thirtyDayMigration = read("supabase/migrations/20261228151621_studyspace_30_day_trial_and_terms_v10.sql");
 
 test("new Monitor enrolments receive a full thirty-day trial and terms v10", () => {
   assert.match(enrolment, /TERMS_VERSION = "2026-12-28-v10"/);

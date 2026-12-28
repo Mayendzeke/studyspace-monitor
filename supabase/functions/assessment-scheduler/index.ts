@@ -101,7 +101,7 @@ function shuffle<T>(items:T[],seed:string):T[] {
 }
 function accessActive(profile:Record<string,unknown>) {
   const now=Date.now();
-  if(!profile.terms_accepted_at||profile.terms_version!=="2026-11-24-v9") return false;
+  if(!profile.terms_accepted_at||!["2026-11-09-v8","2026-11-24-v9","2026-12-28-v10"].includes(String(profile.terms_version||""))) return false;
   if(profile.subscription_tier) return Boolean(profile.subscription_expires_at&&Date.parse(String(profile.subscription_expires_at))>now);
   return Boolean(profile.trial_started_at&&profile.trial_expires_at&&Date.parse(String(profile.trial_started_at))<=now&&Date.parse(String(profile.trial_expires_at))>now);
 }

@@ -81,7 +81,7 @@ test("learner MIΛ remains separate from the administrator hybrid system", () =>
 
 test("new activations receive 720 hours while historical trial expiries remain unchanged", () => {
   const historical = readFileSync("supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql", "utf8");
-  const current = readFileSync("supabase/migrations/20261228150000_studyspace_30_day_trial_and_terms_v10.sql", "utf8");
+  const current = readFileSync("supabase/migrations/20261228151621_studyspace_30_day_trial_and_terms_v10.sql", "utf8");
   const subscriptions = readFileSync("src/components/SubscriptionsPage.tsx", "utf8");
   assert.ok(historical.includes("interval ''168 hours''"));
   assert.ok(historical.includes("interval ''48 hours''"));

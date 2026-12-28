@@ -21,7 +21,7 @@ type SubscriptionLearner = {
 type Filter = "all" | "active" | "expiring" | "expired" | "no-expiry";
 
 const COMPLIMENTARY_ACCESS_END = Date.parse("2027-02-01T00:00:00+02:00");
-const ACCEPTED_TERMS_VERSIONS = new Set(["2026-11-09-v8", "2026-11-24-v9"]);
+const ACCEPTED_TERMS_VERSIONS = new Set(["2026-11-09-v8", "2026-11-24-v9", "2026-12-28-v10"]);
 
 function eswatiniAge(dateOfBirth: string | null, now: number): number | null {
   if (!dateOfBirth) return null;
@@ -92,6 +92,9 @@ export default function SubscriptionsPage() {
     const isTrial = !item.subscription_tier && Boolean(item.trial_expires_at);
     const effectiveExpiry = item.subscription_tier ? item.subscription_expires_at : item.trial_expires_at;
     const days = effectiveExpiry ? remainingDays(effectiveExpiry, now) : null;
+    const trialDurationDays = isTrial && item.trial_started_at && item.trial_expires_at
+      ? Math.max(1, Math.round((Date.parse(item.trial_expires_at) - Date.parse(item.trial_started_at)) / 86400000))
+      : null;
     const accessDisabled = item.account_status !== "active";
     const age = eswatiniAge(item.date_of_birth, now);
     const currentTermsAccepted = Boolean(item.terms_accepted_at && item.terms_version && ACCEPTED_TERMS_VERSIONS.has(item.terms_version));
@@ -101,7 +104,7 @@ export default function SubscriptionsPage() {
     const expired = days !== null && days <= 0 && !promoAccess;
     const expiring = days !== null && days > 0 && days <= (isTrial ? 1 : 14) && !promoAccess;
     const accessBlocker = !item.date_of_birth ? "Date of birth required" : age !== null && age < 9 ? "Minimum age is 9" : !currentTermsAccepted ? "Current learner agreement required" : "Awaiting account activation";
-    const displayedTier = item.subscription_tier && timeLimitedAccessActive ? tierLabel(item.subscription_tier) : isTrial && timeLimitedAccessActive ? "7-day Free Trial" : promoAccess ? "Complimentary access" : "No active plan";
+    const displayedTier = item.subscription_tier && timeLimitedAccessActive ? tierLabel(item.subscription_tier) : isTrial && timeLimitedAccessActive ? (trialDurationDays ? trialDurationDays + "-day Free Trial" : "Free Trial") : promoAccess ? "Complimentary access" : "No active plan";
     return { ...item, days, expired, expiring, accessDisabled, effectiveExpiry, isTrial, displayedTier, promoAccess, accessBlocker, setupComplete };
   }), [learners, now, promotionWindowActive]);
 

@@ -79,14 +79,18 @@ test("learner MIΛ remains separate from the administrator hybrid system", () =>
   assert.ok(provider.includes("@cf/qwen/qwen3.8-27b"));
 });
 
-test("Monitor and learner apps use the agreed 168-hour future trial without resetting active expiries", () => {
-  const migration = readFileSync("supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql", "utf8");
-  assert.ok(migration.includes("interval ''168 hours''"));
-  assert.ok(migration.includes("interval ''48 hours''"));
-  assert.ok(!/UPDATE public\.profiles\s+SET trial_expires_at/i.test(migration));
-  assert.ok(readFileSync("src/components/SubscriptionsPage.tsx", "utf8").includes("7-day Free Trial"));
+test("new activations receive 720 hours while historical trial expiries remain unchanged", () => {
+  const historical = readFileSync("supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql", "utf8");
+  const current = readFileSync("supabase/migrations/20261228150000_studyspace_30_day_trial_and_terms_v10.sql", "utf8");
+  const subscriptions = readFileSync("src/components/SubscriptionsPage.tsx", "utf8");
+  assert.ok(historical.includes("interval ''168 hours''"));
+  assert.ok(historical.includes("interval ''48 hours''"));
+  assert.ok(current.includes("interval ''720 hours''"));
+  assert.ok(!/UPDATE public\\.profiles\\s+SET trial_expires_at/i.test(historical));
+  assert.ok(!/UPDATE public\\.profiles\\s+SET trial_expires_at/i.test(current));
+  assert.ok(subscriptions.includes("trialDurationDays"));
+  assert.ok(subscriptions.includes('trialDurationDays + "-day Free Trial"'));
 });
-
 test("Monitor keeps its official brand and account identity in the sidebar without a top toolbar", () => {
   const app = readFileSync("src/App.tsx", "utf8");
   assert.doesNotMatch(app, /<header className="topbar"/);

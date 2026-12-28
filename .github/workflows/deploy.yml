@@ -350,6 +350,7 @@ jobs:
             if (source.includes('2026-11-07-v1')) throw new Error(path + ' still contains a stale StudySpace terms-version check.')
           }
           const enrolment = readFileSync('supabase/functions/enrol-learner/index.ts', 'utf8')
+          const accountManagement = readFileSync('supabase/functions/manage-learner-account/index.ts', 'utf8')
           if (!enrolment.includes(currentTermsVersion) || !enrolment.includes('trialHours: 720') || !enrolment.includes('30-day free trial has started')) {
             throw new Error('New learner enrolment must record Terms v10 and start the agreed 720-hour free trial.')
           }
@@ -364,9 +365,13 @@ jobs:
           const fortyEightHourTrialMigration = readFileSync('supabase/migrations/20261125130930_20261124140242_studyspace_48_hour_trial_and_terms_v9.sql', 'utf8')
           const historicalFortyEightHourRestore = readFileSync('supabase/migrations/20261129110203_studyspace_restore_48_hour_trial.sql', 'utf8')
           const sevenDayTrialMigration = readFileSync('supabase/migrations/20261130194026_studyspace_restore_seven_day_trial.sql', 'utf8')
+          const thirtyDayTrialMigration = readFileSync('supabase/migrations/20261228150000_studyspace_30_day_trial_and_terms_v10.sql', 'utf8')
           if (!capacityMigration.includes("interval '48 hours'") || !fortyEightHourTrialMigration.includes("interval ''48 hours''") || !fortyEightHourTrialMigration.includes("trial_expires_at - interval ''24 hours''") || !historicalFortyEightHourRestore.includes("interval ''48 hours''") || !sevenDayTrialMigration.includes("interval ''48 hours''") || !sevenDayTrialMigration.includes("interval ''168 hours''") || /UPDATE public\.profiles\s+SET trial_expires_at/i.test(sevenDayTrialMigration)) throw new Error('Historical trial migrations remain auditable and the current policy restores 168 hours while preserving existing expiry timestamps.')
-          if (!fortyEightHourTrialMigration.includes('2026-11-24-v9')) throw new Error('The database migration must upgrade guardian and learner terms gates to v9.')
-          if (!enrolment.includes('complete_public_studyspace_enrolment')) throw new Error('Public learner enrolment must start its seven-day trial through the database transaction.')
+          if (!fortyEightHourTrialMigration.includes('2026-11-24-v9')) throw new Error('The historical database migration must retain the v9 terms rollout.')
+          if (!thirtyDayTrialMigration.includes("interval ''720 hours''") || !thirtyDayTrialMigration.includes('2026-12-28-v10') || /UPDATE public\\.profiles\\s+SET trial_expires_at/i.test(thirtyDayTrialMigration)) {
+            throw new Error('The new database migration must apply 720-hour trials under Terms v10 without resetting any existing learner expiry.')
+          }
+          if (!enrolment.includes('complete_public_studyspace_enrolment')) throw new Error('Public learner enrolment must start its thirty-day trial through the database transaction.')
           if (!enrolment.includes('complete_public_studyspace_enrolment') || !enrolment.includes('createStudentId') || !enrolment.includes('trialHours: 720') || !enrolment.includes('30-day free trial has started')) throw new Error('Public learner registration must create an automatic Student ID, record Terms v10 and start the agreed 720-hour trial.')
           if (!enrolment.includes('studyspace_enrolment_capacity_available')) throw new Error('Self-service registration must retain the server-side enrolment capacity control.')
           if (!accountManagement.includes('payment_transaction_reference') || !accountManagement.includes('already been used')) throw new Error('Subscription activation must audit and reject reused MTN MoMo transaction references.')

@@ -19,7 +19,7 @@ test("new Monitor enrolments receive a full thirty-day trial and terms v10", () 
 });
 
 test("in-person and guardian-link consent use the same current terms version", () => {
-  assert.match(guardianUi, /TERMS_VERSION = "2026-11-24-v9"/);
+  assert.match(guardianUi, /TERMS_VERSION = "2026-12-28-v10"/);
   assert.match(guardianAdmin, /2026-11-24-v9/);
   assert.match(guardianAdmin, /2026-12-28-v10/);
   assert.match(guardianConsent, /2026-11-24-v9/);

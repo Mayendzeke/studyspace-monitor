@@ -3,7 +3,7 @@ import { generateWithFallback, type ProviderMessage } from "./_shared/ai-provide
 import { recordAiProviderEvent } from "../_shared/ai-telemetry.ts";
 
 const allowedOrigin = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
-const CURRENT_TERMS_VERSION = "2026-11-24-v9";
+const ACCEPTED_TERMS_VERSIONS = new Set(["2026-11-09-v8", "2026-11-24-v9", "2026-12-28-v10"]);
 const cors = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -107,7 +107,7 @@ Deno.serve(async request=>{
     .eq("id",learnerId).maybeSingle();
   if(profileError||!profile||profile.role!=="learner"||profile.account_status!=="active")return json(403,{error:"Study materials are available to active learner accounts only."});
   if(localAge(String(profile.date_of_birth||""))<9)return json(403,{error:"Study materials are available only to learners aged 9 or older with a verified date of birth."});
-  if(!profile.terms_accepted_at||profile.terms_version!==CURRENT_TERMS_VERSION)return json(403,{error:"Please accept the current StudySpace terms before generating study materials."});
+  if(!profile.terms_accepted_at||!ACCEPTED_TERMS_VERSIONS.has(String(profile.terms_version || "")))return json(403,{error:"Please accept the current StudySpace terms before generating study materials."});
   const now=Date.now();
   if(profile.subscription_tier) {
     if(!profile.subscription_expires_at||new Date(profile.subscription_expires_at).getTime()<=now)return json(403,{error:"Your StudySpace subscription has expired."});

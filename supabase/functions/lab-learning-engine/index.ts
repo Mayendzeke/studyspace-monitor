@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { generateWithFallback, type ProviderMessage } from "./provider.ts";
 import { recordAiProviderEvent } from "../_shared/ai-telemetry.ts";
 const allowedOrigin = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
-const CURRENT_TERMS_VERSION = "2026-11-24-v9";
+const ACCEPTED_TERMS_VERSIONS = new Set(["2026-11-09-v8", "2026-11-24-v9", "2026-12-28-v10"]);
 const cors = {"Access-Control-Allow-Origin":allowedOrigin,"Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin"};
 function json(status:number,body:Record<string,unknown>){return new Response(JSON.stringify(body),{status,headers:cors});}
 function namedKey(variable:string):string|undefined{const raw=Deno.env.get(variable);if(!raw)return undefined;try{const value=JSON.parse(raw)?.default;return typeof value==="string"?value:undefined;}catch{return undefined;}}
@@ -40,7 +40,7 @@ Deno.serve(async request=>{
  const dob=typeof profile.date_of_birth==="string"?profile.date_of_birth:"",localParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Mbabane",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()),part=(k:string)=>Number(localParts.find(x=>x.type===k)?.value||0);
  const [by,bm,bd]=/^\d{4}-\d{2}-\d{2}$/.test(dob)?dob.split("-").map(Number):[0,0,0],birth=new Date(Date.UTC(by,bm-1,bd));let age=by?part("year")-by:-1;if(age>=0&&(part("month")<bm||(part("month")===bm&&part("day")<bd)))age--;
  if(!by||birth.getUTCFullYear()!==by||birth.getUTCMonth()!==bm-1||birth.getUTCDate()!==bd||age<9)return json(403,{error:"Lab learning is available only to learners aged 9 or older with a verified date of birth."});
- if(!profile.terms_accepted_at||profile.terms_version!==CURRENT_TERMS_VERSION)return json(403,{error:"Please accept the current StudySpace terms before generating Lab materials."});
+ if(!profile.terms_accepted_at||!ACCEPTED_TERMS_VERSIONS.has(String(profile.terms_version || "")))return json(403,{error:"Please accept the current StudySpace terms before generating Lab materials."});
  const now=Date.now();if(profile.subscription_tier){if(!profile.subscription_expires_at||new Date(profile.subscription_expires_at).getTime()<=now)return json(403,{error:"Your StudySpace subscription has expired. Renew access to continue generating materials."});}else{const started=profile.trial_started_at?new Date(profile.trial_started_at).getTime():NaN,expires=profile.trial_expires_at?new Date(profile.trial_expires_at).getTime():NaN;if(!Number.isFinite(started)||started>now||!Number.isFinite(expires)||expires<=now)return json(403,{error:"Your StudySpace trial has expired or is not active. Renew access to generate Lab materials."});}
  const [subjects,resourcesAssigned,exercisesAssigned]=await Promise.all([admin.from("student_subjects").select("name").eq("learner_id",learnerId).limit(40),admin.from("resource_assignments").select("resource_id").eq("learner_id",learnerId).limit(100),admin.from("exercise_assignments").select("exercise_set_id,available_at").eq("learner_id",learnerId).limit(100)]);
  if(subjects.error||resourcesAssigned.error||exercisesAssigned.error)return json(503,{error:"Your subject access could not be verified. Try again shortly."});

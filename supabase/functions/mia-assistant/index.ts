@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { generateWithFallback, type ProviderMessage } from "./provider.ts";
 
 const allowedOrigin = Deno.env.get("APP_ORIGIN") ?? "https://mayendzeke.github.io";
-const CURRENT_TERMS_VERSION = "2026-11-24-v9";
+const ACCEPTED_TERMS_VERSIONS = new Set(["2026-11-09-v8", "2026-11-24-v9", "2026-12-28-v10"]);
 const cors = {
   "Access-Control-Allow-Origin": allowedOrigin ?? "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -93,7 +93,7 @@ Deno.serve(async request => {
   if (!birthYear || birthCheck.getUTCFullYear() !== birthYear || birthCheck.getUTCMonth() !== birthMonth - 1 || birthCheck.getUTCDate() !== birthDay || verifiedAge < 9) {
     return json(403, { error: "MIΛ is available only to learners aged 9 or older with a verified date of birth on their StudySpace account." });
   }
-  if (!profile.terms_accepted_at || profile.terms_version !== CURRENT_TERMS_VERSION) return json(403, { error: "Please accept the current StudySpace terms before using MIΛ." });
+  if (!profile.terms_accepted_at || !ACCEPTED_TERMS_VERSIONS.has(String(profile.terms_version || ""))) return json(403, { error: "Please accept the current StudySpace terms before using MIΛ." });
   const now = Date.now();
   if (profile.subscription_tier) {
     if (!profile.subscription_expires_at || new Date(profile.subscription_expires_at).getTime() <= now) return json(403, { error: "Your StudySpace subscription has expired. Contact your administrator to renew access." });

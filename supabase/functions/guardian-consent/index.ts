@@ -132,7 +132,7 @@ Deno.serve(async request => {
         name: learner.preferred_name || learner.full_name,
       },
       expiresAt: invite.expires_at,
-      termsVersion: "2026-11-24-v9",
+      termsVersion: "2026-12-28-v10",
     });
   }
 
@@ -150,7 +150,7 @@ Deno.serve(async request => {
     if (relationship === "other" && (relationshipDetails.length < 2 || relationshipDetails.length > 100)) return json(400, { error: "Describe the relationship to the learner." });
     if (!/^\+?[0-9][0-9 ()-]{5,28}$/.test(guardianPhone)) return json(400, { error: "Enter a valid contact number." });
     if (!consent) return json(400, { error: "The parent or legal guardian must personally give consent before submitting this form." });
-    if (termsVersion !== "2026-11-24-v9") return json(400, { error: "The current StudySpace Terms and Conditions must be reviewed." });
+    if (!["2026-11-24-v9", "2026-12-28-v10"].includes(termsVersion)) return json(400, { error: "The current StudySpace Terms and Conditions must be reviewed." });
 
     const { data: submitted, error: submitError } = await admin.rpc("submit_studyspace_guardian_link_consent_v2", {
       p_token_hash: tokenHash,

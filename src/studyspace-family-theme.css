@@ -1,0 +1,364 @@
+/* Study Space family theme v1 — shared by Student and Monitor.
+   One material language: midnight navy, tactile 3D relief, inset work fields,
+   rounded surfaces, restrained glass and violet / mint brand accents. */
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ss-family-bg:#0A1931;
+  --ss-family-bg-raised:#142B49;
+  --ss-family-bg-raised-2:#102440;
+  --ss-family-field:#0C203B;
+  --ss-family-ink:#F3F6FC;
+  --ss-family-muted:#B5C4D9;
+  --ss-family-subtle:#8FA3C0;
+  --ss-family-violet:#A99AFB;
+  --ss-family-violet-strong:#927DF5;
+  --ss-family-mint:#70D7B6;
+  --ss-family-platinum:#D9D9D9;
+  --ss-family-border:rgba(217,225,239,.17);
+  --ss-family-border-strong:rgba(217,225,239,.25);
+  --ss-family-card:linear-gradient(145deg,#162F50 0%,#122846 56%,#0E213D 100%);
+  --ss-family-control:linear-gradient(145deg,#1A3659 0%,#102440 100%);
+  --ss-family-input:linear-gradient(145deg,#0B1D36 0%,#0E2340 100%);
+  --ss-family-shadow:0 16px 32px rgba(0,0,0,.29),0 4px 9px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.075),inset 0 -2px 3px rgba(0,0,0,.20);
+  --ss-family-shadow-hover:0 22px 40px rgba(0,0,0,.34),0 7px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 3px rgba(0,0,0,.20);
+  --ss-family-control-shadow:0 8px 17px rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 3px rgba(0,0,0,.18);
+  --ss-family-control-pressed:inset 3px 3px 8px rgba(0,0,0,.30),inset -2px -2px 6px rgba(255,255,255,.035),0 1px 2px rgba(0,0,0,.12);
+  --ss-family-inset:inset 4px 4px 10px rgba(0,0,0,.30),inset -2px -2px 7px rgba(255,255,255,.035),0 1px 0 rgba(255,255,255,.025);
+  --ss-family-radius-control:12px;
+  --ss-family-radius-card:19px;
+  --ss-family-radius-shell:23px;
+  --ss-depth-card:var(--ss-family-shadow);
+  --ss-depth-card-hover:var(--ss-family-shadow-hover);
+  --ss-depth-control:var(--ss-family-control-shadow);
+  --ss-depth-control-hover:var(--ss-family-control-shadow);
+  --ss-depth-pressed:var(--ss-family-control-pressed);
+  --ss-depth-inset:var(--ss-family-inset);
+  --ss-depth-rim:var(--ss-family-border);
+}
+
+/* The workspace canvas and app chrome use the same midnight foundation. */
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] #root{
+  background:var(--ss-family-bg);
+  color:var(--ss-family-ink);
+}
+:root[data-theme="dark"] .app-shell{
+  background:var(--ss-family-bg);
+  color:var(--ss-family-ink);
+}
+:root[data-theme="dark"] .app-shell .main-area{
+  background:transparent;
+  color:var(--ss-family-ink);
+}
+
+/* Raised navigation rails and glass kept to the chrome, never the reading canvas. */
+:root[data-theme="dark"] .app-shell :where(.sidebar){
+  background:linear-gradient(155deg,rgba(20,46,76,.98),rgba(8,23,44,.98))!important;
+  border-color:var(--ss-family-border)!important;
+  box-shadow:12px 0 32px rgba(0,0,0,.24),inset 1px 1px 0 rgba(255,255,255,.055),inset -1px -1px 0 rgba(0,0,0,.17)!important;
+}
+:root[data-theme="dark"] .app-shell :where(.topbar){
+  background:linear-gradient(145deg,rgba(23,49,80,.96),rgba(10,25,49,.94))!important;
+  border-color:var(--ss-family-border)!important;
+  box-shadow:0 12px 27px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.085),inset 0 -1px 0 rgba(0,0,0,.15)!important;
+  -webkit-backdrop-filter:blur(9px) saturate(1.15);
+  backdrop-filter:blur(9px) saturate(1.15);
+}
+:root[data-theme="dark"] .app-shell :where(.mobile-bottom-nav,.monitor-mobile-bottom-nav){
+  background:linear-gradient(145deg,#193657,#0B1D36)!important;
+  border-color:var(--ss-family-border-strong)!important;
+  box-shadow:0 16px 34px rgba(0,0,0,.37),inset 1px 1px 0 rgba(255,255,255,.09),inset -1px -2px 4px rgba(0,0,0,.2)!important;
+}
+
+/* One shared card treatment for dashboards, learning tools, records and settings. */
+:root[data-theme="dark"] .app-shell :where(
+  .panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+  .content-card,.dashboard-card,.metric-card,.glass-panel:not(.sidebar),
+  .focus-panel,.week-panel,.planner-panel,.progress-detail,.session-history,
+  .subject-section,.subject-card,.dashboard-shortcut-card,.task-card,.task-modal,
+  .profile-card,.profile-completion-card,.notification-panel,.notification-popover,
+  .notification-dropdown,.library-viewer,.study-pack-viewer,.reading-card,
+  .book-card,.library-book-card,.empty-state-card,.quick-action-card,
+  .assignment-card,.resource-card,.lab-card,.lesson-card,.course-card,
+  .assessment-card,.achievement-card,.friend-card,.leaderboard-card,
+  .security-card,.audit-card,.report-card,.analytics-card,.team-card,
+  .settings-section,.integration-card,.service-card,.status-card,
+  .operations-reliability-kpis>article,.education-directory-stats>article,
+  .operations-reliability-flow>div
+){
+  border:1px solid var(--ss-family-border);
+  border-radius:var(--ss-family-radius-card);
+  background:var(--ss-family-card);
+  box-shadow:var(--ss-family-shadow);
+}
+
+/* Secondary icon wells and compact raised surfaces share the same depth. */
+:root[data-theme="dark"] .app-shell :where(
+  .brand-mark,.workspace-avatar,.profile-avatar,.settings-symbol,.stat-icon,
+  .quick-icon,.large-empty-icon,.setup-banner-icon,.mia-message-avatar,
+  .student-appearance-symbol,.session-icon,.note-icon,.empty-icon
+){
+  border-color:rgba(217,225,239,.14);
+  box-shadow:0 9px 18px rgba(0,0,0,.28),inset 1px 1px 0 rgba(255,255,255,.09),inset -1px -2px 3px rgba(0,0,0,.20);
+}
+
+/* Navigation destinations sit in a shallow inset rail; the current tab is raised. */
+:root[data-theme="dark"] .app-shell .sidebar .nav-item{
+  border:1px solid rgba(217,225,239,.055);
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(27,53,84,.42),rgba(11,29,52,.48));
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.035),inset -1px -2px 3px rgba(0,0,0,.12);
+  color:#BDCAE0;
+}
+:root[data-theme="dark"] .app-shell .sidebar .nav-item:hover{
+  color:var(--ss-family-ink);
+  border-color:rgba(169,154,251,.22);
+  background:linear-gradient(145deg,rgba(37,61,96,.74),rgba(15,35,63,.82));
+}
+:root[data-theme="dark"] .app-shell .sidebar .nav-item.active,
+:root[data-theme="dark"] .app-shell .sidebar .nav-item[aria-current="page"]{
+  color:#F7F5FF!important;
+  border-color:rgba(169,154,251,.32)!important;
+  background:linear-gradient(145deg,rgba(68,68,117,.90),rgba(28,43,76,.98))!important;
+  box-shadow:0 8px 18px rgba(0,0,0,.23),inset 1px 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.18),inset 3px 0 0 var(--ss-family-violet)!important;
+}
+:root[data-theme="dark"] .app-shell .sidebar .nav-item.active svg,
+:root[data-theme="dark"] .app-shell .sidebar .nav-item[aria-current="page"] svg{
+  color:var(--ss-family-violet);
+}
+
+/* Raised actions, neutral buttons and icon controls use a common physical scale. */
+:root[data-theme="dark"] .app-shell :where(
+  .primary-button,.secondary-button,.icon-button,.subtle-button,.theme-switch,
+  .desktop-sidebar-toggle,.desktop-sidebar-reopen,.mobile-menu-button,
+  .topbar-brand-home,.student-notification-trigger,.mia-history-new,
+  .mia-header-new-chat,.mia-navigation-menu,.mia-sidebar-collapse,
+  .mia-history-toggle,.mia-chat-history-delete,.mia-quick-actions button,
+  .mia-attach-button,.mia-send-button,.mia-more-tools-toggle
+){
+  border-radius:var(--ss-family-radius-control);
+  box-shadow:var(--ss-family-control-shadow);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+:root[data-theme="dark"] .app-shell :where(.primary-button,.mia-send-button){
+  color:#101B35!important;
+  border:1px solid rgba(226,219,255,.44)!important;
+  background:linear-gradient(145deg,#B8ACFF 0%,#927DF5 100%)!important;
+  box-shadow:0 10px 21px rgba(76,58,168,.26),0 2px 4px rgba(0,0,0,.17),inset 1px 1px 0 rgba(255,255,255,.46),inset -1px -2px 3px rgba(48,35,120,.22)!important;
+  font-weight:750;
+}
+:root[data-theme="dark"] .app-shell :where(
+  .secondary-button,.icon-button,.subtle-button,.theme-switch,
+  .desktop-sidebar-toggle,.desktop-sidebar-reopen,.mobile-menu-button,
+  .topbar-brand-home,.student-notification-trigger,.mia-history-new,
+  .mia-header-new-chat,.mia-navigation-menu,.mia-sidebar-collapse,
+  .mia-history-toggle,.mia-chat-history-delete,.mia-quick-actions button,
+  .mia-attach-button,.mia-more-tools-toggle
+){
+  color:#EAF0FA;
+  border:1px solid var(--ss-family-border);
+  background:var(--ss-family-control);
+}
+:root[data-theme="dark"] .app-shell :where(.danger-button,.danger-action,.delete-button){
+  box-shadow:0 7px 15px rgba(0,0,0,.19),inset 0 1px 0 rgba(255,255,255,.055);
+}
+:root[data-theme="dark"] .app-shell :where(button[aria-pressed="true"],button[aria-selected="true"],[role="tab"][aria-selected="true"]){
+  border-color:rgba(169,154,251,.38);
+  box-shadow:0 6px 14px rgba(0,0,0,.22),inset 1px 1px 0 rgba(255,255,255,.12),inset 0 -2px 3px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] .app-shell :where(.primary-button,.secondary-button,.icon-button,.subtle-button,.desktop-sidebar-toggle,.desktop-sidebar-reopen,.mia-quick-actions button,.mia-history-new,.mia-send-button):active:not(:disabled){
+  transform:translateY(1px) scale(.985);
+  box-shadow:var(--ss-family-control-pressed)!important;
+}
+
+/* Recessed form fields: text, search, select, date and multiline controls. */
+:root[data-theme="dark"] .app-shell :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),
+  select,textarea,.search-box,.mia-history-search,.mia-chat-history-search,
+  .mia-compose,.mia-composer,.mia-guided-dialog
+){
+  color:var(--ss-family-ink);
+  border:1px solid rgba(217,225,239,.20);
+  border-radius:var(--ss-family-radius-control);
+  background:var(--ss-family-input);
+  box-shadow:var(--ss-family-inset);
+  caret-color:var(--ss-family-mint);
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+:root[data-theme="dark"] .app-shell :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),
+  select,textarea
+)::placeholder{
+  color:#9EB0C9;
+  opacity:1;
+}
+:root[data-theme="dark"] .app-shell :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),
+  select,textarea
+):focus{
+  outline:none;
+  border-color:rgba(169,154,251,.78);
+  box-shadow:0 0 0 3px rgba(169,154,251,.13),var(--ss-family-inset);
+}
+:root[data-theme="dark"] .app-shell :where(input[type="checkbox"],input[type="radio"],input[type="range"]){
+  accent-color:var(--ss-family-violet);
+}
+:root[data-theme="dark"] .app-shell .search-box input{
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+:root[data-theme="dark"] .app-shell :where(option){
+  background:#102343;
+  color:var(--ss-family-ink);
+}
+
+/* The Monitor sign-in / recovery screen follows the same app surface language. */
+:root[data-theme="dark"] .auth-screen{
+  min-height:100vh;
+  background:radial-gradient(ellipse at 50% 0%,rgba(146,125,245,.13),transparent 48%),var(--ss-family-bg);
+  color:var(--ss-family-ink);
+}
+:root[data-theme="dark"] .auth-card{
+  border:1px solid var(--ss-family-border);
+  border-radius:24px;
+  background:var(--ss-family-card);
+  box-shadow:0 22px 48px rgba(0,0,0,.34),inset 1px 1px 0 rgba(255,255,255,.08),inset -1px -2px 3px rgba(0,0,0,.18);
+}
+:root[data-theme="dark"] .auth-card :where(h1,strong,label){
+  color:var(--ss-family-ink);
+}
+:root[data-theme="dark"] .auth-card :where(p,.auth-footnote){
+  color:var(--ss-family-muted);
+}
+:root[data-theme="dark"] .auth-card .auth-lock-icon{
+  color:var(--ss-family-violet);
+  border:1px solid var(--ss-family-border);
+  border-radius:16px;
+  background:var(--ss-family-control);
+  box-shadow:var(--ss-family-control-shadow);
+}
+:root[data-theme="dark"] .auth-card :where(input,select,textarea){
+  color:var(--ss-family-ink);
+  border:1px solid rgba(217,225,239,.20);
+  border-radius:var(--ss-family-radius-control);
+  background:var(--ss-family-input);
+  box-shadow:var(--ss-family-inset);
+}
+:root[data-theme="dark"] .auth-card :where(input,select,textarea):focus{
+  outline:none;
+  border-color:rgba(169,154,251,.78);
+  box-shadow:0 0 0 3px rgba(169,154,251,.13),var(--ss-family-inset);
+}
+:root[data-theme="dark"] .auth-card .primary-button{
+  color:#101B35!important;
+  background:linear-gradient(145deg,#B8ACFF,#927DF5)!important;
+  border:1px solid rgba(226,219,255,.44)!important;
+  box-shadow:var(--ss-family-control-shadow)!important;
+}
+:root[data-theme="dark"] .auth-card .secondary-button{
+  color:var(--ss-family-ink);
+  background:var(--ss-family-control);
+  border:1px solid var(--ss-family-border);
+  box-shadow:var(--ss-family-control-shadow);
+}
+:root[data-theme="dark"] .auth-card .auth-link{
+  color:#D2C9FF;
+}
+
+/* MIΛ / Mia: same navy materials, while keeping message roles distinguishable. */
+:root[data-theme="dark"] .app-shell :where(
+  .mia-header,.mia-history-drawer,.mia-studio-shell,.mia-history-item,
+  .mia-prompt-card,.mia-featured-option,.mia-additional-option,
+  .mia-more-tools-toggle,.mia-attachment-preview,.mia-context-chip,
+  .mia-provider-banner,.mia-provider-health-panel,.mia-guided-dialog,
+  .mia-lesson-handoff
+){
+  border-color:var(--ss-family-border);
+  border-radius:var(--ss-family-radius-card);
+  box-shadow:var(--ss-family-shadow);
+}
+:root[data-theme="dark"] .app-shell :where(.mia-history-item.is-current,.mia-history-item[aria-current="page"]){
+  border-color:rgba(169,154,251,.45);
+  box-shadow:0 9px 20px rgba(0,0,0,.25),inset 3px 0 0 var(--ss-family-violet),inset 1px 1px 0 rgba(255,255,255,.09);
+}
+:root[data-theme="dark"] .app-shell :where(.mia-message-bubble,.mia-message-bubble-user,.mia-compose textarea,.mia-composer textarea){
+  border-radius:16px;
+}
+:root[data-theme="dark"] .app-shell :where(.mia-header,.mia-history-drawer){
+  background:linear-gradient(150deg,rgba(20,46,76,.97),rgba(8,23,44,.96));
+}
+
+/* Data tables, separators, chips and progress indicators receive consistent finish. */
+:root[data-theme="dark"] .app-shell :where(th){
+  color:#F3F6FC;
+  background:rgba(27,53,84,.76);
+  border-color:rgba(217,225,239,.14);
+}
+:root[data-theme="dark"] .app-shell :where(td){
+  border-color:rgba(217,225,239,.12);
+}
+:root[data-theme="dark"] .app-shell :where(.status-chip,.badge,.pill,.filter-chip,.nav-count,.notification-count,.connection-pill){
+  border:1px solid rgba(217,225,239,.14);
+  border-radius:999px;
+  box-shadow:0 3px 8px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.07);
+}
+:root[data-theme="dark"] .app-shell :where(.progress-track,.goal-track,.subject-progress>span){
+  border:1px solid rgba(217,225,239,.08);
+  box-shadow:var(--ss-family-inset);
+}
+:root[data-theme="dark"] .app-shell :where(.page-footer,.settings-divider,.task-row,.table-row){
+  border-color:rgba(217,225,239,.13);
+}
+:root[data-theme="dark"] .app-shell :where(button,a):focus-visible,
+:root[data-theme="dark"] .auth-screen :where(button,a,input,select,textarea):focus-visible{
+  outline:2px solid rgba(169,154,251,.94);
+  outline-offset:3px;
+}
+
+/* Keep the Study Space finish accessible and stable on touch and low-power devices. */
+@media(hover:hover) and (pointer:fine){
+  :root[data-theme="dark"] .app-shell :where(
+    .primary-button,.secondary-button,.icon-button,.subtle-button,
+    .desktop-sidebar-toggle,.desktop-sidebar-reopen,.mia-quick-actions button,
+    .mia-history-new,.mia-featured-option,.mia-additional-option
+  ):hover:not(:disabled){
+    transform:translateY(-2px);
+    box-shadow:var(--ss-family-shadow-hover)!important;
+  }
+  :root[data-theme="dark"] .app-shell :where(
+    .stat-card,.settings-card,.subject-card,.dashboard-shortcut-card,
+    .quick-action-card,.resource-card,.lab-card,.lesson-card,.course-card
+  ):hover{
+    border-color:rgba(169,154,251,.32);
+    box-shadow:var(--ss-family-shadow-hover);
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-theme="dark"] .app-shell :where(.topbar,.sidebar,.mobile-bottom-nav,.monitor-mobile-bottom-nav),
+  :root[data-theme="dark"] .auth-screen{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  :root[data-theme="dark"] .app-shell :where(button,.stat-card,.settings-card,.subject-card,.mia-history-item,.mia-prompt-card),
+  :root[data-theme="dark"] .auth-screen *{
+    transition:none!important;
+    animation:none!important;
+    transform:none!important;
+  }
+}
+@media(forced-colors:active){
+  .app-shell :where(.panel,.stat-card,.settings-card,.auth-card,.primary-button,.secondary-button),
+  .auth-screen .auth-card{
+    border:1px solid CanvasText!important;
+  }
+}
+@media print{
+  :root[data-theme="dark"] .app-shell :where(.panel,.stat-card,.settings-card){
+    box-shadow:none!important;
+    break-inside:avoid;
+  }
+}

@@ -73,7 +73,8 @@
 
 /* One shared card treatment for dashboards, learning tools, records and settings. */
 :root[data-theme="dark"] .app-shell :where(
-  .panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+  .panel,.card,.modal-card,.modal-content,.dialog-card,.drawer-panel,.popover-panel,
+  .content-panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
   .content-card,.dashboard-card,.metric-card,.glass-panel:not(.sidebar),
   .focus-panel,.week-panel,.planner-panel,.progress-detail,.session-history,
   .subject-section,.subject-card,.dashboard-shortcut-card,.task-card,.task-modal,
@@ -175,8 +176,7 @@
 /* Recessed form fields: text, search, select, date and multiline controls. */
 :root[data-theme="dark"] .app-shell :where(
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),
-  select,textarea,.search-box,.mia-history-search,.mia-chat-history-search,
-  .mia-compose,.mia-composer,.mia-guided-dialog
+  select,textarea,.search-box,.mia-history-search,.mia-chat-history-search
 ){
   color:var(--ss-family-ink);
   border:1px solid rgba(217,225,239,.20);

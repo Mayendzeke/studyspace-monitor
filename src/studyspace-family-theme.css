@@ -273,7 +273,7 @@
   .mia-prompt-card,.mia-featured-option,.mia-additional-option,
   .mia-more-tools-toggle,.mia-attachment-preview,.mia-context-chip,
   .mia-provider-banner,.mia-provider-health-panel,.mia-guided-dialog,
-  .mia-lesson-handoff
+  .mia-compose,.mia-composer,.mia-lesson-handoff
 ){
   border-color:var(--ss-family-border);
   border-radius:var(--ss-family-radius-card);

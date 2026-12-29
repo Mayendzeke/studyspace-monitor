@@ -34,6 +34,7 @@ test("shared theme preserves specialist surfaces and accessibility preferences",
   assert.match(css, /\.mia-message-bubble/);
   assert.match(css, /\.auth-card/);
   assert.match(css, /prefers-reduced-motion/);
+  assert.doesNotMatch(css, /@media\\(prefers-reduced-motion:reduce\\)\\s*\\{[\\s\\S]*?transform:none!important/);
   assert.match(css, /prefers-reduced-transparency/);
   assert.match(css, /forced-colors/);
   assert.match(css, /@media print/);

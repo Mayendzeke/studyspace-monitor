@@ -349,7 +349,6 @@
   :root[data-theme="dark"] .auth-screen *{
     transition:none!important;
     animation:none!important;
-    transform:none!important;
   }
 }
 @media(forced-colors:active){

@@ -26,6 +26,8 @@ test("shared theme covers raised panels, recessed fields and tactile controls", 
   assert.match(css, /\.primary-button/);
   assert.match(css, /\.secondary-button/);
   assert.match(css, /:focus/);
+  assert.match(css, /\.mia-history-toggle/);
+  assert.match(css, /:hover:not\(:disabled\)/);
 });
 
 test("shared theme preserves specialist surfaces and accessibility preferences", () => {

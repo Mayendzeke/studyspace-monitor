@@ -322,7 +322,9 @@
   :root[data-theme="dark"] .app-shell :where(
     .primary-button,.secondary-button,.icon-button,.subtle-button,
     .desktop-sidebar-toggle,.desktop-sidebar-reopen,.mia-quick-actions button,
-    .mia-history-new,.mia-featured-option,.mia-additional-option
+    .mia-history-new,.mia-history-toggle,.mia-header-new-chat,.mia-navigation-menu,
+    .mia-sidebar-collapse,.mia-chat-history-delete,.mia-attach-button,.mia-send-button,
+    .mia-more-tools-toggle,.mia-featured-option,.mia-additional-option
   ):hover:not(:disabled){
     transform:translateY(-2px);
     box-shadow:var(--ss-family-shadow-hover)!important;

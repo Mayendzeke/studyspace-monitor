@@ -10,30 +10,31 @@ const provider = read("supabase/functions/mia-monitor-assistant/provider.ts");
 const assistant = read("supabase/functions/mia-monitor-assistant/index.ts");
 
 test("Monitor MIΛ uses the shared graduate avatar instead of generic AI sparkles", () => {
-  assert.match(avatar, /mia-graduate-avatar\\.svg/);
-  assert.match(studio, /<MiaAvatar size=\\{36\\}/);
-  assert.match(studio, /<MiaAvatar size=\\{24\\}/);
-  assert.doesNotMatch(studio, /Sparkles|<Bot\\b/);
-  assert.match(app, /label === 'MIΛ' \\? <MiaAvatar size=\\{18\\} \\/>/);
-  assert.match(app, /item\\.page === 'MIΛ' \\? <MiaAvatar size=\\{20\\} \\/>/);
+  assert.ok(avatar.includes("mia-graduate-avatar.svg"));
+  assert.ok(studio.includes("<MiaAvatar size={36}/>"));
+  assert.ok(studio.includes("<MiaAvatar size={24}/>"));
+  assert.ok(!studio.includes("Sparkles"));
+  assert.ok(!studio.includes("<Bot"));
+  assert.ok(app.includes("label === 'MIΛ' ? <MiaAvatar size={18}/>"));
+  assert.ok(app.includes("item.page === 'MIΛ' ? <MiaAvatar size={20}/>"));
 });
 
 test("Monitor provider health reports the active Gemini model and actual provider result", () => {
-  assert.doesNotMatch(studio, /Gemini 2\\.5 Flash/);
-  assert.match(studio, /providerHealth\\.providers\\.gemini\\.model/);
-  assert.match(studio, /Live response verified/);
-  assert.match(studio, /Gemini did not complete this test/);
+  assert.ok(!studio.includes("Gemini 2.5 Flash"));
+  assert.ok(studio.includes("providerHealth.providers.gemini.model"));
+  assert.ok(studio.includes("Live response verified"));
+  assert.ok(studio.includes("Gemini did not complete this test"));
 });
 
 test("Monitor MIΛ can answer authorised platform operations questions", () => {
-  assert.match(assistant, /platform administration and technical operations/);
-  assert.match(assistant, /Supabase Edge Functions/);
-  assert.match(assistant, /Do not begin with a generic introduction/);
+  assert.ok(assistant.includes("platform administration and technical operations"));
+  assert.ok(assistant.includes("Supabase Edge Functions"));
+  assert.ok(assistant.includes("Do not begin with a generic introduction"));
 });
 
 test("Gemini retries temporary service failures with a bounded three-attempt policy", () => {
-  assert.match(provider, /const maxAttempts = 3/);
-  assert.match(provider, /\\[502, 503, 504\\]/);
-  assert.match(provider, /Math\\.pow\\(2, attempt\\)/);
-  assert.match(provider, /three bounded attempts/);
+  assert.ok(provider.includes("const maxAttempts = 3"));
+  assert.ok(provider.includes("[502, 503, 504]"));
+  assert.ok(provider.includes("Math.pow(2, attempt)"));
+  assert.ok(provider.includes("three bounded attempts"));
 });

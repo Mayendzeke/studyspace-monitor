@@ -265,7 +265,8 @@
     "20261220173754",
     "20261222050607",
     "20261222111322",
-    "20261228151621"
+    "20261228151621",
+    "20261230093100"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
@@ -285,7 +286,8 @@
     "20261220173754": "supabase/migrations/20261220173754_emis_source_mismatch_server_guard.sql",
     "20261222050607": "supabase/migrations/20261222050607_studyspace_backend_reliability_and_homework_worker.sql",
     "20261222111322": "supabase/migrations/20261222111322_studyspace_require_formal_book_reviews_for_approval.sql",
-    "20261228151621": "supabase/migrations/20261228151621_studyspace_30_day_trial_and_terms_v10.sql"
+    "20261228151621": "supabase/migrations/20261228151621_studyspace_30_day_trial_and_terms_v10.sql",
+    "20261230093100": "supabase/migrations/20261230093100_studyspace_careers_recruitment.sql"
   },
   "remoteUnmapped": [
     "20261216071547"

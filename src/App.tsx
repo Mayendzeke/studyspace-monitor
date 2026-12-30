@@ -42,7 +42,7 @@ import {
   Activity, ArrowUpRight, Award, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
   CheckCircle2, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
-  SlidersHorizontal, Users, X, KeyRound, Brain, Moon,
+  SlidersHorizontal, Users, X, KeyRound, Brain, Moon, Grid3X3,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
@@ -129,6 +129,7 @@ function App() {
   const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [installHelpOpen, setInstallHelpOpen] = useState(false)
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(false)
   const [isStandalone, setIsStandalone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
   const [adminAllowed, setAdminAllowed] = useState(false)
   const [isFounder, setIsFounder] = useState(false)
@@ -183,8 +184,8 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const captureInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent) }
-    const installed = () => { setInstallPrompt(null); setInstallHelpOpen(false) }
+    const captureInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); setInstallBannerDismissed(false) }
+    const installed = () => { setInstallPrompt(null); setInstallHelpOpen(false); setInstallBannerDismissed(true) }
     window.addEventListener('beforeinstallprompt', captureInstall)
     window.addEventListener('appinstalled', installed)
     return () => { window.removeEventListener('beforeinstallprompt', captureInstall); window.removeEventListener('appinstalled', installed) }
@@ -232,7 +233,8 @@ function App() {
     if (isStandalone || !installPrompt) { setInstallHelpOpen(true); return }
     await installPrompt.prompt()
     const choice = await installPrompt.userChoice
-    if (choice.outcome === 'accepted') setInstallPrompt(null)
+    setInstallPrompt(null)
+    if (choice.outcome === 'dismissed') setInstallBannerDismissed(true)
   }
 
   const theme: Theme = 'dark'
@@ -498,7 +500,7 @@ function App() {
   useEffect(() => {
     if (!mobileOpen) return
     const drawer = document.getElementById('monitor-navigation-drawer')
-    const trigger = document.querySelector<HTMLElement>('.monitor-mobile-bottom-nav [aria-controls="monitor-navigation-drawer"]')
+    const trigger = document.querySelector<HTMLElement>('.monitor-mobile-app-bar [aria-controls="monitor-navigation-drawer"]')
     const getFocusable = () => Array.from(drawer?.querySelectorAll<HTMLElement>(
       'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
     ) ?? []).filter(element => element.getAttribute('aria-hidden') !== 'true')
@@ -562,6 +564,20 @@ function App() {
   return (
     <div className={"app-shell"+(sidebarCollapsed?" app-shell-sidebar-collapsed":"")} data-theme={theme}>
       <ConnectionStatus />
+      <header className="monitor-mobile-app-bar" aria-label="Study Space Monitor mobile header">
+        <button type="button" className="monitor-mobile-home" onClick={() => navigate(isFounder ? 'Overview' : 'Operations Center')} aria-label="Study Space Monitor home">
+          <img src={import.meta.env.BASE_URL + "favicon.svg"} alt="" />
+          <span><strong>Study Space</strong><small>MONITOR</small></span>
+        </button>
+        <button type="button" className="monitor-mobile-sections" aria-label="All sections" title="All sections" aria-expanded={mobileOpen} aria-controls="monitor-navigation-drawer" onClick={() => setMobileOpen(value => !value)}>
+          <Grid3X3 size={20}/><span>All sections</span>
+        </button>
+      </header>
+      {installPrompt && !installBannerDismissed && <div className="mobile-install-banner" role="region" aria-label="Install Study Space Monitor">
+        <div className="mobile-install-copy"><strong>Install Monitor</strong><span>Keep your workspace one tap away.</span></div>
+        <button type="button" className="mobile-install-cta" onClick={() => void installMonitor()}>Install</button>
+        <button type="button" className="mobile-install-dismiss" aria-label="Dismiss install prompt" onClick={() => setInstallBannerDismissed(true)}><X size={17}/></button>
+      </div>}
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
       <aside id="monitor-navigation-drawer" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen ? true : undefined} aria-label="Monitor navigation" tabIndex={mobileOpen ? -1 : undefined} className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <div className="brand">
@@ -631,20 +647,18 @@ function App() {
           <footer className="platform-legal-footer">Study Space, a Λ Consortium company</footer>
         </div>
       </main>
-      <nav className="monitor-mobile-bottom-nav" aria-label="Monitor quick navigation" style={{gridTemplateColumns:isFounder?'repeat(5,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>
+      <nav className="monitor-mobile-bottom-nav" aria-label="Monitor primary navigation" style={{gridTemplateColumns:isFounder?'repeat(5,minmax(0,1fr))':'repeat(1,minmax(0,1fr))'}}>
         {(isFounder ? [
           {label:"Home",page:"Overview" as Page,icon:LayoutDashboard},
           {label:"Learners",page:"Learners" as Page,icon:Users},
           {label:"Today",page:"Today's Session" as Page,icon:CalendarDays},
-          {label:"Messages",page:"Messages" as Page,icon:MessageCircle},
+          {label:"MIΛ",page:"MIΛ" as Page,icon:Brain},
+          {label:"Profile",page:"Settings" as Page,icon:Settings},
         ] : [
           {label:"Operations",page:"Operations Center" as Page,icon:Activity},
         ]).map(item=><button type="button" key={item.label} className={"monitor-mobile-bottom-item"+(page===item.page?" active":"")} aria-current={page===item.page?"page":undefined} onClick={()=>navigate(item.page)}>
-          <item.icon size={18}/><span>{item.label}</span>
+          <item.icon size={20}/><span>{item.label}</span>
         </button>)}
-        <button type="button" className={"monitor-mobile-bottom-item"+(mobileOpen?" active":"")} aria-expanded={mobileOpen} aria-controls="monitor-navigation-drawer" onClick={()=>setMobileOpen(value=>!value)}>
-          <Menu size={18}/><span>More</span>
-        </button>
       </nav>
       {installHelpOpen && <div className="monitor-install-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setInstallHelpOpen(false) }}><section className="monitor-install-dialog" role="dialog" aria-modal="true" aria-labelledby="monitor-install-title"><header><div><span className="eyebrow">STUDYSPACE MONITOR</span><h2 id="monitor-install-title">{isStandalone ? 'Monitor is installed' : 'Install on your device'}</h2><p>{isStandalone ? 'This page is already running in its standalone app window. Your Monitor sign-in and MFA remain required.' : 'Use Monitor like an app, with its own icon and app window. Your administrator sign-in and MFA remain required.'}</p></div><button type="button" className="icon-button" onClick={() => setInstallHelpOpen(false)} aria-label="Close install instructions"><X size={18}/></button></header><div className="monitor-install-instructions"><article><strong>Android · Chrome</strong><p>On Android, open this exact Monitor address in Chrome, open the browser menu and choose <b>Install app</b>. Do not choose <b>Create shortcut</b>. When the menu only offers a shortcut, that browser/device is not offering a full standalone PWA install; try current Chrome or Samsung Internet on a supported device. The web app cannot turn a browser shortcut into a native Android package.</p></article><article><strong>Windows · Chrome or Edge</strong><p>Use the install icon in the address bar, or open the browser menu and choose <b>Install Studyspace Monitor</b>.</p></article><article><strong>iPhone / iPad · Safari</strong><p>Tap <b>Share</b>, choose <b>Add to Home Screen</b>, then confirm.</p></article><article><strong>Mac · Chrome or Safari</strong><p>In Chrome use <b>Install page as app</b>. In supported Safari versions, use <b>File → Add to Dock</b>.</p></article></div><footer><span>The app shell and Offline Workbench are available offline after the first successful visit. Learner records, uploads, notifications, publishing and MFA checks still require an internet connection.</span><button type="button" className="primary-button" onClick={() => setInstallHelpOpen(false)}>Got it</button></footer></section></div>}
     </div>

@@ -43,14 +43,18 @@ test("Monitor expanded and collapsed desktop layouts reclaim the correct sidebar
   assert.match(responsive, /@media \(min-width:761px\) and \(max-width:1100px\)/);
 });
 
-test("Monitor mobile uses a scrollable drawer, a compact More dock and safe-area spacing", () => {
-  assert.match(responsive, /width:min\(270px,76vw\)!important/);
+test("Monitor mobile uses an all-sections bottom sheet and five direct touch tabs", () => {
+  assert.ok(mobileNative.includes("max-height:min(82dvh,760px)"));
+  assert.ok(mobileNative.includes("inset:auto 0 0 0"));
+  assert.ok(mobileNative.includes("env(safe-area-inset-bottom)"));
+  assert.ok(mobileNative.includes("min-height:52px!important"));
+  assert.ok(familyTheme.includes("font-size:16px!important"));
   assert.match(responsive, /overflow-y:auto!important/);
-  assert.ok(responsive.includes("padding:0 0 calc(92px + env(safe-area-inset-bottom))!important"));
-  assert.match(responsive, /@media \(max-width:480px\)/);
-  assert.match(responsive, /@media \(max-width:360px\)/);
-  assert.match(mobile, /monitor-mobile-bottom-nav/);
-  assert.match(app, /<span>More<\/span>/);
+  assert.match(responsive, /@media \\(max-width:480px\\)/);
+  assert.match(responsive, /@media \\(max-width:360px\\)/);
+  assert.match(app, /className="monitor-mobile-app-bar"/);
+  assert.match(app, /className="monitor-mobile-sections"/);
+  assert.ok(!app.slice(app.indexOf('className="monitor-mobile-bottom-nav"'), app.indexOf("{installHelpOpen &&")).includes("<span>More</span>"));
 });
 
 test("Monitor content, data tables and controls cannot force a narrow viewport to overflow", () => {

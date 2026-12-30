@@ -55,3 +55,11 @@ test("all Monitor surfaces and embedded components stay sharp in every app theme
   assert.ok(css.includes(".app-shell :where(*)"));
   assert.ok(css.includes("backdrop-filter:none!important"));
 });
+
+
+test("Monitor keeps every app screen sharp while preserving the shared 3D material", () => {
+  assert.ok(css.includes(".app-shell :where(*)"));
+  assert.ok(css.includes("backdrop-filter:none!important"));
+  assert.ok(css.includes("ss-game-card::before"));
+  assert.ok(css.includes("background:var(--ss-family-card)!important"));
+});

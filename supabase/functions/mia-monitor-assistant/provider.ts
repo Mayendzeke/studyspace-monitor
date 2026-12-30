@@ -136,7 +136,8 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
   const requestBudgetMs = Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS)));
   const deadline = Date.now() + requestBudgetMs;
   let response: Response | null = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const maxAttempts = 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const remainingMs = Math.floor(deadline - Date.now());
     if (remainingMs < 1000) {
       throw new Error("Gemini did not finish within the " + Math.round(requestBudgetMs / 1000) + "-second generation budget. Nothing was saved; resume the batch to retry the first incomplete segment.");
@@ -146,22 +147,25 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
         ...requestInit,
         signal: AbortSignal.timeout(remainingMs),
       });
-      if (attempt === 1 || ![502, 503, 504].includes(received.status)) {
+      if (attempt === maxAttempts - 1 || ![502, 503, 504].includes(received.status)) {
         response = received;
         break;
       }
-      console.warn("[MIΛ Provider] Gemini returned a transient HTTP " + received.status + "; retrying once within the shared 115-second deadline.");
+      console.warn("[MIΛ Provider] Gemini returned transient HTTP " + received.status + " on attempt " + (attempt + 1) + "/" + maxAttempts + "; retrying with bounded backoff.");
       try { await received.body?.cancel(); } catch { /* Ignore an already-closed response body. */ }
     } catch (error) {
       if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
         throw new Error("Gemini did not finish within the " + Math.round(requestBudgetMs / 1000) + "-second generation budget. Nothing was saved; resume the batch to retry the first incomplete segment.");
       }
-      if (attempt === 1) throw new Error("Gemini could not be reached after one bounded retry.");
-      console.warn("[MIΛ Provider] Gemini network request failed; retrying once within the shared 115-second deadline.");
+      if (attempt === maxAttempts - 1) throw new Error("Gemini could not be reached after three bounded attempts.");
+      console.warn("[MIΛ Provider] Gemini network request failed on attempt " + (attempt + 1) + "/" + maxAttempts + "; retrying with bounded backoff.");
     }
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    if (attempt < maxAttempts - 1) {
+      const backoffMs = Math.min(4000, 1000 * Math.pow(2, attempt));
+      await new Promise(resolve => setTimeout(resolve, backoffMs));
+    }
   }
-  if (!response) throw new Error("Gemini did not return a response after one bounded retry.");
+  if (!response) throw new Error("Gemini did not return a response after three bounded attempts.");
   const responseText = await response.text();
   let payload: any = {};
   try { payload = JSON.parse(responseText); } catch { /* Keep the failure description generic. */ }

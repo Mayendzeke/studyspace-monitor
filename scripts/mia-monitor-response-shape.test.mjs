@@ -20,9 +20,10 @@ test("Monitor MIA uses Gemini response normalization with Gemma 4 fallback", () 
   assert.ok(provider.includes("ProviderSafetyError"), "Safety refusals must never fall through to another provider.");
 });
 
-test("Administrator MIA is restricted to educational purposes", () => {
-  assert.ok(source.includes("for educational purposes only"));
-  assert.ok(source.includes("not clearly educational, refuse briefly"));
+test("Administrator MIΛ supports both education and authorised platform operations", () => {
+  assert.ok(source.includes("platform administration and technical operations"));
+  assert.ok(source.includes("For education work"));
+  assert.ok(source.includes("Do not redirect a legitimate Study Space technical-operations question into lesson planning."));
 });
 
 

@@ -907,7 +907,7 @@ Deno.serve(async (request: Request) => {
     if (body.action === "healthcheck") {
       const generationStartedAt = Date.now();
       try {
-        const active = await generateWithFallback("Return exactly the text OK.", { maxTokens: 16, requestBudgetMs: 18_000 });
+        const active = await generateWithFallback("Return exactly the text OK.", { maxTokens: 16, lowThinking: true, requestBudgetMs: 18_000 });
         await recordProviderEvent("provider_healthcheck", generationStartedAt, active);
         return json(200, { success: true, verified: true, provider: active.provider, model: active.model, fallbackUsed: active.fallbackUsed, providerNotice: active.providerNotice, providers: getProviderStatus() });
       } catch (error) {

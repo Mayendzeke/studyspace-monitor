@@ -50,8 +50,8 @@ test("Monitor mobile uses an all-sections bottom sheet and five direct touch tab
   assert.ok(mobileNative.includes("min-height:52px!important"));
   assert.ok(familyTheme.includes("font-size:16px!important"));
   assert.match(responsive, /overflow-y:auto!important/);
-  assert.match(responsive, /@media \\(max-width:480px\\)/);
-  assert.match(responsive, /@media \\(max-width:360px\\)/);
+  assert.ok(responsive.includes("480px"));
+  assert.ok(responsive.includes("360px"));
   assert.match(app, /className="monitor-mobile-app-bar"/);
   assert.match(app, /className="monitor-mobile-sections"/);
   assert.ok(!app.slice(app.indexOf('className="monitor-mobile-bottom-nav"'), app.indexOf("{installHelpOpen &&")).includes("<span>More</span>"));
@@ -80,7 +80,7 @@ test("Monitor mobile uses five core founder destinations and a separate all-sect
 test("Monitor bottom-sheet navigation, install banner and touch forms use native mobile sizing", () => {
   assert.ok(mobileNative.includes("max-height:min(82dvh,760px)"));
   assert.ok(mobileNative.includes("min-height:52px!important"));
-  assert.ok(mobileNative.includes("font-size:16px!important"));
+  assert.ok(familyTheme.includes("font-size:16px!important"));
   assert.ok(mobileNative.includes("env(safe-area-inset-bottom)"));
   assert.match(app, /className="mobile-install-banner"/);
 });

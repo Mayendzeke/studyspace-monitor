@@ -437,3 +437,66 @@
 .learning-studio-orbit b{
   box-shadow:none!important;
 }
+
+
+/* Games use the same Study Space purple and navy instead of a rainbow of gradients. */
+:root[data-theme="dark"] .app-shell .main-area .ss-games-heading,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-play,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-sync{
+  color:var(--ss-family-ink)!important;
+  background:var(--ss-family-card)!important;
+  border:1px solid var(--ss-family-border)!important;
+  box-shadow:var(--ss-family-shadow)!important;
+}
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card::before,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card::after{
+  display:none!important;
+  content:none!important;
+  filter:none!important;
+}
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card-icon.ss-game-art{
+  color:#F3F6FC!important;
+  background:linear-gradient(145deg,#A99AFB,#927DF5)!important;
+  border:1px solid rgba(217,217,217,.24)!important;
+  box-shadow:var(--ss-family-control-shadow)!important;
+}
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card .ss-game-primary{
+  color:#101D36!important;
+  background:linear-gradient(145deg,#B8ACFF,#927DF5)!important;
+  border:1px solid rgba(217,217,239,.3)!important;
+  box-shadow:var(--ss-family-control-shadow)!important;
+}
+:root[data-theme="dark"] .app-shell .main-area :where([class*="ss-game-tone-"]){
+  color:#C6BCFF!important;
+  background:var(--ss-family-control)!important;
+  border-color:var(--ss-family-border)!important;
+}
+
+/* Remove the remaining non-functional haze from workspace chrome and hero art. */
+.app-shell .sidebar::after{
+  display:none!important;
+  content:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+.app-shell .main-area :where(.learning-studio-orbit,.solo-study-hero,.library-hero,.mia-flashcard.flipped){
+  background:var(--ss-family-card)!important;
+  border-color:var(--ss-family-border)!important;
+  box-shadow:var(--ss-family-shadow)!important;
+}
+.app-shell .main-area .learning-studio-orbit i,
+.app-shell .main-area .learning-studio-orbit b{
+  display:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+:root[data-theme="light"] body,
+:root[data-theme="light"] #root,
+:root[data-theme="light"] .app-shell,
+:root[data-theme="light"] .app-shell .main-area,
+.app-shell[data-theme="light"],
+.app-shell[data-theme="light"] .main-area{
+  background:#F4F0EC!important;
+  background-image:none!important;
+}

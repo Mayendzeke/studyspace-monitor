@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, CheckCircle2, FileText, GraduationCap, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, FileText, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type FilePayload = { name: string; type: string; base64: string };
@@ -143,7 +143,7 @@ export default function CareersPage() {
         </div>
       </div>
       <div className="careers-hero-card">
-        <span className="careers-hero-icon"><GraduationCap size={30}/></span>
+        <span className="careers-hero-icon"><img src="/studyspace-monitor/favicon.svg" alt="Study Space logo" /></span>
         <strong>Good people build better learning experiences.</strong>
         <p>Whether your background is teaching, technology, operations or customer care, tell us how you can contribute.</p>
         <a href="#apply">Explore roles <ArrowRight size={15}/></a>

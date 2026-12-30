@@ -437,3 +437,16 @@
 .learning-studio-orbit b{
   box-shadow:none!important;
 }
+
+
+/* Sidebar clarity override with enough specificity to beat legacy glass rules. */
+.app-shell .sidebar.glass-panel,
+.app-shell .sidebar.glass-panel *,
+.app-shell .sidebar.glass-panel::before,
+.app-shell .sidebar.glass-panel::after,
+.app-shell .sidebar.glass-panel *::before,
+.app-shell .sidebar.glass-panel *::after{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+}

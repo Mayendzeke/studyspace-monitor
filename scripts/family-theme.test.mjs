@@ -55,3 +55,12 @@ test("all Monitor surfaces and embedded components stay sharp in every app theme
   assert.ok(css.includes(".app-shell :where(*)"));
   assert.ok(css.includes("backdrop-filter:none!important"));
 });
+
+
+test("Monitor games and hero panels follow the restrained Study Space surface system", () => {
+  assert.ok(css.includes(".ss-game-card::before"));
+  assert.ok(css.includes("background:var(--ss-family-card)!important"));
+  assert.ok(css.includes(".app-shell .sidebar::after"));
+  assert.ok(css.includes(".learning-studio-orbit i"));
+  assert.ok(css.includes("background-image:none!important"));
+});

@@ -276,3 +276,12 @@
 
 /* Clean loading screen: keep the pencil-drawn mark, remove ambient glow. */
 .studyspace-splash-glow{display:none!important;filter:none!important;animation:none!important;}
+
+
+/* Loading uses the approved hand-drawn logo, without ambient glow layers. */
+.studyspace-splash .studyspace-splash-glow,
+.studyspace-splash .monitor-splash-glow{
+  display:none!important;
+  filter:none!important;
+  animation:none!important;
+}

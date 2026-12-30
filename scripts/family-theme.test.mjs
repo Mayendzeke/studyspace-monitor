@@ -53,5 +53,6 @@ test("shared app content stays crisp and does not rely on backdrop blur or decor
 
 test("all Monitor surfaces and embedded components stay sharp in every app theme", () => {
   assert.ok(css.includes(".app-shell :where(*)"));
+  assert.ok(css.includes(".app-shell .sidebar.glass-panel *"));
   assert.ok(css.includes("backdrop-filter:none!important"));
 });

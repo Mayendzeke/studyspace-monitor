@@ -130,7 +130,7 @@ async function callGemini(prompt: string, options: Required<GenerationOptions>):
   // Supabase Free permits 150s of Edge Function wall-clock execution.
   // Give the Gemini request at most 115s, leaving a buffer for DB checks,
   // structured-output validation and the audit response.
-  // One transient 502/503/504 or network retry shares this single deadline;
+  // Retry transient 502/503/504 responses and network failures up to three times with bounded backoff inside this single deadline;
   // quotas, auth, safety and content errors are never retried or paid-fallback.
   // The default path retains the 115-second generation budget; resumable chapter sections can request a smaller per-call budget.
   const requestBudgetMs = Math.max(10_000, Math.min(GEMINI_REQUEST_BUDGET_MS, Math.floor(options.requestBudgetMs ?? GEMINI_REQUEST_BUDGET_MS)));

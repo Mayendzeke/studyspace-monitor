@@ -41,7 +41,14 @@ async function encodeFile(file: File): Promise<FilePayload> {
   for (let offset = 0; offset < bytes.length; offset += chunk) {
     binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + chunk, bytes.length)));
   }
-  return { name: file.name, type: file.type || "application/octet-stream", base64: btoa(binary) };
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const mimeByExtension: Record<string, string> = {
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    txt: "text/plain",
+  };
+  return { name: file.name, type: file.type || mimeByExtension[extension] || "application/octet-stream", base64: btoa(binary) };
 }
 
 function FilePicker({ label, helper, file, required, onChange }: {

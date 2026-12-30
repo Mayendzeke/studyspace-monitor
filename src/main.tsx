@@ -11,6 +11,7 @@ import './depth-experience.css'
 import './responsive-shell-audit.css'
 import './splash-experience.css'
 import './studyspace-family-theme.css'
+import './mobile-native-experience.css'
 import { registerSW } from 'virtual:pwa-register'
 
 registerSW({ immediate: true })

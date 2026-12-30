@@ -505,3 +505,32 @@
   animation:none!important;
   background-image:none!important;
 }
+
+
+/* Remove the remaining non-functional haze from workspace chrome and hero art. */
+.app-shell .sidebar::after{
+  display:none!important;
+  content:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+.app-shell .main-area :where(.learning-studio-orbit,.solo-study-hero,.library-hero,.mia-flashcard.flipped){
+  background:var(--ss-family-card)!important;
+  border-color:var(--ss-family-border)!important;
+  box-shadow:var(--ss-family-shadow)!important;
+}
+.app-shell .main-area .learning-studio-orbit i,
+.app-shell .main-area .learning-studio-orbit b{
+  display:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+:root[data-theme="light"] body,
+:root[data-theme="light"] #root,
+:root[data-theme="light"] .app-shell,
+:root[data-theme="light"] .app-shell .main-area,
+.app-shell[data-theme="light"],
+.app-shell[data-theme="light"] .main-area{
+  background:#F4F0EC!important;
+  background-image:none!important;
+}

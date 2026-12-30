@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, BookOpen, CheckCircle2, FileText, GraduationCap, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
@@ -57,12 +57,13 @@ function FilePicker({ label, helper, file, required, onChange }: {
   label: string; helper: string; file: File | null; required?: boolean; onChange: (file: File | null) => void;
 }) {
   const inputId = required ? "careers-cv-upload" : "careers-qualification-upload";
+  const inputRef = useRef<HTMLInputElement>(null);
   return <div className="career-file-picker">
     <label className="career-file-label" htmlFor={inputId}><FileText size={17}/><strong>{label}{required ? " *" : ""}</strong></label>
-    <input id={inputId} type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+    <input ref={inputRef} id={inputId} type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
       required={required} onChange={event => onChange(event.target.files?.[0] ?? null)}/>
     <span className="career-file-helper">{file ? file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB" : helper}</span>
-    {file && <button type="button" className="career-file-remove" onClick={() => onChange(null)}>Remove</button>}
+    {file && <button type="button" className="career-file-remove" onClick={() => { if (inputRef.current) inputRef.current.value = ""; onChange(null); }}>Remove</button>}
   </div>;
 }
 

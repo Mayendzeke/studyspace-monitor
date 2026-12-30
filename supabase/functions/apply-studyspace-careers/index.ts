@@ -15,7 +15,7 @@ function getNamedKey(variable: string): string | undefined {
 const secretKey = () => getNamedKey("SUPABASE_SECRET_KEYS") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const allowedOrigin = Deno.env.get("APP_ORIGIN") ?? "";
 const bucket = "studyspace-recruitment";
-const MAX_BODY_BYTES = 11 * 1024 * 1024;
+const MAX_BODY_BYTES = 14 * 1024 * 1024;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 const positions: Record<string, string> = {

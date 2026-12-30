@@ -125,8 +125,8 @@ export default function CareersPage() {
   return <main className="careers-page">
     <header className="careers-topbar">
       <a className="careers-brand" href="/studyspace-monitor/">
-        <span className="careers-brand-mark"><GraduationCap size={22}/></span>
-        <span><strong>STUDY SPACE</strong><small>CAREERS · A Λ CONSORTIUM COMPANY</small></span>
+        <span className="careers-brand-mark"><img src="/studyspace-monitor/favicon.svg" alt="" /></span>
+        <span><strong>Study Space</strong><small>CAREERS · A Λ CONSORTIUM COMPANY</small></span>
       </a>
       <a className="careers-monitor-link" href="/studyspace-monitor/">Monitor sign in <ArrowRight size={15}/></a>
     </header>
@@ -231,7 +231,7 @@ export default function CareersPage() {
     </section>
 
     <footer className="careers-footer">
-      <a className="careers-brand" href="/studyspace-monitor/"><span className="careers-brand-mark"><GraduationCap size={19}/></span><span><strong>STUDY SPACE</strong><small>A Λ CONSORTIUM COMPANY</small></span></a>
+      <a className="careers-brand" href="/studyspace-monitor/"><span className="careers-brand-mark"><img src="/studyspace-monitor/favicon.svg" alt="" /></span><span><strong>Study Space</strong><small>A Λ CONSORTIUM COMPANY</small></span></a>
       <span>© {new Date().getFullYear()} Study Space. Education with purpose.</span>
     </footer>
   </main>;

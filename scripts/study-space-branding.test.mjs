@@ -71,3 +71,11 @@ test("Careers file picker clears the native input before allowing a replacement 
   assert.ok(careers.includes('inputRef.current.value = ""'));
   assert.ok(careers.includes("onChange(null)"));
 });
+
+
+test("Careers header, hero card and footer render the exact same crisp official logo", () => {
+  assert.equal(careers.split('src="/studyspace-monitor/favicon.svg"').length - 1, 3);
+  assert.match(careersCss, /\.careers-brand-mark img\{[^}]*box-shadow:none!important/);
+  assert.match(careersCss, /\.careers-hero-icon img\{[^}]*box-shadow:none!important/);
+  assert.match(careersCss, /\.careers-hero-icon\{display:block;width:40px;height:40px/);
+});

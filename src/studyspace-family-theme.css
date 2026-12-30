@@ -363,3 +363,77 @@
     break-inside:avoid;
   }
 }
+
+
+/* 30 December 2026 clarity pass.
+   Keep tactile depth, but never blur the learner's working content. */
+:root[data-theme="dark"]{
+  --ss-glass-blur:0px;
+  --ss-family-shadow:0 10px 22px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);
+  --ss-family-shadow-hover:0 13px 26px rgba(0,0,0,.27),inset 0 1px 0 rgba(255,255,255,.04);
+  --ss-family-control-shadow:0 6px 12px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.045);
+  --ss-family-inset:inset 3px 3px 7px rgba(0,0,0,.24),inset -1px -1px 3px rgba(255,255,255,.02);
+  --ss-depth-card:var(--ss-family-shadow);
+  --ss-depth-card-hover:var(--ss-family-shadow-hover);
+  --ss-depth-control:var(--ss-family-control-shadow);
+  --ss-depth-control-hover:var(--ss-family-control-shadow);
+  --ss-depth-inset:var(--ss-family-inset);
+  --raised:var(--ss-family-shadow);
+  --raised-small:var(--ss-family-control-shadow);
+  --inset:var(--ss-family-inset);
+}
+
+/* Page content, dialogs and embedded workspaces remain fully legible.
+   Glass is expressed through colour and surface layering, not backdrop blur. */
+:root[data-theme="dark"] .app-shell .main-area,
+:root[data-theme="dark"] .app-shell .main-area :where(*){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+
+/* Remove animated ambient haze from splash screens; retain the logo drawing. */
+.studyspace-splash .studyspace-splash-glow,
+.monitor-splash .monitor-splash-glow{
+  display:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+
+/* Keep the approved 3D feel quiet: no animated shimmer or decorative sparkle. */
+:root[data-theme="dark"] .app-shell :where(.ambient,.splash-glow,.monitor-splash-glow,.studyspace-splash-glow){
+  filter:none!important;
+  animation:none!important;
+}
+
+
+/* Final clarity enforcement across every Study Space workspace theme.
+   No page or embedded component may blur the user's actual working content. */
+.app-shell :where(*){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+
+/* Remove only ambient and ornamental haze; keep focus, status and modal dimming. */
+.app-shell :where(.ss-game-card)::before,
+.app-shell :where(.ss-game-card)::after,
+.app-shell :where(.studyspace-splash-glow,.monitor-splash-glow){
+  display:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+
+
+/* Clean identity and sign-in surfaces: no ambient blurred colour layers. */
+.onboarding-glow,
+.splash-glow,
+.student-access-glow,
+.studyspace-splash-glow,
+.monitor-splash-glow{
+  display:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+.learning-studio-orbit i,
+.learning-studio-orbit b{
+  box-shadow:none!important;
+}

@@ -39,3 +39,19 @@ test("shared theme preserves specialist surfaces and accessibility preferences",
   assert.match(css, /forced-colors/);
   assert.match(css, /@media print/);
 });
+
+
+test("shared app content stays crisp and does not rely on backdrop blur or decorative shimmer", () => {
+  assert.ok(css.includes(".app-shell .main-area :where(*)"));
+  assert.ok(css.includes("backdrop-filter:none!important"));
+  assert.ok(css.includes(".studyspace-splash-glow"));
+  assert.ok(css.includes(".student-access-glow"));
+  assert.match(css, /--ss-glass-blur:0px/);
+  assert.match(css, /--ss-family-shadow-hover:0 13px 26px/);
+});
+
+
+test("all Monitor surfaces and embedded components stay sharp in every app theme", () => {
+  assert.ok(css.includes(".app-shell :where(*)"));
+  assert.ok(css.includes("backdrop-filter:none!important"));
+});

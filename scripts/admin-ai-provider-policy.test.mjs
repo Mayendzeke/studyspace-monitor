@@ -30,7 +30,8 @@ for (const name of adminFunctions) {
     } else {
       assert.ok(provider.includes("AbortSignal.timeout(60000)"));
     }
-    assert.ok(provider.includes("AbortSignal.timeout(45000)"));
+    assert.ok(provider.includes("AbortSignal.timeout(backupTimeoutMs)"));
+    assert.ok(provider.includes("Math.min(45_000, Math.floor(options.requestBudgetMs))"));
     assert.ok(!provider.includes("backup: \"Disabled\""));
     assert.ok(!provider.includes("No paid AI fallback is enabled"));
   });

@@ -130,7 +130,7 @@ function App() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
   const [installHelpOpen, setInstallHelpOpen] = useState(false)
   const [installBannerDismissed, setInstallBannerDismissed] = useState(false)
-  const [isStandalone, setIsStandalone] = useState(() => typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches)
+  const [isStandalone, setIsStandalone] = useState(() => typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)))
   const [adminAllowed, setAdminAllowed] = useState(false)
   const [isFounder, setIsFounder] = useState(false)
   const [founderCheckComplete, setFounderCheckComplete] = useState(false)
@@ -185,7 +185,7 @@ function App() {
 
   useEffect(() => {
     const captureInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); setInstallBannerDismissed(false) }
-    const installed = () => { setInstallPrompt(null); setInstallHelpOpen(false); setInstallBannerDismissed(true) }
+    const installed = () => { setInstallPrompt(null); setInstallHelpOpen(false); setInstallBannerDismissed(true); setIsStandalone(true) }
     window.addEventListener('beforeinstallprompt', captureInstall)
     window.addEventListener('appinstalled', installed)
     return () => { window.removeEventListener('beforeinstallprompt', captureInstall); window.removeEventListener('appinstalled', installed) }
@@ -234,6 +234,7 @@ function App() {
     await installPrompt.prompt()
     const choice = await installPrompt.userChoice
     setInstallPrompt(null)
+    if (choice.outcome === 'accepted') setIsStandalone(true)
     if (choice.outcome === 'dismissed') setInstallBannerDismissed(true)
   }
 
@@ -573,9 +574,9 @@ function App() {
           <Grid3X3 size={20}/><span>All sections</span>
         </button>
       </header>
-      {installPrompt && !installBannerDismissed && <div className="mobile-install-banner" role="region" aria-label="Install Study Space Monitor">
-        <div className="mobile-install-copy"><strong>Install Monitor</strong><span>Keep your workspace one tap away.</span></div>
-        <button type="button" className="mobile-install-cta" onClick={() => void installMonitor()}>Install</button>
+      {!isStandalone && !installBannerDismissed && <div className="mobile-install-banner" role="region" aria-label="Install Study Space Monitor">
+        <div className="mobile-install-copy"><strong>Install Monitor</strong><span>Keep your workspace in its own app window.</span></div>
+        <button type="button" className="mobile-install-cta" onClick={() => void installMonitor()}>{installPrompt ? "Install" : "Steps"}</button>
         <button type="button" className="mobile-install-dismiss" aria-label="Dismiss install prompt" onClick={() => setInstallBannerDismissed(true)}><X size={17}/></button>
       </div>}
       {mobileOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}

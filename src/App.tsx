@@ -42,7 +42,7 @@ import {
   Activity, ArrowUpRight, Award, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
   CheckCircle2, GraduationCap, LayoutDashboard,
   LockKeyhole, Menu, Plus, Settings, ShieldCheck,
-  SlidersHorizontal, Users, X, KeyRound, Sparkles, Brain, Moon,
+  SlidersHorizontal, Users, X, KeyRound, Brain, Moon,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'
 
@@ -68,7 +68,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Education directory', icon: Building2 },
   { label: 'Timetable', icon: CalendarDays },
   { label: 'Academic progress', icon: Activity },
-  { label: 'Learning engagement', icon: Sparkles },
+  { label: 'Learning engagement', icon: Activity },
   { label: 'Student activity', icon: ClipboardList },
   { label: 'Messages', icon: MessageCircle },
   { label: 'MIΛ', icon: Brain },
@@ -365,7 +365,7 @@ function App() {
     }).catch(() => {
       if (!alive) return
       clearVerifiedMonitorOfflineIdentity()
-      setAuthError('Your Monitor role could not be resolved. Refresh the page to retry; access has not been elevated.')
+      setAuthError('We could not confirm your Monitor role. Refresh the page and try again. Your access has not changed.')
       setFounderCheckComplete(true)
     })
     return () => { alive = false }
@@ -1021,7 +1021,7 @@ function AcademicProgressPage() {
               {assessmentRecords.length?assessmentRecords.map(x=><article key={x.id}><div><strong>{x.title}</strong><span>{x.result_type||'Assessment'} · {x.subject_name} · {x.submitted_at?new Date(x.submitted_at).toLocaleDateString():'Date not recorded'}</span>{x.teacher_feedback&&<small>Feedback: {x.teacher_feedback}</small>}</div><b>{x.total_points?Math.round(x.score/x.total_points*100)+'%':'Awaiting score'}</b></article>):<p>No past test records yet.</p>}
             </div>
             <div className="monitor-record-mia">
-              <strong><Sparkles size={15}/> MIΛ learning observations</strong>
+              <strong><Brain size={15}/> MIΛ learning observations</strong>
               <div className="monitor-record-mia-grid">
                 <article><b>Strengths</b>{arrayText(learningMemory?.strengths).length?<ul>{arrayText(learningMemory?.strengths).map((x,i)=><li key={i}>{x}</li>)}</ul>:<p>No strengths have been recorded yet.</p>}</article>
                 <article><b>Areas to focus on</b>{arrayText(learningMemory?.difficulties).length?<ul>{arrayText(learningMemory?.difficulties).map((x,i)=><li key={i}>{x}</li>)}</ul>:<p>No focus areas have been recorded yet.</p>}</article>
@@ -1079,7 +1079,7 @@ function Overview({ navigate, supabaseConfigured }: { navigate: (page: Page) => 
     <>
       <div className="welcome-row">
         <div>
-          <div className="eyebrow"><Sparkles size={14} /> STUDY SPACE MONITOR · COMMAND CENTER</div>
+          <div className="eyebrow"><LayoutDashboard size={14} /> STUDY SPACE MONITOR · OVERVIEW</div>
           <h1>Operations <span>at a glance.</span></h1>
           <p className="page-subtitle">A unified control workspace for learner operations, academic delivery, content governance and institutional activity.</p>
         </div>

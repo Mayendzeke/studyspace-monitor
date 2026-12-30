@@ -6,6 +6,8 @@ const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
 const responsive = readFileSync(new URL("../src/responsive-shell-audit.css", import.meta.url), "utf8");
 const mobile = readFileSync(new URL("../src/mobile-experience-polish.css", import.meta.url), "utf8");
+const mobileNative = readFileSync(new URL("../src/mobile-native-experience.css", import.meta.url), "utf8");
+const familyTheme = readFileSync(new URL("../src/studyspace-family-theme.css", import.meta.url), "utf8");
 
 test("Monitor has no main-area toolbar at any viewport and has one sidebar brand", () => {
   assert.doesNotMatch(app, /<header className="topbar"/);
@@ -41,14 +43,18 @@ test("Monitor expanded and collapsed desktop layouts reclaim the correct sidebar
   assert.match(responsive, /@media \(min-width:761px\) and \(max-width:1100px\)/);
 });
 
-test("Monitor mobile uses a scrollable drawer, a compact More dock and safe-area spacing", () => {
-  assert.match(responsive, /width:min\(270px,76vw\)!important/);
+test("Monitor mobile uses an all-sections bottom sheet and five direct touch tabs", () => {
+  assert.ok(mobileNative.includes("max-height:min(82dvh,760px)"));
+  assert.ok(mobileNative.includes("inset:auto 0 0 0"));
+  assert.ok(mobileNative.includes("env(safe-area-inset-bottom)"));
+  assert.ok(mobileNative.includes("min-height:52px!important"));
+  assert.ok(familyTheme.includes("font-size:16px!important"));
   assert.match(responsive, /overflow-y:auto!important/);
-  assert.ok(responsive.includes("padding:0 0 calc(92px + env(safe-area-inset-bottom))!important"));
-  assert.match(responsive, /@media \(max-width:480px\)/);
-  assert.match(responsive, /@media \(max-width:360px\)/);
-  assert.match(mobile, /monitor-mobile-bottom-nav/);
-  assert.match(app, /<span>More<\/span>/);
+  assert.ok(responsive.includes("480px"));
+  assert.ok(responsive.includes("360px"));
+  assert.match(app, /className="monitor-mobile-app-bar"/);
+  assert.match(app, /className="monitor-mobile-sections"/);
+  assert.ok(!app.slice(app.indexOf('className="monitor-mobile-bottom-nav"'), app.indexOf("{installHelpOpen &&")).includes("<span>More</span>"));
 });
 
 test("Monitor content, data tables and controls cannot force a narrow viewport to overflow", () => {
@@ -58,4 +64,30 @@ test("Monitor content, data tables and controls cannot force a narrow viewport t
   assert.match(responsive, /max-width:100%/);
   assert.match(responsive, /min-width:280px/);
   assert.match(responsive, /prefers-reduced-motion:reduce/);
+});
+
+
+test("Monitor mobile uses five core founder destinations and a separate all-sections sheet", () => {
+  assert.match(app, /label:"Home",page:"Overview"/);
+  assert.match(app, /label:"Learners",page:"Learners"/);
+  assert.match(app, /label:"Today",page:"Today's Session"/);
+  assert.match(app, /label:"MIΛ",page:"MIΛ"/);
+  assert.match(app, /label:"Profile",page:"Settings"/);
+  assert.match(app, /className="monitor-mobile-app-bar"/);
+  assert.match(app, /className="monitor-mobile-sections"/);
+  assert.ok(!app.slice(app.indexOf('className="monitor-mobile-bottom-nav"'), app.indexOf("{installHelpOpen &&")).includes("<span>More</span>"));
+});
+test("Monitor bottom-sheet navigation, install banner and touch forms use native mobile sizing", () => {
+  assert.ok(mobileNative.includes("max-height:min(82dvh,760px)"));
+  assert.ok(mobileNative.includes("min-height:52px!important"));
+  assert.ok(familyTheme.includes("font-size:16px!important"));
+  assert.ok(mobileNative.includes("env(safe-area-inset-bottom)"));
+  assert.match(app, /className="mobile-install-banner"/);
+  assert.ok(app.includes("!isStandalone && !installBannerDismissed"));
+  assert.ok(app.includes('installPrompt ? "Install" : "Steps"'));
+});
+test("Monitor shared material does not blur the mobile workspace", () => {
+  assert.ok(familyTheme.includes("backdrop-filter:none;"));
+  assert.ok(familyTheme.includes("html body #root .app-shell :where(*)"));
+  assert.ok(mobileNative.includes("backdrop-filter:none!important"));
 });

@@ -62,8 +62,8 @@
   background:linear-gradient(145deg,rgba(23,49,80,.96),rgba(10,25,49,.94))!important;
   border-color:var(--ss-family-border)!important;
   box-shadow:0 12px 27px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.085),inset 0 -1px 0 rgba(0,0,0,.15)!important;
-  -webkit-backdrop-filter:blur(9px) saturate(1.15);
-  backdrop-filter:blur(9px) saturate(1.15);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
 }
 :root[data-theme="dark"] .app-shell :where(.mobile-bottom-nav,.monitor-mobile-bottom-nav){
   background:linear-gradient(145deg,#193657,#0B1D36)!important;
@@ -572,4 +572,25 @@
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
   filter:none!important;
+}
+
+
+/* Final native surface policy: legacy glass effects never soften working content. */
+html body #root .app-shell :where(*),
+html body #root .app-shell :where(*::before,*::after){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html body #root .app-shell :where(.glass-panel,.panel,.mobile-bottom-nav,.monitor-mobile-bottom-nav,.mobile-scrim),
+html body #root .app-shell :where(.glass-panel::before,.glass-panel::after,.panel::before,.panel::after){
+  filter:none!important;
+}
+@media(max-width:760px){
+  html,body,#root{min-height:100dvh!important;height:auto!important}
+  html body #root .app-shell{min-height:100dvh!important;height:auto!important}
+  html body #root .app-shell :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea){
+    min-height:44px!important;
+    font-size:16px!important;
+    line-height:1.4!important;
+  }
 }

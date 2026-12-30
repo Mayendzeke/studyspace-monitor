@@ -7,10 +7,11 @@ const entry = readFileSync("src/main.tsx", "utf8");
 
 test("Monitor loads the shared family theme after its established visual layers", () => {
   const imports = [...entry.matchAll(/import ["']\.\/([^"']+\.css)["']/g)].map(match => match[1]);
-  assert.equal(imports.at(-4), "depth-experience.css");
-  assert.equal(imports.at(-3), "responsive-shell-audit.css");
-  assert.equal(imports.at(-2), "splash-experience.css");
-  assert.equal(imports.at(-1), "studyspace-family-theme.css");
+  assert.equal(imports.at(-5), "depth-experience.css");
+  assert.equal(imports.at(-4), "responsive-shell-audit.css");
+  assert.equal(imports.at(-3), "splash-experience.css");
+  assert.equal(imports.at(-2), "studyspace-family-theme.css");
+  assert.equal(imports.at(-1), "mobile-native-experience.css");
   assert.match(source, /:root\[data-theme="dark"\]/);
   assert.match(source, /:root\[data-theme="light"\]/);
   assert.match(source, /--ss-depth-card:/);

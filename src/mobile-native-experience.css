@@ -1,3 +1,9 @@
+/* These elements are mobile chrome only. Keep them out of desktop layout. */
+.monitor-mobile-app-bar,
+.mobile-install-banner{
+  display:none!important;
+}
+
 /* Study Space Monitor — native mobile workspace. */
 @media(max-width:760px){
   .app-shell>.monitor-mobile-app-bar{

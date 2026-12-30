@@ -91,3 +91,9 @@ test("Monitor shared material does not blur the mobile workspace", () => {
   assert.ok(familyTheme.includes("html body #root .app-shell :where(*)"));
   assert.ok(mobileNative.includes("backdrop-filter:none!important"));
 });
+
+test("mobile-only header and install banner stay hidden on desktop", () => {
+  assert.match(mobileNative, /^\/\* These elements are mobile chrome only[\s\S]*?\.monitor-mobile-app-bar,\s*\.mobile-install-banner\s*\{\s*display:none!important;\s*\}/);
+  assert.match(mobileNative, /@media\s*\(max-width:760px\)[\s\S]*?\.app-shell>\.monitor-mobile-app-bar[\s\S]*?display:flex!important/);
+  assert.match(mobileNative, /@media\s*\(max-width:760px\)[\s\S]*?\.app-shell \.mobile-install-banner[\s\S]*?display:flex!important/);
+});

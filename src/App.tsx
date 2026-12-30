@@ -41,7 +41,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
   Activity, ArrowUpRight, Award, BookOpen, PenTool, FlaskConical, Link2, Building2, ChevronLeft, PanelLeftClose, Database,
   CheckCircle2, GraduationCap, LayoutDashboard,
-  LockKeyhole, Menu, Plus, Settings, ShieldCheck,
+  LockKeyhole, Plus, Settings, ShieldCheck,
   SlidersHorizontal, Users, X, KeyRound, Brain, Moon, Grid3X3,
   Clock3, FileText, RefreshCw, TrendingUp, CreditCard, Download, CalendarDays, ShieldAlert, MessageCircle, ClipboardList,
 } from 'lucide-react'

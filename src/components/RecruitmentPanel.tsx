@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { ArrowDownToLine, CheckCircle2, ClipboardList, RefreshCw, Send, ShieldCheck, UserRound, X } from "lucide-react";
+import { Download, CheckCircle2, ClipboardList, RefreshCw, Send, ShieldCheck, UserRound } from "lucide-react";
 import "./recruitment.css";
 
 type ApplicationStatus = "submitted" | "reviewing" | "shortlisted" | "interview" | "approved" | "invited" | "rejected" | "withdrawn";
@@ -187,7 +187,7 @@ export default function RecruitmentPanel() {
         {!selected ? <div className="recruitment-empty"><UserRound size={23}/><strong>Select an application</strong><span>Candidate details and review actions will appear here.</span></div> : <>
           <div className="recruitment-detail-head"><div><span className="recruitment-ref">{selected.application_ref}</span><h3>{selected.applicant_full_name}</h3><p>{selected.position_title} · {selected.applicant_country}</p></div><span className={"recruitment-status status-" + selected.status}>{selected.status}</span></div>
           <div className="recruitment-facts"><div><small>EMAIL</small><a href={"mailto:" + selected.applicant_email}>{selected.applicant_email}</a></div><div><small>PHONE</small><a href={"tel:" + selected.applicant_phone}>{selected.applicant_phone}</a></div><div><small>LOCATION</small><span>{selected.applicant_location || "Not provided"}</span></div><div><small>QUALIFICATION</small><span>{selected.highest_qualification}</span></div><div><small>ARRANGEMENT</small><span>{selected.employment_preference || "Open to discussion"}</span></div><div><small>SUBMITTED</small><span>{date(selected.created_at)}</span></div></div>
-          <div className="recruitment-document-row"><a href={cvUrl || undefined} target="_blank" rel="noreferrer" className={!cvUrl ? "disabled" : ""}><ArrowDownToLine size={15}/> {selected.cv_file_name}</a>{selected.qualifications_path && <a href={qualificationUrl || undefined} target="_blank" rel="noreferrer" className={!qualificationUrl ? "disabled" : ""}><ArrowDownToLine size={15}/> {selected.qualifications_file_name || "Qualifications"}</a>}</div>
+          <div className="recruitment-document-row"><a href={cvUrl || undefined} target="_blank" rel="noreferrer" className={!cvUrl ? "disabled" : ""}><Download size={15}/> {selected.cv_file_name}</a>{selected.qualifications_path && <a href={qualificationUrl || undefined} target="_blank" rel="noreferrer" className={!qualificationUrl ? "disabled" : ""}><ArrowDownToLine size={15}/> {selected.qualifications_file_name || "Qualifications"}</a>}</div>
           <section className="recruitment-answer"><strong>Education & training</strong><p>{selected.education_summary}</p></section>
           <section className="recruitment-answer"><strong>Teaching / work experience</strong><p>{selected.experience_summary}</p></section>
           <section className="recruitment-answer"><strong>Motivation</strong><p>{selected.motivation}</p></section>

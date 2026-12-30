@@ -56,13 +56,14 @@ async function encodeFile(file: File): Promise<FilePayload> {
 function FilePicker({ label, helper, file, required, onChange }: {
   label: string; helper: string; file: File | null; required?: boolean; onChange: (file: File | null) => void;
 }) {
-  return <label className="career-file-picker">
-    <span className="career-file-label"><FileText size={17}/><strong>{label}{required ? " *" : ""}</strong></span>
-    <span className="career-file-helper">{file ? file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB" : helper}</span>
-    <input type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+  const inputId = required ? "careers-cv-upload" : "careers-qualification-upload";
+  return <div className="career-file-picker">
+    <label className="career-file-label" htmlFor={inputId}><FileText size={17}/><strong>{label}{required ? " *" : ""}</strong></label>
+    <input id={inputId} type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
       required={required} onChange={event => onChange(event.target.files?.[0] ?? null)}/>
-    {file && <button type="button" className="career-file-remove" onClick={event => { event.preventDefault(); onChange(null); }}>Remove</button>}
-  </label>;
+    <span className="career-file-helper">{file ? file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB" : helper}</span>
+    {file && <button type="button" className="career-file-remove" onClick={() => onChange(null)}>Remove</button>}
+  </div>;
 }
 
 export default function CareersPage() {

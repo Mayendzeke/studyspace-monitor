@@ -39,3 +39,10 @@ test("shared theme preserves specialist surfaces and accessibility preferences",
   assert.match(css, /forced-colors/);
   assert.match(css, /@media print/);
 });
+
+
+test("shared app content stays crisp and does not rely on backdrop blur or decorative shimmer", () => {
+  assert.match(css, /\\.app-shell \\.main-area :where\\(\\*\\)[\\s\\S]*?backdrop-filter:none!important/);
+  assert.match(css, /--ss-glass-blur:0px/);
+  assert.match(css, /--ss-family-shadow-hover:0 13px 26px/);
+});

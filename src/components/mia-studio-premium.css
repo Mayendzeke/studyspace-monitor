@@ -90,6 +90,7 @@
 }
 .mia-page .mia-message{max-width:min(88%,720px);gap:9px}
 .mia-page .mia-message-avatar{width:32px;height:32px;border-radius:11px;color:#D7D0FF;background:linear-gradient(145deg,#2C3D61,#1B2F4D);box-shadow:0 6px 12px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.09)}
+.mia-page .mia-message-avatar .mia-avatar-image{display:block;width:24px;height:24px;object-fit:contain}
 .mia-page .mia-message-user .mia-message-avatar{color:#0C2339;background:linear-gradient(145deg,#A8EFD9,#69D3B5)}
 .mia-page .mia-message-bubble{padding:13px 15px;border:1px solid rgba(217,225,239,.15);border-radius:4px 15px 15px;background:linear-gradient(145deg,#172F4F,#102541);box-shadow:0 8px 18px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.045)}
 .mia-page .mia-message-user .mia-message-bubble{border-color:rgba(112,215,182,.2);border-radius:15px 4px 15px 15px;background:linear-gradient(145deg,#1D4659,#16384D)}
@@ -174,7 +175,7 @@
 }
 .mia-page .mia-hero:after{right:-90px!important;top:-150px!important;width:240px!important;height:240px!important;opacity:.65!important}
 .mia-page .mia-brand-mark{flex:0 0 46px!important;width:46px!important;height:46px!important;border-radius:14px!important}
-.mia-page .mia-brand-mark svg{width:21px!important;height:21px!important}
+.mia-page .mia-brand-mark img{width:31px!important;height:31px!important;object-fit:contain!important}
 .mia-page .mia-hero-copy{display:grid!important;gap:3px!important;min-width:0!important}
 .mia-page .mia-hero-copy .eyebrow{font-size:7px!important;letter-spacing:.14em!important}
 .mia-page .mia-hero-copy h1{margin:0!important;font-size:22px!important;line-height:1.15!important}

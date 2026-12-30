@@ -10,7 +10,7 @@ test("Monitor loads the shared family theme after its established visual layers"
   assert.equal(imports.at(-5), "depth-experience.css");
   assert.equal(imports.at(-4), "responsive-shell-audit.css");
   assert.equal(imports.at(-3), "splash-experience.css");
-  assert.equal(imports.at(-2), "studyspace-family-theme.css";
+  assert.equal(imports.at(-2), "studyspace-family-theme.css");
   assert.equal(imports.at(-1), "mobile-native-experience.css");
   assert.match(source, /:root\[data-theme="dark"\]/);
   assert.match(source, /:root\[data-theme="light"\]/);

@@ -63,3 +63,11 @@ test("Monitor keeps every app screen sharp while preserving the shared 3D materi
   assert.ok(css.includes("ss-game-card::before"));
   assert.ok(css.includes("background:var(--ss-family-card)!important"));
 });
+
+
+test("Monitor removes animated sidebar haze and keeps decorative learning surfaces calm", () => {
+  assert.ok(family.includes(".app-shell .sidebar::after"));
+  assert.ok(family.includes("display:none!important"));
+  assert.ok(family.includes(".learning-studio-orbit i"));
+  assert.ok(family.includes("background-image:none!important"));
+});

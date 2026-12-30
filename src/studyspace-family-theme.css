@@ -439,6 +439,103 @@
 }
 
 
+/* Clarity-first app surface policy: content and controls stay sharp in every theme. */
+.app-shell :where(*){
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.app-shell dialog::backdrop{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+
+/* The card system is tactile, not glossy. Keep depth in the edge and shadow. */
+:root[data-theme="dark"] .app-shell .main-area :where(
+  .panel,.card,.modal-card,.modal-content,.dialog-card,.drawer-panel,.popover-panel,
+  .content-panel,.stat-card,.settings-card,.activity-panel,.quick-panel,.help-card,
+  .content-card,.dashboard-card,.metric-card,.glass-panel:not(.sidebar),
+  .focus-panel,.week-panel,.planner-panel,.progress-detail,.session-history,
+  .subject-section,.subject-card,.dashboard-shortcut-card,.task-card,.task-modal,
+  .profile-completion-card,.notification-panel,.notification-popover,
+  .notification-dropdown,.library-viewer,.study-pack-viewer,.reading-card,
+  .book-card,.library-book-card,.empty-state-card,.quick-action-card,
+  .assignment-card,.resource-card,.lab-card,.lesson-card,.course-card,
+  .assessment-card,.ss-games-heading,.ss-game-card,.ss-game-play
+){
+  border-color:var(--ss-family-border)!important;
+  box-shadow:var(--ss-family-shadow)!important;
+}
+
+/* Games use the same Study Space purple and navy instead of a rainbow of gradients. */
+:root[data-theme="dark"] .app-shell .main-area .ss-games-heading,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-play,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-sync{
+  color:var(--ss-family-ink)!important;
+  background:var(--ss-family-card)!important;
+  border:1px solid var(--ss-family-border)!important;
+  box-shadow:var(--ss-family-shadow)!important;
+}
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card::before,
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card::after{
+  display:none!important;
+  content:none!important;
+  filter:none!important;
+}
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card-icon.ss-game-art{
+  color:#F3F6FC!important;
+  background:linear-gradient(145deg,#A99AFB,#927DF5)!important;
+  border:1px solid rgba(217,217,217,.24)!important;
+  box-shadow:var(--ss-family-control-shadow)!important;
+}
+:root[data-theme="dark"] .app-shell .main-area .ss-game-card .ss-game-primary{
+  color:#101D36!important;
+  background:linear-gradient(145deg,#B8ACFF,#927DF5)!important;
+  border:1px solid rgba(217,217,239,.3)!important;
+  box-shadow:var(--ss-family-control-shadow)!important;
+}
+:root[data-theme="dark"] .app-shell .main-area :where([class*="ss-game-tone-"]){
+  color:#C6BCFF!important;
+  background:var(--ss-family-control)!important;
+  border-color:var(--ss-family-border)!important;
+}
+
+/* Remove idle shimmer and decorative celebration effects; keep actual state feedback. */
+.app-shell :where(.ss-motion-shimmer,.ss-motion-organic-shimmer,.ss-motion-confetti)::after{
+  animation:none!important;
+  background-image:none!important;
+}
+
+
+/* Remove the remaining non-functional haze from workspace chrome and hero art. */
+.app-shell .sidebar::after{
+  display:none!important;
+  content:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+.app-shell .main-area :where(.learning-studio-orbit,.solo-study-hero,.library-hero,.mia-flashcard.flipped){
+  background:var(--ss-family-card)!important;
+  border-color:var(--ss-family-border)!important;
+  box-shadow:var(--ss-family-shadow)!important;
+}
+.app-shell .main-area .learning-studio-orbit i,
+.app-shell .main-area .learning-studio-orbit b{
+  display:none!important;
+  box-shadow:none!important;
+  filter:none!important;
+}
+:root[data-theme="light"] body,
+:root[data-theme="light"] #root,
+:root[data-theme="light"] .app-shell,
+:root[data-theme="light"] .app-shell .main-area,
+.app-shell[data-theme="light"],
+.app-shell[data-theme="light"] .main-area{
+  background:#F4F0EC!important;
+  background-image:none!important;
+}
+
+
 /* Sidebar clarity override with enough specificity to beat legacy glass rules. */
 .app-shell .sidebar.glass-panel,
 .app-shell .sidebar.glass-panel *,

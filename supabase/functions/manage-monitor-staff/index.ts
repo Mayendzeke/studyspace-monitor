@@ -13,7 +13,11 @@ function getNamedKey(variable: string): string | undefined {
 }
 const publishableKey = () => getNamedKey("SUPABASE_PUBLISHABLE_KEYS") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const secretKey = () => getNamedKey("SUPABASE_SECRET_KEYS") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const allowedOrigin = Deno.env.get("APP_ORIGIN");
+const configuredOrigin = Deno.env.get("APP_ORIGIN");
+const allowedOrigin = (() => {
+  if (!configuredOrigin) return undefined;
+  try { return new URL(configuredOrigin).origin; } catch { return undefined; }
+})();
 const headers = {
   "Access-Control-Allow-Origin": allowedOrigin ?? "null",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -107,16 +111,28 @@ Deno.serve(async (request) => {
     return json(200, { success: true, accountStatus: nextStatus, message: "Staff account " + (action === "activate" ? "activated." : "deactivated. Existing role assignments are preserved.") });
   }
   if (action !== "invite") return json(400, { error: "Unsupported staff management action." });
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(400, { error: "Enter a valid staff email address." });
-  if (fullName.length < 2 || fullName.length > 120) return json(400, { error: "Enter the staff member's full name (2–120 characters)." });
-  if (!STAFF_ROLES.has(roleKey)) return json(400, { error: "Choose a valid department role. Founder access cannot be created here." });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    console.warn("[manage-monitor-staff] invite rejected", { code: "INVALID_EMAIL", action });
+    return json(400, { error: "Enter a valid staff email address.", code: "INVALID_EMAIL" });
+  }
+  if (fullName.length < 2 || fullName.length > 120) {
+    console.warn("[manage-monitor-staff] invite rejected", { code: "INVALID_FULL_NAME", action });
+    return json(400, { error: "Enter the staff member's full name (2–120 characters).", code: "INVALID_FULL_NAME" });
+  }
+  if (!STAFF_ROLES.has(roleKey)) {
+    console.warn("[manage-monitor-staff] invite rejected", { code: "INVALID_STAFF_ROLE", action, roleKey });
+    return json(400, { error: "Choose a valid department role. Founder access cannot be created here.", code: "INVALID_STAFF_ROLE" });
+  }
+  let safeRedirectTo = "";
   try {
     const target = new URL(redirectTo);
     if (target.origin !== allowedOrigin || !target.pathname.startsWith("/")) throw new Error("invalid redirect");
     target.search = "";
     target.hash = "";
+    safeRedirectTo = target.toString();
   } catch {
-    return json(400, { error: "The invitation redirect must point to the approved Study Space Monitor origin." });
+    console.warn("[manage-monitor-staff] invite rejected", { code: "INVALID_REDIRECT", action, requestOrigin: origin });
+    return json(400, { error: "The invitation redirect must point to the approved Study Space Monitor origin.", code: "INVALID_REDIRECT" });
   }
 
   const { data: role, error: roleError } = await admin.from("main_roles").select("id").eq("role_key", roleKey).single();
@@ -124,11 +140,22 @@ Deno.serve(async (request) => {
 
   const { data: invitation, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     data: { full_name: fullName, preferred_name: fullName, monitor_staff: true },
-    redirectTo,
+    redirectTo: safeRedirectTo,
   });
   if (inviteError || !invitation.user) {
-    const message = inviteError?.message ?? "Supabase did not return the invited account.";
-    return json(409, { error: message.includes("already") ? "This email already belongs to an account. Select that staff profile and assign its department role instead." : "The staff invitation could not be created: " + message });
+    const providerMessage = inviteError?.message ?? "Supabase did not return the invited account.";
+    if (/already|registered|exists/i.test(providerMessage)) {
+      console.warn("[manage-monitor-staff] invite rejected", { code: "ACCOUNT_ALREADY_REGISTERED", action, roleKey });
+      return json(409, {
+        error: "This email is already registered. If it belongs to an existing staff member, select that profile under Assign department access. Learner and Founder accounts cannot be converted into staff accounts; use a separate work email for a new staff identity.",
+        code: "ACCOUNT_ALREADY_REGISTERED",
+      });
+    }
+    console.warn("[manage-monitor-staff] invite failed", { code: "INVITATION_FAILED", action, roleKey });
+    return json(409, {
+      error: "The staff invitation could not be created. Check the work email and invitation redirect, then try again.",
+      code: "INVITATION_FAILED",
+    });
   }
 
   const invitedStaffId = invitation.user.id;

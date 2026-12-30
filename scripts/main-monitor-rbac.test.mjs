@@ -6,6 +6,8 @@ const migration = readFileSync(new URL("../supabase/migrations/20261204223214_ma
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
+const accessControl = readFileSync(new URL("../src/components/AccessControlPage.tsx", import.meta.url), "utf8");
+const staffFunction = readFileSync(new URL("../supabase/functions/manage-monitor-staff/index.ts", import.meta.url), "utf8");
 
 test("Study Space Monitor defines a permission registry and assignable department roles", () => {
   for (const table of ["main_roles", "main_permissions", "main_role_permissions", "main_user_roles"]) {
@@ -41,4 +43,18 @@ test("Study Space Monitor keeps its neumorphic light and dark theme across respo
   assert.match(css, /max-width:760px/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(manifest, /name: 'Study Space Monitor'/);
+});
+
+test("Monitor staff invitations show actionable validation and account-conflict messages", () => {
+  assert.match(accessControl, /typeof response\.clone === 'function'/);
+  assert.doesNotMatch(accessControl, /context instanceof Response/);
+  assert.match(accessControl, /new URL\(window\.location\.pathname,\s*window\.location\.origin\)/);
+  assert.match(accessControl, /Enter a valid work email address/);
+  assert.match(accessControl, /Learner and Founder accounts cannot be converted into staff accounts/);
+  assert.match(accessControl, /role\.role_key!==['"]founder_ceo['"]/);
+  assert.match(staffFunction, /new URL\(configuredOrigin\)\.origin/);
+  assert.match(staffFunction, /safeRedirectTo = target\.toString\(\)/);
+  assert.match(staffFunction, /ACCOUNT_ALREADY_REGISTERED/);
+  assert.match(staffFunction, /INVALID_REDIRECT/);
+  assert.match(staffFunction, /Learner and Founder accounts cannot be converted into staff accounts/);
 });

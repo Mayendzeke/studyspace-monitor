@@ -106,3 +106,39 @@
 .dashboard-activity-row { animation:ss-text-reveal 300ms var(--ss-motion-ease) both; }
 .inline-message[role="status"] { animation:ss-text-reveal 260ms var(--ss-motion-ease) both; }
 .inline-message[role="alert"],.notification-error,.error-message { animation:ss-error-shake 340ms ease both; }
+
+
+/* Quiet interaction profile: preserve functional feedback, remove decorative motion. */
+.ss-motion-number,.stat-value,.daily-login-reward-card,.daily-login-reward-burst{
+  animation:none!important;
+}
+.ss-motion-confetti.is-celebrating::after,
+.daily-login-reward-burst::after,
+.ss-motion-skeleton::after,
+.ss-motion-organic-shimmer::after{
+  display:none!important;
+  animation:none!important;
+  background-image:none!important;
+}
+.ss-motion-shimmer{
+  animation:none!important;
+  background-image:none!important;
+  color:inherit!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+.ss-motion-reveal{
+  animation:none!important;
+  clip-path:none!important;
+  transform:none!important;
+  opacity:1!important;
+}
+.ss-motion-gooey[aria-expanded="true"]{
+  filter:none!important;
+  transform:none!important;
+}
+@media(hover:hover) and (pointer:fine){
+  .ss-motion-tilt:hover,.ss-motion-card-stack:hover{
+    transform:translateY(-1px)!important;
+    box-shadow:var(--ss-family-shadow-hover,0 10px 22px rgba(0,0,0,.2))!important;
+  }
+}

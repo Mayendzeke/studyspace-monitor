@@ -560,3 +560,16 @@
   backdrop-filter:none!important;
   filter:none!important;
 }
+
+
+/* The sidebar is part of the working interface, not a translucent overlay. */
+.app-shell .sidebar.glass-panel,
+.app-shell .sidebar.glass-panel *,
+.app-shell .sidebar.glass-panel::before,
+.app-shell .sidebar.glass-panel::after,
+.app-shell .sidebar.glass-panel *::before,
+.app-shell .sidebar.glass-panel *::after{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+}

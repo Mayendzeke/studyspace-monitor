@@ -32,9 +32,11 @@ async function authorizeAdmin(request: Request, requiredPermission = "ai.manage"
   if (!token) throw new Response(JSON.stringify({ error: "Administrator sign-in is required." }), { status: 401, headers });
   if (!url || !anon || !service) throw new Response(JSON.stringify({ error: "The secure AI service is not fully configured." }), { status: 503, headers });
   const caller = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
-  const { data: auth, error } = await caller.auth.getUser(token);
+  const [{ data: auth, error }, { data: assurance, error: assuranceError }] = await Promise.all([
+    caller.auth.getUser(token),
+    caller.auth.mfa.getAuthenticatorAssuranceLevel(token),
+  ]);
   if (error || !auth.user) throw new Response(JSON.stringify({ error: "Administrator sign-in is required." }), { status: 401, headers });
-  const { data: assurance, error: assuranceError } = await caller.auth.mfa.getAuthenticatorAssuranceLevel(token);
   if (assuranceError || assurance.currentLevel !== "aal2") throw new Response(JSON.stringify({ error: "Complete administrator multi-factor authentication before using MIΛ." }), { status: 403, headers });
   const [{ data: profile, error: profileError }, { data: canManageAI, error: permissionError }] = await Promise.all([
     caller.from("profiles").select("role,account_status").eq("id", auth.user.id).single(),
@@ -905,7 +907,7 @@ Deno.serve(async (request: Request) => {
     if (body.action === "healthcheck") {
       const generationStartedAt = Date.now();
       try {
-        const active = await generateWithFallback("Return exactly the text OK.", { maxTokens: 16 });
+        const active = await generateWithFallback("Return exactly the text OK.", { maxTokens: 16, requestBudgetMs: 18_000 });
         await recordProviderEvent("provider_healthcheck", generationStartedAt, active);
         return json(200, { success: true, verified: true, provider: active.provider, model: active.model, fallbackUsed: active.fallbackUsed, providerNotice: active.providerNotice, providers: getProviderStatus() });
       } catch (error) {
@@ -941,7 +943,12 @@ Deno.serve(async (request: Request) => {
     let generated: Awaited<ReturnType<typeof generateWithFallback>>;
     try {
       const guidedLongOutput = /Task:\s*(?:Prepare a lesson|Create an assessment|Make a worksheet)/i.test(message);
-      generated = await generateWithFallback(prompt, { maxTokens: guidedLongOutput ? 6000 : 1800, systemPrompt: system, lowThinking: true });
+      generated = await generateWithFallback(prompt, {
+        maxTokens: guidedLongOutput ? 6000 : 1800,
+        systemPrompt: system,
+        lowThinking: true,
+        requestBudgetMs: guidedLongOutput ? GEMINI_REQUEST_BUDGET_MS : 18_000,
+      });
     } catch (error) {
       await recordProviderEvent("administrator_assistant", generationStartedAt, undefined, error);
       throw error;

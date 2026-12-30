@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Activity, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose, FileUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import * as pdfjs from 'pdfjs-dist'
 import { appendMiaSourceMaterial } from '../lib/miaSourceMaterial'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import MiaStudioMessageContent from './MiaStudioMessageContent'
@@ -10,7 +9,6 @@ import MiaAvatar from './MiaAvatar'
 import './missing-materials-generator.css'
 import './mia-studio-premium.css'
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
 
 type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
 type SavedMiaConversation = { id: string; title: string; updatedAt: string; messages: ChatMessage[] }
@@ -166,6 +164,8 @@ async function readMiaSourceFile(file: File): Promise<string> {
     return text
   }
   if (extension === 'pdf' || file.type === 'application/pdf') {
+    const pdfjs = await import('pdfjs-dist')
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
     const document = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
     try {
       const pages: string[] = []
@@ -345,7 +345,7 @@ export default function MiaStudio() {
     setCheckingProviders(true);
     setProviderHealthError('');
     try {
-      const { data, error: invokeError } = await withTimeout(invokeMonitorMia({ action: 'healthcheck' }), 120000, 'The provider health check timed out after 120 seconds. Try again.');
+      const { data, error: invokeError } = await withTimeout(invokeMonitorMia({ action: 'healthcheck' }), 45_000, 'The provider health check timed out after 45 seconds. Try again.');
       if (invokeError) throw new Error(await edgeError(invokeError));
       if (!data?.success || !data?.verified) throw new Error(typeof data?.error === 'string' ? data.error : 'The AI providers did not return a verified test response.');
       setProviderHealth(data as ProviderHealthSnapshot);
@@ -368,9 +368,12 @@ export default function MiaStudio() {
     const next = [...previousMessages, { id: crypto.randomUUID(), role: 'user' as const, content: clean }]
     saveMessages(next)
     try {
+      const longOutput = /Task:\s*(?:Prepare a lesson|Create an assessment|Make a worksheet)/i.test(clean)
       const { data, error: invokeError } = await withTimeout(invokeMonitorMia({
         message: clean, history: history.map(item => ({ role: item.role, content: item.content })),
-      }), 120000, 'MIΛ did not respond within 120 seconds. Your message has been restored so you can retry.');
+      }), longOutput ? 120_000 : 45_000, longOutput
+        ? 'MIΛ did not finish the longer task within 120 seconds. Your message has been restored so you can retry.'
+        : 'MIΛ did not respond within 45 seconds. Your message has been restored so you can retry.');
       if (invokeError) throw new Error(await edgeError(invokeError))
       if (!data?.success || typeof data.reply !== 'string' || !data.reply.trim()) {
         throw new Error(typeof data?.error === 'string' ? data.error : 'MIΛ did not return a usable response.')

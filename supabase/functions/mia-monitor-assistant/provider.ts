@@ -199,11 +199,12 @@ async function callGemma(prompt: string, options: Required<GenerationOptions>): 
   const { accountId, apiToken } = cloudflareCredentials();
   if (!accountId || !apiToken) throw new Error("Cloudflare Workers AI backup is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets.");
   let response: Response;
+  const backupTimeoutMs = Math.max(10_000, Math.min(45_000, Math.floor(options.requestBudgetMs)));
   try {
     response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + apiToken, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(45000),
+      signal: AbortSignal.timeout(backupTimeoutMs),
       body: JSON.stringify({
         model: GEMMA_MODEL,
         messages: [
@@ -219,7 +220,7 @@ async function callGemma(prompt: string, options: Required<GenerationOptions>): 
       }),
     });
   } catch (error) {
-    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Gemma 4 backup timed out after 45 seconds.");
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Gemma 4 backup timed out after " + Math.round(backupTimeoutMs / 1000) + " seconds.");
     throw new Error("Cloudflare Workers AI could not be reached.");
   }
   const raw = await response.text();

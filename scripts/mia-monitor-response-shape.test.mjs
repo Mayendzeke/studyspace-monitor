@@ -28,7 +28,10 @@ test("Administrator MIΛ supports both education and authorised platform operati
 
 
 test("ordinary Monitor MIΛ chat uses low thinking and keeps required audit logging", () => {
-  assert.match(source, /guidedLongOutput \? 6000 : 1800, systemPrompt: system, lowThinking: true/);
+  assert.ok(source.includes("guidedLongOutput ? 6000 : 1800"));
+  assert.ok(source.includes("systemPrompt: system"));
+  assert.ok(source.includes("lowThinking: true"));
+  assert.ok(source.includes("requestBudgetMs: guidedLongOutput ? GEMINI_REQUEST_BUDGET_MS : 18_000"));
   assert.match(source, /const \[auditResult\] = await Promise\.all\(/);
   assert.match(source, /recordProviderEvent\("administrator_assistant", generationStartedAt, generated\)/);
   assert.match(source, /auditResult\.error/);

@@ -1,11 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { KeyRound, RefreshCw, ShieldCheck, Users, UserPlus, UserMinus, LockKeyhole, Mail } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import RecruitmentPanel from './RecruitmentPanel'
 
 type Role = { id: string; role_key: string; display_name: string; department: string; description: string }
 type Permission = { id: string; permission_key: string; module: string; action: string; description: string }
 type Assignment = { user_id: string; role_id: string; assigned_at: string; expires_at: string | null }
 type StaffProfile = { id: string; full_name: string | null; preferred_name: string | null; role: string; account_status: string }
+
+async function functionError(reason: unknown, fallback: string) {
+  const context = reason && typeof reason === 'object' && 'context' in reason
+    ? (reason as { context?: unknown }).context : undefined
+  if (context instanceof Response) {
+    try {
+      const payload = await context.clone().json() as { error?: unknown; message?: unknown }
+      if (typeof payload.error === 'string') return payload.error
+      if (typeof payload.message === 'string') return payload.message
+    } catch { /* Use the SDK message below. */ }
+  }
+  return reason instanceof Error ? reason.message : fallback
+}
 
 export default function AccessControlPage() {
   const [roles,setRoles]=useState<Role[]>([])
@@ -71,7 +85,7 @@ export default function AccessControlPage() {
     if(!supabase||!inviteName.trim()||!inviteEmail.trim()||!selectedRole)return
     setInviting(true);setError('');setNotice('')
     const {data,error:inviteError}=await supabase.functions.invoke('manage-monitor-staff',{body:{email:inviteEmail.trim(),fullName:inviteName.trim(),roleKey:selectedRole,redirectTo:window.location.origin+window.location.pathname}})
-    if(inviteError){setError(inviteError.message||'The staff invitation could not be sent.')}
+    if(inviteError){setError(await functionError(inviteError,'The staff invitation could not be sent.'))}
     else if(data?.error){setError(String(data.error))}
     else{setNotice(data?.message||'Staff account activated and invitation sent.');setInviteName('');setInviteEmail('');await refresh()}
     setInviting(false)
@@ -82,7 +96,7 @@ export default function AccessControlPage() {
     if(action==='deactivate'&&!window.confirm('Deactivate this staff account now? New Monitor database access will be blocked immediately.'))return
     setStatusBusyId(staffId);setError('');setNotice('')
     const {data,error:statusError}=await supabase.functions.invoke('manage-monitor-staff',{body:{action,staffId}})
-    if(statusError)setError(statusError.message||'Staff account status could not be changed.')
+    if(statusError)setError(await functionError(statusError,'Staff account status could not be changed.'))
     else if(data?.error)setError(String(data.error))
     else{setNotice(data?.message||'Staff account status updated.');await refresh()}
     setStatusBusyId('')
@@ -136,7 +150,7 @@ export default function AccessControlPage() {
         <label>Department role<select value={selectedRole} onChange={event=>setSelectedRole(event.target.value)}>{roles.filter(role=>role.role_key!=='founder_ceo').map(role=><option key={role.role_key} value={role.role_key}>{role.display_name} · {role.department}</option>)}</select></label>
         <button className="primary-button" type="button" onClick={()=>void inviteStaff()} disabled={inviting||!inviteName.trim()||!inviteEmail.trim()||!selectedRole}>{inviting?'Sending invitation…':'Invite and activate'}</button>
       </div>
-      <p className="access-security-note"><ShieldCheck size={14}/> Only the authenticated Founder with AAL2 can provision staff. The invitation must be accepted before the new staff member can sign in.</p>
+      <p className="access-security-note"><ShieldCheck size={14}/> Only the authenticated Founder with AAL2 can provision staff. The invitation must be accepted before the new staff member can sign in. If the email already has an account, the server now explains the conflict; an existing staff profile can be assigned from the section below, while learner accounts are never converted here.</p>
     </section>
     <section className="panel access-grant-panel">
       <div className="panel-heading"><div><h2>Assign department access</h2><p>Select an existing staff profile to change its department role. Learner and Founder accounts are excluded.</p></div><UserPlus size={18} className="muted-icon"/></div>
@@ -147,6 +161,7 @@ export default function AccessControlPage() {
       </div>
       <p className="access-security-note"><ShieldCheck size={14}/> Founder privileges cannot be assigned from this form. The database prevents self-assignment and unauthorized Founder promotion.</p>
     </section>
+    <RecruitmentPanel />
     <div className="access-control-layout">
       <section className="panel access-roles-panel">
         <div className="panel-heading"><div><h2>Department roles</h2><p>Each role receives a defined permission set.</p></div></div>

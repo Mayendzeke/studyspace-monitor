@@ -84,3 +84,6 @@ verify_jwt = true
 
 [functions.google-drive-vault]
 verify_jwt = false
+
+[functions.apply-studyspace-careers]
+verify_jwt = false

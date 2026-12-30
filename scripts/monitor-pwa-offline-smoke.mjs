@@ -166,7 +166,7 @@ async function verifyResponsiveShell(context) {
       }, undefined, { timeout: 1_500 })
       const opened = await visualPage.locator('#monitor-navigation-drawer').boundingBox()
       assert.ok(opened && Math.abs(opened.x) <= 1, 'The mobile sheet must settle flush with the left screen edge at ' + width + 'px: ' + JSON.stringify(opened))
-      assert.ok(opened && opened.bottom >= height - 2, 'The open mobile sheet must be anchored to the bottom safe area at ' + width + 'px: ' + JSON.stringify(opened))
+      assert.ok(opened && opened.y + opened.height >= height - 2, 'The open mobile sheet must be anchored to the bottom safe area at ' + width + 'px: ' + JSON.stringify(opened))
       await visualPage.evaluate(() => document.querySelector('#monitor-navigation-drawer').classList.remove('sidebar-open'))
     } else {
       const expectedExpandedWidth = width <= 1100 ? 230 : 258

@@ -272,3 +272,7 @@
   }
   .studyspace-splash-progress span{width:100%!important;animation:none!important}
 }
+
+
+/* Clean loading screen: keep the pencil-drawn mark, remove ambient glow. */
+.studyspace-splash-glow{display:none!important;filter:none!important;animation:none!important;}

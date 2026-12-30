@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 const css = readFileSync(new URL("../src/studyspace-family-theme.css", import.meta.url), "utf8");
 const main = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
 
-test("family theme is loaded after every other application stylesheet", () => {
+test("mobile-native layer is the final stylesheet and loads after the shared family theme", () => {
   const imports = [...main.matchAll(/import\s+["'](\.\/[^"']+\.css)["'];?/g)].map(match => match[1]);
   assert.ok(imports.includes("./studyspace-family-theme.css"), "main.tsx must import the family theme");
-  assert.equal(imports.at(-1), "./studyspace-family-theme.css", "family theme must be the final CSS layer");
+  assert.equal(imports.at(-2), "./studyspace-family-theme.css", "shared family theme must load immediately before the mobile-native layer");
+  assert.equal(imports.at(-1), "./mobile-native-experience.css", "mobile-native layer must be last");
 });
 
 test("family palette uses the approved midnight navy and Study Space accents", () => {

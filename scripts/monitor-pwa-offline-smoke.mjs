@@ -152,18 +152,21 @@ async function verifyResponsiveShell(context) {
     assert.ok(expanded.tableScrollWidth >= expanded.tableClientWidth, 'The data register should retain its own horizontal scroll area.')
 
     if (width <= 760) {
-      assert.equal(expanded.sidebarPosition, 'fixed', 'The phone sidebar must stay in a drawer layer at ' + width + 'px.')
-      assert.equal(expanded.dockDisplay, 'grid', 'The mobile More dock must remain visible at ' + width + 'px.')
-      assert.ok(expanded.sidebar.width <= width * .76 + 1, 'Mobile drawer is too wide at ' + width + 'px.')
+      assert.equal(expanded.sidebarPosition, 'fixed', 'The phone navigation sheet must stay in a fixed layer at ' + width + 'px.')
+      assert.equal(expanded.dockDisplay, 'grid', 'The mobile quick dock must remain visible at ' + width + 'px.')
+      assert.ok(Math.abs(expanded.sidebar.left) <= 1, 'The closed bottom sheet must align with the viewport edge at ' + width + 'px: ' + JSON.stringify(expanded.sidebar))
+      assert.ok(expanded.sidebar.width <= width + 1, 'The mobile bottom sheet must not exceed the viewport at ' + width + 'px.')
+      assert.ok(expanded.sidebar.height <= height * .83 + 1, 'The mobile bottom sheet must remain bounded at ' + width + 'px: ' + JSON.stringify(expanded.sidebar))
       await visualPage.evaluate(() => document.querySelector('#monitor-navigation-drawer').classList.add('sidebar-open'))
       await visualPage.waitForFunction(() => {
         const drawer = document.querySelector('#monitor-navigation-drawer')
         if (!drawer) return false
         const transform = getComputedStyle(drawer).transform
-        return transform === 'none' || Math.abs(new DOMMatrixReadOnly(transform).m41) <= 1
+        return transform === 'none' || Math.abs(new DOMMatrixReadOnly(transform).m42) <= 1
       }, undefined, { timeout: 1_500 })
       const opened = await visualPage.locator('#monitor-navigation-drawer').boundingBox()
-      assert.ok(opened && Math.abs(opened.x) <= 1, 'The mobile drawer must settle flush with the screen at ' + width + 'px: ' + JSON.stringify(opened))
+      assert.ok(opened && Math.abs(opened.x) <= 1, 'The mobile sheet must settle flush with the left screen edge at ' + width + 'px: ' + JSON.stringify(opened))
+      assert.ok(opened && opened.bottom >= height - 2, 'The open mobile sheet must be anchored to the bottom safe area at ' + width + 'px: ' + JSON.stringify(opened))
       await visualPage.evaluate(() => document.querySelector('#monitor-navigation-drawer').classList.remove('sidebar-open'))
     } else {
       const expectedExpandedWidth = width <= 1100 ? 230 : 258

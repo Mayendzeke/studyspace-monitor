@@ -83,6 +83,8 @@ test("Monitor bottom-sheet navigation, install banner and touch forms use native
   assert.ok(familyTheme.includes("font-size:16px!important"));
   assert.ok(mobileNative.includes("env(safe-area-inset-bottom)"));
   assert.match(app, /className="mobile-install-banner"/);
+  assert.ok(app.includes("!isStandalone && !installBannerDismissed"));
+  assert.ok(app.includes('installPrompt ? "Install" : "Steps"'));
 });
 test("Monitor shared material does not blur the mobile workspace", () => {
   assert.ok(familyTheme.includes("backdrop-filter:none;"));

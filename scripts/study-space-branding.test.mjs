@@ -48,10 +48,12 @@ const careersHtml = readFileSync(new URL("../careers/index.html", import.meta.ur
 const officialLogo = readFileSync(new URL("../public/favicon.svg", import.meta.url), "utf8");
 
 test("Careers uses the official Study Space logo, wordmark and shared DM Sans typography", () => {
-  assert.equal(careers.split('src="/studyspace-monitor/favicon.svg"').length - 1, 2);
+  assert.equal(careers.split('src="/studyspace-monitor/favicon.svg"').length - 1, 3);
   assert.ok(officialLogo.includes("M112 215 256 143 400 215 256 288 112 215Z"));
   assert.ok(careers.includes("<strong>Study Space</strong>"));
-  assert.ok(!careers.includes('careers-brand-mark"><GraduationCap'));
+  assert.ok(careers.includes('<span className="careers-hero-icon"><img src="/studyspace-monitor/favicon.svg" alt="Study Space logo" /></span>'));
+  assert.ok(!careers.includes("GraduationCap"));
+  assert.ok(careersCss.includes(".careers-hero-icon img{display:block;width:100%;height:100%;object-fit:contain;"));
   assert.ok(careersCss.includes("font-family:'DM Sans'"));
   assert.ok(careersCss.includes("dm-sans-latin-wght-normal.woff2"));
   assert.ok(!careersCss.includes("fonts.googleapis.com"));

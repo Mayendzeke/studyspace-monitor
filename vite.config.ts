@@ -43,5 +43,10 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', careers: 'careers/index.html' },
+    },
+  },
   base: '/studyspace-monitor/',
 })

@@ -119,3 +119,21 @@ test("Gemini 3.8 Flash low thinking is scoped to Monitor long-chapter generation
     }
   }
 });
+
+
+test("interactive Monitor MIΛ uses a short primary and backup deadline while long generation retains its larger budget", () => {
+  const assistant = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
+  const chat = assistant.slice(assistant.indexOf('const guidedLongOutput ='));
+  const providerTail = provider.slice(provider.indexOf('async function callGemma('));
+  assert.ok(chat.includes('guidedLongOutput ? GEMINI_REQUEST_BUDGET_MS : 18_000'));
+  assert.ok(assistant.includes('requestBudgetMs: 18_000'));
+  assert.ok(providerTail.includes('Math.min(45_000, Math.floor(options.requestBudgetMs))'));
+  assert.ok(assistant.includes('caller.auth.getUser(token)') && assistant.includes('caller.auth.mfa.getAuthenticatorAssuranceLevel(token)'));
+  assert.ok(assistant.includes('Promise.all(['));
+});
+
+test("Monitor MIΛ defers PDF parsing until a PDF is uploaded", () => {
+  const ui = readFileSync("src/components/MiaStudio.tsx", "utf8");
+  assert.doesNotMatch(ui, /import \* as pdfjs from 'pdfjs-dist'/);
+  assert.ok(ui.includes("await import('pdfjs-dist')"));
+});

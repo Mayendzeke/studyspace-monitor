@@ -421,3 +421,19 @@
   filter:none!important;
   animation:none!important;
 }
+
+
+/* Clean identity and sign-in surfaces: no ambient blurred colour layers. */
+.onboarding-glow,
+.splash-glow,
+.student-access-glow,
+.studyspace-splash-glow,
+.monitor-splash-glow{
+  display:none!important;
+  filter:none!important;
+  animation:none!important;
+}
+.learning-studio-orbit i,
+.learning-studio-orbit b{
+  box-shadow:none!important;
+}

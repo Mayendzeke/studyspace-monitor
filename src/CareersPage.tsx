@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, BookOpen, CheckCircle2, FileText, GraduationCap, ShieldCheck, UploadCloud } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, FileText, GraduationCap, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
+
+type FilePayload = { name: string; type: string; base64: string };
 
 const positions = [
   { key: "school_success", title: "Tutor / Educator", department: "Education", summary: "Support learners, help prepare lessons, contribute to learner success and work with schools. Practice-teaching experience is relevant." },
@@ -220,7 +222,7 @@ export default function CareersPage() {
             <span>I confirm that the information is accurate and acknowledge that Study Space may use these details and documents to assess this application and contact me about recruitment. I understand that submission does not create an employee account.</span>
           </label>
           <button type="submit" className="career-submit" disabled={busy}>
-            {busy ? <><span className="career-spinner"/> Submitting securely…</> : <><UploadCloud size={17}/> Submit application</>}
+            {busy ? <><span className="career-spinner"/> Submitting securely…</> : <><FileText size={17}/> Submit application</>}
           </button>
           <p className="career-form-footnote">Your documents are uploaded to private Study Space storage. Only authorised recruitment managers can access them.</p>
         </form>}

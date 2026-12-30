@@ -547,3 +547,29 @@
   backdrop-filter:none!important;
   filter:none!important;
 }
+
+
+/* Last-resort specificity guard: defeat every legacy sidebar glass declaration. */
+#root .app-shell .sidebar.glass-panel,
+#root .app-shell .sidebar.glass-panel *,
+#root .app-shell .sidebar.glass-panel::before,
+#root .app-shell .sidebar.glass-panel::after,
+#root .app-shell .sidebar.glass-panel *::before,
+#root .app-shell .sidebar.glass-panel *::after{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+}
+
+
+/* The sidebar is part of the working interface, not a translucent overlay. */
+.app-shell .sidebar.glass-panel,
+.app-shell .sidebar.glass-panel *,
+.app-shell .sidebar.glass-panel::before,
+.app-shell .sidebar.glass-panel::after,
+.app-shell .sidebar.glass-panel *::before,
+.app-shell .sidebar.glass-panel *::after{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  filter:none!important;
+}

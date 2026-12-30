@@ -11,14 +11,45 @@ type StaffProfile = { id: string; full_name: string | null; preferred_name: stri
 async function functionError(reason: unknown, fallback: string) {
   const context = reason && typeof reason === 'object' && 'context' in reason
     ? (reason as { context?: unknown }).context : undefined
-  if (context instanceof Response) {
-    try {
-      const payload = await context.clone().json() as { error?: unknown; message?: unknown }
-      if (typeof payload.error === 'string') return payload.error
-      if (typeof payload.message === 'string') return payload.message
-    } catch { /* Use the SDK message below. */ }
+  const response = context && typeof context === 'object'
+    ? context as { clone?: () => { json?: () => Promise<unknown>; text?: () => Promise<string> }; json?: () => Promise<unknown>; text?: () => Promise<string> }
+    : undefined
+  const messageFrom = (payload: unknown) => {
+    if (!payload || typeof payload !== 'object') return ''
+    const record = payload as { error?: unknown; message?: unknown; detail?: unknown }
+    for (const value of [record.error, record.message, record.detail]) {
+      if (typeof value === 'string' && value.trim()) return value.trim()
+    }
+    return ''
   }
-  return reason instanceof Error ? reason.message : fallback
+  if (response) {
+    const readable = typeof response.clone === 'function' ? response.clone() : response
+    if (typeof readable.json === 'function') {
+      try {
+        const message = messageFrom(await readable.json())
+        if (message) return message
+      } catch { /* Try the response text before falling back. */ }
+    }
+    if (typeof response.clone === 'function') {
+      try {
+        const copy = response.clone()
+        if (typeof copy.text === 'function') {
+          const raw = await copy.text()
+          if (raw) {
+            try {
+              const message = messageFrom(JSON.parse(raw))
+              if (message) return message
+            } catch { /* The server response was not JSON. */ }
+          }
+        }
+      } catch { /* Use the SDK message below. */ }
+    }
+  }
+  const sdkMessage = reason instanceof Error
+    ? reason.message
+    : reason && typeof reason === 'object' && 'message' in reason && typeof (reason as { message?: unknown }).message === 'string'
+      ? (reason as { message: string }).message : ''
+  return sdkMessage && !/non-2xx status code/i.test(sdkMessage) ? sdkMessage : fallback
 }
 
 export default function AccessControlPage() {
@@ -82,10 +113,17 @@ export default function AccessControlPage() {
   }
 
   const inviteStaff=async()=>{
-    if(!supabase||!inviteName.trim()||!inviteEmail.trim()||!selectedRole)return
+    if(!supabase||!selectedRole)return
+    const fullName=inviteName.replace(/\s+/g,' ').trim()
+    const email=inviteEmail.trim().toLowerCase()
+    if(fullName.length<2||fullName.length>120){setError("Enter the staff member's full name.");return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254){setError('Enter a valid work email address.');return}
+    const redirectUrl=new URL(window.location.pathname,window.location.origin)
+    redirectUrl.search=''
+    redirectUrl.hash=''
     setInviting(true);setError('');setNotice('')
-    const {data,error:inviteError}=await supabase.functions.invoke('manage-monitor-staff',{body:{email:inviteEmail.trim(),fullName:inviteName.trim(),roleKey:selectedRole,redirectTo:window.location.origin+window.location.pathname}})
-    if(inviteError){setError(await functionError(inviteError,'The staff invitation could not be sent.'))}
+    const {data,error:inviteError}=await supabase.functions.invoke('manage-monitor-staff',{body:{email,fullName,roleKey:selectedRole,redirectTo:redirectUrl.toString()}})
+    if(inviteError){setError(await functionError(inviteError,'The staff invitation could not be sent. Check the email, full name and department role, then try again. If this email is already registered, select an existing staff profile below. Learner accounts cannot be converted into staff accounts.'))}
     else if(data?.error){setError(String(data.error))}
     else{setNotice(data?.message||'Staff account activated and invitation sent.');setInviteName('');setInviteEmail('');await refresh()}
     setInviting(false)
@@ -96,7 +134,7 @@ export default function AccessControlPage() {
     if(action==='deactivate'&&!window.confirm('Deactivate this staff account now? New Monitor database access will be blocked immediately.'))return
     setStatusBusyId(staffId);setError('');setNotice('')
     const {data,error:statusError}=await supabase.functions.invoke('manage-monitor-staff',{body:{action,staffId}})
-    if(statusError)setError(await functionError(statusError,'Staff account status could not be changed.'))
+    if(statusError)setError(await functionError(statusError,'The staff account status could not be changed. Refresh access and try again.'))
     else if(data?.error)setError(String(data.error))
     else{setNotice(data?.message||'Staff account status updated.');await refresh()}
     setStatusBusyId('')
@@ -150,7 +188,7 @@ export default function AccessControlPage() {
         <label>Department role<select value={selectedRole} onChange={event=>setSelectedRole(event.target.value)}>{roles.filter(role=>role.role_key!=='founder_ceo').map(role=><option key={role.role_key} value={role.role_key}>{role.display_name} · {role.department}</option>)}</select></label>
         <button className="primary-button" type="button" onClick={()=>void inviteStaff()} disabled={inviting||!inviteName.trim()||!inviteEmail.trim()||!selectedRole}>{inviting?'Sending invitation…':'Invite and activate'}</button>
       </div>
-      <p className="access-security-note"><ShieldCheck size={14}/> Only the authenticated Founder with AAL2 can provision staff. The invitation must be accepted before the new staff member can sign in. If the email already has an account, the server now explains the conflict; an existing staff profile can be assigned from the section below, while learner accounts are never converted here.</p>
+      <p className="access-security-note"><ShieldCheck size={14}/> Only the Founder, with an active session and authenticator verification, can create staff accounts. If this email is already registered, select the existing staff profile below. Learner and Founder accounts cannot be converted into staff accounts.</p>
     </section>
     <section className="panel access-grant-panel">
       <div className="panel-heading"><div><h2>Assign department access</h2><p>Select an existing staff profile to change its department role. Learner and Founder accounts are excluded.</p></div><UserPlus size={18} className="muted-icon"/></div>

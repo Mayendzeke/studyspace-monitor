@@ -44,6 +44,7 @@ test("MIΛ carries the Λ Consortium product credit", () => {
 
 const careers = readFileSync(new URL("../src/CareersPage.tsx", import.meta.url), "utf8");
 const careersCss = readFileSync(new URL("../src/careers.css", import.meta.url), "utf8");
+const careersCss = readFileSync(new URL("../src/careers.css", import.meta.url), "utf8");
 const careersHtml = readFileSync(new URL("../careers/index.html", import.meta.url), "utf8");
 const officialLogo = readFileSync(new URL("../public/favicon.svg", import.meta.url), "utf8");
 
@@ -70,4 +71,12 @@ test("Careers file picker clears the native input before allowing a replacement 
   assert.ok(careers.includes("useRef<HTMLInputElement>(null)"));
   assert.ok(careers.includes('inputRef.current.value = ""'));
   assert.ok(careers.includes("onChange(null)"));
+});
+
+
+test("Careers header, hero card and footer render the exact same crisp official logo", () => {
+  assert.equal(careers.split('src="/studyspace-monitor/favicon.svg"').length - 1, 3);
+  assert.match(careersCss, /\.careers-brand-mark img\{[^}]*box-shadow:none!important/);
+  assert.match(careersCss, /\.careers-hero-icon img\{[^}]*box-shadow:none!important/);
+  assert.match(careersCss, /\.careers-hero-icon\{display:block;width:40px;height:40px/);
 });

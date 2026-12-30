@@ -1,8 +1,7 @@
-import { FormEvent, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, BriefcaseBusiness, CheckCircle2, FileText, GraduationCap, ShieldCheck, UploadCloud } from "lucide-react";
+import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { ArrowRight, BookOpen, CheckCircle2, FileText, GraduationCap, ShieldCheck, UploadCloud } from "lucide-react";
 import { supabase } from "./lib/supabase";
-
-type FilePayload = { name: string; type: string; base64: string };
 
 const positions = [
   { key: "school_success", title: "Tutor / Educator", department: "Education", summary: "Support learners, help prepare lessons, contribute to learner success and work with schools. Practice-teaching experience is relevant." },
@@ -79,8 +78,6 @@ export default function CareersPage() {
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
-  const selectedPosition = useMemo(() => positions.find(item => item.key === positionKey) ?? positions[0], [positionKey]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -143,7 +143,7 @@ export default function CareersPage() {
         </div>
       </div>
       <div className="careers-hero-card">
-        <span className="careers-hero-icon"><img src="/studyspace-monitor/favicon.svg" alt="Study Space logo" /></span>
+        <span className="careers-hero-icon"><img src="/studyspace-monitor/favicon.svg" alt="Study Space" width="56" height="56" /></span>
         <strong>Good people build better learning experiences.</strong>
         <p>Whether your background is teaching, technology, operations or customer care, tell us how you can contribute.</p>
         <a href="#apply">Explore roles <ArrowRight size={15}/></a>

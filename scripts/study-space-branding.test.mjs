@@ -51,9 +51,9 @@ test("Careers uses the official Study Space logo, wordmark and shared DM Sans ty
   assert.equal(careers.split('src="/studyspace-monitor/favicon.svg"').length - 1, 3);
   assert.ok(officialLogo.includes("M112 215 256 143 400 215 256 288 112 215Z"));
   assert.ok(careers.includes("<strong>Study Space</strong>"));
-  assert.ok(careers.includes('<span className="careers-hero-icon"><img src="/studyspace-monitor/favicon.svg" alt="Study Space logo" /></span>'));
+  assert.ok(careers.includes('<span className="careers-hero-icon"><img src="/studyspace-monitor/favicon.svg" alt="Study Space" width="56" height="56" /></span>'));
   assert.ok(!careers.includes("GraduationCap"));
-  assert.ok(careersCss.includes(".careers-hero-icon img{display:block;width:100%;height:100%;object-fit:contain;"));
+  assert.ok(careersCss.includes(".careers-hero-icon img{display:block;width:56px;height:56px;object-fit:contain;"));
   assert.ok(careersCss.includes("font-family:'DM Sans'"));
   assert.ok(careersCss.includes("dm-sans-latin-wght-normal.woff2"));
   assert.ok(!careersCss.includes("fonts.googleapis.com"));
@@ -77,5 +77,5 @@ test("Careers header, hero card and footer render the exact same crisp official 
   assert.equal(careers.split('src="/studyspace-monitor/favicon.svg"').length - 1, 3);
   assert.match(careersCss, /\.careers-brand-mark img\{[^}]*box-shadow:none!important/);
   assert.match(careersCss, /\.careers-hero-icon img\{[^}]*box-shadow:none!important/);
-  assert.match(careersCss, /\.careers-hero-icon\{display:block;width:40px;height:40px/);
+  assert.match(careersCss, /\.careers-hero-icon\{display:block;width:56px;height:56px/);
 });

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Activity, Bot, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Sparkles, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose, FileUp } from 'lucide-react'
+import { Activity, BookOpen, CalendarDays, GraduationCap, Lightbulb, MessageCircle, Send, Trash2, ClipboardCheck, FileText, X, Library, Plus, Search, Clock3, PanelLeftClose, FileUp } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import * as pdfjs from 'pdfjs-dist'
 import { appendMiaSourceMaterial } from '../lib/miaSourceMaterial'
 import MissingMaterialsGenerator from './MissingMaterialsGenerator'
 import MiaStudioMessageContent from './MiaStudioMessageContent'
+import MiaAvatar from './MiaAvatar'
 import './missing-materials-generator.css'
 import './mia-studio-premium.css'
 
@@ -527,7 +528,7 @@ export default function MiaStudio() {
   return (
     <section className="mia-page">
       <div className="mia-hero">
-        <div className="mia-brand-mark"><Sparkles size={25}/></div>
+        <div className="mia-brand-mark"><MiaAvatar size={36}/></div>
         <div className="mia-hero-copy">
           <span className="eyebrow">MAYENDZEKE'S ARTIFICIAL INTELLIGENCE</span>
           <h1>MIΛ <span>· Your StudySpace companion</span></h1><small className="mia-powered-by">Powered by Λ Consortium</small>
@@ -544,8 +545,8 @@ export default function MiaStudio() {
       {providerHealth && <div className="mia-provider-health-panel" role="status">
         <div className="mia-provider-health-top"><strong><Activity size={16}/> Live AI provider test passed</strong><span>{providerHealth.provider} · {providerHealth.model}</span></div>
         <div className="mia-provider-health-grid">
-          <span><strong>Gemini · Primary</strong><small>{providerHealth.providers?.gemini?.configured ? 'API key configured · Gemini 2.5 Flash' : 'Not configured · add GEMINI_API_KEY to Supabase Edge Function secrets'}</small></span>
-          <span><strong>Cloudflare Workers AI · Gemma 4</strong><small>{providerHealth.providers?.gemma?.configured ? 'Cloudflare credentials configured · Gemma 4' : 'Not configured · add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets'}</small></span>
+          <span><strong>Gemini · Primary</strong><small>{providerHealth.providers?.gemini?.configured ? `${providerHealth.providers.gemini.model} · ${providerHealth.provider === 'Google Gemini API' ? 'Live response verified' : 'Key present · Gemini did not complete this test'}` : 'Not configured · add GEMINI_API_KEY to Supabase Edge Function secrets'}</small></span>
+          <span><strong>Cloudflare Workers AI · Gemma 4</strong><small>{providerHealth.providers?.gemma?.configured ? `${providerHealth.providers.gemma.model} · Cloudflare credentials configured` : 'Not configured · add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets'}</small></span>
         </div>
         {providerHealth.providerNotice && <p>{providerHealth.providerNotice}</p>}
       </div>}
@@ -573,7 +574,7 @@ export default function MiaStudio() {
         {historyOpen && <button type="button" className="mia-history-scrim" aria-label="Close conversation history" onClick={() => setHistoryOpen(false)}/>}
         <section className="mia-chat-main-column">
         <div className="mia-chat-heading">
-          <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeftClose size={17}/></button><span><strong><Bot size={18}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
+          <div className="mia-chat-heading-title"><button type="button" className="mia-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-label={historyOpen ? "Hide conversation history" : "Show conversation history"} title="Toggle conversation history"><PanelLeftClose size={17}/></button><span><strong><MiaAvatar size={22}/> MIΛ conversation</strong><small>{conversations.find(item => item.id === selectedConversationId)?.title || "Start a new conversation or choose one from your history."}</small></span></div>
           <div className="mia-chat-tools">
             <button type="button" className="secondary-button mia-new-chat" onClick={startNewConversation} disabled={busy}><Plus size={14}/> New chat</button>
             <button type="button" className="secondary-button mia-tools-toggle" onClick={() => setToolsOpen(value => !value)} aria-expanded={toolsOpen} aria-controls="mia-guided-launch"><Lightbulb size={14}/>{toolsOpen ? 'Hide tools' : 'Guided tools'}</button>
@@ -596,7 +597,7 @@ export default function MiaStudio() {
         <div className="mia-message-list" ref={scrollRef} aria-live="polite">
           {messages.map(item => (
             <article key={item.id} className={'mia-message mia-message-' + item.role}>
-              <span className="mia-message-avatar">{item.role === 'assistant' ? <Sparkles size={15}/> : 'You'}</span>
+              <span className="mia-message-avatar">{item.role === 'assistant' ? <MiaAvatar size={24}/> : 'You'}</span>
               <div className="mia-message-bubble">
                 <small>{item.role === 'assistant' ? 'MIΛ' : 'YOU'}</small>
                 {item.role === 'assistant'
@@ -605,7 +606,7 @@ export default function MiaStudio() {
               </div>
             </article>
           ))}
-          {busy && <article className="mia-message mia-message-assistant"><span className="mia-message-avatar"><Sparkles size={15}/></span><div className="mia-message-bubble"><small>MIΛ</small><p className="mia-thinking">Preparing your response…</p></div></article>}
+          {busy && <article className="mia-message mia-message-assistant"><span className="mia-message-avatar"><MiaAvatar size={24}/></span><div className="mia-message-bubble"><small>MIΛ</small><p className="mia-thinking">Preparing your response…</p></div></article>}
         </div>
 
         {lessonHandoff && <div className="mia-lesson-handoff"><div><strong><BookOpen size={16}/> Your lesson draft is ready</strong><p>MIΛ has prepared the lesson content. Open it in Classroom Studio to edit, save locally or publish it to selected learners.</p></div><button type="button" className="primary-button" onClick={openLessonInClassroom}>Create in Classroom Studio <span aria-hidden="true">→</span></button></div>}
@@ -677,7 +678,7 @@ export default function MiaStudio() {
             </div>
             <footer className="mia-guided-footer">
               <span>Select the education level and subject for lessons. Research support is restricted to college and university learners; enter the assignment topic or question.</span>
-              <div><button type="button" className="secondary-button" onClick={() => setActiveGuide(null)}>Cancel</button><button type="button" className="primary-button" disabled={!guided.topic.trim() || (activeGuide === 'lesson' && (!guided.level || !guided.subject.trim())) || (activeGuide === 'research' && (!/college|university|tertiary/i.test(guided.level) || !guided.subject.trim())) || busy || !userId} onClick={submitGuide}><Sparkles size={15}/> Ask MIΛ</button></div>
+              <div><button type="button" className="secondary-button" onClick={() => setActiveGuide(null)}>Cancel</button><button type="button" className="primary-button" disabled={!guided.topic.trim() || (activeGuide === 'lesson' && (!guided.level || !guided.subject.trim())) || (activeGuide === 'research' && (!/college|university|tertiary/i.test(guided.level) || !guided.subject.trim())) || busy || !userId} onClick={submitGuide}><MiaAvatar size={16}/> Ask MIΛ</button></div>
             </footer>
           </section>
         </div>

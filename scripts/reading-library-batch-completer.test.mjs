@@ -59,10 +59,12 @@ test("non-2xx Edge Function errors display the server JSON body and HTTP status"
   assert.match(batch, /statusFallback/);
 });
 
-test("temporary Gemini provider outages receive one bounded retry without quota retries or paid fallback", () => {
-  assert.match(provider, /attempt < 2/);
-  assert.match(provider, /\[502, 503, 504\]/);
-  assert.match(provider, /retrying once/);
+test("temporary Gemini provider outages receive up to three bounded retries without quota retries or paid fallback", () => {
+  assert.ok(provider.includes("const maxAttempts = 3"));
+  assert.ok(provider.includes("[502, 503, 504]"));
+  assert.ok(provider.includes("Math.pow(2, attempt)"));
+  assert.ok(provider.includes("retrying with bounded backoff"));
+  assert.ok(!provider.includes("[429"));
   const geminiOnlyStart = provider.indexOf("export async function generateWithGeminiOnly");
   const geminiOnly = provider.slice(geminiOnlyStart);
   assert.match(geminiOnly, /await callGemini\(prompt, config\)/);

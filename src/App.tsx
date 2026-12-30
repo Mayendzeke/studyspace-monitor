@@ -34,6 +34,7 @@ import OfflineDeviceLock from './components/OfflineDeviceLock'
 import { clearVerifiedMonitorOfflineIdentity, readVerifiedMonitorOfflineIdentity, saveVerifiedMonitorOfflineIdentity } from './lib/monitorOfflineIdentity'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type { Session } from '@supabase/supabase-js'
+import MiaAvatar from './components/MiaAvatar'
 import { runLogoHandoff } from './lib/logoTransition'
 import './brand-home-link.css'
 import { normalizeEducationStage, normalizeInstitutionType } from './lib/educationPathways'
@@ -71,7 +72,7 @@ const navigation: { label: Page; icon: typeof LayoutDashboard }[] = [
   { label: 'Learning engagement', icon: Activity },
   { label: 'Student activity', icon: ClipboardList },
   { label: 'Messages', icon: MessageCircle },
-  { label: 'MIΛ', icon: Brain },
+  { label: 'MIΛ', icon: GraduationCap },
   { label: 'Access PINs', icon: KeyRound },
   { label: 'Subscriptions', icon: CreditCard },
   { label: 'Testimonials', icon: Users },
@@ -598,7 +599,7 @@ function App() {
             return items.length ? <section className="monitor-nav-group" key={group.title}>
               <div className="nav-group-label">{group.title}</div>
               {items.map(({label,icon:Icon})=><button type="button" key={label} className={`nav-item ${page===label?"active":""}`} aria-label={label} title={label} aria-current={page===label?"page":undefined} onClick={()=>navigate(label)}>
-                <Icon size={18} strokeWidth={1.9}/><span>{label}</span>
+                {label === 'MIΛ' ? <MiaAvatar size={18}/> : <Icon size={18} strokeWidth={1.9}/>}<span>{label}</span>
               </button>)}
             </section> : null;
           })}
@@ -653,12 +654,12 @@ function App() {
           {label:"Home",page:"Overview" as Page,icon:LayoutDashboard},
           {label:"Learners",page:"Learners" as Page,icon:Users},
           {label:"Today",page:"Today's Session" as Page,icon:CalendarDays},
-          {label:"MIΛ",page:"MIΛ" as Page,icon:Brain},
+          {label:"MIΛ",page:"MIΛ" as Page,icon:GraduationCap},
           {label:"Profile",page:"Settings" as Page,icon:Settings},
         ] : [
           {label:"Operations",page:"Operations Center" as Page,icon:Activity},
         ]).map(item=><button type="button" key={item.label} className={"monitor-mobile-bottom-item"+(page===item.page?" active":"")} aria-current={page===item.page?"page":undefined} onClick={()=>navigate(item.page)}>
-          <item.icon size={20}/><span>{item.label}</span>
+          {item.page === 'MIΛ' ? <MiaAvatar size={20}/> : <item.icon size={20}/>}<span>{item.label}</span>
         </button>)}
       </nav>
       {installHelpOpen && <div className="monitor-install-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setInstallHelpOpen(false) }}><section className="monitor-install-dialog" role="dialog" aria-modal="true" aria-labelledby="monitor-install-title"><header><div><span className="eyebrow">STUDYSPACE MONITOR</span><h2 id="monitor-install-title">{isStandalone ? 'Monitor is installed' : 'Install on your device'}</h2><p>{isStandalone ? 'This page is already running in its standalone app window. Your Monitor sign-in and MFA remain required.' : 'Use Monitor like an app, with its own icon and app window. Your administrator sign-in and MFA remain required.'}</p></div><button type="button" className="icon-button" onClick={() => setInstallHelpOpen(false)} aria-label="Close install instructions"><X size={18}/></button></header><div className="monitor-install-instructions"><article><strong>Android · Chrome</strong><p>On Android, open this exact Monitor address in Chrome, open the browser menu and choose <b>Install app</b>. Do not choose <b>Create shortcut</b>. When the menu only offers a shortcut, that browser/device is not offering a full standalone PWA install; try current Chrome or Samsung Internet on a supported device. The web app cannot turn a browser shortcut into a native Android package.</p></article><article><strong>Windows · Chrome or Edge</strong><p>Use the install icon in the address bar, or open the browser menu and choose <b>Install Studyspace Monitor</b>.</p></article><article><strong>iPhone / iPad · Safari</strong><p>Tap <b>Share</b>, choose <b>Add to Home Screen</b>, then confirm.</p></article><article><strong>Mac · Chrome or Safari</strong><p>In Chrome use <b>Install page as app</b>. In supported Safari versions, use <b>File → Add to Dock</b>.</p></article></div><footer><span>The app shell and Offline Workbench are available offline after the first successful visit. Learner records, uploads, notifications, publishing and MFA checks still require an internet connection.</span><button type="button" className="primary-button" onClick={() => setInstallHelpOpen(false)}>Got it</button></footer></section></div>}

@@ -239,10 +239,10 @@ test('learners cannot alter class-homework marks and only MFA-verified Monitor a
   assert.ok(teacher.includes("ai_marking_status:'teacher_marked'"));
 });
 
-test('Monitor navigation uses grouped sections, a collapsible desktop rail and a mobile quick dock', () => {
+test('Monitor navigation uses grouped sections, a collapsible desktop rail and five direct mobile destinations', () => {
   const app = read('src/App.tsx');
   const styles = read('src/styles.css');
-  assert.match(app, /navigationGroups\.map/);
+  assert.match(app, /navigationGroups\\.map/);
   assert.match(app, /HOME/);
   assert.match(app, /PEOPLE/);
   assert.match(app, /ACADEMICS/);
@@ -252,10 +252,11 @@ test('Monitor navigation uses grouped sections, a collapsible desktop rail and a
   assert.match(app, /desktop-sidebar-toggle/);
   assert.match(app, /studyspace-monitor-sidebar-collapsed/);
   assert.match(app, /monitor-mobile-bottom-nav/);
-  for (const label of ['Home','Learners','Today','Messages']) assert.ok(app.includes('label:"' + label + '"') || app.includes('label: "' + label + '"'));
-  assert.ok(app.includes('<span>More</span>'));
-  assert.match(styles, /app-shell\.app-shell-sidebar-collapsed/);
-  assert.match(styles, /\.monitor-mobile-bottom-nav/);
+  for (const label of ['Home','Learners','Today','MIΛ','Profile']) assert.ok(app.includes('label:"' + label + '"') || app.includes('label: "' + label + '"'));
+  assert.ok(app.includes('className="monitor-mobile-sections"'));
+  assert.ok(!app.slice(app.indexOf('className="monitor-mobile-bottom-nav"'), app.indexOf("{installHelpOpen &&")).includes("<span>More</span>"));
+  assert.match(styles, /app-shell\\.app-shell-sidebar-collapsed/);
+  assert.match(styles, /\\.monitor-mobile-bottom-nav/);
   assert.match(styles, /prefers-reduced-motion/);
 });
 

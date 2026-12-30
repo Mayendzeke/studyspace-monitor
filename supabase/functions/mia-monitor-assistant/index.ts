@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { assertNoPersonalIdentifiers, generateWithFallback, generateWithGeminiOnly, getProviderStatus } from "./provider.ts";
+import { assertNoPersonalIdentifiers, generateWithFallback, generateWithGeminiOnly, getProviderStatus, GEMINI_REQUEST_BUDGET_MS } from "./provider.ts";
 
 const APP_ORIGIN = Deno.env.get("APP_ORIGIN") ?? "";
 const allowedOrigins = new Set(["https://mayendzeke.github.io", ...APP_ORIGIN.split(",").map(value => { try { return new URL(value.trim()).origin; } catch { return ""; } }).filter(Boolean)]);

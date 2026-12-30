@@ -29,7 +29,8 @@ test("Study Space Monitor dashboard launchers navigate only to implemented works
   for (const page of ["Learners", "Today's Session", "Learning materials", "Content Studio", "Academic progress", "Subscriptions"]) {
     assert.ok(app.includes("navigate('" + page + "')") || app.includes('navigate("' + page + '")'), "workspace launcher must navigate to " + page);
   }
-  assert.match(app, /STUDY SPACE MONITOR · COMMAND CENTER/);
+  assert.match(app, /STUDY SPACE MONITOR · OVERVIEW/);
+  assert.doesNotMatch(app, /Sparkles|✨/);
   assert.match(app, /Study Space Monitor/);
 });
 

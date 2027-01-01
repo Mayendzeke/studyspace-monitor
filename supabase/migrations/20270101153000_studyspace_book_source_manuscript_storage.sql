@@ -22,6 +22,7 @@ create policy "Study Space admins add draft book source files"
   on public.studyspace_book_source_files for insert to authenticated
   with check (
     public.is_studyspace_admin()
+    and source_uploaded_by = auth.uid()
     and exists (select 1 from public.studyspace_books b where b.id = studyspace_book_source_files.book_id and b.status = 'draft')
   );
 
@@ -31,6 +32,7 @@ create policy "Study Space admins update draft book source files"
   using (public.is_studyspace_admin())
   with check (
     public.is_studyspace_admin()
+    and source_uploaded_by = auth.uid()
     and exists (select 1 from public.studyspace_books b where b.id = book_id and b.status = 'draft')
   );
 

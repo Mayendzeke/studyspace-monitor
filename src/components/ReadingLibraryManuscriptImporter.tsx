@@ -145,8 +145,14 @@ async function extractPdf(file: File): Promise<string> {
 }
 
 async function extractDocx(file: File): Promise<string> {
-  const mammoth = await import('mammoth')
-  const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })
+  const mammothModule = await import('mammoth')
+  const mammothApi = mammothModule as unknown as {
+    default?: { extractRawText: (input: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }> }
+    extractRawText?: (input: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>
+  }
+  const extractRawText = mammothApi.extractRawText || mammothApi.default?.extractRawText
+  if (!extractRawText) throw new Error('The Word document reader could not be loaded.')
+  const result = await extractRawText({ arrayBuffer: await file.arrayBuffer() })
   return result.value || ''
 }
 
@@ -373,7 +379,7 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
         <strong><FileText size={16}/> Upload a completed manuscript</strong>
         <p>PDF, Word (.docx), TXT, Markdown, JSON or ZIP book package. Text is extracted locally in your browser; the original is retained in private Study Space storage.</p>
         <label className="manuscript-file-picker">Choose manuscript<input type="file" accept=".pdf,.docx,.txt,.md,.markdown,.json,.zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json,application/zip" disabled={busy} onChange={event=>{setFile(event.target.files?.[0] || null);setPastedText('');resetPreview()}}/></label>
-        {file && <span className="manuscript-selected-file">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</span>}
+        {file && <div className="manuscript-selected-file"><span>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</span><button type="button" className="manuscript-file-clear" disabled={busy} onClick={()=>{setFile(null);resetPreview()}}>Remove file</button></div>}
       </div>
       <div className="manuscript-import-or"><span>OR</span></div>
       <div className="manuscript-import-option">

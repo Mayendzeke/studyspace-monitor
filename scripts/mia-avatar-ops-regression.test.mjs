@@ -22,8 +22,9 @@ test("Monitor MIΛ uses the shared graduate avatar instead of generic AI sparkle
 test("Monitor provider health reports the active Gemini model and actual provider result", () => {
   assert.ok(!studio.includes("Gemini 2.5 Flash"));
   assert.ok(studio.includes("providerHealth.providers.gemini.model"));
-  assert.ok(studio.includes("Live response verified"));
-  assert.ok(studio.includes("Gemini did not complete this test"));
+  assert.ok(studio.includes("live response verified"));
+  assert.ok(studio.includes("did not complete the last live test"));
+  assert.ok(studio.includes("providerHealth.fallbackReason"));
 });
 
 test("Monitor MIΛ can answer authorised platform operations questions", () => {

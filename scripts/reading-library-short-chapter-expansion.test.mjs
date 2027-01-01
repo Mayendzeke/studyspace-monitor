@@ -23,11 +23,11 @@ test("chapter expansion targets the 3,000–5,000 word standard and preserves st
   assert.match(edge, /chapterNumber: requestedChapterNumber, isRevision/);
 });
 
-test("Monitor updates an existing short chapter without deleting its private comprehension questions", () => {
-  assert.match(manager, /shortChapterToExpand = chapters\.find/);
-  assert.match(manager, /countWords\(chapter\.body\) < 3000/);
-  assert.match(manager, /chapterNumber: shortChapterToExpand\.chapter_number/);
-  assert.match(manager, /if \(data\.isRevision && shortChapterToExpand\?\.id\)/);
-  assert.match(manager, /existing six comprehension questions remain attached/);
-  assert.match(manager, /Expand next short chapter/);
+test("Monitor lets the administrator import and manually revise short chapters without AI completion", () => {
+  const importer = readFileSync("src/components/ReadingLibraryManuscriptImporter.tsx", "utf8");
+  assert.match(manager, /ReadingLibraryManuscriptImporter/);
+  assert.match(manager, /Chapter manuscript<textarea/);
+  assert.match(manager, /Save chapter/);
+  assert.match(importer, /Publication check/);
+  assert.doesNotMatch(manager, /shortChapterToExpand|Expand next short chapter|prepare_story_chapter/);
 });

@@ -257,7 +257,7 @@ export default function ReadingLibraryManager() {
     {notice && <p className="inline-message" role="status">{notice}</p>}
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
     <ReadingLibraryManuscriptImporter
-      books={books.map(book => ({ id: book.id, slug: book.slug, title: book.title, status: book.status, source_storage_path: book.source_storage_path }))}
+      books={books.map(book => ({ id: book.id, slug: book.slug, title: book.title, status: book.status }))}
       activeBookId={activeId}
       onImported={bookId => { void loadBooks(bookId) }}
     />

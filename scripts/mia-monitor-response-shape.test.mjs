@@ -42,3 +42,12 @@ test("guided lessons, assessments and worksheets receive a longer completion bud
   assert.match(source, /guidedLongOutput/);
   assert.ok(source.includes("maxTokens: guidedLongOutput ? 6000 : 1800"));
 });
+
+
+test("Monitor chat and health responses expose the actual responding provider", () => {
+  assert.match(source, /fallbackReason: active\.fallbackReason \?\? null/);
+  assert.match(source, /fallbackReason: generated\.fallbackReason \?\? null/);
+  assert.match(source, /provider: generated\.provider/);
+  assert.match(source, /model: generated\.model/);
+  assert.match(source, /fallbackUsed: generated\.fallbackUsed/);
+});

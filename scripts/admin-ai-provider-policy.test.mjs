@@ -143,3 +143,26 @@ test("Monitor MIΛ defers PDF parsing until a PDF is uploaded", () => {
   assert.doesNotMatch(ui, /import \* as pdfjs from 'pdfjs-dist'/);
   assert.ok(ui.includes("await import('pdfjs-dist')"));
 });
+
+
+test("Monitor MIΛ exposes the actual model and the safe reason for automatic fallback", () => {
+  const provider = readFileSync("supabase/functions/mia-monitor-assistant/provider.ts", "utf8");
+  const assistant = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
+  const ui = readFileSync("src/components/MiaStudio.tsx", "utf8");
+  assert.ok(provider.includes("function summarizeGeminiFailure(reason: string)"));
+  assert.ok(provider.includes('return "Gemini returned HTTP " + status'));
+  assert.ok(provider.includes("fallbackReason: summarizeGeminiFailure(primaryFailure)"));
+  assert.ok(assistant.includes("fallbackReason: generated.fallbackReason ?? null"));
+  assert.ok(assistant.includes("fallbackReason: active.fallbackReason ?? null"));
+  assert.ok(ui.includes("GEMINI · PRIMARY"));
+  assert.ok(ui.includes("GEMMA 4 · AUTOMATIC FALLBACK"));
+  assert.ok(ui.includes("item.fallbackReason"));
+  assert.ok(ui.includes("Trying Gemini first"));
+});
+
+test("AI status distinguishes a successful Gemma fallback from a successful Gemini primary", () => {
+  const ui = readFileSync("src/components/MiaStudio.tsx", "utf8");
+  assert.ok(ui.includes("Gemma 4 fallback verified · Gemini primary unavailable"));
+  assert.ok(ui.includes("Gemini primary response verified"));
+  assert.ok(ui.includes("successfully answered the last live test"));
+});

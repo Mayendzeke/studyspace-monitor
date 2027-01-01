@@ -157,8 +157,13 @@ async function extractDocx(file: File): Promise<string> {
 }
 
 async function extractZip(file: File): Promise<{ text?: string; structured?: unknown }> {
-  const JSZip = (await import('jszip')).default
-  const zip = await JSZip.loadAsync(file)
+  type ZipEntry = { name: string; dir: boolean; async: (type: 'text') => Promise<string> }
+  type ZipArchive = { files: Record<string, ZipEntry> }
+  type ZipApi = { loadAsync: (input: Blob) => Promise<ZipArchive> }
+  const imported = await import('jszip') as unknown as { default?: ZipApi; loadAsync?: ZipApi['loadAsync'] }
+  const zipApi = imported.default || (imported.loadAsync ? imported as ZipApi : null)
+  if (!zipApi) throw new Error('The ZIP book-package reader could not be loaded.')
+  const zip = await zipApi.loadAsync(file)
   const entries = Object.values(zip.files).filter(entry => !entry.dir).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   const jsonEntry = entries.find(entry => /(^|\/)(manifest|book)\.json$/i.test(entry.name)) || entries.find(entry => entry.name.toLowerCase().endsWith('.json'))
   if (jsonEntry) return { structured: JSON.parse(await jsonEntry.async('text')) }
@@ -378,7 +383,7 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
       <div className="manuscript-import-option">
         <strong><FileText size={16}/> Upload a completed manuscript</strong>
         <p>PDF, Word (.docx), TXT, Markdown, JSON or ZIP book package. Text is extracted locally in your browser; the original is retained in private Study Space storage.</p>
-        <label className="manuscript-file-picker">Choose manuscript<input type="file" accept=".pdf,.docx,.txt,.md,.markdown,.json,.zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json,application/zip" disabled={busy} onChange={event=>{setFile(event.target.files?.[0] || null);setPastedText('');resetPreview()}}/></label>
+        <label className="manuscript-file-picker">Choose manuscript<input type="file" accept=".pdf,.docx,.txt,.md,.markdown,.json,.zip,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,application/json,application/zip" disabled={busy} onChange={event=>{setFile(event.target.files?.[0] || null);event.target.value='';setPastedText('');resetPreview()}}/></label>
         {file && <div className="manuscript-selected-file"><span>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</span><button type="button" className="manuscript-file-clear" disabled={busy} onClick={()=>{setFile(null);resetPreview()}}>Remove file</button></div>}
       </div>
       <div className="manuscript-import-or"><span>OR</span></div>

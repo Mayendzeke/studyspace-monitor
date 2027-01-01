@@ -35,6 +35,7 @@ test('source-file metadata is isolated from the learner-facing book catalogue', 
   assert.match(sourceMigration, /enable row level security/i)
   assert.match(sourceMigration, /public\.is_studyspace_admin\(\)/)
   assert.match(sourceMigration, /b\.status = 'draft'/)
+  assert.equal((sourceMigration.match(/source_uploaded_by = auth\.uid\(\)/g) || []).length, 2)
   assert.match(sourceMigration, /revoke all on public\.studyspace_book_source_files from public, anon/i)
   assert.doesNotMatch(sourceMigration, /alter table public\.studyspace_books/i)
 })

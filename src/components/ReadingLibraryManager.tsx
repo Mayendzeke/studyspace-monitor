@@ -256,11 +256,6 @@ export default function ReadingLibraryManager() {
     <div className="welcome-row"><div><div className="eyebrow"><BookOpen size={14}/> ORIGINAL LITERATURE</div><h1>Reading library.</h1><p className="page-subtitle">Create, edit, review and publish original Study Space manuscripts. Published chapters are delivered according to each learner’s education level and grade.</p></div><button className="primary-button" onClick={() => { setActiveId(''); setDraft(blank()); setChapters([]); setSelectedQuestionChapterId(''); setRevisions([]); setExpandedRevision(null); setChapterNumber(1); setChapterTitle(''); setChapterBody('') }}><Plus size={15}/> New book</button></div>
     {notice && <p className="inline-message" role="status">{notice}</p>}
     {error && <p className="inline-message error-message" role="alert">{error}</p>}
-    <ReadingLibraryManuscriptImporter
-      books={books.map(book => ({ id: book.id, slug: book.slug, title: book.title, status: book.status }))}
-      activeBookId={activeId}
-      onImported={bookId => { void loadBooks(bookId) }}
-    />
     <section className="panel" aria-labelledby="review-queue-heading">
       <div className="panel-heading"><div><h2 id="review-queue-heading">Needs review</h2><p>{books.filter(book => book.status === 'in_review').length} manuscript(s) waiting for approval</p></div><ShieldCheck size={18}/></div>
       {loading ? <p className="draft-empty">Loading review queue…</p> : books.some(book => book.status === 'in_review') ? <div className="saved-draft-list">
@@ -327,6 +322,13 @@ export default function ReadingLibraryManager() {
         </>}
       </section>
     </div>
+    
+    <ReadingLibraryManuscriptImporter key={activeId}
+      books={books.map(book => ({ id: book.id, slug: book.slug, title: book.title, status: book.status }))}
+      activeBookId={activeId}
+      onImported={bookId => { void loadBooks(bookId) }}
+    />
+
     <footer className="page-footer"><span>STUDYSPACE MONITOR · READING LIBRARY</span><span>Versioned manuscripts · editorial review · grade-aware access</span></footer>
   </div>
 }

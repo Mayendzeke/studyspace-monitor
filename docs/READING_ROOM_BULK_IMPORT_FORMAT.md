@@ -1,5 +1,7 @@
 # Study Space Reading Room bulk import format
 
+> The former standalone bulk-import panel has been retired. This JSON format remains supported inside the new **Bring in a finished book** importer (select the JSON file directly or place it inside a ZIP package). For new work, the simpler `studyspace-book-package-v1` format is also available.
+
 The Monitor Reading Room bulk importer accepts a JSON file with the top-level format identifier `studyspace-reading-room-v1`.
 
 ## Safety and workflow

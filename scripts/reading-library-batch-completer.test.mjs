@@ -9,9 +9,10 @@ const provider = readFileSync("supabase/functions/mia-monitor-assistant/provider
 const index = readFileSync("supabase/functions/mia-monitor-assistant/index.ts", "utf8");
 const monitorStyles = readFileSync("src/styles.css", "utf8");
 
-test("Reading Library exposes the Founder-only resumable completion batch", () => {
-  assert.match(manager, /import ReadingLibraryBatchCompleter from '.\/ReadingLibraryBatchCompleter'/);
-  assert.match(manager, /<ReadingLibraryBatchCompleter \/>/);
+test("Reading Library no longer exposes AI chapter completion in the book workflow", () => {
+  assert.match(manager, /ReadingLibraryManuscriptImporter/);
+  assert.doesNotMatch(manager, /ReadingLibraryBatchCompleter|<ReadingLibraryBatchCompleter/);
+  assert.doesNotMatch(manager, /generate_story_draft|prepare_story_chapter|Generate draft with Gemini|Generate next chapter/);
 });
 
 test("batch resumes from the first incomplete chapter and only completes the ten-chapter publication minimum", () => {

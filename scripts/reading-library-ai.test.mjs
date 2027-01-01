@@ -22,11 +22,10 @@ test("both full-manuscript and next-chapter generation use Gemini Free Tier only
   assert.match(chapterAction, /rawQuestions\.length !== 6/);
 });
 
-test("Monitor combines manuscript generation, next-chapter generation and the chapter editor", () => {
-  assert.match(manager, /generate_story_draft/);
-  assert.match(manager, /Generate draft with Gemini/);
-  assert.match(manager, /prepare_story_chapter/);
-  assert.match(manager, /Generate next chapter/);
+test("Monitor imports completed manuscripts instead of generating books with AI", () => {
+  assert.match(manager, /ReadingLibraryManuscriptImporter/);
+  assert.doesNotMatch(manager, /generate_story_draft|Generate draft with Gemini|prepare_story_chapter|Generate next chapter/);
+  assert.doesNotMatch(manager, /ReadingLibraryBatchCompleter|ReadingRoomBulkImporter/);
   assert.match(manager, /BookChapterQuestionsManager/);
   assert.match(questions, /get_studyspace_book_questions_admin/);
   assert.match(questions, /save_studyspace_book_question_answer_key/);

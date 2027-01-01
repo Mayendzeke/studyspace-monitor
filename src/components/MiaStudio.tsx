@@ -625,7 +625,7 @@ export default function MiaStudio() {
               <span className="mia-message-avatar">{item.role === 'assistant' ? <MiaAvatar size={24}/> : 'You'}</span>
               <div className="mia-message-bubble">
                 <small>{item.role === 'assistant' ? 'MIΛ' : 'YOU'}</small>
-                {item.role === 'assistant' && item.provider && <div className="mia-provider-attribution" aria-label={item.fallbackUsed ? 'Answered by Gemma 4 automatic fallback' : item.provider === 'Google Gemini API' ? 'Answered by Gemini primary' : 'Answered by Cloudflare Workers AI'}>
+                {item.role === 'assistant' && item.provider && <div className="mia-provider-attribution" data-fallback={item.fallbackUsed ? 'true' : 'false'} aria-label={item.fallbackUsed ? 'Answered by Gemma 4 automatic fallback' : item.provider === 'Google Gemini API' ? 'Answered by Gemini primary' : 'Answered by Cloudflare Workers AI'}>
                   <strong>{item.provider === 'Google Gemini API' ? 'GEMINI · PRIMARY' : item.fallbackUsed ? 'GEMMA 4 · AUTOMATIC FALLBACK' : 'CLOUDFLARE WORKERS AI'}</strong>
                   {item.model && <span>{item.model}</span>}
                   {item.fallbackReason && <small>Gemini: {item.fallbackReason}</small>}

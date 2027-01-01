@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 const manager = readFileSync(new URL('../src/components/ReadingLibraryManager.tsx', import.meta.url), 'utf8')
 const importer = readFileSync(new URL('../src/components/ReadingLibraryManuscriptImporter.tsx', import.meta.url), 'utf8')
 const pdfRuntime = readFileSync(new URL('../src/lib/pdfjsRuntime.ts', import.meta.url), 'utf8')
+const sourceMigration = readFileSync(new URL('../supabase/migrations/20270101153000_studyspace_book_source_manuscript_storage.sql', import.meta.url), 'utf8')
 
 test('Reading Library uses finished-manuscript import instead of in-app book generation', () => {
   assert.match(manager, /ReadingLibraryManuscriptImporter/)
@@ -28,4 +29,13 @@ test('source manuscripts are stored privately and answer keys use the protected 
   assert.match(importer, /save_studyspace_book_question_answer_key/)
   assert.match(importer, /source_storage_path/)
   assert.match(manager, /at least 3,000 words in every chapter/)
+})
+
+test('source-file metadata is isolated from the learner-facing book catalogue', () => {
+  assert.match(sourceMigration, /create table if not exists public\.studyspace_book_source_files/i)
+  assert.match(sourceMigration, /enable row level security/i)
+  assert.match(sourceMigration, /public\.is_studyspace_admin\(\)/)
+  assert.match(sourceMigration, /b\.status = 'draft'/)
+  assert.match(sourceMigration, /revoke all on public\.studyspace_book_source_files from anon/i)
+  assert.doesNotMatch(sourceMigration, /alter table public\.studyspace_books/i)
 })

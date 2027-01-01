@@ -16,7 +16,9 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "pdfjs-dist": "^4.10.38",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "mammoth": "^1.9.1",
+    "jszip": "^3.10.1"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

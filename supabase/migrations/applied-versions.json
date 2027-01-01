@@ -244,8 +244,7 @@
     "20261214141000_reading_room_word_count_regex_fix.sql",
     "20261216071548_fix_google_drive_vault_decrypted_secret.sql",
     "20261216093000_studyspace_google_drive_folder_registry.sql",
-    "20261216170000_studyspace_google_drive_file_operations.sql",
-    "20270101153000_studyspace_book_source_manuscript_storage.sql"
+    "20261216170000_studyspace_google_drive_file_operations.sql"
   ],
   "remoteApplied": [
     "20261211204122",
@@ -267,7 +266,8 @@
     "20261222050607",
     "20261222111322",
     "20261228151621",
-    "20261230093100"
+    "20261230093100",
+    "20270101140237"
   ],
   "remoteVersionMappings": {
     "20261211204122": "supabase/migrations/20261211204122_sync_four_studyspace_books_and_assessments.sql",
@@ -288,7 +288,8 @@
     "20261222050607": "supabase/migrations/20261222050607_studyspace_backend_reliability_and_homework_worker.sql",
     "20261222111322": "supabase/migrations/20261222111322_studyspace_require_formal_book_reviews_for_approval.sql",
     "20261228151621": "supabase/migrations/20261228151621_studyspace_30_day_trial_and_terms_v10.sql",
-    "20261230093100": "supabase/migrations/20261230093100_studyspace_careers_recruitment.sql"
+    "20261230093100": "supabase/migrations/20261230093100_studyspace_careers_recruitment.sql",
+    "20270101140237": "supabase/migrations/20270101140237_studyspace_book_source_manuscript_storage.sql"
   },
   "remoteUnmapped": [
     "20261216071547"

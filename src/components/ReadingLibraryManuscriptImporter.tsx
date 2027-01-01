@@ -131,8 +131,7 @@ function parseStructuredPackage(value: unknown, targetSlug: string): ParsedSourc
 }
 
 async function extractPdf(file: File): Promise<string> {
-  const pdfjs = await import('pdfjs-dist')
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+  const { pdfjs } = await import('../lib/pdfjsRuntime')
   const document = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
   const pages: string[] = []
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {

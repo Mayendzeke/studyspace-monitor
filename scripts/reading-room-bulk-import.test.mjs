@@ -29,10 +29,13 @@ test("answer keys are saved through the protected RPC and question prompts are p
   assert.match(importer, /p_accepted_answers: question.accepted_answers/);
 });
 
-test("bulk import never approves or publishes the book record", () => {
-  assert.doesNotMatch(importer, /from\('studyspace_books'\)\.update/);
-  assert.match(importer, /Books remain drafts/);
-  assert.match(manager, /<ReadingRoomBulkImporter\s*\/>/);
+test("legacy Reading Room package format remains supported by the new import workflow", () => {
+  const completedBookImporter = readFileSync(new URL("../src/components/ReadingLibraryManuscriptImporter.tsx", import.meta.url), "utf8");
+  assert.match(completedBookImporter, /studyspace-reading-room-v1/);
+  assert.match(completedBookImporter, /Only draft books can receive an imported manuscript/);
+  assert.match(completedBookImporter, /The book remains a draft/);
+  assert.match(manager, /ReadingLibraryManuscriptImporter/);
+  assert.doesNotMatch(manager, /ReadingRoomBulkImporter/);
 });
 
 test("bulk importer does not embed a service-role credential", () => {

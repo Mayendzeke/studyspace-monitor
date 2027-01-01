@@ -909,7 +909,7 @@ Deno.serve(async (request: Request) => {
       try {
         const active = await generateWithFallback("Return exactly the text OK.", { maxTokens: 16, lowThinking: true, requestBudgetMs: 18_000 });
         await recordProviderEvent("provider_healthcheck", generationStartedAt, active);
-        return json(200, { success: true, verified: true, provider: active.provider, model: active.model, fallbackUsed: active.fallbackUsed, providerNotice: active.providerNotice, providers: getProviderStatus() });
+        return json(200, { success: true, verified: true, provider: active.provider, model: active.model, fallbackUsed: active.fallbackUsed, providerNotice: active.providerNotice, fallbackReason: active.fallbackReason ?? null, providers: getProviderStatus() });
       } catch (error) {
         await recordProviderEvent("provider_healthcheck", generationStartedAt, undefined, error);
         throw error;
@@ -962,7 +962,7 @@ Deno.serve(async (request: Request) => {
       recordProviderEvent("administrator_assistant", generationStartedAt, generated),
     ]);
     if (auditResult.error) throw new Error("MIΛ could not record the usage audit. The generated response was not returned.");
-    return json(200, { success: true, provider: generated.provider, model: generated.model, fallbackUsed: generated.fallbackUsed, providerNotice: generated.providerNotice, reply });
+    return json(200, { success: true, provider: generated.provider, model: generated.model, fallbackUsed: generated.fallbackUsed, providerNotice: generated.providerNotice, fallbackReason: generated.fallbackReason ?? null, reply });
   } catch (error) {
     if (error instanceof Response) return new Response(await error.text(), { status: error.status, headers });
     const message = error instanceof Error ? error.message : "The Gemini/Gemma request failed.";

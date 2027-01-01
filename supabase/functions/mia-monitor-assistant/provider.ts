@@ -11,6 +11,7 @@ export type ProviderResult = {
   model: string;
   fallbackUsed: boolean;
   providerNotice: string | null;
+  fallbackReason?: string | null;
   groundingSources?: { title: string; uri: string }[];
 };
 
@@ -32,6 +33,15 @@ class ProviderSafetyError extends Error {
 
 function geminiKey(): string {
   return Deno.env.get("GEMINI_API_KEY")?.trim() ?? "";
+}
+
+function summarizeGeminiFailure(reason: string): string {
+  const status = reason.match(/HTTP\\s+(\\d{3})/i)?.[1];
+  if (status) return "Gemini returned HTTP " + status + " · the primary service did not complete this request.";
+  if (/not configured/i.test(reason)) return "Gemini API key is not configured on the server.";
+  if (/timeout|timed out|generation budget/i.test(reason)) return "Gemini did not respond within its request budget.";
+  if (/quota|rate limit|429/i.test(reason)) return "Gemini rejected the request because of quota or rate limiting.";
+  return "Gemini did not complete this request; the automatic backup was used.";
 }
 function cloudflareCredentials() {
   return {
@@ -259,6 +269,7 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
         model: GEMINI_MODEL,
         fallbackUsed: false,
         providerNotice: null,
+        fallbackReason: null,
         groundingSources: generated.groundingSources,
       };
     } catch (error) {
@@ -283,6 +294,7 @@ export async function generateWithFallback(prompt: string, options: GenerationOp
       model: GEMMA_MODEL,
       fallbackUsed: true,
       providerNotice: "Gemini was unavailable for this request. Cloudflare Workers AI · Gemma 4 completed it as the automatic backup.",
+      fallbackReason: summarizeGeminiFailure(primaryFailure),
     };
   } catch (error) {
     const backupFailure = error instanceof Error ? error.message : "Gemma 4 was unavailable.";

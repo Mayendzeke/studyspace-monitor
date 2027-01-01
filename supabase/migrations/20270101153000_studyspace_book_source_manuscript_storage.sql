@@ -9,7 +9,7 @@ create table if not exists public.studyspace_book_source_files (
 );
 
 alter table public.studyspace_book_source_files enable row level security;
-revoke all on public.studyspace_book_source_files from anon;
+revoke all on public.studyspace_book_source_files from public, anon;
 grant select, insert, update, delete on public.studyspace_book_source_files to authenticated;
 
 drop policy if exists "Study Space admins read book source files" on public.studyspace_book_source_files;

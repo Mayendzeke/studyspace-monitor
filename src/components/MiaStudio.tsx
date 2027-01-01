@@ -10,12 +10,20 @@ import './missing-materials-generator.css'
 import './mia-studio-premium.css'
 
 
-type ChatMessage = { id: string; role: 'user' | 'assistant'; content: string }
+type ChatMessage = {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  provider?: 'Google Gemini API' | 'Cloudflare Workers AI'
+  model?: string
+  fallbackUsed?: boolean
+  fallbackReason?: string | null
+}
 type SavedMiaConversation = { id: string; title: string; updatedAt: string; messages: ChatMessage[] }
 type AcademicProfile = { id: string; education_level: string | null; grade: string | null; curriculum: string | null; course: string | null }
 type SubjectRow = { learner_id: string; name: string }
 type MiaActivity = 'lesson' | 'assessment' | 'schedule' | 'worksheet' | 'teaching' | 'support' | 'research'
-type ProviderHealthSnapshot = { provider?: string; model?: string; fallbackUsed?: boolean; providerNotice?: string | null; providers?: { gemini?: { configured: boolean; model: string }; gemma?: { configured: boolean; model: string }; primary?: string; backup?: string; secondaryModel?: string }; verified?: boolean };
+type ProviderHealthSnapshot = { provider?: string; model?: string; fallbackUsed?: boolean; fallbackReason?: string | null; providerNotice?: string | null; providers?: { gemini?: { configured: boolean; model: string }; gemma?: { configured: boolean; model: string }; primary?: string; backup?: string; secondaryModel?: string }; verified?: boolean };
 type LessonHandoff = { title: string; subject: string; level: string; grade: string; course: string; curriculum: string; duration: number; content: string }
 type HomeworkHandoff = { level: string; grade: string; course: string; subject: string; curriculum: string; topic: string; instructions: string; sourceMaterial?: string; sourceNotes?: string; sourceFileName?: string; dueDate?: string; questionCount?: number; pointsPerQuestion?: number }
 const lessonHandoffKey = 'studyspace-monitor-mia-lesson-handoff-v1'
@@ -378,10 +386,17 @@ export default function MiaStudio() {
       if (!data?.success || typeof data.reply !== 'string' || !data.reply.trim()) {
         throw new Error(typeof data?.error === 'string' ? data.error : 'MIΛ did not return a usable response.')
       }
-      const notice = typeof data.providerNotice === 'string' && data.providerNotice.trim()
-        ? [{ id: crypto.randomUUID(), role: 'assistant' as const, content: data.providerNotice }]
-        : []
-      const completed = [...next, ...notice, { id: crypto.randomUUID(), role: 'assistant' as const, content: data.reply }]
+      const provider = data.provider === 'Google Gemini API' || data.provider === 'Cloudflare Workers AI' ? data.provider : undefined
+      const model = typeof data.model === 'string' ? data.model : undefined
+      const completed = [...next, {
+        id: crypto.randomUUID(),
+        role: 'assistant' as const,
+        content: data.reply,
+        provider,
+        model,
+        fallbackUsed: data.fallbackUsed === true,
+        fallbackReason: typeof data.fallbackReason === 'string' ? data.fallbackReason : null,
+      }]
       saveMessages(completed)
       if (lessonContext) setLessonHandoff({ ...lessonContext, content: data.reply })
       if (homeworkContext) {
@@ -542,16 +557,23 @@ export default function MiaStudio() {
 
       <div className="mia-provider-banner" role="note">
         <strong>Hybrid AI · Gemini primary · Gemma 4 fallback</strong>
-        <span>For authorised adult administrators only. Use anonymised teaching details, and review every draft before sharing. Search-grounded research retains Gemini verification; provider status can be checked on demand.</span>
+        <span>Gemini is attempted first; Gemma 4 takes over automatically when Gemini cannot complete a request. Every reply shows the provider and model that actually answered. Search-grounded research remains Gemini-verified.</span>
       </div>
 
       {providerHealth && <div className="mia-provider-health-panel" role="status">
-        <div className="mia-provider-health-top"><strong><Activity size={16}/> Live AI provider test passed</strong><span>{providerHealth.provider} · {providerHealth.model}</span></div>
-        <div className="mia-provider-health-grid">
-          <span><strong>Gemini · Primary</strong><small>{providerHealth.providers?.gemini?.configured ? `${providerHealth.providers.gemini.model} · ${providerHealth.provider === 'Google Gemini API' ? 'Live response verified' : 'Key present · Gemini did not complete this test'}` : 'Not configured · add GEMINI_API_KEY to Supabase Edge Function secrets'}</small></span>
-          <span><strong>Cloudflare Workers AI · Gemma 4</strong><small>{providerHealth.providers?.gemma?.configured ? `${providerHealth.providers.gemma.model} · Cloudflare credentials configured` : 'Not configured · add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets'}</small></span>
+        <div className="mia-provider-health-top">
+          <strong><Activity size={16}/>{providerHealth.fallbackUsed ? 'Gemma 4 fallback verified · Gemini primary unavailable' : 'Gemini primary response verified'}</strong>
+          <span>Last test answered by {providerHealth.provider} · {providerHealth.model}</span>
         </div>
-        {providerHealth.providerNotice && <p>{providerHealth.providerNotice}</p>}
+        <div className="mia-provider-health-grid">
+          <span><strong>Gemini · Primary</strong><small>{providerHealth.providers?.gemini?.configured
+            ? `${providerHealth.providers.gemini.model} · API key configured · ${providerHealth.fallbackUsed ? (providerHealth.fallbackReason || 'did not complete the last live test') : 'live response verified'}`
+            : 'Not configured · add GEMINI_API_KEY to Supabase Edge Function secrets'}</small></span>
+          <span><strong>Cloudflare Workers AI · Gemma 4</strong><small>{providerHealth.providers?.gemma?.configured
+            ? `${providerHealth.providers.gemma.model} · ${providerHealth.fallbackUsed ? 'successfully answered the last live test' : 'configured and ready as automatic backup'}`
+            : 'Not configured · add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets'}</small></span>
+        </div>
+        {providerHealth.fallbackReason && <p>Gemini status: {providerHealth.fallbackReason}</p>}
       </div>}
       {providerHealthError && <p className="mia-error" role="alert">{providerHealthError}</p>}
       <div className={"mia-workspace mia-chat-workspace" + (historyOpen ? " history-open" : " history-collapsed")}>
@@ -603,13 +625,18 @@ export default function MiaStudio() {
               <span className="mia-message-avatar">{item.role === 'assistant' ? <MiaAvatar size={24}/> : 'You'}</span>
               <div className="mia-message-bubble">
                 <small>{item.role === 'assistant' ? 'MIΛ' : 'YOU'}</small>
+                {item.role === 'assistant' && item.provider && <div className="mia-provider-attribution" aria-label={item.fallbackUsed ? 'Answered by Gemma 4 automatic fallback' : item.provider === 'Google Gemini API' ? 'Answered by Gemini primary' : 'Answered by Cloudflare Workers AI'}>
+                  <strong>{item.provider === 'Google Gemini API' ? 'GEMINI · PRIMARY' : item.fallbackUsed ? 'GEMMA 4 · AUTOMATIC FALLBACK' : 'CLOUDFLARE WORKERS AI'}</strong>
+                  {item.model && <span>{item.model}</span>}
+                  {item.fallbackReason && <small>Gemini: {item.fallbackReason}</small>}
+                </div>}
                 {item.role === 'assistant'
                   ? <MiaStudioMessageContent content={item.content}/>
                   : <p className="monitor-mia-user-content">{item.content}</p>}
               </div>
             </article>
           ))}
-          {busy && <article className="mia-message mia-message-assistant"><span className="mia-message-avatar"><MiaAvatar size={24}/></span><div className="mia-message-bubble"><small>MIΛ</small><p className="mia-thinking">Preparing your response…</p></div></article>}
+          {busy && <article className="mia-message mia-message-assistant"><span className="mia-message-avatar"><MiaAvatar size={24}/></span><div className="mia-message-bubble"><small>MIΛ</small><p className="mia-thinking">Trying Gemini first · Gemma 4 is ready as automatic fallback…</p></div></article>}
         </div>
 
         {lessonHandoff && <div className="mia-lesson-handoff"><div><strong><BookOpen size={16}/> Your lesson draft is ready</strong><p>MIΛ has prepared the lesson content. Open it in Classroom Studio to edit, save locally or publish it to selected learners.</p></div><button type="button" className="primary-button" onClick={openLessonInClassroom}>Create in Classroom Studio <span aria-hidden="true">→</span></button></div>}

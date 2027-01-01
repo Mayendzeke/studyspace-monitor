@@ -36,7 +36,7 @@ function geminiKey(): string {
 }
 
 function summarizeGeminiFailure(reason: string): string {
-  const status = reason.match(/HTTP\\s+(\\d{3})/i)?.[1];
+  const status = reason.match(/HTTP\s+(\d{3})/i)?.[1];
   if (status) return "Gemini returned HTTP " + status + " · the primary service did not complete this request.";
   if (/not configured/i.test(reason)) return "Gemini API key is not configured on the server.";
   if (/timeout|timed out|generation budget/i.test(reason)) return "Gemini did not respond within its request budget.";

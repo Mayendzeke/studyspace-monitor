@@ -56,6 +56,7 @@ function splitManuscript(text: string): ImportChapter[] {
 function normaliseQuestions(value: unknown, chapterLabel: string): ImportQuestion[] {
   if (value === undefined || value === null) return []
   if (!Array.isArray(value)) throw new Error(chapterLabel + ': questions must be an array.')
+  const seenSortOrders = new Set<number>()
   return value.map((raw, index) => {
     if (!isRecord(raw)) throw new Error(chapterLabel + ': question ' + (index + 1) + ' is invalid.')
     const questionType = String(raw.question_type || '')
@@ -69,6 +70,9 @@ function normaliseQuestions(value: unknown, chapterLabel: string): ImportQuestio
     const options = Array.isArray(raw.options) ? raw.options : []
     if (questionType === 'multiple_choice' && options.length < 2) throw new Error(chapterLabel + ': multiple-choice question ' + (index + 1) + ' needs at least two options.')
     if (raw.language !== undefined && !['English', 'siSwati'].includes(String(raw.language))) throw new Error(chapterLabel + ': unsupported question language.')
+    const sortOrder = Number.isInteger(raw.sort_order) ? Number(raw.sort_order) : index + 1
+    if (sortOrder < 0 || seenSortOrders.has(sortOrder)) throw new Error(chapterLabel + ': question sort_order values must be unique non-negative integers.')
+    seenSortOrders.add(sortOrder)
     return {
       question_type: questionType as ImportQuestion['question_type'],
       prompt: raw.prompt.trim(),
@@ -76,7 +80,7 @@ function normaliseQuestions(value: unknown, chapterLabel: string): ImportQuestio
       language: (raw.language === 'siSwati' ? 'siSwati' : 'English') as ImportQuestion['language'],
       skill: skill as ImportQuestion['skill'],
       difficulty: difficulty as ImportQuestion['difficulty'],
-      sort_order: Number.isInteger(raw.sort_order) ? Number(raw.sort_order) : index + 1,
+      sort_order: sortOrder,
       answer_key: raw.answer_key,
       accepted_answers: Array.isArray(raw.accepted_answers) ? raw.accepted_answers : [],
       explanation: typeof raw.explanation === 'string' ? raw.explanation : '',
@@ -305,6 +309,11 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
       const { data: existingRows, error: rowsError } = await supabase.from('studyspace_book_chapters')
         .select('chapter_number,version').eq('book_id', targetBook.id)
       if (rowsError) throw new Error(rowsError.message)
+      const currentChapterNumbers = new Set((existingRows || []).map(row => Number(row.chapter_number)))
+      const conflictsSincePreview = parsed.chapters.map(chapter => chapter.chapter_number).filter(number => currentChapterNumbers.has(number))
+      if (conflictsSincePreview.length && !replaceExisting) {
+        throw new Error('The book changed after preview. Chapter number(s) ' + conflictsSincePreview.join(', ') + ' now exist. Preview again and explicitly confirm replacement.')
+      }
       const versions = new Map((existingRows || []).map(row => [Number(row.chapter_number), Number(row.version || 1)]))
       for (const chapter of parsed.chapters) {
         setProgress('Importing chapter ' + chapter.chapter_number + ' of ' + parsed.chapters.length + '…')

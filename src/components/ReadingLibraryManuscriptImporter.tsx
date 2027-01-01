@@ -251,6 +251,7 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
     let savedQuestions = 0
     let uploadedPath = ''
     let sourceRecordSaved = false
+    let previousPath: string | null = null
     try {
       const { data: freshBook, error: freshBookError } = await supabase.from('studyspace_books')
         .select('id,slug,status').eq('id', targetBook.id).single()
@@ -264,10 +265,21 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
       if (!sourceFile) throw new Error('Select a manuscript file or paste the completed manuscript text.')
       if (sourceFile.size > MAX_FILE_SIZE) throw new Error('The selected manuscript is larger than the 50 MB import limit.')
 
-      uploadedPath = storagePath
       const { data: previousSource, error: previousSourceError } = await supabase.from('studyspace_book_source_files')
         .select('source_storage_path').eq('book_id', targetBook.id).maybeSingle()
       if (previousSourceError) throw new Error('The existing source-file record could not be checked: ' + previousSourceError.message)
+      previousPath = typeof previousSource?.source_storage_path === 'string' ? previousSource.source_storage_path : null
+
+      setProgress('Saving the original manuscript securely…')
+      const extension = sourceFile.name.split('.').pop()?.toLowerCase() || 'md'
+      const storagePath = authData.user.id + '/resources/reading-library/' + safeFileName(targetBook.slug) + '/' + Date.now() + '-' + safeFileName(sourceFile.name)
+      const { error: uploadError } = await supabase.storage.from('studyspace-resources').upload(storagePath, sourceFile, {
+        upsert: false,
+        contentType: sourceFile.type || (extension === 'md' ? 'text/markdown' : 'application/octet-stream'),
+      })
+      if (uploadError) throw new Error('The source file could not be stored securely: ' + uploadError.message)
+      uploadedPath = storagePath
+
       const { error: sourceUpdateError } = await supabase.from('studyspace_book_source_files').upsert({
         book_id: targetBook.id,
         source_storage_path: storagePath,
@@ -279,13 +291,9 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
       }, { onConflict: 'book_id' })
       if (sourceUpdateError) throw new Error('The original file was uploaded but its private source record could not be updated: ' + sourceUpdateError.message)
       sourceRecordSaved = true
-      const { error: uploadError } = await supabase.storage.from('studyspace-resources').upload(storagePath, sourceFile, {
-        upsert: false,
-        contentType: sourceFile.type || (extension === 'md' ? 'text/markdown' : 'application/octet-stream'),
-      })
-      if (uploadError) throw new Error('The source file could not be stored securely: ' + uploadError.message)
 
-      const { data: existingRows, error: rowsError } = await supabase.from('studyspace_book_chapters').select('chapter_number,version').eq('book_id', targetBook.id)
+      const { data: existingRows, error: rowsError } = await supabase.from('studyspace_book_chapters')
+        .select('chapter_number,version').eq('book_id', targetBook.id)
       if (rowsError) throw new Error(rowsError.message)
       const versions = new Map((existingRows || []).map(row => [Number(row.chapter_number), Number(row.version || 1)]))
       for (const chapter of parsed.chapters) {
@@ -329,7 +337,9 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
           savedQuestions++
         }
       }
-      const { data: savedRows, error: savedRowsError } = await supabase.from('studyspace_book_chapters').select('word_count').eq('book_id', targetBook.id)
+
+      const { data: savedRows, error: savedRowsError } = await supabase.from('studyspace_book_chapters')
+        .select('word_count').eq('book_id', targetBook.id)
       if (savedRowsError) throw new Error(savedRowsError.message)
       const allWords = (savedRows || []).reduce((sum, row) => sum + Number(row.word_count || 0), 0)
       const { error: minutesError } = await supabase.from('studyspace_books').update({
@@ -337,8 +347,8 @@ export default function ReadingLibraryManuscriptImporter({ books, activeBookId, 
         updated_at: new Date().toISOString(),
       }).eq('id', targetBook.id)
       if (minutesError) throw new Error('The chapters were saved, but the reading-time estimate could not be updated: ' + minutesError.message)
-      const oldPath = previousSource?.source_storage_path as string | null
-      if (oldPath && oldPath !== uploadedPath) await supabase.storage.from('studyspace-resources').remove([oldPath])
+
+      if (previousPath && previousPath !== uploadedPath) await supabase.storage.from('studyspace-resources').remove([previousPath])
       setNotice('Import complete: ' + savedChapters + ' chapter(s), ' + savedQuestions + ' question(s), and the original source file saved privately. The book remains a draft for editorial review.')
       setFile(null); setPastedText(''); setParsed(null); setConflicts([]); setReplaceExisting(false)
       onImported(targetBook.id)

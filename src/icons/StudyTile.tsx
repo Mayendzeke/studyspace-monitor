@@ -20,7 +20,6 @@ export function StudyTile({ name, size = 48, className, title }: { name: TileNam
       <rect width="48" height="48" rx="11" fill={`url(#${id})`} />
       <rect x=".5" y=".5" width="47" height="47" rx="10.5" fill="none" stroke="#fff" strokeOpacity=".22" />
       <g transform="translate(9 9) scale(1.25)" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        {tile.w ? <path d={tile.w} fill="#fff" fillOpacity=".24" stroke="none" transform="translate(1 1)" /> : null}
         <path d={tile.l} />
       </g>
     </svg>

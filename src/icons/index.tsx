@@ -1,7 +1,8 @@
-// Study Space icon set ("Pencil & Wash"). Drop-in replacement for lucide-react:
-// every icon the apps use is exported under the same name, with the same props (size, strokeWidth, color, className).
+// First-party Study Space line icon family. Compatible with the lucide-react import surface used by both apps.
+// Every glyph shares a 24px grid, a single 1.8px rounded stroke and currentColor; no internal colour wash or status dot.
 import { forwardRef, type ComponentType, type SVGProps } from "react";
 import { ICON_DATA } from "./iconData";
+import "./icons.css";
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, "ref"> & {
   size?: number | string;
@@ -15,18 +16,13 @@ export type StudyIcon = LucideIcon;
 function make(key: string, displayName: string): LucideIcon {
   const shape = ICON_DATA[key];
   const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
-    { size = 24, strokeWidth = 1.75, color, className, absoluteStrokeWidth, ...rest },
+    { size = 24, strokeWidth = 1.8, color, className, absoluteStrokeWidth, ...rest },
     ref,
   ) {
     const px = typeof size === "number" ? size : Number.parseFloat(String(size)) || 24;
     const sw = absoluteStrokeWidth ? (Number(strokeWidth) * 24) / px : strokeWidth;
     const labelled = rest["aria-label"] !== undefined || rest["aria-labelledby"] !== undefined;
-    const inner = (
-      <>
-        {shape.w ? <path d={shape.w} stroke="none" opacity={0.32} transform="translate(1.1 1.1)" style={{ fill: "var(--ss-icon-wash, var(--mint, currentColor))" }} /> : null}
-        <path d={shape.l} />
-      </>
-    );
+    const inner = <path d={shape.l} />;
     return (
       <svg
         ref={ref}
@@ -34,6 +30,7 @@ function make(key: string, displayName: string): LucideIcon {
         width={size}
         height={size}
         viewBox="0 0 24 24"
+        data-studyspace-icon="line"
         fill="none"
         stroke={color ?? "currentColor"}
         strokeWidth={sw}

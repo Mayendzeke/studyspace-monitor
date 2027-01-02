@@ -1,0 +1,11 @@
+/* First-party Study Space icon system.
+   Geometry lives in the shared SVG renderer. This stylesheet normalises placement,
+   while icons inherit the semantic colour of their surrounding control. */
+.ss-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  vertical-align: middle;
+  overflow: visible;
+  fill: none;
+  shape-rendering: geometricPrecision;
+}

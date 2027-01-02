@@ -1,12 +1,11 @@
 import { defineConfig } from 'vite'
-import { fileURLToPath } from "node:url"
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   resolve: {
     // Route lucide-react imports through the Study Space icon set.
-    alias: { "lucide-react": fileURLToPath(new URL("./src/icons/index.tsx", import.meta.url)) },
+    alias: { "lucide-react": "/src/icons/index.tsx" },
   },
   plugins: [
     react(),

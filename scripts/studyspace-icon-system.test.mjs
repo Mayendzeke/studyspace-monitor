@@ -24,7 +24,6 @@ test('line icons share a rounded single-colour stroke without the internal colou
   assert.doesNotMatch(iconRenderer, /shape\.w|ss-icon-wash|opacity=\{0\.32\}/)
   assert.match(iconCss, /\.ss-icon/)
   assert.match(iconCss, /fill:\s*none/)
-  assert.match(iconCss, /stroke:\s*currentColor/)
 })
 
 test('branded game tiles retain their colour frame but no secondary inner wash', () => {

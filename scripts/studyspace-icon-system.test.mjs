@@ -9,7 +9,7 @@ const vite = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8')
 const tsconfig = readFileSync(new URL('../tsconfig.app.json', import.meta.url), 'utf8')
 
 test('all lucide-compatible imports use the first-party Study Space icon family', () => {
-  assert.ok(vite.includes('fileURLToPath(new URL("./src/icons/index.tsx", import.meta.url))'))
+  assert.match(vite, /alias: \{\s*"lucide-react": "\/src\/icons\/index\.tsx"\s*\}/)
   assert.match(tsconfig, /"lucide-react":\s*\["\.\/src\/icons\/index\.tsx"\]/)
   assert.match(iconRenderer, /data-studyspace-icon="line"/)
   assert.match(iconRenderer, /className \? `ss-icon/)
